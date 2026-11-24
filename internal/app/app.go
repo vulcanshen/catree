@@ -17,6 +17,7 @@ import (
 	"github.com/vulcanshen/catree/internal/graph"
 	"github.com/vulcanshen/catree/internal/oplog"
 	"github.com/vulcanshen/catree/internal/settings"
+	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -35,6 +36,10 @@ type App struct {
 	Settings   settings.Settings
 	OnSettings func(settings.Settings)
 	settingsUI bool // the dialog is open
+	// Themes are those to choose from: the ones that come with the app,
+	// and after them the user's.
+	Themes []theme.Theme
+	look   look // the theme in use, as the window draws with it
 
 	repo   *git.Repo
 	err    error      // of reading the repository
@@ -91,8 +96,8 @@ type openFile struct{ path, oldPath string }
 func New(repo *git.Repo) *App {
 	ops, _ := oplog.Open(repo)
 	return &App{
-		ops: ops,
-		Go:  func(f func()) { f() }, Post: func(f func()) { f() },
+		ops: ops, Themes: theme.Builtin(),
+		Go: func(f func()) { f() }, Post: func(f func()) { f() },
 		repo: repo, rowOf: map[string]int{}, refsAt: map[string][]git.Ref{},
 		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1,
 		sidebarW: 220, centerPct: 70,
@@ -368,7 +373,7 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 					b.SetLanguage(lang)
 					return b
 				}
-				a.diff = &editor.DiffState{Old: buffer(before), New: buffer(after)}
+				a.diff = &editor.DiffState{Old: buffer(before), New: buffer(after), Theme: a.look.editor}
 			}
 		})
 	})
@@ -604,6 +609,27 @@ func (a *App) settingsView(c *ui.Context) {
 						a.Settings.GraphLine = settings.LineLine
 					}
 				})
+			ui.Column(c).Gap(6).FillWidth().Children(func() {
+				ui.Text(c, locales.SettingsTheme()).FontSize(12).TextColor(t.TextMuted)
+				// The theme following the system first, then each by name.
+				options := []string{locales.SettingsThemeSystem()}
+				chosen := options[0]
+				for _, th := range a.Themes {
+					options = append(options, th.Name)
+					if th.Name == a.Settings.Theme {
+						chosen = th.Name
+					}
+				}
+				if ui.Select(c, &chosen, options).Label(locales.SettingsTheme()).FillWidth().Changed() {
+					a.Settings.Theme = chosen
+					if chosen == options[0] {
+						a.Settings.Theme = ""
+					}
+					if a.OnSettings != nil {
+						a.OnSettings(a.Settings)
+					}
+				}
+			})
 			ui.Row(c).Justify(ui.End).FillWidth().Children(func() {
 				if ui.PrimaryButton(c, locales.SettingsDone()).Clicked() {
 					a.settingsUI = false
@@ -613,8 +639,44 @@ func (a *App) settingsView(c *ui.Context) {
 	})
 }
 
+// A look is a theme as the window draws with it.
+type look struct {
+	name    string
+	ui      *ui.Theme     // of the widgets
+	list    *ui.Theme     // of the lists, whose chosen row is filled lightly
+	editor  *editor.Theme // of the diffs
+	sidebar ui.Color      // behind the sidebar
+}
+
+// useTheme makes the window draw with the theme of the settings, or the
+// one that follows the system's appearance, which the frame's own theme
+// tells until it is replaced.
+func (a *App) useTheme(c *ui.Context) {
+	th := theme.Find(a.Themes, a.Settings.Theme, c.Theme().Dark)
+	if th == nil {
+		return
+	}
+	if th.Name != a.look.name {
+		a.look = look{name: th.Name, ui: th.UI(), list: th.List(), editor: th.Editor(), sidebar: th.Sidebar()}
+		palette = th.Lanes()
+		if a.diff != nil {
+			a.diff.Theme = a.look.editor
+		}
+	}
+	c.SetTheme(a.look.ui)
+}
+
+// inList is a column with the lists' theme, for a list.
+func (a *App) inList(c *ui.Context) ui.Element {
+	if a.look.list == nil {
+		return ui.Column(c)
+	}
+	return ui.Themed(c, a.look.list)
+}
+
 // View builds the window.
 func (a *App) View(c *ui.Context) {
+	a.useTheme(c)
 	if a.err != nil && len(a.commits) == 0 {
 		t := c.Theme()
 		ui.Column(c).Fill().Center().Gap(8).Padding(24).Children(func() {
@@ -639,14 +701,14 @@ func (a *App) View(c *ui.Context) {
 // panels are the sidebar, the graph or a diff, and the right panel.
 func (a *App) panels(c *ui.Context) ui.Element {
 	return ui.Split(c, &a.sidebarW,
-		func() { a.sidebar(c) },
+		func() { a.inList(c).Fill().Background(a.look.sidebar).Children(func() { a.sidebar(c) }) },
 		func() {
 			ui.SplitPercent(c, &a.centerPct,
 				func() {
 					if a.open != nil {
 						a.diffView(c)
 					} else {
-						a.graphView(c)
+						a.inList(c).Fill().Children(func() { a.graphView(c) })
 					}
 				},
 				func() {

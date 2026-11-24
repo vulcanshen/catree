@@ -439,5 +439,13 @@
   "settingsLinesLines": "Lines",
   "@settingsLinesLines": {
     "description": "Commits are joined by lines."
+  },
+  "settingsTheme": "Theme",
+  "@settingsTheme": {
+    "description": "Label of the choice of the app's colors."
+  },
+  "settingsThemeSystem": "Follow the system",
+  "@settingsThemeSystem": {
+    "description": "The first choice of theme: light or dark as the system is."
   }
 }

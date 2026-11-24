@@ -76,5 +76,7 @@
   "settingsNodesDots": "圓點",
   "settingsLines": "commit 之間的連線",
   "settingsLinesTrail": "足跡",
-  "settingsLinesLines": "實線"
+  "settingsLinesLines": "實線",
+  "settingsTheme": "主題",
+  "settingsThemeSystem": "跟隨系統"
 }

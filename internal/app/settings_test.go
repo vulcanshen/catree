@@ -73,3 +73,55 @@ func TestSettingsFile(t *testing.T) {
 		t.Errorf("read back %+v", got)
 	}
 }
+
+func TestThemeFollowsTheSystemOrTheSetting(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	if a.look.name != "Latte" {
+		t.Fatalf("in a light desktop the theme is %q", a.look.name)
+	}
+	light := a.look.ui.Background
+	tt.SetDark(true)
+	tt.Frame()
+	if a.look.name != "Mocha" || a.look.ui.Background == light || !a.look.ui.Dark {
+		t.Fatalf("in a dark desktop the theme is %q", a.look.name)
+	}
+
+	// Chosen in the settings, it stays whatever the desktop is, and is kept.
+	var saved []settings.Settings
+	a.OnSettings = func(s settings.Settings) { saved = append(saved, s) }
+	click(t, tt, locales.SettingsButton())
+	wantTexts(t, tt, locales.SettingsTheme(), locales.SettingsThemeSystem())
+	click(t, tt, locales.SettingsThemeSystem()) // opens the choices
+	click(t, tt, "Frappé")
+	if a.Settings.Theme != "Frappé" || a.look.name != "Frappé" || len(saved) != 1 {
+		t.Fatalf("setting %q, theme %q, saved %d times", a.Settings.Theme, a.look.name, len(saved))
+	}
+	click(t, tt, locales.SettingsDone())
+	tt.SetDark(false)
+	tt.Frame()
+	if a.look.name != "Frappé" {
+		t.Errorf("the theme followed the desktop to %q", a.look.name)
+	}
+
+	// Back to following it.
+	click(t, tt, locales.SettingsButton())
+	click(t, tt, "Frappé")
+	click(t, tt, locales.SettingsThemeSystem())
+	if a.Settings.Theme != "" || a.look.name != "Latte" {
+		t.Errorf("setting %q, theme %q", a.Settings.Theme, a.look.name)
+	}
+}
+
+func TestADiffTakesTheTheme(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	click(t, tt, "Describe the project")
+	click(t, tt, "notes.txt")
+	if a.diff == nil || a.diff.Theme != a.look.editor {
+		t.Fatal("the diff has not the theme")
+	}
+	a.Settings.Theme = "Macchiato"
+	tt.Frame()
+	if a.diff.Theme != a.look.editor || a.look.name != "Macchiato" {
+		t.Error("the diff kept the theme it opened with")
+	}
+}

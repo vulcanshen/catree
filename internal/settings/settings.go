@@ -24,6 +24,9 @@ type Settings struct {
 	// GraphLine is how the paths between commits are drawn: LineTrail
 	// when empty.
 	GraphLine string `json:"graphLine,omitempty"`
+	// Theme names the theme: when empty, or the name of none, the light
+	// or the dark one that comes with the app, as the system is.
+	Theme string `json:"theme,omitempty"`
 }
 
 // DotNodes reports whether commits are drawn as dots rather than as paw

@@ -28,18 +28,18 @@ func (a *App) sidebar(c *ui.Context) {
 		}
 		return a.side[i].title
 	}
-	ui.List(c.Key("sidebar"), &a.sideUI, len(a.side)).Fill().Label(locales.SidebarLabel()).
+	ui.List(c.Key("sidebar"), &a.sideUI, len(a.side)).Fill().Label(locales.SidebarLabel()).Background(a.look.sidebar).
 		Rows(func(row ui.ListRow) {
 			rc, r := row.Context, a.side[row.Index]
 			if r.ref == nil {
-				sectionTitle(rc, r.title).FillWidth().Background(t.Background)
+				sectionTitle(rc, r.title).FillWidth().Background(a.look.sidebar)
 				return
 			}
 			line := ui.Row(rc).Padding(4, 12, 4, 6).Gap(4).AlignItems(ui.Center).FillWidth().Children(func() {
 				// A paw print before the branch checked out: the cat stands there.
 				head, color := r.ref.Head, t.Accent
-				if row.Selected() {
-					color = t.AccentText
+				if a.look.ui != nil {
+					color = a.look.ui.Accent // the lists tone theirs down
 				}
 				ui.Box(rc).Size(13, 13).Draw(func(p *ui.Painter, b ui.Rect) {
 					if head {
@@ -72,10 +72,9 @@ const (
 	maxLanes = 14 // lanes drawn; wider rows are clipped
 )
 
-var palette = []ui.Color{
-	ui.Hex("#4c9aff"), ui.Hex("#f5a524"), ui.Hex("#36b37e"), ui.Hex("#e5484d"),
-	ui.Hex("#a36bf2"), ui.Hex("#12a5b8"), ui.Hex("#e668a7"), ui.Hex("#8a9a1c"),
-}
+// palette is the colors of the graph's lanes, the theme's: the window
+// sets it as it builds, before the graph is drawn.
+var palette = []ui.Color{ui.Hex("#4c9aff")}
 
 func laneColor(lane int32) ui.Color { return palette[int(lane)%len(palette)] }
 
@@ -120,7 +119,7 @@ func (a *App) graphView(c *ui.Context) {
 		}
 		line.Children(func() {
 			ui.Box(rc).Size(graphW, rowH).Draw(func(p *ui.Painter, r ui.Rect) {
-				lk := look{dots: a.Settings.DotNodes(), lines: a.Settings.PlainLines(), hollow: cm == nil}
+				lk := rowLook{dots: a.Settings.DotNodes(), lines: a.Settings.PlainLines(), hollow: cm == nil}
 				if cm != nil {
 					lk.merge, lk.seed = len(cm.Parents) > 1, cm.Hash
 				}
@@ -158,7 +157,7 @@ func refBadge(c *ui.Context, ref git.Ref, selected bool, lane ui.Color) ui.Eleme
 		text, mark, bold = t.AccentText, t.AccentText, ref.Head
 	case ref.Head:
 		b.Background(lane)
-		text, mark, bold = ui.RGB(255, 255, 255), ui.RGB(255, 255, 255), true
+		text, mark, bold = t.Background, t.Background, true
 	case ref.Kind == git.Tag:
 		b.Border(1, t.Warning)
 		mark = t.Warning
@@ -183,8 +182,8 @@ func refBadge(c *ui.Context, ref git.Ref, selected bool, lane ui.Color) ui.Eleme
 	})
 }
 
-// A look is how a row of the graph is drawn.
-type look struct {
+// A rowLook is how a row of the graph is drawn.
+type rowLook struct {
 	dots   bool   // commits are dots, rather than paw prints
 	lines  bool   // the paths are lines, rather than trails of prints
 	hollow bool   // the row of changes not yet committed
@@ -203,7 +202,7 @@ type look struct {
 // committed, and a merge a larger one, of the colors of the two branches
 // it joins; or a dot, a ring for changes not yet committed. Either paths
 // go with either commits.
-func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk look) {
+func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook) {
 	x := func(lane int32) float32 { return r.X + laneW + float32(lane)*laneW }
 	top, mid, bottom := r.Y, r.Y+r.H/2, r.Y+r.H
 	own := g.Lane(i)
@@ -385,13 +384,15 @@ func (a *App) detailView(c *ui.Context) {
 		sectionTitle(c, locales.DetailFiles(len(d.Files)))
 		a.files.Selected = &a.fileRow
 		a.files.Label = func(i int) string { return d.Files[i].Path }
-		ui.List(c.Key("files"), &a.files, len(d.Files)).Grow(1).FillWidth().Label(locales.DetailFilesLabel()).
-			Rows(func(row ui.ListRow) {
-				fc := d.Files[row.Index]
-				if fileRow(row, fc.Status, fc.Path, nil).RowClicked() {
-					a.openCommitFile(fc)
-				}
-			})
+		a.inList(c).Grow(1).FillWidth().Children(func() {
+			ui.List(c.Key("files"), &a.files, len(d.Files)).Fill().Label(locales.DetailFilesLabel()).
+				Rows(func(row ui.ListRow) {
+					fc := d.Files[row.Index]
+					if fileRow(row, fc.Status, fc.Path, nil).RowClicked() {
+						a.openCommitFile(fc)
+					}
+				})
+		})
 	})
 }
 
@@ -455,38 +456,42 @@ func (a *App) stagingView(c *ui.Context) {
 		a.unstaged.Selected = &a.unstagedRow
 		a.unstaged.Key = func(i int) any { return unstaged[i].Path }
 		a.unstaged.Label = func(i int) string { return unstaged[i].Path }
-		ui.List(c.Key("unstaged"), &a.unstaged, len(unstaged)).Grow(1).FillWidth().Label(locales.StagingUnstaged(len(unstaged))).
-			Rows(func(row ui.ListRow) {
-				e := unstaged[row.Index]
-				line := fileRow(row, e.Unstaged, e.Path, func() {
-					if ui.Button(row.Context, "+").Label(locales.StagingStage(e.Path)).Disabled(a.busy).Clicked() {
-						a.change(func() error { return a.repo.Stage(e.Path) })
+		a.inList(c).Grow(1).FillWidth().Children(func() {
+			ui.List(c.Key("unstaged"), &a.unstaged, len(unstaged)).Fill().Label(locales.StagingUnstaged(len(unstaged))).
+				Rows(func(row ui.ListRow) {
+					e := unstaged[row.Index]
+					line := fileRow(row, e.Unstaged, e.Path, func() {
+						if ui.Button(row.Context, "+").Label(locales.StagingStage(e.Path)).Disabled(a.busy).Clicked() {
+							a.change(func() error { return a.repo.Stage(e.Path) })
+						}
+					})
+					if line.RowClicked() {
+						a.stagedRow = -1
+						a.openChange(e, false)
 					}
 				})
-				if line.RowClicked() {
-					a.stagedRow = -1
-					a.openChange(e, false)
-				}
-			})
+		})
 		ui.Divider(c)
 		section(locales.StagingStaged(len(staged)), locales.StagingUnstageAll(), len(staged) > 0,
 			func() { a.change(a.repo.UnstageAll) })
 		a.staged.Selected = &a.stagedRow
 		a.staged.Key = func(i int) any { return staged[i].Path }
 		a.staged.Label = func(i int) string { return staged[i].Path }
-		ui.List(c.Key("staged"), &a.staged, len(staged)).Grow(1).FillWidth().Label(locales.StagingStaged(len(staged))).
-			Rows(func(row ui.ListRow) {
-				e := staged[row.Index]
-				line := fileRow(row, e.Staged, e.Path, func() {
-					if ui.Button(row.Context, "−").Label(locales.StagingUnstage(e.Path)).Disabled(a.busy).Clicked() {
-						a.change(func() error { return a.repo.Unstage(e.Path) })
+		a.inList(c).Grow(1).FillWidth().Children(func() {
+			ui.List(c.Key("staged"), &a.staged, len(staged)).Fill().Label(locales.StagingStaged(len(staged))).
+				Rows(func(row ui.ListRow) {
+					e := staged[row.Index]
+					line := fileRow(row, e.Staged, e.Path, func() {
+						if ui.Button(row.Context, "−").Label(locales.StagingUnstage(e.Path)).Disabled(a.busy).Clicked() {
+							a.change(func() error { return a.repo.Unstage(e.Path) })
+						}
+					})
+					if line.RowClicked() {
+						a.unstagedRow = -1
+						a.openChange(e, true)
 					}
 				})
-				if line.RowClicked() {
-					a.unstagedRow = -1
-					a.openChange(e, true)
-				}
-			})
+		})
 		ui.Divider(c)
 		ui.Column(c).Padding(10, 12, 12, 12).Gap(8).FillWidth().Children(func() {
 			ui.TextArea(c, &a.message).Placeholder(locales.CommitMessage()).Label(locales.CommitMessage()).

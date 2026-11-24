@@ -1,0 +1,106 @@
+package theme
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
+
+func TestBuiltin(t *testing.T) {
+	themes := Builtin()
+	var names []string
+	for _, th := range themes {
+		names = append(names, th.Name)
+		if len(th.Colors) != len(Neutrals)+len(Hues) {
+			t.Errorf("%s has %d colors, want %d", th.Name, len(th.Colors), len(Neutrals)+len(Hues))
+		}
+		if len(th.Lanes()) != len(Hues) {
+			t.Errorf("%s gives %d colors to lanes", th.Name, len(th.Lanes()))
+		}
+		u := th.UI()
+		if u.Dark != th.Dark || u.Background != th.Color("base") || u.Text != th.Color("text") {
+			t.Errorf("%s: the widgets' theme has dark %v, background %v", th.Name, u.Dark, u.Background)
+		}
+		if u.Accent != th.Color("mauve") {
+			t.Errorf("%s: accent %v, want mauve", th.Name, u.Accent)
+		}
+		// The row chosen in a list is between the background and the accent.
+		if l := th.List(); l.Accent == u.Accent || l.Accent == u.Background || l.AccentText != u.Text {
+			t.Errorf("%s: the lists' accent is %v", th.Name, l.Accent)
+		}
+		if th.Editor().Background != u.Background {
+			t.Errorf("%s: the diffs have another background", th.Name)
+		}
+	}
+	if got := strings.Join(names, " "); got != "Latte Frappé Macchiato Mocha" {
+		t.Errorf("themes %q", got)
+	}
+	if themes[0].Dark || !themes[3].Dark || themes[3].Colors["base"] != "#1e1e2e" || themes[0].Colors["mauve"] != "#8839ef" {
+		t.Error("Latte or Mocha is not Catppuccin's")
+	}
+}
+
+func TestFind(t *testing.T) {
+	themes := Builtin()
+	for _, c := range []struct {
+		name string
+		dark bool
+		want string
+	}{
+		{"", false, "Latte"}, {"", true, "Mocha"},
+		{"Frappé", false, "Frappé"}, {"Frappé", true, "Frappé"},
+		{"Gone", true, "Mocha"}, {"Gone", false, "Latte"},
+	} {
+		if got := Find(themes, c.name, c.dark).Name; got != c.want {
+			t.Errorf("Find(%q, dark %v) is %s, want %s", c.name, c.dark, got, c.want)
+		}
+	}
+}
+
+func TestLoad(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, text string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	neutrals := `"text":"#111111","subtext1":"#222222","subtext0":"#333333","overlay2":"#444444","overlay1":"#555555","overlay0":"#666666","surface2":"#777777","surface1":"#888888","surface0":"#999999","base":"#fafafa","mantle":"#f0f0f0","crust":"#e0e0e0"`
+	write("mine.json", `{"name":"Mine","accent":"ink","colors":{`+neutrals+`,"ink":"#123456","blue":"#0000ff"}}`)
+	write("broken.json", `{"name":`)
+	write("unnamed.json", `{"colors":{`+neutrals+`}}`)
+	write("short.json", `{"name":"Short","colors":{"text":"#000000"}}`)
+	write("badhex.json", `{"name":"Bad","colors":{`+neutrals+`,"blue":"blue"}}`)
+	write("noaccent.json", `{"name":"No","accent":"gold","colors":{`+neutrals+`}}`)
+	write("notes.txt", "not a theme")
+
+	themes, problems := Load(dir)
+	if len(themes) != 1 || themes[0].Name != "Mine" {
+		t.Fatalf("themes %+v", themes)
+	}
+	if len(problems) != 5 {
+		t.Errorf("%d problems: %v", len(problems), problems)
+	}
+	mine := &themes[0]
+	// Its accent is its own, it gives the lanes the hues it has, and a
+	// color it has not is its text's.
+	if mine.UI().Accent != ui.Hex("#123456") {
+		t.Errorf("accent %v", mine.UI().Accent)
+	}
+	if lanes := mine.Lanes(); len(lanes) != 1 || lanes[0] != ui.Hex("#0000ff") {
+		t.Errorf("lanes %v", lanes)
+	}
+	if mine.Color("mauve") != ui.Hex("#111111") {
+		t.Errorf("a color it has not: %v", mine.Color("mauve"))
+	}
+	mine.Editor() // with few colors still
+}
+
+func TestMix(t *testing.T) {
+	a, b := ui.RGB(0, 0, 0), ui.RGB(200, 100, 50)
+	if Mix(a, b, 0) != a || Mix(a, b, 1) != b || Mix(a, b, 0.5) != ui.RGB(100, 50, 25) {
+		t.Errorf("mix: %v %v %v", Mix(a, b, 0), Mix(a, b, 1), Mix(a, b, 0.5))
+	}
+}

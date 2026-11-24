@@ -14,6 +14,7 @@ import (
 	"github.com/vulcanshen/catree/internal/app"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/settings"
+	"github.com/vulcanshen/catree/internal/theme"
 )
 
 func main() {
@@ -31,6 +32,12 @@ func main() {
 		if dir, err := mygo.App.Path(mygo.PathUserData); err == nil {
 			file := filepath.Join(dir, "settings.json")
 			a.Settings = settings.Load(file)
+			// And the themes the user added, beside those that come with it.
+			themes, problems := theme.Load(filepath.Join(dir, "themes"))
+			a.Themes = append(a.Themes, themes...)
+			for _, err := range problems {
+				log.Print("theme ", err)
+			}
 			a.OnSettings = func(s settings.Settings) {
 				if err := settings.Save(file, s); err != nil {
 					log.Print(err)

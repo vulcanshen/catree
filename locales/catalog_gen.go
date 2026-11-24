@@ -1135,3 +1135,31 @@ func SettingsLinesLines() string { return In(i18n.Locale()).SettingsLinesLines()
 func (msgs Messages) SettingsLinesLines() string {
 	return Catalog.Format(msgs.locale, "settingsLinesLines", nil)
 }
+
+// SettingsTheme says "Theme"
+// in the language the app shows.
+//
+// Label of the choice of the app's colors.
+func SettingsTheme() string { return In(i18n.Locale()).SettingsTheme() }
+
+// SettingsTheme says "Theme"
+// in the language of msgs.
+//
+// Label of the choice of the app's colors.
+func (msgs Messages) SettingsTheme() string {
+	return Catalog.Format(msgs.locale, "settingsTheme", nil)
+}
+
+// SettingsThemeSystem says "Follow the system"
+// in the language the app shows.
+//
+// The first choice of theme: light or dark as the system is.
+func SettingsThemeSystem() string { return In(i18n.Locale()).SettingsThemeSystem() }
+
+// SettingsThemeSystem says "Follow the system"
+// in the language of msgs.
+//
+// The first choice of theme: light or dark as the system is.
+func (msgs Messages) SettingsThemeSystem() string {
+	return Catalog.Format(msgs.locale, "settingsThemeSystem", nil)
+}

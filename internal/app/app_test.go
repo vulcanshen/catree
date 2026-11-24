@@ -144,6 +144,7 @@ func TestSnapshotRepo(t *testing.T) {
 	a := New(repo)
 	// CATREE_SNAPSHOT_STYLE is how the graph is drawn, as "dot,line".
 	a.Settings.GraphNode, a.Settings.GraphLine, _ = strings.Cut(os.Getenv("CATREE_SNAPSHOT_STYLE"), ",")
+	a.Settings.Theme = os.Getenv("CATREE_SNAPSHOT_THEME")
 	a.ops = nil // leave no log in the repository
 	a.Load()
 	tt := ui.NewTester(a.View, 1000, 560)
