@@ -72,12 +72,6 @@ const (
 	maxLanes = 14 // lanes drawn; wider rows are clipped
 )
 
-// palette is the colors of the graph's lanes, the theme's: the window
-// sets it as it builds, before the graph is drawn.
-var palette = []ui.Color{ui.Hex("#4c9aff")}
-
-func laneColor(lane int32) ui.Color { return palette[int(lane)%len(palette)] }
-
 func (a *App) graphView(c *ui.Context) {
 	t := c.Theme()
 	rows := min(a.offset()+len(a.commits), a.graph.Len())
@@ -123,7 +117,7 @@ func (a *App) graphView(c *ui.Context) {
 				if cm != nil {
 					lk.merge, lk.seed = len(cm.Parents) > 1, cm.Hash
 				}
-				p.Clip(r, 0, func() { drawRow(p, r, &a.graph, i, lk) })
+				p.Clip(r, 0, func() { drawRow(p, r, &a.graph, i, lk, a.color) })
 			})
 			if cm == nil {
 				ui.Text(rc, locales.WipTitle()).Italic().MaxLines(1).Shrink(1)
@@ -131,7 +125,7 @@ func (a *App) graphView(c *ui.Context) {
 				return
 			}
 			for _, ref := range a.refsAt[cm.Hash] {
-				a.refMenu(refBadge(rc, ref, row.Selected(), laneColor(a.graph.Lane(i))), ref)
+				a.refMenu(refBadge(rc, ref, row.Selected(), a.refColor(ref)), ref)
 			}
 			ui.Text(rc, cm.Subject).Grow(1).Shrink(1).MaxLines(1)
 			ui.Text(rc, cm.Author).Width(130).MaxLines(1).TextColor(muted)
@@ -169,7 +163,9 @@ func refBadge(c *ui.Context, ref git.Ref, selected bool, lane ui.Color) ui.Eleme
 	}
 	return b.Children(func() {
 		if ref.Kind == git.Tag {
-			ui.Icon(c, iconTag).FontSize(10).TextColor(mark)
+			ui.Box(c).Size(12, 12).Draw(func(p *ui.Painter, r ui.Rect) {
+				drawTag(p, r.X+r.W/2, r.Y+r.H/2, r.H, mark)
+			})
 		} else {
 			ui.Box(c).Size(10, 10).Draw(func(p *ui.Painter, r ui.Rect) {
 				drawPaw(p, r.X+r.W/2, r.Y+r.H/2, r.W, 0, mark)
@@ -202,7 +198,9 @@ type rowLook struct {
 // committed, and a merge a larger one, of the colors of the two branches
 // it joins; or a dot, a ring for changes not yet committed. Either paths
 // go with either commits.
-func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook) {
+//
+// Color gives the color of a tag of the graph: that of a branch.
+func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color func(tag int32) ui.Color) {
 	x := func(lane int32) float32 { return r.X + laneW + float32(lane)*laneW }
 	top, mid, bottom := r.Y, r.Y+r.H/2, r.Y+r.H
 	own := g.Lane(i)
@@ -226,13 +224,13 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook) {
 	const crossStep = stepsPerRow/2 + 0 // the first of the lower half
 	stepY := func(k int) float32 { return top + r.H*(float32(k)+0.5)/stepsPerRow }
 	var crossings []crossing
-	joined := own // the lane of the branch a merge brings in
+	joined := int32(-1) // the tag of the first path that comes from another lane
 	for _, e := range g.Edges(i) {
 		if e.Part != graph.Bottom || e.To == own {
 			continue
 		}
-		if joined == own {
-			joined = e.To
+		if joined < 0 {
+			joined = e.Tag
 		}
 		if e.To >= maxLanes && own >= maxLanes {
 			continue
@@ -243,7 +241,7 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook) {
 		}
 		crossings = append(crossings, crossing{
 			from: x(e.To), to: x(own) + side*reach,
-			c: laneColor(e.To),
+			c: color(e.Tag),
 		})
 	}
 
@@ -258,8 +256,7 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook) {
 	}
 	// The part of a lane from y0 down to y1. In a trail, the commit is
 	// the step of its own lane.
-	straight := func(lane int32, y0, y1 float32) {
-		c := laneColor(lane)
+	straight := func(lane int32, y0, y1 float32, c ui.Color) {
 		if lk.lines {
 			if lane == own { // up to the commit, or down from it
 				if y0 < mid {
@@ -283,7 +280,8 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook) {
 		}
 	}
 	for m := g.Through(i) & (1<<maxLanes - 1); m != 0; m &= m - 1 {
-		straight(int32(bits.TrailingZeros64(m)), top, bottom)
+		lane := int32(bits.TrailingZeros64(m))
+		straight(lane, top, bottom, color(g.ThroughTag(i, lane)))
 	}
 	for _, e := range g.Edges(i) {
 		if e.From >= maxLanes && e.To >= maxLanes {
@@ -292,9 +290,9 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook) {
 		xf, xt := x(e.From), x(e.To)
 		switch {
 		case e.Part == graph.Top:
-			straight(e.From, top, mid)
+			straight(e.From, top, mid, color(e.Tag))
 		case e.From == e.To:
-			straight(e.To, mid, bottom)
+			straight(e.To, mid, bottom, color(e.Tag))
 		case lk.lines:
 			side := float32(1)
 			if xt < xf {
@@ -302,7 +300,7 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook) {
 			}
 			var path ui.Path
 			path.MoveTo(xf+side*reach, mid).QuadTo(xt, mid, xt, bottom)
-			p.StrokePath(&path, 2, laneColor(e.To))
+			p.StrokePath(&path, 2, color(e.Tag))
 		}
 	}
 	if !lk.lines {
@@ -323,7 +321,11 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook) {
 		}
 	}
 
-	c := laneColor(own)
+	c := color(g.Tag(i))
+	other := c // of the path that comes from another lane
+	if joined >= 0 {
+		other = color(joined)
+	}
 	switch {
 	case lk.dots:
 		var dot ui.Path
@@ -335,11 +337,11 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook) {
 			p.FillPath(&dot, c)
 		}
 	case lk.merge:
-		drawMixedPaw(p, x(own), mid, mergePaw, c, laneColor(joined), lk.seed)
-	case joined != own && !lk.hollow:
+		drawMixedPaw(p, x(own), mid, mergePaw, c, other, lk.seed)
+	case joined >= 0 && !lk.hollow:
 		// A path comes to it from another lane: of the colors of both
 		// lanes, as a merge is, though no larger than any commit.
-		drawMixedPaw(p, x(own), mid, nodePaw, c, laneColor(joined), lk.seed)
+		drawMixedPaw(p, x(own), mid, nodePaw, c, other, lk.seed)
 	default:
 		if lk.hollow {
 			c.A = 110

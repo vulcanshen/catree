@@ -160,6 +160,53 @@ func TestSnapshotRepo(t *testing.T) {
 	}
 }
 
+// TestSnapshotIcons draws the marks of the graph, large and at their own
+// size, to CATREE_SNAPSHOT_ICONS, to choose among them.
+func TestSnapshotIcons(t *testing.T) {
+	out := os.Getenv("CATREE_SNAPSHOT_ICONS")
+	if out == "" {
+		t.Skip("set CATREE_SNAPSHOT_ICONS to a png path")
+	}
+	marks := []struct {
+		name string
+		draw func(p *ui.Painter, cx, cy, size float32, c ui.Color)
+	}{
+		{"Tag", drawTag},
+		{"Paw", func(p *ui.Painter, cx, cy, size float32, c ui.Color) { drawPaw(p, cx, cy, size, 0, c) }},
+	}
+	view := func(c *ui.Context) {
+		t := c.Theme()
+		ui.Row(c).Fill().Center().Gap(40).Children(func() {
+			for _, m := range marks {
+				ui.Column(c).AlignItems(ui.Center).Gap(16).Children(func() {
+					ui.Text(c, m.name).Bold()
+					ui.Box(c).Size(120, 120).Draw(func(p *ui.Painter, r ui.Rect) {
+						m.draw(p, r.X+r.W/2, r.Y+r.H/2, r.H, t.Warning)
+					})
+					ui.Row(c).Gap(14).AlignItems(ui.Center).Children(func() {
+						for _, size := range []float32{24, 16, 12} {
+							ui.Box(c).Size(size, size).Draw(func(p *ui.Painter, r ui.Rect) {
+								m.draw(p, r.X+r.W/2, r.Y+r.H/2, r.H, t.Warning)
+							})
+						}
+					})
+				})
+			}
+		})
+	}
+	tt := ui.NewTester(view, 420, 260)
+	tt.SetScale(2)
+	tt.Frame()
+	f, err := os.Create(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, tt.Image()); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestSnapshot(t *testing.T) {
 	if os.Getenv("CATREE_SNAPSHOT_REPO") != "" {
 		t.Skip("TestSnapshotRepo draws it")

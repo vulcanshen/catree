@@ -126,6 +126,64 @@ func drawMixedPaw(p *ui.Painter, cx, cy, size float32, a, b ui.Color, seed strin
 	p.FillPath(&second, b)
 }
 
+// drawTag draws the mark of a tag: a label, square at the corner with
+// the hole its string goes through and pointed at the other, with the
+// head of a cat cut out of it. Size DIPs across, centered at (cx, cy).
+func drawTag(p *ui.Painter, cx, cy, size float32, c ui.Color) {
+	pl := place(cx, cy, size, 0)
+	var path ui.Path
+	move := func(u, v float32) { x, y := pl.point(u, v); path.MoveTo(x, y) }
+	line := func(u, v float32) { x, y := pl.point(u, v); path.LineTo(x, y) }
+	round := func(cu, cv, u, v float32) { // a corner, turned at (cu, cv)
+		qx, qy := pl.point(cu, cv)
+		x, y := pl.point(u, v)
+		path.QuadTo(qx, qy, x, y)
+	}
+	// From the top of the square corner, round the point, and back.
+	move(16, 6)
+	line(46, 6)
+	round(51, 6, 55, 10)
+	line(91, 46)
+	round(97, 52, 91, 58)
+	line(58, 91)
+	round(52, 97, 46, 91)
+	line(10, 55)
+	round(6, 51, 6, 46)
+	line(6, 16)
+	round(6, 6, 16, 6)
+	path.Close()
+	pl.ellipse(&path, 24, 24, 7, 7, 0) // the hole for its string
+	// The head of a cat, as large as fits with the same room on every
+	// side: in the middle of the largest circle the label has clear of
+	// its edges and of the hole. Round and wide, with small ears set
+	// apart, and no face. One outline, ears and all: shapes of a path
+	// that overlap would cut each other out.
+	head := pl
+	head.cx, head.cy = pl.point(52, 49.5)
+	head.scale = pl.scale * 0.54
+	at := head.point
+	shape := func(from [2]float32, quads ...[4]float32) {
+		x, y := at(from[0], from[1])
+		path.MoveTo(x, y)
+		for _, q := range quads {
+			qx, qy := at(q[0], q[1])
+			x, y = at(q[2], q[3])
+			path.QuadTo(qx, qy, x, y)
+		}
+		path.Close()
+	}
+	shape([2]float32{23, 23}, // the tip of the left ear
+		[4]float32{31, 26, 39, 34}, // down its inside
+		[4]float32{50, 31, 61, 34}, // across the top of the head
+		[4]float32{69, 26, 77, 23}, // up the inside of the right ear
+		[4]float32{84, 34, 85, 52}, // down its outside, to the cheek
+		[4]float32{90, 88, 50, 88}, // round the right cheek to the chin
+		[4]float32{10, 88, 15, 52}, // and the left cheek
+		[4]float32{16, 34, 23, 23}, // up the outside of the left ear
+	)
+	p.FillPath(path.FillRule(ui.EvenOdd), c)
+}
+
 const (
 	nodePaw  = 14  // DIPs, the print of a commit
 	mergePaw = 20  // that of a merge

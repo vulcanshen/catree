@@ -213,21 +213,6 @@ func (t *Theme) List() *ui.Theme {
 // Sidebar returns the color behind the panels beside the graph.
 func (t *Theme) Sidebar() ui.Color { return t.Color("mantle") }
 
-// Lanes returns the colors of the graph's lanes, in the order they are
-// given out: the theme's hues, those it has.
-func (t *Theme) Lanes() []ui.Color {
-	var lanes []ui.Color
-	for _, name := range Hues {
-		if _, ok := t.Colors[name]; ok {
-			lanes = append(lanes, t.Color(name))
-		}
-	}
-	if len(lanes) == 0 {
-		lanes = []ui.Color{t.accent()}
-	}
-	return lanes
-}
-
 // Editor returns the theme of the diffs: the widgets', with the tokens of
 // code in the theme's colors, as Catppuccin's own style guide gives them.
 func (t *Theme) Editor() *editor.Theme {

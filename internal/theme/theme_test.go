@@ -17,9 +17,6 @@ func TestBuiltin(t *testing.T) {
 		if len(th.Colors) != len(Neutrals)+len(Hues) {
 			t.Errorf("%s has %d colors, want %d", th.Name, len(th.Colors), len(Neutrals)+len(Hues))
 		}
-		if len(th.Lanes()) != len(Hues) {
-			t.Errorf("%s gives %d colors to lanes", th.Name, len(th.Lanes()))
-		}
 		u := th.UI()
 		if u.Dark != th.Dark || u.Background != th.Color("base") || u.Text != th.Color("text") {
 			t.Errorf("%s: the widgets' theme has dark %v, background %v", th.Name, u.Dark, u.Background)
@@ -89,7 +86,7 @@ func TestLoad(t *testing.T) {
 	if mine.UI().Accent != ui.Hex("#123456") {
 		t.Errorf("accent %v", mine.UI().Accent)
 	}
-	if lanes := mine.Lanes(); len(lanes) != 1 || lanes[0] != ui.Hex("#0000ff") {
+	if lanes := mine.Lanes(6); len(lanes) != 6 || lanes[0] != ui.Hex("#0000ff") {
 		t.Errorf("lanes %v", lanes)
 	}
 	if mine.Color("mauve") != ui.Hex("#111111") {

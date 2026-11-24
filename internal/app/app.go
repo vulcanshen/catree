@@ -51,8 +51,17 @@ type App struct {
 	loaded  bool           // every commit is read
 	loading int            // counts the loads, so that an older one stops
 	graph   graph.Graph    // of the uncommitted changes, if any, then the commits
-	list    ui.ListState
-	chosen  int // the row selected, -1 for none
+	namer   graph.Namer    // which branch each commit is on
+	tags    []string       // the branches of the graph's tags, by number
+	tagOf   map[string]int32
+	// The color of each branch is its place among the lanes of the theme,
+	// taken as the branch first shows and kept while the window is open:
+	// no two branches have the same, whatever comes and goes.
+	place  map[string]int
+	lanes  []ui.Color // the colors of the theme for branches, as many as places
+	theme  *theme.Theme
+	list   ui.ListState
+	chosen int // the row selected, -1 for none
 
 	head   string            // the commit checked out
 	status []git.StatusEntry // the uncommitted changes
@@ -136,7 +145,7 @@ func (a *App) Load(then ...func()) {
 				for _, c := range cs {
 					a.rowOf[c.Hash] = len(a.commits)
 					a.commits = append(a.commits, c)
-					a.graph.Add(c.Hash, c.Parents)
+					a.addToGraph(c)
 				}
 			})
 			return load == a.loading
@@ -168,17 +177,103 @@ func firstError(errs ...error) error {
 // layout lays the graph out anew: the uncommitted changes, as a commit to
 // come on HEAD, then the commits.
 func (a *App) layout() {
-	a.graph = graph.Graph{}
+	a.graph, a.namer = graph.Graph{}, graph.Namer{}
+	a.tags, a.tagOf = nil, map[string]int32{}
+	for _, ref := range a.refs {
+		if ref.Kind == git.Branch || ref.Kind == git.Remote {
+			a.namer.Tip(ref.Hash, ref.Name, ref.Kind == git.Remote)
+		}
+	}
 	if a.wip {
+		// On the branch of the commit they will be committed on.
 		var parents []string
+		key := graph.Unnamed(wipKey)
 		if a.head != "" {
 			parents = []string{a.head}
+			if on := a.namer.Of(a.head); on != "" {
+				key = on
+			} else {
+				key = graph.Unnamed(a.head)
+			}
 		}
-		a.graph.Add(wipKey, parents)
+		tag := a.tagFor(key)
+		a.graph.Add(wipKey, parents, tag, []int32{tag})
 	}
 	for _, c := range a.commits {
-		a.graph.Add(c.Hash, c.Parents)
+		a.addToGraph(c)
 	}
+}
+
+// addToGraph lays a commit out below those of the graph, on its branch.
+func (a *App) addToGraph(c git.Commit) {
+	key, paths := a.namer.Next(c.Hash, c.Parents, c.Subject)
+	tags := make([]int32, len(paths))
+	for i, p := range paths {
+		tags[i] = a.tagFor(p)
+	}
+	a.graph.Add(c.Hash, c.Parents, a.tagFor(key), tags)
+}
+
+// tagFor returns the number the graph knows a branch by.
+func (a *App) tagFor(key string) int32 {
+	if tag, ok := a.tagOf[key]; ok {
+		return tag
+	}
+	if a.tagOf == nil {
+		a.tagOf = map[string]int32{}
+	}
+	tag := int32(len(a.tags))
+	a.tags, a.tagOf[key] = append(a.tags, key), tag
+	return tag
+}
+
+// color returns the color of a tag of the graph: that of its branch.
+func (a *App) color(tag int32) ui.Color {
+	if tag < 0 || int(tag) >= len(a.tags) {
+		return a.branchColor("")
+	}
+	return a.branchColor(a.tags[tag])
+}
+
+// branchColor returns the color of a branch: one no other branch has,
+// the next of the theme the first time the branch is asked for, and made
+// then if the theme has not that many. The main branch has the first.
+func (a *App) branchColor(key string) ui.Color {
+	if a.theme == nil {
+		return ui.Hex("#4c9aff")
+	}
+	if a.place == nil {
+		a.place = map[string]int{"": 0}
+	}
+	at, ok := a.place[key]
+	if !ok {
+		if theme.Trunk(key) {
+			at = 0
+		} else {
+			// The first is the main branch's, whether there is one or not.
+			at = 1
+			for _, used := range a.place {
+				at = max(at, used+1)
+			}
+		}
+		a.place[key] = at
+	}
+	if at >= len(a.lanes) {
+		a.lanes = a.theme.Lanes(at + 8) // some ahead, not to make them one by one
+	}
+	return a.lanes[at]
+}
+
+// refColor returns the color of a branch, a remote's being that of the
+// branch of its name.
+func (a *App) refColor(ref git.Ref) ui.Color {
+	name := ref.Name
+	if ref.Kind == git.Remote {
+		if _, rest, ok := strings.Cut(name, "/"); ok {
+			name = rest
+		}
+	}
+	return a.branchColor(name)
 }
 
 // offset is how many rows come before the commits'.
@@ -658,7 +753,7 @@ func (a *App) useTheme(c *ui.Context) {
 	}
 	if th.Name != a.look.name {
 		a.look = look{name: th.Name, ui: th.UI(), list: th.List(), editor: th.Editor(), sidebar: th.Sidebar()}
-		palette = th.Lanes()
+		a.theme, a.lanes = th, nil
 		if a.diff != nil {
 			a.diff.Theme = a.look.editor
 		}
