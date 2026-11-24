@@ -1651,3 +1651,91 @@ func OpDiscardAll() string { return In(i18n.Locale()).OpDiscardAll() }
 func (msgs Messages) OpDiscardAll() string {
 	return Catalog.Format(msgs.locale, "opDiscardAll", nil)
 }
+
+// MenuCherryPick says "Cherry-pick this commit"
+// in the language the app shows.
+//
+// Menu item of a commit: commit its changes again on the branch checked
+// out.
+func MenuCherryPick() string { return In(i18n.Locale()).MenuCherryPick() }
+
+// MenuCherryPick says "Cherry-pick this commit"
+// in the language of msgs.
+//
+// Menu item of a commit: commit its changes again on the branch checked
+// out.
+func (msgs Messages) MenuCherryPick() string {
+	return Catalog.Format(msgs.locale, "menuCherryPick", nil)
+}
+
+// MenuRevert says "Revert this commit"
+// in the language the app shows.
+//
+// Menu item of a commit: make a new commit that undoes its changes.
+func MenuRevert() string { return In(i18n.Locale()).MenuRevert() }
+
+// MenuRevert says "Revert this commit"
+// in the language of msgs.
+//
+// Menu item of a commit: make a new commit that undoes its changes.
+func (msgs Messages) MenuRevert() string {
+	return Catalog.Format(msgs.locale, "menuRevert", nil)
+}
+
+// OpCherryPick says "the cherry-pick of “{subject}”"
+// in the language the app shows.
+//
+// Names a cherry-pick, after Undo or Redo.
+func OpCherryPick(subject string) string { return In(i18n.Locale()).OpCherryPick(subject) }
+
+// OpCherryPick says "the cherry-pick of “{subject}”"
+// in the language of msgs.
+//
+// Names a cherry-pick, after Undo or Redo.
+func (msgs Messages) OpCherryPick(subject string) string {
+	return Catalog.Format(msgs.locale, "opCherryPick", map[string]any{"subject": subject})
+}
+
+// OpRevert says "the revert of “{subject}”"
+// in the language the app shows.
+//
+// Names a revert, after Undo or Redo.
+func OpRevert(subject string) string { return In(i18n.Locale()).OpRevert(subject) }
+
+// OpRevert says "the revert of “{subject}”"
+// in the language of msgs.
+//
+// Names a revert, after Undo or Redo.
+func (msgs Messages) OpRevert(subject string) string {
+	return Catalog.Format(msgs.locale, "opRevert", map[string]any{"subject": subject})
+}
+
+// PickConflicts says "Can't cherry-pick: this commit changes lines that are different here. Catree can't resolve conflicts yet, so nothing …"
+// in the language the app shows.
+//
+// Shown in the toolbar when a cherry-pick stopped at conflicts and was
+// aborted.
+func PickConflicts() string { return In(i18n.Locale()).PickConflicts() }
+
+// PickConflicts says "Can't cherry-pick: this commit changes lines that are different here. Catree can't resolve conflicts yet, so nothing …"
+// in the language of msgs.
+//
+// Shown in the toolbar when a cherry-pick stopped at conflicts and was
+// aborted.
+func (msgs Messages) PickConflicts() string {
+	return Catalog.Format(msgs.locale, "pickConflicts", nil)
+}
+
+// RevertConflicts says "Can't revert: later commits changed the same lines. Catree can't resolve conflicts yet, so nothing was changed."
+// in the language the app shows.
+//
+// Shown in the toolbar when a revert stopped at conflicts and was aborted.
+func RevertConflicts() string { return In(i18n.Locale()).RevertConflicts() }
+
+// RevertConflicts says "Can't revert: later commits changed the same lines. Catree can't resolve conflicts yet, so nothing was changed."
+// in the language of msgs.
+//
+// Shown in the toolbar when a revert stopped at conflicts and was aborted.
+func (msgs Messages) RevertConflicts() string {
+	return Catalog.Format(msgs.locale, "revertConflicts", nil)
+}

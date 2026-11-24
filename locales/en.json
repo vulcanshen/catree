@@ -623,5 +623,41 @@
   "opDiscardAll": "the discard of all changes",
   "@opDiscardAll": {
     "description": "Names a discard of every unstaged file, after Undo or Redo."
+  },
+  "menuCherryPick": "Cherry-pick this commit",
+  "@menuCherryPick": {
+    "description": "Menu item of a commit: commit its changes again on the branch checked out."
+  },
+  "menuRevert": "Revert this commit",
+  "@menuRevert": {
+    "description": "Menu item of a commit: make a new commit that undoes its changes."
+  },
+  "opCherryPick": "the cherry-pick of “{subject}”",
+  "@opCherryPick": {
+    "description": "Names a cherry-pick, after Undo or Redo.",
+    "placeholders": {
+      "subject": {
+        "type": "String",
+        "example": "Fix the parser"
+      }
+    }
+  },
+  "opRevert": "the revert of “{subject}”",
+  "@opRevert": {
+    "description": "Names a revert, after Undo or Redo.",
+    "placeholders": {
+      "subject": {
+        "type": "String",
+        "example": "Fix the parser"
+      }
+    }
+  },
+  "pickConflicts": "Can't cherry-pick: this commit changes lines that are different here. Catree can't resolve conflicts yet, so nothing was changed.",
+  "@pickConflicts": {
+    "description": "Shown in the toolbar when a cherry-pick stopped at conflicts and was aborted."
+  },
+  "revertConflicts": "Can't revert: later commits changed the same lines. Catree can't resolve conflicts yet, so nothing was changed.",
+  "@revertConflicts": {
+    "description": "Shown in the toolbar when a revert stopped at conflicts and was aborted."
   }
 }

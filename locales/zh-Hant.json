@@ -112,5 +112,11 @@
   "menuDiscard": "捨棄 {path} 的修改",
   "menuDiscardAll": "捨棄所有還沒 stage 的修改",
   "opDiscard": "：捨棄 {path} 的修改",
-  "opDiscardAll": "：捨棄所有修改"
+  "opDiscardAll": "：捨棄所有修改",
+  "menuCherryPick": "Cherry-pick 這個 commit",
+  "menuRevert": "Revert 這個 commit",
+  "opCherryPick": "：cherry-pick「{subject}」",
+  "opRevert": "：revert「{subject}」",
+  "pickConflicts": "沒辦法 cherry-pick：這個 commit 改的地方，在這裡的內容不一樣，有衝突。Catree 還不能解衝突，所以什麼都沒動。",
+  "revertConflicts": "沒辦法 revert：後來的 commit 又改過同樣的地方，有衝突。Catree 還不能解衝突，所以什麼都沒動。"
 }

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -105,6 +106,28 @@ func (a *App) checkoutRemote(remoteBranch string) {
 // merge merges a branch into the one checked out.
 func (a *App) merge(name string) {
 	a.operate("merge", name, "", func() error { return a.repo.Merge(name) })
+}
+
+// cherryPick commits a commit's changes again on what is checked out,
+// and revert commits their opposite.
+func (a *App) cherryPick(cm git.Commit) {
+	a.operate("cherry-pick", cm.Subject, "", func() error {
+		return conflicts(a.repo.CherryPick(cm.Hash), locales.PickConflicts())
+	})
+}
+
+func (a *App) revert(cm git.Commit) {
+	a.operate("revert", cm.Subject, "", func() error {
+		return conflicts(a.repo.Revert(cm.Hash), locales.RevertConflicts())
+	})
+}
+
+// conflicts says in the words of the operation that conflicts stopped it.
+func conflicts(err error, message string) error {
+	if errors.Is(err, git.ErrConflicts) {
+		return errors.New(message)
+	}
+	return err
 }
 
 // current is the branch checked out, "" when HEAD is detached.
@@ -316,6 +339,14 @@ func (a *App) commitMenu(c *ui.Context, m *ui.Menu, cm *git.Commit) {
 		if ref.Kind == git.Branch || ref.Kind == git.Remote {
 			a.mergeItem(m, ref.Name)
 		}
+	}
+	// A merge has no one change to pick or to revert.
+	one, picked := len(cm.Parents) < 2, *cm
+	if m.Item(locales.MenuCherryPick()).Disabled(!one || hash == a.head).Chosen() {
+		a.later(func() { a.cherryPick(picked) })
+	}
+	if m.Item(locales.MenuRevert()).Disabled(!one).Chosen() {
+		a.later(func() { a.revert(picked) })
 	}
 	m.Separator()
 	if m.Item(locales.MenuCreateBranch()).Chosen() {

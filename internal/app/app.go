@@ -684,6 +684,10 @@ func describe(s *oplog.Step) string {
 		return locales.OpPull(s.Label)
 	case "merge":
 		return locales.OpMerge(s.Label)
+	case "cherry-pick":
+		return locales.OpCherryPick(s.Label)
+	case "revert":
+		return locales.OpRevert(s.Label)
 	case "discard":
 		if s.Label == "" {
 			return locales.OpDiscardAll()
