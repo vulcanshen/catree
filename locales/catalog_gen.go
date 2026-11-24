@@ -1163,3 +1163,51 @@ func SettingsThemeSystem() string { return In(i18n.Locale()).SettingsThemeSystem
 func (msgs Messages) SettingsThemeSystem() string {
 	return Catalog.Format(msgs.locale, "settingsThemeSystem", nil)
 }
+
+// GraphScope says "Line kept on the left"
+// in the language the app shows.
+//
+// Name, for screen readers, of the choice over the graph between Current
+// and All.
+func GraphScope() string { return In(i18n.Locale()).GraphScope() }
+
+// GraphScope says "Line kept on the left"
+// in the language of msgs.
+//
+// Name, for screen readers, of the choice over the graph between Current
+// and All.
+func (msgs Messages) GraphScope() string {
+	return Catalog.Format(msgs.locale, "graphScope", nil)
+}
+
+// GraphCurrent says "Current"
+// in the language the app shows.
+//
+// Over the graph: the branch chosen in the sidebar, or the one checked out,
+// is kept in the first lane. Short: it is a tab.
+func GraphCurrent() string { return In(i18n.Locale()).GraphCurrent() }
+
+// GraphCurrent says "Current"
+// in the language of msgs.
+//
+// Over the graph: the branch chosen in the sidebar, or the one checked out,
+// is kept in the first lane. Short: it is a tab.
+func (msgs Messages) GraphCurrent() string {
+	return Catalog.Format(msgs.locale, "graphCurrent", nil)
+}
+
+// GraphAll says "All"
+// in the language the app shows.
+//
+// Over the graph: the main branch is kept in the first lane. Short: it is a
+// tab.
+func GraphAll() string { return In(i18n.Locale()).GraphAll() }
+
+// GraphAll says "All"
+// in the language of msgs.
+//
+// Over the graph: the main branch is kept in the first lane. Short: it is a
+// tab.
+func (msgs Messages) GraphAll() string {
+	return Catalog.Format(msgs.locale, "graphAll", nil)
+}

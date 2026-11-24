@@ -5,6 +5,26 @@ import (
 	"testing"
 )
 
+type row struct {
+	lane    int32
+	tag     int32
+	through uint64
+	edges   []Edge
+}
+
+func check(t *testing.T, g *Graph, rows []row) {
+	t.Helper()
+	if g.Len() != len(rows) {
+		t.Fatalf("%d rows, want %d", g.Len(), len(rows))
+	}
+	for i, want := range rows {
+		if g.Lane(i) != want.lane || g.Tag(i) != want.tag || g.Through(i) != want.through || !slices.Equal(g.Edges(i), want.edges) {
+			t.Errorf("row %d: lane %d, tag %d, through %b, edges %v; want %+v",
+				i, g.Lane(i), g.Tag(i), g.Through(i), g.Edges(i), want)
+		}
+	}
+}
+
 func TestMerge(t *testing.T) {
 	// m merges b into a; both come from r. Tags: 1 for the trunk, 2 for b.
 	//   m
@@ -19,27 +39,18 @@ func TestMerge(t *testing.T) {
 	g.Add("b", []string{"r"}, 2, []int32{2})
 	g.Add("r", nil, 1, nil)
 
-	if g.Len() != 4 || g.Lanes() != 2 {
-		t.Fatalf("%d rows, %d lanes", g.Len(), g.Lanes())
+	if g.Lanes() != 2 {
+		t.Fatalf("%d lanes", g.Lanes())
 	}
-	rows := []struct {
-		lane    int32
-		tag     int32
-		through uint64
-		edges   []Edge
-	}{
+	check(t, &g, []row{
+		// The merge leaves for b in a lane of its own.
 		{0, 1, 0, []Edge{{0, 0, Bottom, 1}, {0, 1, Bottom, 2}}},
 		{0, 1, 0b10, []Edge{{0, 0, Top, 1}, {0, 0, Bottom, 1}}},
-		// b joins the lane waiting for r, which the trunk took.
-		{1, 2, 0b01, []Edge{{1, 1, Top, 2}, {1, 0, Bottom, 1}}},
-		{0, 1, 0, []Edge{{0, 0, Top, 1}}},
-	}
-	for i, want := range rows {
-		if g.Lane(i) != want.lane || g.Tag(i) != want.tag || g.Through(i) != want.through || !slices.Equal(g.Edges(i), want.edges) {
-			t.Errorf("row %d: lane %d, tag %d, through %b, edges %v; want %+v",
-				i, g.Lane(i), g.Tag(i), g.Through(i), g.Edges(i), want)
-		}
-	}
+		// b keeps its lane down to r, as a does.
+		{1, 2, 0b01, []Edge{{1, 1, Top, 2}, {1, 1, Bottom, 2}}},
+		// Both come to r: the trunk straight down, b from the side.
+		{0, 1, 0, []Edge{{0, 0, Top, 1}, {1, 0, Top, 2}}},
+	})
 	// The lanes passing by have the tags of their paths.
 	if got := g.ThroughTag(1, 1); got != 2 {
 		t.Errorf("lane 1 passes row 1 with tag %d, want 2", got)
@@ -51,29 +62,94 @@ func TestMerge(t *testing.T) {
 
 func TestLanesAreReused(t *testing.T) {
 	// Two branches, one after the other, off a line: the second takes the
-	// lane the first left, with its own tag.
+	// lane the first left.
 	var g Graph
-	g.Add("b2", []string{"x"}, 2, nil)
 	g.Add("tip", []string{"x"}, 1, nil)
+	g.Add("b2", []string{"x"}, 2, nil)
 	g.Add("x", []string{"y"}, 1, nil)
-	g.Add("b1", []string{"z"}, 3, nil)
-	g.Add("y", []string{"z"}, 1, nil)
-	g.Add("z", nil, 1, nil)
+	g.Add("b1", []string{"y"}, 3, nil)
+	g.Add("y", nil, 1, nil)
 	if g.Lanes() != 2 {
 		t.Errorf("%d lanes, want 2", g.Lanes())
 	}
-	// Lane 0: b2's path to x (tag 2), which x goes on in to y (tag 1).
-	for row, want := range map[int]int32{1: 2, 2: 2, 3: 1} {
-		if got := g.ThroughTag(row, 0); got != want {
-			t.Errorf("above row %d lane 0 has tag %d, want %d", row, got, want)
+	for i, want := range []int32{0, 1, 0, 1, 0} {
+		if g.Lane(i) != want {
+			t.Errorf("row %d is in lane %d, want %d", i, g.Lane(i), want)
 		}
 	}
-	// Lane 1, which tip left at once, is b1's to z (tag 3).
-	if got := g.ThroughTag(4, 1); got != 3 {
-		t.Errorf("above row 4 lane 1 has tag %d, want 3", got)
-	}
 	// Without tags for the paths, a path has its commit's.
-	if e := g.Edges(0); len(e) != 1 || e[0].Tag != 2 {
-		t.Errorf("edges of the first row: %v", e)
+	if e := g.Edges(1); len(e) != 1 || e[0].Tag != 2 {
+		t.Errorf("edges of b2: %v", e)
+	}
+	if got := g.ThroughTag(4, 1); got != 3 {
+		t.Errorf("lane 1 comes to y with tag %d, want 3", got)
+	}
+}
+
+// The pinned line has the first lane, whatever comes before it: here a
+// branch newer than the trunk, which a plain layout would give the first.
+func TestPinned(t *testing.T) {
+	commits := []struct {
+		hash    string
+		parents []string
+		tag     int32
+	}{
+		{"f2", []string{"f1"}, 2},
+		{"f1", []string{"m1"}, 2},
+		{"m2", []string{"m1"}, 1},
+		{"m1", []string{"m0"}, 1},
+		{"m0", nil, 1},
+	}
+	lanes := func(pin string) []int32 {
+		var g Graph
+		g.Pin(pin)
+		for _, c := range commits {
+			g.Add(c.hash, c.parents, c.tag, nil)
+		}
+		var out []int32
+		for i := range commits {
+			out = append(out, g.Lane(i))
+		}
+		return out
+	}
+	if got, want := lanes(""), []int32{0, 0, 1, 0, 0}; !slices.Equal(got, want) {
+		t.Errorf("with none pinned: %v, want %v", got, want)
+	}
+	// The trunk pinned: the branch is beside it, and joins it at m1.
+	if got, want := lanes("m2"), []int32{1, 1, 0, 0, 0}; !slices.Equal(got, want) {
+		t.Errorf("with the trunk pinned: %v, want %v", got, want)
+	}
+	// The branch pinned: it has the first lane down to the root, through
+	// the commits it shares with the trunk, and the trunk joins it.
+	if got, want := lanes("f2"), []int32{0, 0, 1, 0, 0}; !slices.Equal(got, want) {
+		t.Errorf("with the branch pinned: %v, want %v", got, want)
+	}
+
+	var g Graph
+	g.Pin("m2")
+	for _, c := range commits {
+		g.Add(c.hash, c.parents, c.tag, nil)
+	}
+	// Above the trunk's first commit its lane is empty: nothing passes
+	// there. Beside that commit, the branch goes by on its way to m1.
+	if g.Through(0) != 0 || g.Through(1) != 0 || g.Through(2) != 0b10 {
+		t.Errorf("through %b, %b and %b", g.Through(0), g.Through(1), g.Through(2))
+	}
+	// At m1 the trunk comes straight down and the branch from the side.
+	if want := []Edge{{0, 0, Top, 1}, {1, 0, Top, 2}, {0, 0, Bottom, 1}}; !slices.Equal(g.Edges(3), want) {
+		t.Errorf("edges of m1: %v, want %v", g.Edges(3), want)
+	}
+}
+
+// A merge of a commit that a lane already waits for goes to that lane.
+func TestMergeIntoAWaitingLane(t *testing.T) {
+	var g Graph
+	g.Add("a", []string{"x"}, 1, nil)
+	g.Add("m", []string{"y", "x"}, 2, nil)
+	if want := []Edge{{1, 1, Bottom, 2}, {1, 0, Bottom, 1}}; !slices.Equal(g.Edges(1), want) {
+		t.Errorf("edges of the merge: %v, want %v", g.Edges(1), want)
+	}
+	if g.Lanes() != 2 {
+		t.Errorf("%d lanes, want 2", g.Lanes())
 	}
 }

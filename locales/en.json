@@ -447,5 +447,17 @@
   "settingsThemeSystem": "Follow the system",
   "@settingsThemeSystem": {
     "description": "The first choice of theme: light or dark as the system is."
+  },
+  "graphScope": "Line kept on the left",
+  "@graphScope": {
+    "description": "Name, for screen readers, of the choice over the graph between Current and All."
+  },
+  "graphCurrent": "Current",
+  "@graphCurrent": {
+    "description": "Over the graph: the branch chosen in the sidebar, or the one checked out, is kept in the first lane. Short: it is a tab."
+  },
+  "graphAll": "All",
+  "@graphAll": {
+    "description": "Over the graph: the main branch is kept in the first lane. Short: it is a tab."
   }
 }

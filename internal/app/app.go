@@ -52,8 +52,13 @@ type App struct {
 	loading int            // counts the loads, so that an older one stops
 	graph   graph.Graph    // of the uncommitted changes, if any, then the commits
 	namer   graph.Namer    // which branch each commit is on
-	tags    []string       // the branches of the graph's tags, by number
-	tagOf   map[string]int32
+	// The line the graph keeps in its first lane: that of the main branch
+	// when all, else that of the ref last chosen in the sidebar, by name,
+	// or of the commit checked out when none was.
+	all    bool
+	pinned string
+	tags   []string // the branches of the graph's tags, by number
+	tagOf  map[string]int32
 	// The color of each branch is its place among the lanes of the theme,
 	// taken as the branch first shows and kept while the window is open:
 	// no two branches have the same, whatever comes and goes.
@@ -179,6 +184,7 @@ func firstError(errs ...error) error {
 func (a *App) layout() {
 	a.graph, a.namer = graph.Graph{}, graph.Namer{}
 	a.tags, a.tagOf = nil, map[string]int32{}
+	a.graph.Pin(a.pin())
 	for _, ref := range a.refs {
 		if ref.Kind == git.Branch || ref.Kind == git.Remote {
 			a.namer.Tip(ref.Hash, ref.Name, ref.Kind == git.Remote)
@@ -201,6 +207,58 @@ func (a *App) layout() {
 	}
 	for _, c := range a.commits {
 		a.addToGraph(c)
+	}
+}
+
+// pin returns the commit whose line the graph keeps in its first lane:
+// the uncommitted changes, when they are on top of it.
+func (a *App) pin() string {
+	hash := a.head
+	if a.all {
+		hash = ""
+		// The main branch, or a remote's when there is none here.
+		for _, kind := range []git.RefKind{git.Remote, git.Branch} {
+			for _, ref := range a.refs {
+				name := ref.Name
+				if kind == git.Remote {
+					_, name, _ = strings.Cut(name, "/")
+				}
+				if ref.Kind == kind && theme.Trunk(name) {
+					hash = ref.Hash
+				}
+			}
+		}
+	} else if a.pinned != "" {
+		for _, ref := range a.refs {
+			if ref.Name == a.pinned && ref.Kind != git.Stash {
+				hash = ref.Hash
+			}
+		}
+	}
+	if a.wip && hash != "" && hash == a.head {
+		return wipKey
+	}
+	return hash
+}
+
+// showLine keeps the line of a ref in the first lane of the graph, as
+// the sidebar chooses it.
+func (a *App) showLine(ref git.Ref) {
+	if ref.Kind == git.Stash || a.pinned == ref.Name {
+		return
+	}
+	a.pinned = ref.Name
+	if !a.all {
+		a.layout()
+	}
+}
+
+// setAll shows the graph with the main branch in its first lane, or with
+// the line chosen in the sidebar.
+func (a *App) setAll(all bool) {
+	if a.all != all {
+		a.all = all
+		a.layout()
 	}
 }
 
@@ -311,7 +369,7 @@ func (a *App) setRefs(refs []git.Ref) {
 		}
 		if ref.Kind != last {
 			last = ref.Kind
-			a.side = append(a.side, sideRow{title: titles[ref.Kind]})
+			a.side = append(a.side, sideRow{title: titles[ref.Kind], kind: ref.Kind})
 		}
 		a.side = append(a.side, sideRow{ref: ref})
 	}
@@ -803,7 +861,10 @@ func (a *App) panels(c *ui.Context) ui.Element {
 					if a.open != nil {
 						a.diffView(c)
 					} else {
-						a.inList(c).Fill().Children(func() { a.graphView(c) })
+						ui.Column(c).Fill().Children(func() {
+							a.graphBar(c)
+							a.inList(c).Grow(1).FillWidth().Children(func() { a.graphView(c) })
+						})
 					}
 				},
 				func() {

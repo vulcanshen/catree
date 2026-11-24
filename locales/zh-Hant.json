@@ -78,5 +78,8 @@
   "settingsLinesTrail": "足跡",
   "settingsLinesLines": "實線",
   "settingsTheme": "主題",
-  "settingsThemeSystem": "跟隨系統"
+  "settingsThemeSystem": "跟隨系統",
+  "graphScope": "固定在最左邊的線",
+  "graphCurrent": "目前",
+  "graphAll": "全部"
 }

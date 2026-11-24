@@ -126,6 +126,23 @@ func drawMixedPaw(p *ui.Painter, cx, cy, size float32, a, b ui.Color, seed strin
 	p.FillPath(&second, b)
 }
 
+// drawTrail draws the mark of the branches: a trail of three small paw
+// prints going up to the right, a step to one side then to the other, as
+// those of the graph. Size DIPs across, centered at (cx, cy).
+func drawTrail(p *ui.Painter, cx, cy, size float32, c ui.Color) {
+	const heading = 0.6 // radians right of straight up
+	var path ui.Path
+	// Along the way it goes, a third of the size apart, left of it then
+	// right of it: far enough that no two prints touch.
+	for _, at := range [3][2]float32{{-0.30, 0.20}, {0.12, 0.08}, {0.07, -0.34}} {
+		pl := place(cx+at[0]*size, cy+at[1]*size, size*0.33, heading)
+		for i := range pawParts {
+			pl.part(&path, i)
+		}
+	}
+	p.FillPath(&path, c)
+}
+
 // drawTag draws the mark of a tag: a label, square at the corner with
 // the hole its string goes through and pointed at the other, with the
 // head of a cat cut out of it. Size DIPs across, centered at (cx, cy).

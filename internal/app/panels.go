@@ -15,6 +15,7 @@ import (
 // A sideRow is a row of the sidebar: a section's title, or a ref.
 type sideRow struct {
 	title string
+	kind  git.RefKind // of a section's refs
 	ref   *git.Ref
 }
 
@@ -28,11 +29,26 @@ func (a *App) sidebar(c *ui.Context) {
 		}
 		return a.side[i].title
 	}
-	ui.List(c.Key("sidebar"), &a.sideUI, len(a.side)).Fill().Label(locales.SidebarLabel()).Background(a.look.sidebar).
+	ui.List(c.Key("sidebar"), &a.sideUI, len(a.side)).Fill().Padding(0, listInset).Label(locales.SidebarLabel()).Background(a.look.sidebar).
 		Rows(func(row ui.ListRow) {
 			rc, r := row.Context, a.side[row.Index]
 			if r.ref == nil {
-				sectionTitle(rc, r.title).FillWidth().Background(a.look.sidebar)
+				// The title of a section, after its mark: a trail of paw
+				// prints for the branches, the tag of the graph for tags.
+				ui.Row(rc).Padding(10, 12, 4, 10).Gap(5).AlignItems(ui.Center).FillWidth().
+					Background(a.look.sidebar).Children(func() {
+					switch r.kind {
+					case git.Branch:
+						ui.Box(rc).Size(14, 14).Draw(func(p *ui.Painter, b ui.Rect) {
+							drawTrail(p, b.X+b.W/2, b.Y+b.H/2, b.W, t.TextMuted)
+						})
+					case git.Tag:
+						ui.Box(rc).Size(13, 13).Draw(func(p *ui.Painter, b ui.Rect) {
+							drawTag(p, b.X+b.W/2, b.Y+b.H/2, b.W, t.TextMuted)
+						})
+					}
+					ui.Text(rc, r.title).FontSize(11).Bold().TextColor(t.TextMuted)
+				})
 				return
 			}
 			line := ui.Row(rc).Padding(4, 12, 4, 6).Gap(4).AlignItems(ui.Center).FillWidth().Children(func() {
@@ -55,7 +71,11 @@ func (a *App) sidebar(c *ui.Context) {
 				}
 			})
 			if line.RowClicked() {
-				a.reveal(r.ref.Hash)
+				ref := *r.ref
+				a.later(func() {
+					a.showLine(ref)
+					a.reveal(ref.Hash)
+				})
 			}
 			a.refMenu(line, *r.ref)
 		})
@@ -66,11 +86,30 @@ func sectionTitle(c *ui.Context, title string) ui.Element {
 	return ui.Text(c, title).FontSize(11).Bold().TextColor(c.Theme().TextMuted).Padding(10, 12, 4, 12)
 }
 
+// listInset is the room left on each side of the rows of a list, so
+// that the rounded fill of the row chosen, or under the pointer, stands
+// clear of the edges of its panel.
+const listInset = 6
+
 const (
 	rowH     = 30
 	laneW    = 30
 	maxLanes = 14 // lanes drawn; wider rows are clipped
 )
+
+// graphBar is the bar over the graph: which line it keeps on the left.
+func (a *App) graphBar(c *ui.Context) {
+	ui.Row(c).Padding(6, 12).AlignItems(ui.Center).FillWidth().Children(func() {
+		scope := 0
+		if a.all {
+			scope = 1
+		}
+		if ui.Segmented(c, &scope, locales.GraphCurrent(), locales.GraphAll()).Label(locales.GraphScope()).Changed() {
+			a.setAll(scope == 1)
+		}
+	})
+	ui.Divider(c)
+}
 
 func (a *App) graphView(c *ui.Context) {
 	t := c.Theme()
@@ -99,7 +138,7 @@ func (a *App) graphView(c *ui.Context) {
 		return locales.WipTitle()
 	}
 	a.list.Selected = &a.chosen
-	list := ui.List(c.Key("graph"), &a.list, rows).Fill().Label(locales.GraphLabel())
+	list := ui.List(c.Key("graph"), &a.list, rows).Fill().Padding(2, listInset).Label(locales.GraphLabel())
 	list.Rows(func(row ui.ListRow) {
 		rc, i := row.Context, row.Index
 		cm := a.commitAt(i)
@@ -192,9 +231,9 @@ type rowLook struct {
 // them, so a row looks the same selected, under the pointer or neither.
 //
 // The paths are trails of small paw prints going up, toward the newer
-// commits, a step left then a step right; or lines. Where a trail comes
-// to the commit from another lane, it crosses the lower half of the row
-// sideways. A commit is a paw print, lighter for changes not yet
+// commits, a step left then a step right; or lines. A path between the
+// commit and another lane crosses the row sideways. A commit is a paw
+// print, lighter for changes not yet
 // committed, and a merge a larger one, of the colors of the two branches
 // it joins; or a dot, a ring for changes not yet committed. Either paths
 // go with either commits.
@@ -213,116 +252,133 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color 
 	case lk.merge:
 		reach = mergePaw/2 + 1
 	}
-
-	// The paths that cross to the commit from other lanes. They cross
-	// where the lanes have a step, crossStep, which the lanes crossed
-	// leave to them: one print there, not two.
-	type crossing struct {
-		from, to float32 // the middle of the parent's lane, and where the commit begins
-		c        ui.Color
-	}
-	const crossStep = stepsPerRow/2 + 0 // the first of the lower half
 	stepY := func(k int) float32 { return top + r.H*(float32(k)+0.5)/stepsPerRow }
+
+	// The paths between the commit and other lanes. One that comes down
+	// to it, as a branch that left it, crosses in the upper half of the
+	// row; one that leaves it, to a parent it merges, in the lower half.
+	// Each crosses where the lanes have a step, which the lanes crossed
+	// leave to it: one print there, not two.
+	type crossing struct {
+		lane  int32   // the other lane
+		at    int     // the step it crosses at
+		edge  float32 // where the commit begins, on that side
+		down  bool    // it leaves the commit
+		color ui.Color
+	}
+	const upper, lower = stepsPerRow/2 - 1, stepsPerRow / 2
 	var crossings []crossing
-	joined := int32(-1) // the tag of the first path that comes from another lane
+	joined := int32(-1) // the tag of the first path of another lane
 	for _, e := range g.Edges(i) {
-		if e.Part != graph.Bottom || e.To == own {
+		other := e.From
+		if e.Part == graph.Bottom {
+			other = e.To
+		}
+		if other == own {
 			continue
 		}
 		if joined < 0 {
 			joined = e.Tag
 		}
-		if e.To >= maxLanes && own >= maxLanes {
+		if other >= maxLanes && own >= maxLanes {
 			continue
 		}
-		side := float32(1) // the side of the commit the parent's lane is on
-		if e.To < own {
+		side := float32(1) // the side of the commit the other lane is on
+		if other < own {
 			side = -1
 		}
-		crossings = append(crossings, crossing{
-			from: x(e.To), to: x(own) + side*reach,
-			c: color(e.Tag),
-		})
+		k := crossing{lane: other, at: upper, edge: x(own) + side*reach, color: color(e.Tag)}
+		if e.Part == graph.Bottom {
+			k.at, k.down = lower, true
+		}
+		crossings = append(crossings, k)
 	}
-
-	// crossed reports whether a path crosses the lane at lx.
-	crossed := func(lx float32) bool {
+	// crossed reports whether a path crosses the lane at lx at a step.
+	crossed := func(lx float32, at int) bool {
 		for _, k := range crossings {
-			if lx >= min(k.from, k.to)-1 && lx <= max(k.from, k.to)+1 {
+			if k.at == at && lx >= min(x(k.lane), k.edge)-1 && lx <= max(x(k.lane), k.edge)+1 {
 				return true
 			}
 		}
 		return false
 	}
-	// The part of a lane from y0 down to y1. In a trail, the commit is
-	// the step of its own lane.
-	straight := func(lane int32, y0, y1 float32, c ui.Color) {
-		if lk.lines {
-			if lane == own { // up to the commit, or down from it
-				if y0 < mid {
-					y1 = min(y1, mid-reach)
-				} else {
-					y0 = max(y0, mid+reach)
-				}
-			}
-			p.Line(x(lane), y0, x(lane), y1, 2, c)
-			return
-		}
-		if lane == own {
-			return
-		}
-		// Left, right, left, right: an even number to a row, so the next
-		// row starts on the same foot.
+	// trail draws the steps of a lane from y0 down to y1, but those a
+	// crossing takes.
+	trail := func(lane int32, y0, y1 float32, c ui.Color) {
 		for k := range stepsPerRow {
-			if y := stepY(k); y > y0 && y < y1 && !(k == crossStep && crossed(x(lane))) {
+			if y := stepY(k); y > y0 && y < y1 && !crossed(x(lane), k) {
+				// Left, right, left, right: an even number to a row, so
+				// the next row starts on the same foot.
 				step(p, x(lane), y, 0, k%2 == 0, c)
 			}
 		}
 	}
+
+	// The lanes passing by.
 	for m := g.Through(i) & (1<<maxLanes - 1); m != 0; m &= m - 1 {
 		lane := int32(bits.TrailingZeros64(m))
-		straight(lane, top, bottom, color(g.ThroughTag(i, lane)))
+		c := color(g.ThroughTag(i, lane))
+		if lk.lines {
+			p.Line(x(lane), top, x(lane), bottom, 2, c)
+		} else {
+			trail(lane, top, bottom, c)
+		}
 	}
+	// The commit's own lane, above and below it: lines stop short of the
+	// commit, and in a trail the commit itself is the step.
 	for _, e := range g.Edges(i) {
-		if e.From >= maxLanes && e.To >= maxLanes {
+		if e.From != e.To || !lk.lines {
 			continue
 		}
-		xf, xt := x(e.From), x(e.To)
-		switch {
-		case e.Part == graph.Top:
-			straight(e.From, top, mid, color(e.Tag))
-		case e.From == e.To:
-			straight(e.To, mid, bottom, color(e.Tag))
-		case lk.lines:
-			side := float32(1)
-			if xt < xf {
-				side = -1
-			}
-			var path ui.Path
-			path.MoveTo(xf+side*reach, mid).QuadTo(xt, mid, xt, bottom)
-			p.StrokePath(&path, 2, color(e.Tag))
+		if e.Part == graph.Top {
+			p.Line(x(own), top, x(own), mid-reach, 2, color(e.Tag))
+		} else {
+			p.Line(x(own), mid+reach, x(own), bottom, 2, color(e.Tag))
 		}
 	}
-	if !lk.lines {
-		// The trails crossing to the commit: sideways steps from the
-		// parent's lane, as close as those of a lane, up to the commit.
-		const gap = float32(rowH) / stepsPerRow
-		for _, k := range crossings {
-			dir := float32(1) // the way the steps go
-			heading := math.Pi / 2
-			if k.to < k.from {
-				dir, heading = -1, -math.Pi/2
+	// And the crossings.
+	const gap = float32(rowH) / stepsPerRow
+	for _, k := range crossings {
+		xl := x(k.lane)
+		if lk.lines {
+			// Round the corner: from the other lane, at the top or the
+			// bottom of the row, to the side of the commit.
+			end := top
+			if k.down {
+				end = bottom
 			}
-			n := 0
-			for sx := k.from; (k.to-sx)*dir > stepPaw/2; sx += dir * gap {
-				step(p, sx, stepY(crossStep), heading, n%2 == 0, k.c)
-				n++
-			}
+			var path ui.Path
+			path.MoveTo(k.edge, mid).QuadTo(xl, mid, xl, end)
+			p.StrokePath(&path, 2, k.color)
+			continue
+		}
+		// The rest of the other lane, above the crossing or below it.
+		if k.down {
+			trail(k.lane, stepY(k.at), bottom, k.color)
+		} else {
+			trail(k.lane, top, stepY(k.at), k.color)
+		}
+		// Then sideways, a step at a time as close as those of a lane,
+		// from the other lane to the commit. The prints go the way the
+		// history does, toward what is newer: in to the commit from a
+		// parent it merges, and out from it to a branch that left it.
+		dir := float32(1)
+		if k.edge < xl {
+			dir = -1
+		}
+		heading := float64(dir) * math.Pi / 2
+		if !k.down {
+			heading = -heading
+		}
+		n := 0
+		for sx := xl; (k.edge-sx)*dir > stepPaw/2; sx += dir * gap {
+			step(p, sx, stepY(k.at), heading, n%2 == 0, k.color)
+			n++
 		}
 	}
 
 	c := color(g.Tag(i))
-	other := c // of the path that comes from another lane
+	other := c // of the path of another lane
 	if joined >= 0 {
 		other = color(joined)
 	}
@@ -339,8 +395,8 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color 
 	case lk.merge:
 		drawMixedPaw(p, x(own), mid, mergePaw, c, other, lk.seed)
 	case joined >= 0 && !lk.hollow:
-		// A path comes to it from another lane: of the colors of both
-		// lanes, as a merge is, though no larger than any commit.
+		// A path of another lane comes to it or leaves it: of the colors
+		// of both lanes, as a merge is, though no larger than any commit.
 		drawMixedPaw(p, x(own), mid, nodePaw, c, other, lk.seed)
 	default:
 		if lk.hollow {
@@ -387,7 +443,7 @@ func (a *App) detailView(c *ui.Context) {
 		a.files.Selected = &a.fileRow
 		a.files.Label = func(i int) string { return d.Files[i].Path }
 		a.inList(c).Grow(1).FillWidth().Children(func() {
-			ui.List(c.Key("files"), &a.files, len(d.Files)).Fill().Label(locales.DetailFilesLabel()).
+			ui.List(c.Key("files"), &a.files, len(d.Files)).Fill().Padding(0, listInset).Label(locales.DetailFilesLabel()).
 				Rows(func(row ui.ListRow) {
 					fc := d.Files[row.Index]
 					if fileRow(row, fc.Status, fc.Path, nil).RowClicked() {
@@ -459,7 +515,7 @@ func (a *App) stagingView(c *ui.Context) {
 		a.unstaged.Key = func(i int) any { return unstaged[i].Path }
 		a.unstaged.Label = func(i int) string { return unstaged[i].Path }
 		a.inList(c).Grow(1).FillWidth().Children(func() {
-			ui.List(c.Key("unstaged"), &a.unstaged, len(unstaged)).Fill().Label(locales.StagingUnstaged(len(unstaged))).
+			ui.List(c.Key("unstaged"), &a.unstaged, len(unstaged)).Fill().Padding(0, listInset).Label(locales.StagingUnstaged(len(unstaged))).
 				Rows(func(row ui.ListRow) {
 					e := unstaged[row.Index]
 					line := fileRow(row, e.Unstaged, e.Path, func() {
@@ -480,7 +536,7 @@ func (a *App) stagingView(c *ui.Context) {
 		a.staged.Key = func(i int) any { return staged[i].Path }
 		a.staged.Label = func(i int) string { return staged[i].Path }
 		a.inList(c).Grow(1).FillWidth().Children(func() {
-			ui.List(c.Key("staged"), &a.staged, len(staged)).Fill().Label(locales.StagingStaged(len(staged))).
+			ui.List(c.Key("staged"), &a.staged, len(staged)).Fill().Padding(0, listInset).Label(locales.StagingStaged(len(staged))).
 				Rows(func(row ui.ListRow) {
 					e := staged[row.Index]
 					line := fileRow(row, e.Staged, e.Path, func() {

@@ -150,6 +150,13 @@ func TestSnapshotRepo(t *testing.T) {
 	tt := ui.NewTester(a.View, 1000, 560)
 	tt.SetScale(2)
 	tt.Frame()
+	// CATREE_SNAPSHOT_SELECT is a text to click first, as the subject of
+	// a commit or the name of a branch, several with a | between.
+	for _, text := range strings.Split(os.Getenv("CATREE_SNAPSHOT_SELECT"), "|") {
+		if text != "" {
+			click(t, tt, text)
+		}
+	}
 	f, err := os.Create(out)
 	if err != nil {
 		t.Fatal(err)
@@ -172,6 +179,7 @@ func TestSnapshotIcons(t *testing.T) {
 		draw func(p *ui.Painter, cx, cy, size float32, c ui.Color)
 	}{
 		{"Tag", drawTag},
+		{"Trail", drawTrail},
 		{"Paw", func(p *ui.Painter, cx, cy, size float32, c ui.Color) { drawPaw(p, cx, cy, size, 0, c) }},
 	}
 	view := func(c *ui.Context) {
@@ -194,7 +202,7 @@ func TestSnapshotIcons(t *testing.T) {
 			}
 		})
 	}
-	tt := ui.NewTester(view, 420, 260)
+	tt := ui.NewTester(view, 600, 260)
 	tt.SetScale(2)
 	tt.Frame()
 	f, err := os.Create(out)
