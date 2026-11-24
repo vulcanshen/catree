@@ -64,6 +64,7 @@ type merge struct {
 	version           uint64 // of the middle, as last aligned
 	aligned           bool
 	scroll            float64
+	message           string // a commit message, to try input methods in a plain text area
 }
 
 func newMerge(ours, base, theirs, file string) *merge {
@@ -176,6 +177,10 @@ func (m *merge) view(c *ui.Context) {
 					editor.View(c, p.st).Grow(1).FillWidth()
 				})
 			}
+		})
+		ui.Box(c).FillWidth().Padding(8, 12).Children(func() {
+			ui.TextArea(c, &m.message).Placeholder("Commit message").Label("Commit message").
+				Height(80).FillWidth()
 		})
 	})
 }

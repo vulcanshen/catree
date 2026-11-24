@@ -111,6 +111,15 @@ func TestCompose(t *testing.T) {
 	if !strings.Contains(m.mid.Buffer.String(), "中文") || strings.Contains(m.mid.Buffer.String(), "ㄓ") {
 		t.Error("the middle did not take the composed text")
 	}
+	// And into the commit message, a plain text area.
+	if err := tt.Click("Commit message"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Compose("ㄓㄨㄥ", 3)
+	tt.Type("修正")
+	if m.message != "修正" {
+		t.Errorf("commit message %q, want 修正", m.message)
+	}
 }
 
 func TestSnapshot(t *testing.T) {
