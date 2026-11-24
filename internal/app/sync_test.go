@@ -58,7 +58,7 @@ func TestPullRefusesWhatIsNotForward(t *testing.T) {
 	mine := s.Commit("Mine", "mine.txt", "m\n")
 	a, tt := open(t, s)
 	click(t, tt, locales.PullButton())
-	wantTexts(t, tt, "↓1 ↑1")
+	wantTexts(t, tt, "↓1", "↑1")
 	if got := s.Git("rev-parse", "main"); got != mine || a.notice != locales.SyncDiverged() {
 		t.Errorf("main at %s, want %s; notice %q", got, mine, a.notice)
 	}

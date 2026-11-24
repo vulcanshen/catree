@@ -4,7 +4,6 @@ import (
 	"math"
 	"math/bits"
 	"strconv"
-	"strings"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
@@ -69,10 +68,19 @@ func (a *App) sidebar(c *ui.Context) {
 					name.Bold()
 				}
 				// How far the branch is from its upstream: commits to pull,
-				// commits to push.
-				if far := distance(r.ref.Ahead, r.ref.Behind); far != "" {
+				// commits to push: in the orange and the green of the theme.
+				if r.ref.Ahead > 0 || r.ref.Behind > 0 {
 					ui.Spacer(rc)
-					ui.Text(rc, far).FontSize(11).SingleLine().TextColor(t.TextMuted)
+					pull, push := t.Warning, t.Success
+					if a.theme != nil {
+						pull = a.theme.Color("peach")
+					}
+					if n := r.ref.Behind; n > 0 {
+						ui.Text(rc, "↓"+strconv.Itoa(n)).FontSize(11).SingleLine().TextColor(pull)
+					}
+					if n := r.ref.Ahead; n > 0 {
+						ui.Text(rc, "↑"+strconv.Itoa(n)).FontSize(11).SingleLine().TextColor(push)
+					}
 				}
 				if r.ref.Note != "" {
 					ui.Text(rc, r.ref.Note).MaxLines(1).Grow(1).Shrink(1).TextColor(t.TextMuted)
@@ -87,19 +95,6 @@ func (a *App) sidebar(c *ui.Context) {
 			}
 			a.refMenu(line, *r.ref)
 		})
-}
-
-// distance is how far a branch is from its upstream, as ↓2 ↑1: two
-// commits to pull and one to push. It is "" for a branch level with it.
-func distance(ahead, behind int) string {
-	var parts []string
-	if behind > 0 {
-		parts = append(parts, "↓"+strconv.Itoa(behind))
-	}
-	if ahead > 0 {
-		parts = append(parts, "↑"+strconv.Itoa(ahead))
-	}
-	return strings.Join(parts, " ")
 }
 
 // sectionTitle is the small heading over a list.
