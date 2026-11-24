@@ -1,0 +1,80 @@
+# catree — run / test / build
+#
+# 跑 `make`（或 `make help`）列出所有指令。都在 repo 根目錄執行，不用 cd。
+
+.DEFAULT_GOAL := help
+
+REPO   ?= .
+LINES  ?= 2000
+STEP   ?= 3
+FRAMES ?= 600
+STATS  ?= 8
+
+GRAPH  := spikes/graph
+MERGE  := spikes/merge
+DUGITE := spikes/dugite
+SPIKES := $(GRAPH) $(MERGE) $(DUGITE)
+
+.PHONY: help
+help: ## 列出所有指令
+	@awk 'BEGIN {FS = ":.*## "} /^##@/ {printf "\n%s\n", substr($$0, 5)} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+##@ app
+
+.PHONY: run
+run: generate ## 開 Catree：make run [REPO=<git repo 路徑>]，預設開 catree 自己
+	go run . "$(abspath $(REPO))"
+
+.PHONY: dev
+dev: ## 開 Catree，改程式碼或語言檔會自動重新載入（開的是 catree 自己這個 repo）
+	go tool mygo dev
+
+.PHONY: generate
+generate: ## 語言檔（locales/*.json）改過後，重新產生 locales/catalog_gen.go
+	go tool mygo generate
+
+.PHONY: build
+build: ## 打包成 app（輸出到 build/）
+	go tool mygo build
+
+.PHONY: test
+test: ## 跑 app 的測試
+	go test -count=1 ./...
+
+.PHONY: vet
+vet: ## gofmt 檢查加 go vet（app 和小測試）
+	@test -z "$$(gofmt -l main.go internal $(SPIKES))" || { gofmt -l main.go internal $(SPIKES); exit 1; }
+	go vet ./...
+	@for d in $(SPIKES); do go -C $$d vet ./... || exit 1; done
+
+.PHONY: snapshot
+snapshot: ## 不開視窗，把主畫面畫成圖：make snapshot OUT=<png 路徑> [DIFF=1 看 diff 畫面]
+	@test -n "$(OUT)" || { echo "要設 OUT=<png 路徑>" >&2; exit 1; }
+	CATREE_SNAPSHOT="$(abspath $(OUT))" CATREE_SNAPSHOT_DIFF=$(DIFF) go test -count=1 -run TestSnapshot ./internal/app
+
+##@ 開工前的小測試（spikes/）
+
+.PHONY: spike-graph
+spike-graph: ## 線圖：make spike-graph REPO=<git repo 路徑>
+	go -C $(GRAPH) run . "$(abspath $(REPO))"
+
+.PHONY: spike-merge
+spike-merge: ## 三欄解衝突加 commit 訊息框：make spike-merge [LINES=2000]
+	go -C $(MERGE) run . $(LINES)
+
+.PHONY: spike-graph-bench
+spike-graph-bench: ## 線圖自動捲動，跑完印出每格時間：make spike-graph-bench REPO=<路徑> [STEP=3 FRAMES=600 STATS=8]
+	CATREE_AUTOSCROLL=$(STEP) CATREE_FRAMES=$(FRAMES) MYGO_FRAME_STATS=$(STATS) go -C $(GRAPH) run . "$(abspath $(REPO))"
+
+.PHONY: spike-merge-bench
+spike-merge-bench: ## 三欄自動捲動 600 格，STEP 是每格捲幾個 DIP：make spike-merge-bench STEP=20 LINES=4000
+	CATREE_AUTOSCROLL=$(STEP) MYGO_FRAME_STATS=$(STATS) go -C $(MERGE) run . $(LINES)
+
+.PHONY: spike-test
+spike-test: ## 跑小測試的測試（自帶 git 的測試要設 DUGITE_DIR，沒設會略過）
+	@for d in $(SPIKES); do go -C $$d test -count=1 ./... || exit 1; done
+
+.PHONY: spike-dugite
+spike-dugite: ## 驗證自帶的 git：make spike-dugite DUGITE_DIR=<解開的 dugite-native 目錄>
+	@test -n "$(DUGITE_DIR)" || { echo "要設 DUGITE_DIR=<解開的 dugite-native 目錄>" >&2; exit 1; }
+	DUGITE_DIR="$(abspath $(DUGITE_DIR))" go -C $(DUGITE) test -count=1 -v ./...

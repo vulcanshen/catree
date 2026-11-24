@@ -1,0 +1,7 @@
+{
+  "name": "Catree",
+  "identifier": "io.github.vulcanshen.catree",
+  "version": "0.1.0",
+  "out": "build",
+  "i18n": { "dir": "locales", "source": "en" }
+}

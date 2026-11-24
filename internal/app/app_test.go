@@ -1,0 +1,153 @@
+package app
+
+import (
+	"image/png"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// open loads a repository into a window of 1400 by 860, with the work
+// that the window does in the background done at once.
+func open(t *testing.T, s *gittest.Repo) (*App, *ui.Tester) {
+	t.Helper()
+	repo, err := git.Open(s.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := New(repo)
+	a.Load()
+	tt := ui.NewTester(a.View, 1400, 860)
+	tt.Frame()
+	return a, tt
+}
+
+func click(t *testing.T, tt *ui.Tester, text string) {
+	t.Helper()
+	if err := tt.Click(text); err != nil {
+		t.Fatalf("click %q: %v\ntexts: %q", text, err, tt.Texts())
+	}
+	tt.Frame()
+}
+
+func wantTexts(t *testing.T, tt *ui.Tester, texts ...string) {
+	t.Helper()
+	for _, s := range texts {
+		if !tt.HasText(s) {
+			t.Errorf("no %q among %q", s, tt.Texts())
+		}
+	}
+}
+
+func TestGraphAndSidebar(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	wantTexts(t, tt,
+		"Merge feature", "Add the parser", "Rename the notes", "Describe the project", "Start",
+		locales.SidebarBranches(), locales.SidebarTags(), "main", "feature", "v1",
+		locales.DetailNone())
+	if tt.HasText(locales.SidebarRemotes()) || tt.HasText(locales.SidebarStashes()) {
+		t.Error("sections without refs show")
+	}
+	if a.graph.Lanes() != 2 {
+		t.Errorf("%d lanes, want 2", a.graph.Lanes())
+	}
+
+	// A ref of the sidebar selects its commit.
+	click(t, tt, "feature")
+	if a.chosen < 0 || a.commits[a.chosen].Subject != "Add the parser" {
+		t.Fatalf("row %d chosen after clicking the branch", a.chosen)
+	}
+	wantTexts(t, tt, locales.DetailFiles(1), "parser.go", "Ada <ada@example.com>")
+}
+
+func TestCommitDetailAndDiff(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	click(t, tt, "Describe the project")
+	wantTexts(t, tt, "A longer explanation,\nover two lines.", locales.DetailFiles(1), "notes.txt", locales.DetailParents(1))
+
+	click(t, tt, "notes.txt")
+	if a.diff == nil {
+		t.Fatal("no diff after clicking the file")
+	}
+	if added, deleted := a.diff.Stats(); added != 3 || deleted != 0 {
+		t.Errorf("diff adds %d and deletes %d lines, want 3 and 0", added, deleted)
+	}
+	wantTexts(t, tt, locales.DiffBack())
+	if tt.HasText("Merge feature") {
+		t.Error("the graph still shows under the diff")
+	}
+
+	// Esc goes back to the graph, the commit still selected.
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.open != nil || !tt.HasText("Merge feature") || !tt.HasText("notes.txt") {
+		t.Errorf("after Esc: open %v, texts %q", a.open, tt.Texts())
+	}
+
+	// And so does the button. A moment later, or the click is the second
+	// of a double click.
+	tt.Advance(time.Second)
+	click(t, tt, "notes.txt")
+	click(t, tt, locales.DiffBack())
+	if a.open != nil || !tt.HasText("Merge feature") {
+		t.Errorf("after Back: open %v", a.open)
+	}
+}
+
+func TestDiffOfRenameAndBinary(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Write("blob.bin", "a\x00b")
+	s.Git("add", "-A")
+	s.Git("commit", "-q", "-m", "Add a binary")
+	a, tt := open(t, s)
+
+	click(t, tt, "Rename the notes")
+	click(t, tt, "NOTES.txt")
+	wantTexts(t, tt, locales.DiffRenamedFrom("notes.txt"))
+	if a.diff == nil {
+		t.Fatal("no diff of the renamed file")
+	}
+	if added, deleted := a.diff.Stats(); added != 0 || deleted != 0 {
+		t.Errorf("a pure rename adds %d and deletes %d lines", added, deleted)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+
+	click(t, tt, "Add a binary")
+	click(t, tt, "blob.bin")
+	wantTexts(t, tt, locales.DiffBinary())
+}
+
+func TestEmptyRepo(t *testing.T) {
+	_, tt := open(t, gittest.New(t))
+	wantTexts(t, tt, locales.GraphEmpty())
+}
+
+func TestSnapshot(t *testing.T) {
+	out := os.Getenv("CATREE_SNAPSHOT")
+	if out == "" {
+		t.Skip("set CATREE_SNAPSHOT to a png path")
+	}
+	s := gittest.Sample(t)
+	s.Write("README.md", "# Changed\n")
+	s.Git("stash", "push", "-q", "-m", "wip")
+	_, tt := open(t, s)
+	click(t, tt, "Add the parser")
+	if os.Getenv("CATREE_SNAPSHOT_DIFF") != "" {
+		click(t, tt, "parser.go")
+	}
+	f, err := os.Create(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, tt.Image()); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -1,0 +1,257 @@
+// Package git reads a repository by running git, as the app does for
+// every operation, so that hooks and the user's configuration apply.
+package git
+
+import (
+	"bufio"
+	"bytes"
+	"errors"
+	"fmt"
+	"os/exec"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// A Repo is a repository's work tree and the git that reads it.
+type Repo struct {
+	Dir string // the top of the work tree, or the git directory of a bare one
+	Bin string // the git to run
+}
+
+// Open finds the repository dir is in.
+func Open(dir string) (*Repo, error) {
+	r := &Repo{Dir: dir, Bin: "git"}
+	top, err := r.run("rev-parse", "--show-toplevel")
+	if err != nil {
+		// A bare repository has no work tree.
+		if bare, _ := r.run("rev-parse", "--is-bare-repository"); strings.TrimSpace(string(bare)) != "true" {
+			return nil, err
+		}
+		top, err = r.run("rev-parse", "--absolute-git-dir")
+		if err != nil {
+			return nil, err
+		}
+	}
+	r.Dir = strings.TrimSpace(string(top))
+	return r, nil
+}
+
+func (r *Repo) command(args ...string) *exec.Cmd {
+	return exec.Command(r.Bin, append([]string{"-C", r.Dir, "-c", "core.quotepath=false"}, args...)...)
+}
+
+// run returns what git printed, or an error with what it complained of.
+func (r *Repo) run(args ...string) ([]byte, error) {
+	cmd := r.command(args...)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		if msg := strings.TrimSpace(stderr.String()); msg != "" {
+			return out, fmt.Errorf("git %s: %s", args[0], msg)
+		}
+		return out, fmt.Errorf("git %s: %w", args[0], err)
+	}
+	return out, nil
+}
+
+// A Commit is a commit as the graph lists it.
+type Commit struct {
+	Hash    string
+	Parents []string
+	Author  string
+	Email   string
+	When    time.Time
+	Subject string
+}
+
+const (
+	fieldSep  = "\x1f"
+	logFormat = "%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%s"
+)
+
+func parseCommit(line string) (Commit, bool) {
+	f := strings.SplitN(line, fieldSep, 6)
+	if len(f) < 6 {
+		return Commit{}, false
+	}
+	when, _ := strconv.ParseInt(f[4], 10, 64)
+	return Commit{Hash: f[0], Parents: strings.Fields(f[1]), Author: f[2], Email: f[3], When: time.Unix(when, 0), Subject: f[5]}, true
+}
+
+// Log reads the commits of every branch and tag and of HEAD, children
+// before their parents, and passes them to emit in batches as git prints
+// them. It stops when emit returns false. The commits a stash is kept in
+// are left out.
+func (r *Repo) Log(emit func([]Commit) bool) error {
+	args := []string{"log", "--exclude=refs/stash", "--all", "--topo-order", "--format=" + logFormat}
+	if _, err := r.run("rev-parse", "--verify", "--quiet", "HEAD"); err == nil {
+		args = append(args, "HEAD")
+	}
+	cmd := r.command(args...)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	const batch = 2000
+	cs := make([]Commit, 0, batch)
+	sc := bufio.NewScanner(out)
+	sc.Buffer(make([]byte, 1<<20), 1<<24)
+	stopped := false
+	for sc.Scan() {
+		c, ok := parseCommit(sc.Text())
+		if !ok {
+			continue
+		}
+		cs = append(cs, c)
+		if len(cs) == batch {
+			if !emit(cs) {
+				stopped = true
+				break
+			}
+			cs = make([]Commit, 0, batch)
+		}
+	}
+	if stopped {
+		cmd.Process.Kill()
+		cmd.Wait()
+		return nil
+	}
+	if len(cs) > 0 {
+		emit(cs)
+	}
+	if err := sc.Err(); err != nil {
+		cmd.Process.Kill()
+		cmd.Wait()
+		return err
+	}
+	if err := cmd.Wait(); err != nil {
+		return fmt.Errorf("git log: %s", strings.TrimSpace(stderr.String()))
+	}
+	return nil
+}
+
+// RefKind is what a ref is.
+type RefKind uint8
+
+const (
+	Branch RefKind = iota
+	Remote
+	Tag
+	Stash
+)
+
+// A Ref is a branch, a remote's branch, a tag or a stash.
+type Ref struct {
+	Kind RefKind
+	Name string // as shown: main, origin/main, v1.0, stash@{0}
+	Hash string // the commit it points to
+	Head bool   // the branch checked out
+	Note string // a stash's message
+}
+
+// Refs lists the branches, the remotes' branches and the tags, in that
+// order, each by name, then the stashes, newest first.
+func (r *Repo) Refs() ([]Ref, error) {
+	out, err := r.run("for-each-ref", "--format=%(refname)%1f%(objectname)%1f%(*objectname)%1f%(HEAD)",
+		"refs/heads", "refs/remotes", "refs/tags")
+	if err != nil {
+		return nil, err
+	}
+	var refs []Ref
+	for _, line := range strings.Split(strings.TrimRight(string(out), "\n"), "\n") {
+		f := strings.Split(line, fieldSep)
+		if len(f) < 4 {
+			continue
+		}
+		ref := Ref{Hash: f[1], Head: f[3] == "*"}
+		switch name := f[0]; {
+		case strings.HasPrefix(name, "refs/heads/"):
+			ref.Kind, ref.Name = Branch, strings.TrimPrefix(name, "refs/heads/")
+		case strings.HasPrefix(name, "refs/remotes/"):
+			ref.Kind, ref.Name = Remote, strings.TrimPrefix(name, "refs/remotes/")
+			if strings.HasSuffix(ref.Name, "/HEAD") {
+				continue // the remote's default branch, shown as that branch
+			}
+		case strings.HasPrefix(name, "refs/tags/"):
+			ref.Kind, ref.Name = Tag, strings.TrimPrefix(name, "refs/tags/")
+			if f[2] != "" {
+				ref.Hash = f[2] // an annotated tag's commit
+			}
+		}
+		refs = append(refs, ref)
+	}
+	// A repository that never stashed has no refs/stash, and says so.
+	if out, err := r.run("stash", "list", "--format=%gd%x1f%H%x1f%gs"); err == nil {
+		for _, line := range strings.Split(strings.TrimRight(string(out), "\n"), "\n") {
+			if f := strings.Split(line, fieldSep); len(f) == 3 {
+				refs = append(refs, Ref{Kind: Stash, Name: f[0], Hash: f[1], Note: f[2]})
+			}
+		}
+	}
+	return refs, nil
+}
+
+// A FileChange is a file a commit changed.
+type FileChange struct {
+	Status  byte   // A, M, D, R, C or T, as git's --name-status
+	Path    string // its path after the commit
+	OldPath string // its path before, when renamed or copied
+}
+
+// A Detail is a commit with its whole message and the files it changed,
+// against its first parent.
+type Detail struct {
+	Commit
+	Body  string // the message after its subject
+	Files []FileChange
+}
+
+// Detail reads a commit.
+func (r *Repo) Detail(hash string) (*Detail, error) {
+	out, err := r.run("show", "-s", "--format="+logFormat+"%x1f%b", hash)
+	if err != nil {
+		return nil, err
+	}
+	f := strings.SplitN(strings.TrimRight(string(out), "\n"), fieldSep, 7)
+	if len(f) < 7 {
+		return nil, errors.New("git show: unexpected output")
+	}
+	c, _ := parseCommit(strings.Join(f[:6], fieldSep))
+	d := &Detail{Commit: c, Body: strings.TrimSpace(f[6])}
+
+	out, err = r.run("diff-tree", "--no-commit-id", "--name-status", "-r", "-M", "--root", "-z",
+		"--diff-merges=first-parent", hash)
+	if err != nil {
+		return nil, err
+	}
+	parts := strings.Split(strings.TrimRight(string(out), "\x00"), "\x00")
+	for i := 0; i+1 < len(parts); i += 2 {
+		fc := FileChange{Status: parts[i][0], Path: parts[i+1]}
+		if (fc.Status == 'R' || fc.Status == 'C') && i+2 < len(parts) {
+			fc.OldPath, fc.Path = parts[i+1], parts[i+2]
+			i++
+		}
+		d.Files = append(d.Files, fc)
+	}
+	return d, nil
+}
+
+// File returns a file's text at a commit, and whether it is binary, in
+// which case the text is empty.
+func (r *Repo) File(rev, path string) (text string, binary bool, err error) {
+	out, err := r.run("show", rev+":"+path)
+	if err != nil {
+		return "", false, err
+	}
+	if bytes.IndexByte(out[:min(len(out), 8000)], 0) >= 0 {
+		return "", true, nil
+	}
+	return string(out), false, nil
+}

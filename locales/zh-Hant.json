@@ -1,0 +1,19 @@
+{
+  "@@locale": "zh-Hant",
+  "sidebarBranches": "分支",
+  "sidebarRemotes": "遠端",
+  "sidebarTags": "標籤",
+  "sidebarStashes": "暫存",
+  "sidebarLabel": "分支與標籤",
+  "graphLabel": "Commit 列表",
+  "graphLoading": "正在讀取 commit…",
+  "graphEmpty": "還沒有任何 commit",
+  "detailNone": "選一個 commit，看它改了什麼",
+  "detailFiles": "{count, plural, =0 {沒有改到檔案} other {改了 # 個檔案}}",
+  "detailFilesLabel": "改到的檔案",
+  "detailParents": "{count, plural, other {上一個 commit}}",
+  "diffBack": "回到線圖",
+  "diffBinary": "這是二進位檔，沒有內容可以顯示",
+  "diffRenamedFrom": "原本的檔名：{path}",
+  "errorOpen": "打不開這個 repo"
+}
