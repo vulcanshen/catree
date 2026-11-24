@@ -6,10 +6,12 @@
 
 MyGo 在 macOS 上通過了能測的每一項，沒有遇到需要換成 GPUI 的理由。還不能定案，因為下面這些沒有驗：
 
-- Windows：完全沒跑過（這台機器沒有 Windows）。只確認程式編得出來、自帶的 git 壓縮檔裡有 `sh.exe`。
+- Windows 的捲動效能：GitHub Actions 的 runner 沒有實體 GPU，上面量到的每格時間不能當真。
 - 三個平台用真的輸入法打繁體中文：只跑過 MyGo 測試器模擬的組字，要人實際打。
 - 120 Hz：測試都在 60 Hz 螢幕上。
-- Linux 實體機加 GPU：只在容器的虛擬螢幕上跑過，用 CPU 繪製。
+- Linux 實體機加 GPU：只在容器和 runner 的虛擬螢幕上跑過，用 CPU 繪製。
+
+GitHub Actions（Windows x64、Windows arm64、Ubuntu 22.04 x64、Ubuntu 24.04 arm64）上通過的：自帶的 git 全部檢查、兩個小測試的無視窗測試、線圖視窗開得起來並畫完 300 格。
 
 ## 各項結果
 
@@ -19,7 +21,7 @@ MyGo 在 macOS 上通過了能測的每一項，沒有遇到需要換成 GPUI �
 | 2. 百萬個 commit，邊捲邊載 | macOS 通過：Android frameworks/base（1,064,617 個），0.7 秒出現第一批列，在第 100 萬列附近捲跟開頭一樣快 | `graph/` |
 | 3. 三欄解衝突 | macOS 通過：對齊、同步捲動、中間可編輯、兩側唯讀；4,000 行的檔案每格 7 ms | `merge/` |
 | 4. 中文輸入法 | 只過了模擬的組字測試，三個平台都要人實際打 | `merge/` 的 `TestCompose` |
-| 5. 自帶的 git（dugite-native 2.56.1） | macOS 通過；Linux 有條件通過；Windows 沒測 | `dugite/` |
+| 5. 自帶的 git（dugite-native 2.56.1） | macOS、Windows 通過（只用它自帶的 `sh.exe` 就跑得動 shell 寫的 hook）；Linux 有條件通過 | `dugite/` |
 
 ## 要帶進正式設計的事
 
@@ -36,6 +38,11 @@ MyGo 在 macOS 上通過了能測的每一項，沒有遇到需要換成 GPUI �
 - 對齊用的行間區塊（`editor.State.SetBlocks`）在 v0.10.0 還沒有，`merge/` 用的是 main 分支（`b602b22`）。這就是 `idea.md` 寫的「API 還會變」。
 - 中間每打一個字就重新比對兩邊再對齊，4,000 行的檔案在 CPU 繪製下每次 12.8 ms。
 - 超過 10,000 行或 1 MB 的文字，MyGo 的比對會改到背景做，這裡的對齊做法沒有處理那種情況。
+
+**自帶的 git（Windows）**
+
+- git 的目錄依架構不同：x64 在 `ucrt64/`，arm64 在 `clangarm64/`，`GIT_EXEC_PATH` 要跟著設。
+- x64 和 arm64 都有 LFS 和 Credential Manager。
 
 **自帶的 git（Linux）**
 
