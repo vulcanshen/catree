@@ -1,0 +1,219 @@
+# Catree
+
+> 開源、跨 macOS／Linux／Windows 的 git GUI，功能跟 GitKraken 同級，畫面和程式全部自己寫。
+
+## 要解決的問題
+
+- GitKraken 功能完整，但不開源。SourceTree 不支援 Linux，Windows 版和 Mac 版的體驗也不一致。
+- 想要一個三個平台都一樣、開源、功能跟 GitKraken 同級的 git GUI。
+- 原本想逆向 GitKraken，但它的使用條款明文禁止（見 Brainstorm 筆記），所以改成「實際用 GitKraken、看畫面和操作流程，程式全部自己寫」，跟 gittu 參考 SourceTree 的方式一樣。
+- 名字：cat + tree，共用 t。cat tree 是貓跳台，上面的貓抓柱布滿爪痕；git 的 commit 也是一棵 tree。icon 是一根貓抓柱，上面的爪痕分岔成分支（不要出現貓頭或觸手，免得像 GitHub 的 Octocat）。
+
+## 核心功能（已定）
+
+### 主畫面
+
+- [ ] 上方一排分頁，一個分頁一個 repo
+  - 按 `+` 出現「開 repo」頁：最近開過、開本機資料夾、clone、init
+  - 重開 app 時，上次的分頁和順序都還在
+  - 同一個 repo 不開兩次，再開就跳到原本的分頁
+  - 分頁標題：repo 名稱加目前的分支
+  - 背景分頁：監看工作目錄，有沒 commit 的修改就標一個點；定時 fetch（預設 5 分鐘，可調，0 是關掉，目前的分頁也照這個時間），遠端有新 commit 就標 ↓3 這類數字
+  - 背景 fetch 不跳視窗要密碼：要 SSH passphrase 或 HTTPS 登入的 repo 就略過，分頁上標小鎖，切過去手動 fetch 時再問
+- [ ] 分頁下面分三欄
+  - 左：本地分支、remote、stash、tag、submodule、worktree
+  - 中：線圖，最上面一列是還沒 commit 的修改（WIP）
+  - 右：選一般 commit 時顯示訊息和改了哪些檔案；選 WIP 時變成 staging（勾檔案、寫訊息、commit）；點檔案時中間換成 diff
+
+### 線圖
+
+- [ ] 點 commit：右邊顯示詳細內容
+- [ ] Cmd／Ctrl 點兩個 commit：右邊列出兩者之間改了哪些檔案，點檔案看 diff
+- [ ] 右鍵選單：checkout、從這裡開分支、cherry-pick、revert、reset（soft／mixed／hard）、加 tag、複製 SHA、從這裡開始 interactive rebase
+- [ ] 雙擊分支標籤：checkout
+- [ ] 拖拉：分支拖到另一個分支上 → 選單（merge、rebase、interactive rebase、開 PR／MR）；拖到左邊的 remote → push。放開時一律先跳選單，不直接執行
+- [ ] 分支可以隱藏，或設成「只看這個」（solo）
+- [ ] 分支標籤上的小圖示：在哪個 remote、有沒有開 PR／MR、CI 狀態
+- [ ] 作者頭像
+  - 依 remote 決定順序：GitHub 的 repo 先問 GitHub（noreply email 直接組網址，其他 email 查 commit API），GitLab 的先問 GitLab（`/api/v4/avatar?email=`），再問 Gravatar（加 `d=404` 判斷是否真的有頭像）
+  - 都沒有就畫名字縮寫，顏色由 email 決定，同一個人永遠同色
+  - 以 email 為單位快取在硬碟，大約一週更新一次
+  - 設定裡可以關掉外部查詢（私人 repo 的同事 email 會被送出去），關掉就只畫縮寫
+
+### 檔案歷史與 blame
+
+- [ ] 從任何檔案的 diff 右上角按 History／Blame，或在檔案上按右鍵進入；中間換成檔案歷史，Esc 回線圖
+- [ ] 左邊：改過這個檔案的 commit 列表，改過名也接著往前找（`git log --follow`）
+- [ ] 右邊三個切換：Diff（那次改了什麼）、檔案（那個時間點的完整內容）、Blame（那個時間點的 blame，`git blame <sha> -- 檔案`）
+- [ ] Blame 依作者上色，跟頭像縮寫同一套顏色；同一個 commit 的連續行只顯示一次
+- [ ] 點 blame 的 commit：左邊跳到那個 commit、右邊切回 Diff
+- [ ] 「看上一版」：跳到那個 commit 之前的 blame（用 `git blame --porcelain` 給的上一版 commit 和檔名，改名也接得上）
+- [ ] 可勾選：忽略空白（`-w`）、套用 `.git-blame-ignore-revs`
+- [ ] 大檔案邊算邊顯示（`--incremental`）
+
+### Undo／redo
+
+- [ ] 操作紀錄只記「各分支和 HEAD 指到哪個 commit」，操作前後各一張；undo 回到「前」，redo 回到「後」
+- [ ] 不用 `git stash create`，`.git` 裡不放任何 app 的東西
+- [ ] 紀錄放在 repo 根目錄的 `.catree/`，裡面放一個內容只有 `*` 的 `.gitignore`，git 完全看不到它，也不用改 repo 的 `.gitignore`
+- [ ] 能 undo：checkout、commit、discard、刪分支、移除 remote（先記下網址和設定）、reset、merge、rebase、cherry-pick、revert、amend、stash、改分支名稱、加或刪 tag
+- [ ] 不能 undo：push（要撤回請用 revert）；fetch 不需要；pull 只有 merge／rebase 那一半能 undo
+- [ ] undo 前先確認目標 commit 還在，被 git gc 清掉就說明不能復原
+- [ ] undo 用 `git reset --keep` 移動分支，會蓋掉沒 commit 的修改時直接拒絕
+- [ ] 在 app 外面動過 repo（目前狀態跟「後」那張對不上），那一步拒絕 undo 並說明原因
+- [ ] discard 前把檔案原樣複製到 `.catree/`：用內容的雜湊命名、不帶副檔名（免得建置工具、測試工具、linter 把備份當原始碼），另存一份清單記原路徑
+- [ ] 清除規則（都可在設定調整）：
+  - 保留最近 50 步；備份跟著步驟走，步驟被擠出或 redo 不存在了，備份一起刪
+  - 超過 30 天的步驟刪掉
+  - 單次 discard 超過 100 MB 不備份，改成跳確認、說明這步不能 undo
+  - 整個 `.catree/` 超過 500 MB，從最舊的備份開始刪，那些步驟標成「不能 undo」
+  - 每次記新的一步、每次開啟 repo 時清
+- [ ] app 自己清沒被追蹤的檔案時不加 `-x`，才不會清掉 `.catree/`
+
+### 解衝突
+
+- [ ] merge／rebase／cherry-pick 停在衝突時，線圖上方一條提示（「合併中：3 個檔案有衝突」），有「放棄」和「繼續」，全部解完才能按「繼續」
+- [ ] 右邊 WIP 列表裡衝突的檔案排最前面
+- [ ] 解衝突畫面分三欄：左「目前分支」｜中「base → 結果（可以改）」｜右「要合進來的分支」
+  - 中間一開始是 base（共同祖先），沒有衝突的修改打開時自動放進中間，用顏色標出、可以撤掉
+  - 每段衝突左右兩邊都要選「採用」或「不要」，兩邊都選了才算解完
+  - 中間隨時可以手動改
+  - 可以切成唯讀的原始 base 對照
+  - 三欄對齊、一起捲動
+  - 上方顯示還剩幾段、上一段／下一段；整個檔案可以一鍵全用左邊或全用右邊
+  - 每段都解完才能儲存，儲存時自動 `git add`
+  - 兩邊寫分支名稱或 commit 訊息，不寫 ours／theirs（rebase 時意思相反）
+  - 打開時左右兩側面板自動收起、佔滿整個視窗，換檔案用上方的切換選單（「1/3 檔案 ▾」），關掉時面板回來
+- [ ] 二進位檔只能整個選一邊；一邊刪、一邊改的檔案選保留或刪除
+- [ ] 可以照 git 的 `mergetool` 設定改用外部工具
+- [ ] 事先預警：每次 fetch 完，用 `git merge-tree --write-tree` 試合目前分支和預設分支、以及它的上游；會衝突就在分支標籤上標警告，點開列出會衝突的檔案
+
+### GitHub、GitLab
+
+- [ ] 支援 GitHub，以及 GitLab（含自架）；畫面上 GitHub 寫 PR、GitLab 寫 MR，app 內部當成同一種東西
+- [ ] 登入：GitHub 用 device flow；GitLab 貼 Personal Access Token；已經登入過 `gh`／`glab` 就直接沿用它們的 token；token 存在系統鑰匙圈
+- [ ] Issue：左邊列出指派給你的 issue；從 issue 一鍵開分支（例如 `42-fix-login`）；開新 issue、改 issue 交給瀏覽器
+- [ ] PR／MR 在 app 裡完整 review
+  - 列表、開 PR／MR（含拖拉）、說明、CI 結果、誰核准了、改了哪些檔案、merge
+  - 在 diff 上對一行或多行留言、回覆討論串、標成已解決
+  - 先存草稿、最後一次送出，送出時選核准、要求修改或只留言
+  - suggestion 區塊，可以一鍵套用
+  - 推了新 commit 後，舊程式碼上的留言標成「已過時」
+
+### 其他
+
+- [ ] Command palette（Cmd／Ctrl+P）：所有操作，跳到分支、commit、檔案、分頁
+- [ ] 多個 profile：一組 git 名字和 email 加平台帳號，依 repo 的 remote 或路徑自動切換
+- [ ] Hooks：用 git 指令操作，hooks 自然會跑；把 hook 的輸出（例如 pre-commit 失敗訊息）顯示出來
+- [ ] LFS：在檔案上標出 LFS 檔
+- [ ] 搜尋 commit：訊息、作者、SHA，以及「哪個 commit 加入或刪掉某段程式碼」（`git log -S`）
+- [ ] Interactive rebase 畫面：列出 commit、拖拉換順序、每個選 pick／squash／改訊息／drop
+- [ ] Stash、tag、submodule、worktree：左邊面板列出，右鍵操作
+- [ ] 內建終端機
+  - 工具列一個按鈕開關，或 Ctrl+`
+  - 預設在下方展開，分隔線可拖，可以放到最大
+  - 每個 repo 分頁一個，起始目錄是那個 repo；切走時在背景繼續跑
+  - 在終端機裡改了 repo，靠檔案監看自動更新畫面
+- [ ] 介面語言：英文和繁體中文，預設跟系統語言，設定可改；字串全部抽到語言檔，其他語言開放社群用 PR 加；照語意翻，不逐字直譯
+
+### AI
+
+- [ ] 原則：AI 只提建議，不直接動 repo；都要使用者確認才執行，執行後一樣能 undo
+- [ ] 使用者自己設定送給誰：自己的 API key（Anthropic、OpenAI 相容格式，可接 OpenAI、OpenRouter、Ollama、LM Studio 等），key 存系統鑰匙圈；本機模型免費、程式碼不離開電腦
+- [ ] 預設關閉；每個 repo 可以單獨設定「這個 repo 不用 AI」（公司的 repo 可能不允許程式碼送出去）
+- [ ] 功能：
+  - commit 訊息（讀已 stage 的 diff，風格照 repo 過去的 commit）
+  - PR／MR 標題和說明
+  - 解衝突建議（像 suggestion 一樣採用或不要；採用等於手動編輯，左右兩邊仍要各自選）
+  - 拆 commit（把一大包修改建議拆成幾個 commit，確認後依序 commit）
+  - 摘要（一段 commit 範圍做了什麼，可以寫 release notes）
+  - Review 幫手（review PR／MR 時先讓 AI 看，把可疑的地方做成草稿留言）
+
+## 技術選擇
+
+- **前端**：Go + MyGo（`egoist/mygo`，MIT）的 native UI，自己用 GPU 畫，不用 webview。備案是 Rust + GPUI（加 `longbridge/gpui-kit`，都是 Apache-2.0），小測試沒過就換。
+- **後端**：沒有伺服器。
+  - git 操作一律呼叫 git 指令（hooks 才會照常跑），用 app 自帶的 git：`desktop/dugite-native`（GitHub Desktop 用的，GPL-2.0，已包含 Git LFS 和 Git Credential Manager），至少要 2.38（`merge-tree --write-tree`）。
+  - GitHub、GitLab 的 API 和 AI provider 都由 app 直接呼叫。
+- **資料庫**：不用。
+  - 每個 repo 的 undo 紀錄和 discard 備份：repo 根目錄的 `.catree/`。
+  - app 設定、頭像快取：系統放 app 資料的地方（MyGo 的資料目錄）。
+  - token、API key：系統鑰匙圈（macOS Keychain、Windows 認證管理員、Linux Secret Service）。
+- **部署**：MyGo 在 Mac 上一次編出三個平台（純 Go、沒有 cgo）：macOS 的 `.app`、dmg（簽名、公證）；Windows 10 以上的 exe 和安裝程式（amd64／arm64）；Linux 的 `.deb`、`.rpm`、PKGBUILD、安裝腳本（amd64／arm64，需要 GTK 3）。不支援 32 位元。
+- **MyGo 現成能用的**：`ui.List`（只畫看得到的列，號稱幾百萬列）、`Painter`（路徑、曲線，畫線圖）、`editor`（程式碼編輯器、語法上色、LSP）、`editor.DiffView`（左右或上下、行內差異、收起沒改的行、可編輯、大檔案背景比對、行號旁留言、行間放留言串）、拖拉、分欄、樹、表格、分頁、terminal plugin（Ghostty 的 libghostty-vt，GoRex 就是用它）。
+- **終端機**：MyGo 的 terminal plugin；內建終端機的 PATH 把自帶的 git 放最前面，app 裡外用同一個 git（`~/.gitconfig` 共用）。
+- **AI**：兩種格式的轉接（Anthropic、OpenAI 相容）。
+- **參考的開源程式**：GitHub Desktop（MIT，TypeScript）、Gittyup（MIT，C++）、lazygit（MIT，reflog 式 undo）、VS Code 的 merge editor（MIT）、`microsoft/vscode-pull-request-github`（MIT，GitHub PR review 的 API 用法）、`gitlab-org/gitlab-vscode-extension`（MIT，GitLab MR review 的 API 用法）、`noahbclarkson/rgitui`（MIT，GPUI 做的 git client）。Gitnuro 是 GPL-3.0，拿它的程式碼專案就得用 GPL。
+
+## 架構概述
+
+- **畫面（MyGo）**：分頁列、三欄主畫面、檔案歷史、解衝突、PR／MR review、command palette、終端機面板。
+- **每個分頁一個 repo 服務**：呼叫自帶的 git、監看工作目錄、定時 fetch、fetch 後用 `merge-tree` 做衝突預警、線圖資料分批載入。
+- **操作紀錄**：每次操作前後記下各 ref 的位置，寫進 `.catree/`；undo／redo、discard 備份、清除規則都在這一層。
+- **平台轉接**：GitHub 和 GitLab 各一層，對外是同一個「PR／MR」模型。兩邊留言位置的格式不同（GitHub：commit、檔案、行號、左右邊；GitLab：base／start／head 三個 commit 加新舊兩邊的檔名和行號），核准規則也不同。
+- **頭像**：依 remote 決定查詢順序，以 email 為單位快取。
+- **AI**：組 prompt（我們的指示加 diff）送給使用者設定的 provider，回來的結果一律當成建議。
+- **終端機**：每個分頁一個 PTY，起始目錄是 repo，PATH 先放自帶的 git。
+
+## 已知代價與待釐清事項
+
+### 代價
+
+- MyGo 才兩個月大（2026-09 開），七週內從 0.3 跳到 0.10，主要是作者一個人寫，API 一定還會變。GPUI 背後有 Zed 公司，但也還是 0.x（0.2.2）。
+- 自帶 git 讓每個平台的 app 多 25 到 65 MB（壓縮後）；git 出安全更新時要跟著發新版（CI 盯 dugite-native）。dugite-native 是 GPL-2.0：當成獨立程式呼叫，app 本身不會因此變 GPL，但要附上 git 的授權和取得原始碼的方式。
+- 背景定時 fetch：開十個分頁就是每 5 分鐘連十次遠端。
+- 查頭像會把 commit 作者的 email（或雜湊）送到 GitHub、GitLab、Gravatar；GitHub API 沒登入每小時 60 次。
+- `.catree/` 在工作目錄裡，編輯器和 Finder 看得到；使用者自己跑 `git clean -x` 會把 undo 紀錄整個清掉。
+- 解衝突三欄，一欄只剩三分之一寬，所以要佔滿整個視窗。
+- PR／MR 完整 review 要為 GitHub、GitLab 各寫一層，工作量最大。
+- AI 功能會把程式碼送出去，所以預設關閉。
+- Linux 的 fsmonitor：git 內建的 fsmonitor 只有 macOS 和 Windows 有，Linux 的大型工作目錄只能靠 git 自己掃。
+
+### 開工前的小測試（決定 MyGo 或 GPUI）
+
+1. git 的 repo（約 8 萬個 commit）：線圖在三個平台都捲得順。
+2. Linux kernel（`--filter=blob:none` 只抓歷史）：能開，往下捲時接著載入。
+3. 三欄解衝突：對齊同步捲動，中間可以編輯。
+4. 三個平台都能用中文輸入法在 commit 訊息框打繁體中文。
+5. Windows：自帶的 git 跑得動 shell 腳本寫的 hooks；Linux：dugite-native 是在 Ubuntu 上編的，其他發行版要確認能跑。
+- Linux 最好用實體機測，虛擬機裡的 OpenGL 常常是軟體繪圖，會把效能測得太差。
+
+### 效能目標
+
+- 一般專案（1 萬個 commit 以內）：開啟到看到線圖不超過 1 秒。
+- 大型專案（git 的 repo，約 8 萬個 commit）：整份線圖捲動不掉格。
+- 超大型（Linux kernel，超過 100 萬個 commit）：能開、能捲，先載最近的，往下捲再接著載。
+- 分支、tag 上千個不卡；工作目錄 10 萬個檔案時開啟 fsmonitor。
+
+### 待定
+
+- app 本身用什麼開源授權。
+- Homebrew 用 cask 還是 tap、自動更新（MyGo 有簽章的自動更新）要不要做。
+- 頭像快取、app 設定的實際位置與格式。
+
+## 後續可擴充
+
+- Bitbucket、Azure DevOps、Jira、Trello 的整合。
+- 呼叫使用者已裝好的 `claude -p` 當 AI 來源（用他自己的訂閱）：Anthropic 對第三方產品使用 claude.ai 帳號有限制，要先確認條款。
+- 更多介面語言（社群 PR）。
+
+## Brainstorm 筆記
+
+- **不逆向 GitKraken**：GitKraken 的使用條款寫明禁止「decompile, reverse engineer, disassemble, attempt to derive the source code of the Software」（反組譯、逆向工程、拆解、試圖取得原始碼），也禁止衍生作品。解開 `app.asar` 改一改放進 repo 就是衍生作品，公開會收到 DMCA。只看畫面、操作流程、公開的 git 指令和 API 是合法的；名字、logo、圖示不碰。
+- **不用 REA**（`morluto/rea`，讓 agent 逆向任何程式的 MCP）：拿它分析 GitKraken 本身就違反條款，而且用不到：git 操作就是 git 指令，畫面打開就看得到，難的部分有開源程式可參考。
+- **GitKraken 宣傳頁（gitkraken-vs-sourcetree）讀到的細節**：一個視窗三欄（贏 SourceTree 的三個分頁）；線圖上有頭像和 remote／PR 小圖示；undo 支援 checkout、commit、discard、刪分支、移除 remote、reset；拖拉可以 merge、rebase、interactive rebase、開 PR、push；解衝突畫面左右加下方結果、可以逐行勾（改結果要付費）。這張比較表是 GitKraken 自己做的，Sourcetree 那欄有些不準（例如 Sourcetree 也能連 GitHub、GitLab）。
+- **undo 不能只靠 reflog**：reflog 只記分支位置，discard 和移除 remote 要另外先存；最後定成 app 自己的操作紀錄。
+- **否決的 undo 做法**：`git stash create` 加 app 自己的 ref（user 不要在 `.git` 放 app 的東西）；不跨重開保留（手滑後重開就救不回）；20 步（只記 ref 不佔空間，user 定 50）。`.catree/` 放系統 app 資料夾的方案也否決（repo 搬家紀錄會斷）。
+- **解衝突畫面的演變**：先提三格（GitKraken）→ user 要四格、base 在上整條、下面三欄 → user 提議把 base 直接放中間當結果的起點、兩邊強制參與、中間可手動改。這不是新發明：JetBrains 的 merge 工具就是中間一開始是 base、每段兩邊選 accept／ignore；Meld 透過 `git mergetool` 也是中間放 base。沒衝突的修改選自動放進中間（JetBrains 是給一個按鈕）。
+- **技術選擇的過程**：
+  - Wails（Go）、Tauri（Rust）：畫面還是網頁技術，不符合「技術 base 重新設計」。
+  - A2UI（a2ui.org）：不是 GUI 函式庫，是 AI agent 用 JSON 描述畫面、由 React／Flutter 等 renderer 畫的協定；git GUI 的畫面是固定的，難的部分（線圖、大列表、merge editor）還是得在 renderer 的框架裡自己寫，也沒有 Go／Rust 的 renderer。
+  - Fyne、Gio、Cogent Core：沒有現成的程式碼編輯器元件，要自己寫。
+  - Slint：開源只能用 GPLv3。
+  - Zed 的 editor、terminal、git_ui crate 是 GPL-3.0，而且綁在 Zed 的編輯器上，選 GPUI 也不能直接拿來用。
+  - MyGo 是從 `egoist/gorex`（Rex 終端機的複製品，沒有授權檔，只能看不能拿）發現的。
+- **git 從哪來**：原本建議用系統的 git（跟終端機一致），user 偏好自帶，理由是系統 git 版本有問題會連帶讓 app 出問題。
+- **Git flow 不做**：現在多數團隊只用 `main` 加功能分支走 PR；提出 git flow 的作者 2020 年也補充說持續部署的軟體用更簡單的流程比較合適。
+- **背景分頁選 C（本機加遠端定時 fetch）**，否決只在切過去時更新的 A、B。
+- **PR／MR 選完整 review（C）**：兩邊 API 都支援，VS Code 的 GitHub、GitLab 擴充套件（都是 MIT）已經做到。
+- **名字**：否決 weft、plait、skein、ravel、gitloom、treadle（單字都被用掉，gitloom 已有 git CLI）、Histree、Commitree、Gitvas、Branchive、Weavit、Gitopo、Giterra、Gitinerary、Gitapestry、gitalas（跟 GitAtlas 只差一個 t，GitAtlas 已有好幾個 git 視覺化工具）、Gitten（git + kitten，已有五個以上同名 git 小工具、npm 和 crates 被佔）、Gitpurr、Gitneko、Gitty、Clawmit（不好念）、GAT（Git + cAT／Get A Git：`getgat-dev/gat` 是 1k★ 的 git 大檔案儲存工具、Homebrew 的 gat 被 cat 替代品佔走、GAT 也是機器學習的知名縮寫）。最後定 Catree：只撞到一個 6★ 的遞迴 cat CLI 和幾個 0★ 小專案，Homebrew 空著。

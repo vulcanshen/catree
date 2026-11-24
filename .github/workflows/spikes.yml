@@ -1,0 +1,64 @@
+name: spikes
+
+# The parts of the spikes that need no person and no GPU, on Windows and
+# Linux: the bundled git, the views' headless tests, and whether the graph
+# opens a window at all.
+on:
+  push:
+    paths: ["spikes/**", ".github/workflows/spikes.yml"]
+  workflow_dispatch:
+
+env:
+  DUGITE: https://github.com/desktop/dugite-native/releases/download/v2.56.1/dugite-native-v2.56.1-238326e
+
+jobs:
+  spikes:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, dugite: windows-x64 }
+          - { os: windows-11-arm, dugite: windows-arm64 }
+          - { os: ubuntu-22.04, dugite: ubuntu-x64 }
+          - { os: ubuntu-24.04-arm, dugite: ubuntu-arm64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: spikes/graph/go.mod
+          cache-dependency-path: spikes/*/go.sum
+
+      - name: Bundled git (dugite-native)
+        run: |
+          mkdir "$RUNNER_TEMP/dugite"
+          curl -sSL "$DUGITE-${{ matrix.dugite }}.tar.gz" | tar -xz -C "$RUNNER_TEMP/dugite"
+          cd spikes/dugite
+          DUGITE_DIR="$RUNNER_TEMP/dugite" go test -v -count=1 ./...
+
+      - name: Headless tests of the views
+        if: always()
+        run: |
+          (cd spikes/graph && go test -count=1 ./...)
+          (cd spikes/merge && go test -count=1 -v ./...)
+
+      - name: Linux packages for a window
+        if: always() && runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgtk-3-0 libgl1 libegl1 libgles2 libgl1-mesa-dri
+
+      - name: The graph in a window
+        if: always()
+        run: |
+          git clone -q --bare --filter=tree:0 https://github.com/git/git.git "$RUNNER_TEMP/git.git"
+          cd spikes/graph
+          go build -o "$RUNNER_TEMP/graph${{ runner.os == 'Windows' && '.exe' || '' }}" .
+          export CATREE_AUTOSCROLL=30 CATREE_FRAMES=300 MYGO_FRAME_STATS=all
+          run="$RUNNER_TEMP/graph $RUNNER_TEMP/git.git"
+          if [ "$RUNNER_OS" = Linux ]; then run="xvfb-run -a -s '-screen 0 1600x1000x24' $run"; fi
+          eval "timeout 120 $run" 2> frames.log
+          grep -v "mygo: frame" frames.log || true
+          echo "frames drawn: $(grep -c 'mygo: frame' frames.log)"
+          grep "mygo: frame" frames.log | sed -n 200p | cut -c1-240
