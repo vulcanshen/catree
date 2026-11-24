@@ -13,6 +13,7 @@ import (
 
 	"github.com/vulcanshen/catree/internal/app"
 	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/settings"
 )
 
 func main() {
@@ -26,6 +27,16 @@ func main() {
 	}
 	a := app.New(repo)
 	mygo.App.WhenReady(func() {
+		// The user's choices are kept with the app's data.
+		if dir, err := mygo.App.Path(mygo.PathUserData); err == nil {
+			file := filepath.Join(dir, "settings.json")
+			a.Settings = settings.Load(file)
+			a.OnSettings = func(s settings.Settings) {
+				if err := settings.Save(file, s); err != nil {
+					log.Print(err)
+				}
+			}
+		}
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:     filepath.Base(repo.Dir) + " — Catree",
 			Width:     1400,

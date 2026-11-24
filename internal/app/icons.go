@@ -1,0 +1,34 @@
+package app
+
+import "github.com/egoist/mygo/ui"
+
+// The toolbar's icons, drawn for the app: outlines in a square of 24,
+// which take the color of the text around them.
+func icon(shapes string) *ui.SVG {
+	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" ` +
+		`stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` + shapes + `</svg>`))
+}
+
+var (
+	// An arrow turning back, and one turning forward.
+	iconUndo = icon(`<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>`)
+	iconRedo = icon(`<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>`)
+	// Two sliders.
+	iconSettings = icon(`<path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/>` +
+		`<path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/>`)
+	// A label on a string: a tag.
+	iconTag = icon(`<path d="M3 4v7l10 10 8-8L11 3H4a1 1 0 0 0-1 1z"/><circle cx="7.5" cy="7.5" r="1"/>`)
+	// A window with a prompt.
+	iconTerminal = icon(`<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 10 3 2-3 2"/><path d="M12 15h5"/>`)
+)
+
+// toolButton is a button of the toolbar: its icon over its label. It
+// reports a click.
+func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled bool) bool {
+	return ui.Button(c, "").Label(label).Tooltip(tooltip).Disabled(!enabled).Padding(5, 10).MinWidth(58).Children(func() {
+		ui.Column(c).AlignItems(ui.Center).Gap(2).Grow(1).Children(func() {
+			ui.Icon(c, icon).FontSize(18)
+			ui.Text(c, label).FontSize(11).SingleLine()
+		})
+	}).Clicked()
+}

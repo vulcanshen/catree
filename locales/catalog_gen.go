@@ -981,3 +981,157 @@ func OpDeleteTag(name string) string { return In(i18n.Locale()).OpDeleteTag(name
 func (msgs Messages) OpDeleteTag(name string) string {
 	return Catalog.Format(msgs.locale, "opDeleteTag", map[string]any{"name": name})
 }
+
+// SettingsButton says "Settings"
+// in the language the app shows.
+//
+// Toolbar button that opens the settings. Cmd+, does the same.
+func SettingsButton() string { return In(i18n.Locale()).SettingsButton() }
+
+// SettingsButton says "Settings"
+// in the language of msgs.
+//
+// Toolbar button that opens the settings. Cmd+, does the same.
+func (msgs Messages) SettingsButton() string {
+	return Catalog.Format(msgs.locale, "settingsButton", nil)
+}
+
+// SettingsTitle says "Settings"
+// in the language the app shows.
+//
+// Title of the settings dialog.
+func SettingsTitle() string { return In(i18n.Locale()).SettingsTitle() }
+
+// SettingsTitle says "Settings"
+// in the language of msgs.
+//
+// Title of the settings dialog.
+func (msgs Messages) SettingsTitle() string {
+	return Catalog.Format(msgs.locale, "settingsTitle", nil)
+}
+
+// SettingsDone says "Done"
+// in the language the app shows.
+//
+// Button that closes the settings dialog. The choices are already saved.
+func SettingsDone() string { return In(i18n.Locale()).SettingsDone() }
+
+// SettingsDone says "Done"
+// in the language of msgs.
+//
+// Button that closes the settings dialog. The choices are already saved.
+func (msgs Messages) SettingsDone() string {
+	return Catalog.Format(msgs.locale, "settingsDone", nil)
+}
+
+// TerminalButton says "Terminal"
+// in the language the app shows.
+//
+// Toolbar button that will open the built-in terminal.
+func TerminalButton() string { return In(i18n.Locale()).TerminalButton() }
+
+// TerminalButton says "Terminal"
+// in the language of msgs.
+//
+// Toolbar button that will open the built-in terminal.
+func (msgs Messages) TerminalButton() string {
+	return Catalog.Format(msgs.locale, "terminalButton", nil)
+}
+
+// TerminalSoon says "Not available yet"
+// in the language the app shows.
+//
+// Tooltip of the Terminal button while the terminal is not built.
+func TerminalSoon() string { return In(i18n.Locale()).TerminalSoon() }
+
+// TerminalSoon says "Not available yet"
+// in the language of msgs.
+//
+// Tooltip of the Terminal button while the terminal is not built.
+func (msgs Messages) TerminalSoon() string {
+	return Catalog.Format(msgs.locale, "terminalSoon", nil)
+}
+
+// SettingsNodes says "Commits in the graph"
+// in the language the app shows.
+//
+// Label of the choice of how a commit is drawn in the graph.
+func SettingsNodes() string { return In(i18n.Locale()).SettingsNodes() }
+
+// SettingsNodes says "Commits in the graph"
+// in the language of msgs.
+//
+// Label of the choice of how a commit is drawn in the graph.
+func (msgs Messages) SettingsNodes() string {
+	return Catalog.Format(msgs.locale, "settingsNodes", nil)
+}
+
+// SettingsNodesPaws says "Paw prints"
+// in the language the app shows.
+//
+// Commits are drawn as cat's paw prints.
+func SettingsNodesPaws() string { return In(i18n.Locale()).SettingsNodesPaws() }
+
+// SettingsNodesPaws says "Paw prints"
+// in the language of msgs.
+//
+// Commits are drawn as cat's paw prints.
+func (msgs Messages) SettingsNodesPaws() string {
+	return Catalog.Format(msgs.locale, "settingsNodesPaws", nil)
+}
+
+// SettingsNodesDots says "Dots"
+// in the language the app shows.
+//
+// Commits are drawn as dots.
+func SettingsNodesDots() string { return In(i18n.Locale()).SettingsNodesDots() }
+
+// SettingsNodesDots says "Dots"
+// in the language of msgs.
+//
+// Commits are drawn as dots.
+func (msgs Messages) SettingsNodesDots() string {
+	return Catalog.Format(msgs.locale, "settingsNodesDots", nil)
+}
+
+// SettingsLines says "Paths between commits"
+// in the language the app shows.
+//
+// Label of the choice of how the graph joins commits.
+func SettingsLines() string { return In(i18n.Locale()).SettingsLines() }
+
+// SettingsLines says "Paths between commits"
+// in the language of msgs.
+//
+// Label of the choice of how the graph joins commits.
+func (msgs Messages) SettingsLines() string {
+	return Catalog.Format(msgs.locale, "settingsLines", nil)
+}
+
+// SettingsLinesTrail says "Paw trails"
+// in the language the app shows.
+//
+// Commits are joined by trails of small paw prints.
+func SettingsLinesTrail() string { return In(i18n.Locale()).SettingsLinesTrail() }
+
+// SettingsLinesTrail says "Paw trails"
+// in the language of msgs.
+//
+// Commits are joined by trails of small paw prints.
+func (msgs Messages) SettingsLinesTrail() string {
+	return Catalog.Format(msgs.locale, "settingsLinesTrail", nil)
+}
+
+// SettingsLinesLines says "Lines"
+// in the language the app shows.
+//
+// Commits are joined by lines.
+func SettingsLinesLines() string { return In(i18n.Locale()).SettingsLinesLines() }
+
+// SettingsLinesLines says "Lines"
+// in the language of msgs.
+//
+// Commits are joined by lines.
+func (msgs Messages) SettingsLinesLines() string {
+	return Catalog.Format(msgs.locale, "settingsLinesLines", nil)
+}

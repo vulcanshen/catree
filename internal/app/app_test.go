@@ -3,6 +3,7 @@ package app
 import (
 	"image/png"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -129,7 +130,39 @@ func TestEmptyRepo(t *testing.T) {
 	wantTexts(t, tt, locales.GraphEmpty())
 }
 
+// TestSnapshotRepo draws the window of the repository in
+// CATREE_SNAPSHOT_REPO, at twice the size, to CATREE_SNAPSHOT.
+func TestSnapshotRepo(t *testing.T) {
+	out, dir := os.Getenv("CATREE_SNAPSHOT"), os.Getenv("CATREE_SNAPSHOT_REPO")
+	if out == "" || dir == "" {
+		t.Skip("set CATREE_SNAPSHOT to a png path and CATREE_SNAPSHOT_REPO to a repository")
+	}
+	repo, err := git.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := New(repo)
+	// CATREE_SNAPSHOT_STYLE is how the graph is drawn, as "dot,line".
+	a.Settings.GraphNode, a.Settings.GraphLine, _ = strings.Cut(os.Getenv("CATREE_SNAPSHOT_STYLE"), ",")
+	a.ops = nil // leave no log in the repository
+	a.Load()
+	tt := ui.NewTester(a.View, 1000, 560)
+	tt.SetScale(2)
+	tt.Frame()
+	f, err := os.Create(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, tt.Image()); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestSnapshot(t *testing.T) {
+	if os.Getenv("CATREE_SNAPSHOT_REPO") != "" {
+		t.Skip("TestSnapshotRepo draws it")
+	}
 	out := os.Getenv("CATREE_SNAPSHOT")
 	if out == "" {
 		t.Skip("set CATREE_SNAPSHOT to a png path")

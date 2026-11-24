@@ -34,7 +34,17 @@ func (a *App) sidebar(c *ui.Context) {
 				sectionTitle(rc, r.title).FillWidth().Background(t.Background)
 				return
 			}
-			line := ui.Row(rc).Padding(4, 12, 4, 20).Gap(6).FillWidth().Children(func() {
+			line := ui.Row(rc).Padding(4, 12, 4, 6).Gap(4).AlignItems(ui.Center).FillWidth().Children(func() {
+				// A paw print before the branch checked out: the cat stands there.
+				head, color := r.ref.Head, t.Accent
+				if row.Selected() {
+					color = t.AccentText
+				}
+				ui.Box(rc).Size(13, 13).Draw(func(p *ui.Painter, b ui.Rect) {
+					if head {
+						drawPaw(p, b.X+b.W/2, b.Y+b.H/2, b.W, 0, color)
+					}
+				})
 				name := ui.Text(rc, r.ref.Name).MaxLines(1).Shrink(1)
 				if r.ref.Head {
 					name.Bold()
@@ -56,8 +66,8 @@ func sectionTitle(c *ui.Context, title string) ui.Element {
 }
 
 const (
-	rowH     = 26
-	laneW    = 14
+	rowH     = 28
+	laneW    = 18
 	maxLanes = 30 // lanes drawn; wider rows are clipped
 )
 
@@ -109,7 +119,16 @@ func (a *App) graphView(c *ui.Context) {
 		}
 		line.Children(func() {
 			ui.Box(rc).Size(graphW, rowH).Draw(func(p *ui.Painter, r ui.Rect) {
-				p.Clip(r, 0, func() { drawRow(p, r, &a.graph, i, t.Background, cm == nil) })
+				lk := look{dots: a.Settings.DotNodes(), lines: a.Settings.PlainLines(), hollow: cm == nil}
+				if cm != nil {
+					lk.merge, lk.seed = len(cm.Parents) > 1, cm.Hash
+				}
+				// Asked as it paints, so that the pointer passing over the
+				// rows builds none of them again.
+				if !row.Selected() && !row.Hovered() {
+					lk.bg = t.Background
+				}
+				p.Clip(r, 0, func() { drawRow(p, r, &a.graph, i, lk) })
 			})
 			if cm == nil {
 				ui.Text(rc, locales.WipTitle()).Italic().MaxLines(1).Shrink(1)
@@ -117,7 +136,7 @@ func (a *App) graphView(c *ui.Context) {
 				return
 			}
 			for _, ref := range a.refsAt[cm.Hash] {
-				a.refMenu(refBadge(rc, ref, row.Selected()), ref)
+				a.refMenu(refBadge(rc, ref, row.Selected(), laneColor(a.graph.Lane(i))), ref)
 			}
 			ui.Text(rc, cm.Subject).Grow(1).Shrink(1).MaxLines(1)
 			ui.Text(rc, cm.Author).Width(130).MaxLines(1).TextColor(muted)
@@ -130,64 +149,166 @@ func (a *App) graphView(c *ui.Context) {
 	}
 }
 
-// refBadge shows a ref beside its commit; selected says the row has the
-// selection's color behind it.
-func refBadge(c *ui.Context, ref git.Ref, selected bool) ui.Element {
+// refBadge shows a ref beside its commit: a branch, a remote's too, with
+// a paw print of the color of its commit's lane, and a tag with a tag.
+// Selected says the row has the selection's color behind it.
+func refBadge(c *ui.Context, ref git.Ref, selected bool, lane ui.Color) ui.Element {
 	t := c.Theme()
-	b := ui.Text(c, ref.Name).FontSize(11).MaxLines(1).Padding(1, 6).Radius(4)
+	b := ui.Row(c).AlignItems(ui.Center).Gap(3).Padding(1, 6, 1, 4).Radius(4).Shrink(1)
+	text, mark, bold := t.Text, lane, false
 	switch {
 	case selected:
-		b.Border(1, t.AccentText).TextColor(t.AccentText)
-		if ref.Head {
-			b.Bold()
-		}
+		b.Border(1, t.AccentText)
+		text, mark, bold = t.AccentText, t.AccentText, ref.Head
 	case ref.Head:
-		b.Background(t.Accent).TextColor(t.AccentText).Bold()
+		b.Background(lane)
+		text, mark, bold = ui.RGB(255, 255, 255), ui.RGB(255, 255, 255), true
 	case ref.Kind == git.Tag:
-		b.Border(1, t.Warning).TextColor(t.Text)
+		b.Border(1, t.Warning)
+		mark = t.Warning
 	case ref.Kind == git.Remote:
-		b.Border(1, t.Border).TextColor(t.TextMuted)
+		b.Border(1, t.Border)
+		text = t.TextMuted
 	default:
-		b.Border(1, t.Accent).TextColor(t.Text)
+		b.Border(1, lane)
 	}
-	return b
+	return b.Children(func() {
+		if ref.Kind == git.Tag {
+			ui.Icon(c, iconTag).FontSize(10).TextColor(mark)
+		} else {
+			ui.Box(c).Size(10, 10).Draw(func(p *ui.Painter, r ui.Rect) {
+				drawPaw(p, r.X+r.W/2, r.Y+r.H/2, r.W, 0, mark)
+			})
+		}
+		name := ui.Text(c, ref.Name).FontSize(11).MaxLines(1).Shrink(1).TextColor(text)
+		if bold {
+			name.Bold()
+		}
+	})
 }
 
-// drawRow draws a row of the graph: the lanes passing by, the lines to
-// and from its commit, and the commit's dot, a ring when hollow, as for
-// changes not yet committed.
-func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, bg ui.Color, hollow bool) {
+// A look is how a row of the graph is drawn.
+type look struct {
+	bg     ui.Color // behind the row; none, when the row is selected or under the pointer
+	dots   bool     // commits are dots, rather than paw prints
+	lines  bool     // the paths are lines, rather than trails of prints
+	hollow bool     // the row of changes not yet committed
+	merge  bool     // a commit with several parents
+	seed   string   // what mixes the colors of a merge's print: its hash
+}
+
+// drawRow draws a row of the graph: the lanes passing by, the paths to
+// and from its commit, and the commit itself.
+//
+// The paths are trails of small paw prints going up, toward the newer
+// commits, a step left then a step right, or lines. A commit is a paw
+// print, lighter for changes not yet committed, and a merge a larger one,
+// of the colors of the two branches it joins; or a dot, a ring for
+// changes not yet committed. Either paths go with either commits.
+func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk look) {
 	x := func(lane int32) float32 { return r.X + laneW + float32(lane)*laneW }
 	top, mid, bottom := r.Y, r.Y+r.H/2, r.Y+r.H
+	own := g.Lane(i)
+	joined := own // the lane of the branch a merge brings in
+	parent := 0   // counts the paths to the commit's parents
+	type cat struct {
+		x, y float32
+		left bool
+		c    ui.Color
+	}
+	var cats []cat // where paths change lanes, drawn over the trails
+	// The part of a lane from y0 down to y1. In a trail, the commit is
+	// the step of its own lane.
+	straight := func(lane int32, y0, y1 float32) {
+		c := laneColor(lane)
+		if lk.lines {
+			p.Line(x(lane), y0, x(lane), y1, 2, c)
+			return
+		}
+		if lane == own {
+			return
+		}
+		// Left, right, left: an odd number to a row, so the next row
+		// starts on the other foot.
+		for k := range stepsPerRow {
+			if y := top + r.H*(float32(k)+0.5)/stepsPerRow; y > y0 && y < y1 {
+				step(p, x(lane), y, 0, (i+k)%2 == 0, c)
+			}
+		}
+	}
 	for m := g.Through(i) & (1<<maxLanes - 1); m != 0; m &= m - 1 {
-		lane := int32(bits.TrailingZeros64(m))
-		p.Line(x(lane), top, x(lane), bottom, 2, laneColor(lane))
+		straight(int32(bits.TrailingZeros64(m)), top, bottom)
 	}
 	for _, e := range g.Edges(i) {
+		if e.Part == graph.Bottom {
+			parent++
+			if e.To != own && joined == own {
+				joined = e.To
+			}
+		}
 		if e.From >= maxLanes && e.To >= maxLanes {
 			continue
 		}
 		xf, xt := x(e.From), x(e.To)
 		switch {
 		case e.Part == graph.Top:
-			p.Line(xf, top, xf, mid, 2, laneColor(e.From))
+			straight(e.From, top, mid)
 		case e.From == e.To:
-			p.Line(xf, mid, xf, bottom, 2, laneColor(e.To))
-		default:
+			straight(e.To, mid, bottom)
+		case lk.lines:
 			var path ui.Path
 			path.MoveTo(xf, mid).QuadTo(xt, mid, xt, bottom)
 			p.StrokePath(&path, 2, laneColor(e.To))
+		default:
+			// Where the path leaves the commit's lane for a parent's, a
+			// cat stands, looking at the branch: the commit's own, when
+			// this is where it left its first parent's lane, and the one
+			// coming in, when the commit merges it.
+			towardCommit := parent == 1
+			cats = append(cats, cat{
+				x: (xf + xt) / 2, y: mid + (bottom-mid)*0.45,
+				left: (xf < xt) == towardCommit,
+				c:    laneColor(e.To),
+			})
 		}
 	}
-	lane := g.Lane(i)
+	for _, k := range cats {
+		if lk.bg.A != 0 {
+			var disc ui.Path
+			p.FillPath(disc.Circle(k.x, k.y, catSize/2), lk.bg) // clear of the trails
+		}
+		drawCat(p, k.x, k.y, catSize, k.left, k.c)
+	}
+	c := laneColor(own)
 	circle := func(radius float32, c ui.Color) {
 		var dot ui.Path
-		p.FillPath(dot.Circle(x(lane), mid, radius), c)
+		p.FillPath(dot.Circle(x(own), mid, radius), c)
 	}
-	circle(5.5, bg)
-	circle(4, laneColor(lane))
-	if hollow {
-		circle(2.25, bg)
+	// clear keeps the paths arriving off the commit, with a disc of the
+	// row's background: not on a selected row, whose color is the list's.
+	clear := func(radius float32) {
+		if lk.bg.A != 0 {
+			circle(radius, lk.bg)
+		}
+	}
+	switch {
+	case lk.dots:
+		clear(5.5)
+		circle(4, c)
+		if lk.hollow {
+			clear(2.25)
+		}
+	case lk.merge:
+		clear(mergePaw / 2)
+		drawMixedPaw(p, x(own), mid, mergePaw, c, laneColor(joined), lk.seed)
+	default:
+		if lk.lines {
+			clear(nodePaw/2 + 1) // the line stops at the print
+		}
+		if lk.hollow {
+			c.A = 110
+		}
+		drawPaw(p, x(own), mid, nodePaw, 0, c)
 	}
 }
 

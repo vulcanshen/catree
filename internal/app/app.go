@@ -16,6 +16,7 @@ import (
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/graph"
 	"github.com/vulcanshen/catree/internal/oplog"
+	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -28,6 +29,12 @@ type App struct {
 	// Both run at once by default, as tests want; the window sets them.
 	Go   func(func())
 	Post func(func())
+
+	// Settings are the user's choices, and OnSettings is called when the
+	// window changes them, to keep them.
+	Settings   settings.Settings
+	OnSettings func(settings.Settings)
+	settingsUI bool // the dialog is open
 
 	repo   *git.Repo
 	err    error      // of reading the repository
@@ -537,17 +544,73 @@ func (a *App) toolbar(c *ui.Context) {
 		if next != nil {
 			redo = locales.RedoTooltip(describe(next))
 		}
-		if ui.Button(c, locales.UndoButton()).Disabled(last == nil || a.busy).Tooltip(undo).Clicked() {
+		if toolButton(c, iconUndo, locales.UndoButton(), undo, last != nil && !a.busy) {
 			a.Undo()
 		}
-		if ui.Button(c, locales.RedoButton()).Disabled(next == nil || a.busy).Tooltip(redo).Clicked() {
+		if toolButton(c, iconRedo, locales.RedoButton(), redo, next != nil && !a.busy) {
 			a.Redo()
 		}
 		if a.notice != "" {
 			ui.Text(c, a.notice).TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(2)
+		} else {
+			ui.Spacer(c)
 		}
+		if toolButton(c, iconSettings, locales.SettingsButton(), "", true) {
+			a.settingsUI = true
+		}
+		// The terminal has its place; it comes later.
+		toolButton(c, iconTerminal, locales.TerminalButton(), locales.TerminalSoon(), false)
 	})
 	ui.Divider(c)
+}
+
+// settingsView is the dialog of the user's choices, which Cmd+, opens too.
+func (a *App) settingsView(c *ui.Context) {
+	if c.Shortcut(ui.Cmd, ui.KeyComma) {
+		a.settingsUI = true
+	}
+	ui.Modal(c, &a.settingsUI, func() {
+		t := c.Theme()
+		// choice is one setting: its name, and what it can be, of which
+		// second says whether it is the second.
+		choice := func(name string, second bool, first, other string, set func(second bool)) {
+			ui.Column(c).Gap(6).FillWidth().Children(func() {
+				ui.Text(c, name).FontSize(12).TextColor(t.TextMuted)
+				chosen := 0
+				if second {
+					chosen = 1
+				}
+				if ui.Segmented(c, &chosen, first, other).Label(name).Changed() {
+					set(chosen == 1)
+					if a.OnSettings != nil {
+						a.OnSettings(a.Settings)
+					}
+				}
+			})
+		}
+		ui.Column(c).Gap(14).Width(380).Children(func() {
+			ui.Text(c, locales.SettingsTitle()).FontSize(15).Bold()
+			choice(locales.SettingsNodes(), a.Settings.DotNodes(), locales.SettingsNodesPaws(), locales.SettingsNodesDots(),
+				func(dots bool) {
+					a.Settings.GraphNode = settings.NodePaw
+					if dots {
+						a.Settings.GraphNode = settings.NodeDot
+					}
+				})
+			choice(locales.SettingsLines(), a.Settings.PlainLines(), locales.SettingsLinesTrail(), locales.SettingsLinesLines(),
+				func(lines bool) {
+					a.Settings.GraphLine = settings.LineTrail
+					if lines {
+						a.Settings.GraphLine = settings.LineLine
+					}
+				})
+			ui.Row(c).Justify(ui.End).FillWidth().Children(func() {
+				if ui.PrimaryButton(c, locales.SettingsDone()).Clicked() {
+					a.settingsUI = false
+				}
+			})
+		})
+	})
 }
 
 // View builds the window.
@@ -569,6 +632,7 @@ func (a *App) View(c *ui.Context) {
 	})
 	a.branchDialogView(c)
 	a.deletionView(c)
+	a.settingsView(c)
 	a.runPending()
 }
 

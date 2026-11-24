@@ -1,0 +1,57 @@
+// Package settings is what the user chose for the app, kept in a file.
+package settings
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+)
+
+// How the commits of the graph are drawn, and the paths between them.
+// Any of the first goes with any of the second.
+const (
+	NodePaw = "paw" // a cat's paw print, larger and of two colors for a merge
+	NodeDot = "dot"
+
+	LineTrail = "trail" // a trail of small paw prints
+	LineLine  = "line"
+)
+
+// Settings are the user's choices. The zero value is the defaults.
+type Settings struct {
+	// GraphNode is how a commit is drawn: NodePaw when empty.
+	GraphNode string `json:"graphNode,omitempty"`
+	// GraphLine is how the paths between commits are drawn: LineTrail
+	// when empty.
+	GraphLine string `json:"graphLine,omitempty"`
+}
+
+// DotNodes reports whether commits are drawn as dots rather than as paw
+// prints.
+func (s Settings) DotNodes() bool { return s.GraphNode == NodeDot }
+
+// PlainLines reports whether the paths between commits are drawn as lines
+// rather than as trails of paw prints.
+func (s Settings) PlainLines() bool { return s.GraphLine == LineLine }
+
+// Load reads the settings of a file: the defaults when there is none, or
+// when it cannot be read.
+func Load(path string) Settings {
+	var s Settings
+	if data, err := os.ReadFile(path); err == nil {
+		json.Unmarshal(data, &s)
+	}
+	return s
+}
+
+// Save writes the settings to a file, making its directory.
+func Save(path string, s Settings) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(s, "", "\t")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, append(data, '\n'), 0o644)
+}

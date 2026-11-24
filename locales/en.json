@@ -395,5 +395,49 @@
         "example": "v1.0"
       }
     }
+  },
+  "settingsButton": "Settings",
+  "@settingsButton": {
+    "description": "Toolbar button that opens the settings. Cmd+, does the same."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the settings dialog."
+  },
+  "settingsDone": "Done",
+  "@settingsDone": {
+    "description": "Button that closes the settings dialog. The choices are already saved."
+  },
+  "terminalButton": "Terminal",
+  "@terminalButton": {
+    "description": "Toolbar button that will open the built-in terminal."
+  },
+  "terminalSoon": "Not available yet",
+  "@terminalSoon": {
+    "description": "Tooltip of the Terminal button while the terminal is not built."
+  },
+  "settingsNodes": "Commits in the graph",
+  "@settingsNodes": {
+    "description": "Label of the choice of how a commit is drawn in the graph."
+  },
+  "settingsNodesPaws": "Paw prints",
+  "@settingsNodesPaws": {
+    "description": "Commits are drawn as cat's paw prints."
+  },
+  "settingsNodesDots": "Dots",
+  "@settingsNodesDots": {
+    "description": "Commits are drawn as dots."
+  },
+  "settingsLines": "Paths between commits",
+  "@settingsLines": {
+    "description": "Label of the choice of how the graph joins commits."
+  },
+  "settingsLinesTrail": "Paw trails",
+  "@settingsLinesTrail": {
+    "description": "Commits are joined by trails of small paw prints."
+  },
+  "settingsLinesLines": "Lines",
+  "@settingsLinesLines": {
+    "description": "Commits are joined by lines."
   }
 }

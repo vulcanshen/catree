@@ -65,5 +65,16 @@
   "tagNameInvalid": "git 不接受這個標籤名稱。",
   "tagNameTaken": "已經有同名的標籤了。",
   "opCreateTag": "：加標籤 {name}",
-  "opDeleteTag": "：刪除標籤 {name}"
+  "opDeleteTag": "：刪除標籤 {name}",
+  "settingsButton": "設定",
+  "settingsTitle": "設定",
+  "settingsDone": "完成",
+  "terminalButton": "終端機",
+  "terminalSoon": "還沒做好",
+  "settingsNodes": "線圖上的 commit",
+  "settingsNodesPaws": "貓腳印",
+  "settingsNodesDots": "圓點",
+  "settingsLines": "commit 之間的連線",
+  "settingsLinesTrail": "足跡",
+  "settingsLinesLines": "實線"
 }
