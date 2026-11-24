@@ -4,7 +4,7 @@
 
 .DEFAULT_GOAL := help
 
-REPO   ?= .
+REPO   ?= basic
 LINES  ?= 2000
 STEP   ?= 3
 FRAMES ?= 600
@@ -15,6 +15,10 @@ MERGE  := spikes/merge
 DUGITE := spikes/dugite
 SPIKES := $(GRAPH) $(MERGE) $(DUGITE)
 
+# REPO is one of the repositories of .local/repos, by its name, or a path.
+REPOS    := .local/repos
+REPO_DIR := $(abspath $(if $(wildcard $(REPOS)/$(REPO)/.git),$(REPOS)/$(REPO),$(REPO)))
+
 .PHONY: help
 help: ## 列出所有指令
 	@awk 'BEGIN {FS = ":.*## "} /^##@/ {printf "\n%s\n", substr($$0, 5)} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -22,12 +26,17 @@ help: ## 列出所有指令
 ##@ app
 
 .PHONY: run
-run: generate ## 開 Catree：make run [REPO=<git repo 路徑>]，預設開 catree 自己
-	go run . "$(abspath $(REPO))"
+run: generate ## 開 Catree：make run [REPO=<測試用 repo 的名字，或任何 git repo 的路徑>]，預設開 basic
+	@test -e "$(REPO_DIR)/.git" || { echo "沒有 $(REPO_DIR)：先跑 make repos，或把 REPO 設成一個 git repo 的路徑" >&2; exit 1; }
+	go run . "$(REPO_DIR)"
 
 .PHONY: dev
-dev: ## 開 Catree，改程式碼或語言檔會自動重新載入（開的是 catree 自己這個 repo）
+dev: ## 開 Catree，改程式碼或語言檔會自動重新載入（開的是 catree 自己這個 repo，別在上面測會改 repo 的功能）
 	go tool mygo dev
+
+.PHONY: repos
+repos: ## 在 .local/repos 重建測試用的 repo：make repos [NAMES="basic hooks"]，不寫就全部重建
+	sh scripts/mkrepos.sh $(REPOS) $(NAMES)
 
 .PHONY: generate
 generate: ## 語言檔（locales/*.json）改過後，重新產生 locales/catalog_gen.go
@@ -55,8 +64,8 @@ snapshot: ## 不開視窗，把主畫面畫成圖：make snapshot OUT=<png 路�
 ##@ 開工前的小測試（spikes/）
 
 .PHONY: spike-graph
-spike-graph: ## 線圖：make spike-graph REPO=<git repo 路徑>
-	go -C $(GRAPH) run . "$(abspath $(REPO))"
+spike-graph: ## 線圖：make spike-graph REPO=<測試用 repo 的名字或路徑>
+	go -C $(GRAPH) run . "$(REPO_DIR)"
 
 .PHONY: spike-merge
 spike-merge: ## 三欄解衝突加 commit 訊息框：make spike-merge [LINES=2000]
@@ -64,7 +73,7 @@ spike-merge: ## 三欄解衝突加 commit 訊息框：make spike-merge [LINES=20
 
 .PHONY: spike-graph-bench
 spike-graph-bench: ## 線圖自動捲動，跑完印出每格時間：make spike-graph-bench REPO=<路徑> [STEP=3 FRAMES=600 STATS=8]
-	CATREE_AUTOSCROLL=$(STEP) CATREE_FRAMES=$(FRAMES) MYGO_FRAME_STATS=$(STATS) go -C $(GRAPH) run . "$(abspath $(REPO))"
+	CATREE_AUTOSCROLL=$(STEP) CATREE_FRAMES=$(FRAMES) MYGO_FRAME_STATS=$(STATS) go -C $(GRAPH) run . "$(REPO_DIR)"
 
 .PHONY: spike-merge-bench
 spike-merge-bench: ## 三欄自動捲動 600 格，STEP 是每格捲幾個 DIP：make spike-merge-bench STEP=20 LINES=4000

@@ -1,0 +1,286 @@
+#!/bin/sh
+# Makes repositories to try Catree on, each from scratch:
+#
+#	scripts/mkrepos.sh <directory> [name...]
+#
+# Without names it makes them all. `make repos` runs it on .local/repos,
+# which git ignores.
+#
+#	basic     branches, merges, a tag, a stash, a remote it is ahead of,
+#	          and changes not committed
+#	empty     no commit yet, one file to add
+#	branches  merged and unmerged branches, upstreams, both kinds of tags
+#	wide      thirty branches side by side
+#	long      three thousand commits, a branch merged every hundred
+#	hooks     a pre-commit hook that refuses TODO, a commit-msg hook that
+#	          wants a capital letter
+#	conflict  a merge stopped by conflicts
+#	unicode   Chinese and spaces in file names, messages and branches, a
+#	          binary file
+set -e
+
+ROOT="$1"
+[ -n "$ROOT" ] || { echo "usage: $0 <directory> [name...]" >&2; exit 2; }
+shift
+mkdir -p "$ROOT"
+ROOT=$(cd "$ROOT" && pwd)
+ALL="basic empty branches wide long hooks conflict unicode"
+
+# The same commits every time, whoever runs it.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=Ada GIT_AUTHOR_EMAIL=ada@example.com
+export GIT_COMMITTER_NAME=Ada GIT_COMMITTER_EMAIL=ada@example.com
+T=1767225600 # 2026-01-01, an hour more for every commit
+tick() {
+	T=$((T + 3600))
+	export GIT_AUTHOR_DATE="$T +0000" GIT_COMMITTER_DATE="$T +0000"
+}
+
+# start <name>: an empty repository to work in.
+start() {
+	D="$ROOT/$1"
+	rm -rf "$D" "$D.remote"
+	mkdir -p "$D"
+	cd "$D"
+	git init -q -b main
+}
+
+# c <file> <line> <message>: add a line to a file and commit it.
+c() {
+	tick
+	mkdir -p "$(dirname "$1")"
+	printf '%s\n' "$2" >>"$1"
+	git add -A
+	git commit -q -m "$3"
+}
+
+# as <name> <email>: who makes the next commits.
+as() {
+	export GIT_AUTHOR_NAME="$1" GIT_AUTHOR_EMAIL="$2" GIT_COMMITTER_NAME="$1" GIT_COMMITTER_EMAIL="$2"
+}
+
+merge() {
+	tick
+	git merge -q --no-ff --no-edit "$@"
+}
+
+make_basic() {
+	start basic
+	c README.md "# demo" "Start the demo"
+	c notes.txt "a" "Add notes"
+	git checkout -q -b feature
+	as Grace grace@example.com
+	c feature.txt "one" "Add the feature"
+	c feature.txt "two" "Grow the feature"
+	git checkout -q main
+	as Ada ada@example.com
+	c README.md "More." "Say more"
+	git checkout -q -b hotfix
+	c fix.txt "fix" "Fix the crash"
+	git checkout -q main
+	merge feature
+	git tag v0.1.0
+	merge hotfix
+	git checkout -q -b topic
+	c topic.txt "topic" "Try a topic"
+	git checkout -q feature
+	as Grace grace@example.com
+	c feature.txt "three" "Feature keeps going"
+	git checkout -q main
+	as Ada ada@example.com
+	c README.md "And more." "Say even more
+
+A commit with a body, to see how the right panel shows one:
+several lines, and a list.
+
+- first
+- second"
+	git init -q --bare "$D.remote"
+	git remote add origin "$D.remote"
+	git push -q -u origin main feature
+	c README.md "Ahead." "Get ahead of origin"
+	printf 'stashed\n' >>README.md
+	git stash push -q -m "Half a thought"
+	printf 'local change\n' >>notes.txt
+	printf 'staged change\n' >>fix.txt
+	git add fix.txt
+	printf 'new\n' >untracked.txt
+}
+
+make_empty() {
+	start empty
+	printf '# New project\n' >README.md
+}
+
+make_branches() {
+	start branches
+	c README.md "# branches" "Start"
+	c README.md "more" "Second"
+	git tag v1.0
+	tick
+	git tag -a -m "The second release" v2.0
+	git init -q --bare "$D.remote"
+	git remote add origin "$D.remote"
+	git push -q -u origin main
+
+	# Merged: deleting it takes nothing off the graph.
+	git checkout -q -b merged
+	c a.txt "a" "Work that was merged"
+	git checkout -q main
+	merge merged
+
+	# Not merged, pushed: its commits stay on origin's branch.
+	git checkout -q -b pushed
+	c b.txt "b" "Work that was pushed"
+	git push -q -u origin pushed
+
+	# Not merged, not pushed: its commits are on nothing else.
+	git checkout -q -b fix/login main
+	c c.txt "c" "Fix the login"
+	c c.txt "cc" "Fix it again"
+	c c.txt "ccc" "And once more"
+
+	git checkout -q -b a-branch-with-a-rather-long-name-to-see-how-it-is-cut main
+	c d.txt "d" "A commit on the long branch"
+
+	# Only on the remote: no local branch for it.
+	git checkout -q -b remote-only main
+	c e.txt "e" "Only on the remote"
+	git push -q origin remote-only
+	git checkout -q main
+	git branch -q -D remote-only
+}
+
+make_wide() {
+	start wide
+	c README.md "# wide" "Start"
+	for round in 1 2 3; do
+		for i in $(seq -w 1 30); do
+			if [ "$round" = 1 ]; then
+				git checkout -q -b "branch-$i" main
+			else
+				git checkout -q "branch-$i"
+			fi
+			c "file-$i.txt" "$round" "Branch $i, commit $round"
+		done
+	done
+	git checkout -q main
+	for i in 03 11 19 27; do merge "branch-$i"; done
+}
+
+make_long() {
+	start long
+	# Written as a stream for git fast-import: thousands of commits in a
+	# moment, where a commit at a time would take minutes.
+	awk -v t="$T" '
+	function commit(ref, msg, file, from, merge) {
+		n++; t += 600
+		printf "commit %s\nmark :%d\ncommitter Ada <ada@example.com> %d +0000\n", ref, n, t
+		printf "data %d\n%s\n", length(msg) + 1, msg
+		if (from) printf "from :%d\n", from
+		if (merge) printf "merge :%d\n", merge
+		body = "line " n
+		printf "M 100644 inline %s\ndata %d\n%s\n\n", file, length(body) + 1, body
+		return n
+	}
+	BEGIN {
+		main = commit("refs/heads/main", "Start", "README.md", 0, 0)
+		for (i = 2; i <= 3000; i++) {
+			if (i % 100 == 0) {
+				side = commit("refs/heads/side", "Side work " i, "side.txt", main, 0)
+				side = commit("refs/heads/side", "More side work " i, "side.txt", side, 0)
+				main = commit("refs/heads/main", "Commit " i, "file" (i % 7) ".txt", main, 0)
+				main = commit("refs/heads/main", "Merge side work " i, "README.md", main, side)
+			} else {
+				main = commit("refs/heads/main", "Commit " i, "file" (i % 7) ".txt", main, 0)
+			}
+			if (i % 500 == 0) printf "reset refs/tags/v%d\nfrom :%d\n\n", i / 500, main
+		}
+	}' | git fast-import --quiet
+	git branch -q -D side
+	git reset -q --hard main
+}
+
+make_hooks() {
+	start hooks
+	c README.md "# hooks" "Start"
+	cat >.git/hooks/pre-commit <<'EOF'
+#!/bin/sh
+# Refuses a commit that adds a TODO.
+if git diff --cached | grep -q '^+.*TODO'; then
+	echo "pre-commit: a staged change adds a TODO:"
+	git diff --cached --name-only | sed 's/^/  /'
+	echo "Take it out, or finish it, then commit again."
+	exit 1
+fi
+EOF
+	cat >.git/hooks/commit-msg <<'EOF'
+#!/bin/sh
+# Wants the subject to start with a capital letter.
+if ! head -1 "$1" | grep -q '^[A-Z]'; then
+	echo "commit-msg: start the subject with a capital letter."
+	exit 1
+fi
+EOF
+	chmod +x .git/hooks/pre-commit .git/hooks/commit-msg
+	printf 'fine\n' >passes.txt
+	printf '// TODO: finish this\n' >refused.txt
+}
+
+make_conflict() {
+	start conflict
+	printf 'x\nb\nc\nd\ne\nx1\nx2\nx3\nx4\nf\ng\n' >conflict.txt
+	printf 'only one side changes this\n' >clean.txt
+	tick
+	git add -A
+	git commit -q -m "Start"
+	git checkout -q -b incoming
+	printf 'x\nB from incoming\nc\nd\ne\nx1\nx2\nx3\nx4\nF from incoming\ng\n' >conflict.txt
+	printf 'data\000from incoming\n' >blob.bin
+	tick
+	git add -A
+	git commit -q -m "Change conflict.txt on incoming"
+	c clean.txt "incoming adds a line" "Change clean.txt on incoming"
+	git checkout -q main
+	printf 'x\nB from main\nc\nd\ne\nx1\nx2\nx3\nx4\nF from main\ng\n' >conflict.txt
+	printf 'data\000from main\n' >blob.bin
+	tick
+	git add -A
+	git commit -q -m "Change conflict.txt on main"
+	tick
+	git merge -q --no-edit incoming >/dev/null 2>&1 || true # stops on the conflicts
+}
+
+make_unicode() {
+	start unicode
+	as 沈小明 ming@example.com
+	c 說明.md "# 專案說明" "開始：加入說明"
+	c "docs/安裝 步驟.md" "先裝 git" "加入安裝步驟"
+	git checkout -q -b 功能/登入
+	c "src/登入.go" "package 登入" "加入登入功能 🚀"
+	git checkout -q main
+	as "José Ñandú" jose@example.com
+	c "name with spaces.txt" "spaces" "Añade un archivo con espacios"
+	printf '\211PNG\r\n\032\n\000\000\000\rIHDR' >圖示.png
+	tick
+	git add -A
+	git commit -q -m "加入圖示（二進位檔）"
+	tick
+	git mv 說明.md README.md
+	git commit -q -m "把說明改名成 README"
+	git tag 版本-1.0
+	printf '還沒 commit 的修改\n' >>README.md
+}
+
+for name in ${*:-$ALL}; do
+	case " $ALL " in
+	*" $name "*) ;;
+	*)
+		echo "no repository named $name: $ALL" >&2
+		exit 2
+		;;
+	esac
+	as Ada ada@example.com
+	"make_$name"
+	echo "made $ROOT/$name"
+done
