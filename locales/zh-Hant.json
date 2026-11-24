@@ -25,5 +25,15 @@
   "stagingStage": "stage {path}",
   "stagingUnstage": "取消 stage {path}",
   "commitMessage": "Commit 訊息",
-  "commitButton": "Commit"
+  "commitButton": "Commit",
+  "undoButton": "復原",
+  "redoButton": "重做",
+  "undoTooltip": "復原{what}",
+  "redoTooltip": "重做{what}",
+  "undoNothing": "沒有可以復原的操作",
+  "redoNothing": "沒有可以重做的操作",
+  "opCommit": " commit「{subject}」",
+  "undoChangedOutside": "沒辦法這樣做：那一步之後，這個 repo 在 Catree 外面被改過了。",
+  "undoGone": "沒辦法這樣做：需要用到的 commit 已經不在了，被 git 清掉了。",
+  "undoLocalChanges": "沒辦法這樣做：會蓋掉你還沒 commit 的修改。請先 commit，或先暫存起來。"
 }

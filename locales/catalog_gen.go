@@ -403,3 +403,153 @@ func CommitButton() string { return In(i18n.Locale()).CommitButton() }
 func (msgs Messages) CommitButton() string {
 	return Catalog.Format(msgs.locale, "commitButton", nil)
 }
+
+// UndoButton says "Undo"
+// in the language the app shows.
+//
+// Toolbar button: take back the last operation done in the app, as a
+// commit.
+func UndoButton() string { return In(i18n.Locale()).UndoButton() }
+
+// UndoButton says "Undo"
+// in the language of msgs.
+//
+// Toolbar button: take back the last operation done in the app, as a
+// commit.
+func (msgs Messages) UndoButton() string {
+	return Catalog.Format(msgs.locale, "undoButton", nil)
+}
+
+// RedoButton says "Redo"
+// in the language the app shows.
+//
+// Toolbar button: do again the operation last undone.
+func RedoButton() string { return In(i18n.Locale()).RedoButton() }
+
+// RedoButton says "Redo"
+// in the language of msgs.
+//
+// Toolbar button: do again the operation last undone.
+func (msgs Messages) RedoButton() string {
+	return Catalog.Format(msgs.locale, "redoButton", nil)
+}
+
+// UndoTooltip says "Undo {what}"
+// in the language the app shows.
+//
+// Tooltip of the Undo button. {what} is one of the op… messages, as: the
+// commit “Fix the parser”.
+func UndoTooltip(what string) string { return In(i18n.Locale()).UndoTooltip(what) }
+
+// UndoTooltip says "Undo {what}"
+// in the language of msgs.
+//
+// Tooltip of the Undo button. {what} is one of the op… messages, as: the
+// commit “Fix the parser”.
+func (msgs Messages) UndoTooltip(what string) string {
+	return Catalog.Format(msgs.locale, "undoTooltip", map[string]any{"what": what})
+}
+
+// RedoTooltip says "Redo {what}"
+// in the language the app shows.
+//
+// Tooltip of the Redo button. {what} is one of the op… messages.
+func RedoTooltip(what string) string { return In(i18n.Locale()).RedoTooltip(what) }
+
+// RedoTooltip says "Redo {what}"
+// in the language of msgs.
+//
+// Tooltip of the Redo button. {what} is one of the op… messages.
+func (msgs Messages) RedoTooltip(what string) string {
+	return Catalog.Format(msgs.locale, "redoTooltip", map[string]any{"what": what})
+}
+
+// UndoNothing says "Nothing to undo"
+// in the language the app shows.
+//
+// Tooltip of the Undo button while it is disabled.
+func UndoNothing() string { return In(i18n.Locale()).UndoNothing() }
+
+// UndoNothing says "Nothing to undo"
+// in the language of msgs.
+//
+// Tooltip of the Undo button while it is disabled.
+func (msgs Messages) UndoNothing() string {
+	return Catalog.Format(msgs.locale, "undoNothing", nil)
+}
+
+// RedoNothing says "Nothing to redo"
+// in the language the app shows.
+//
+// Tooltip of the Redo button while it is disabled.
+func RedoNothing() string { return In(i18n.Locale()).RedoNothing() }
+
+// RedoNothing says "Nothing to redo"
+// in the language of msgs.
+//
+// Tooltip of the Redo button while it is disabled.
+func (msgs Messages) RedoNothing() string {
+	return Catalog.Format(msgs.locale, "redoNothing", nil)
+}
+
+// OpCommit says "the commit “{subject}”"
+// in the language the app shows.
+//
+// Names a commit made in the app, after “Undo” or “Redo”.
+func OpCommit(subject string) string { return In(i18n.Locale()).OpCommit(subject) }
+
+// OpCommit says "the commit “{subject}”"
+// in the language of msgs.
+//
+// Names a commit made in the app, after “Undo” or “Redo”.
+func (msgs Messages) OpCommit(subject string) string {
+	return Catalog.Format(msgs.locale, "opCommit", map[string]any{"subject": subject})
+}
+
+// UndoChangedOutside says "Can't do that: the repository was changed outside Catree after that step."
+// in the language the app shows.
+//
+// Shown in the toolbar when an undo or redo is refused because the refs are
+// not where the app left them.
+func UndoChangedOutside() string { return In(i18n.Locale()).UndoChangedOutside() }
+
+// UndoChangedOutside says "Can't do that: the repository was changed outside Catree after that step."
+// in the language of msgs.
+//
+// Shown in the toolbar when an undo or redo is refused because the refs are
+// not where the app left them.
+func (msgs Messages) UndoChangedOutside() string {
+	return Catalog.Format(msgs.locale, "undoChangedOutside", nil)
+}
+
+// UndoGone says "Can't do that: a commit it needs no longer exists. Git has cleaned it up."
+// in the language the app shows.
+//
+// Shown in the toolbar when an undo or redo is refused because git gc
+// removed a commit.
+func UndoGone() string { return In(i18n.Locale()).UndoGone() }
+
+// UndoGone says "Can't do that: a commit it needs no longer exists. Git has cleaned it up."
+// in the language of msgs.
+//
+// Shown in the toolbar when an undo or redo is refused because git gc
+// removed a commit.
+func (msgs Messages) UndoGone() string {
+	return Catalog.Format(msgs.locale, "undoGone", nil)
+}
+
+// UndoLocalChanges says "Can't do that: it would overwrite changes you haven't committed. Commit or stash them first."
+// in the language the app shows.
+//
+// Shown in the toolbar when an undo or redo is refused because uncommitted
+// changes are in the way.
+func UndoLocalChanges() string { return In(i18n.Locale()).UndoLocalChanges() }
+
+// UndoLocalChanges says "Can't do that: it would overwrite changes you haven't committed. Commit or stash them first."
+// in the language of msgs.
+//
+// Shown in the toolbar when an undo or redo is refused because uncommitted
+// changes are in the way.
+func (msgs Messages) UndoLocalChanges() string {
+	return Catalog.Format(msgs.locale, "undoLocalChanges", nil)
+}

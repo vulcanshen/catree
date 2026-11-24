@@ -255,3 +255,11 @@ func (r *Repo) File(rev, path string) (text string, binary bool, err error) {
 	}
 	return string(out), false, nil
 }
+
+// Git runs git with the arguments in the repository and returns what it
+// printed, without the spaces around it, for what the package has no
+// method for.
+func (r *Repo) Git(args ...string) (string, error) {
+	out, err := r.run(args...)
+	return strings.TrimSpace(string(out)), err
+}

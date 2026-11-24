@@ -151,5 +151,63 @@
   "commitButton": "Commit",
   "@commitButton": {
     "description": "Button: commit what is staged. Verb."
+  },
+  "undoButton": "Undo",
+  "@undoButton": {
+    "description": "Toolbar button: take back the last operation done in the app, as a commit."
+  },
+  "redoButton": "Redo",
+  "@redoButton": {
+    "description": "Toolbar button: do again the operation last undone."
+  },
+  "undoTooltip": "Undo {what}",
+  "@undoTooltip": {
+    "description": "Tooltip of the Undo button. {what} is one of the op… messages, as: the commit “Fix the parser”.",
+    "placeholders": {
+      "what": {
+        "type": "String",
+        "example": "the commit “Fix the parser”"
+      }
+    }
+  },
+  "redoTooltip": "Redo {what}",
+  "@redoTooltip": {
+    "description": "Tooltip of the Redo button. {what} is one of the op… messages.",
+    "placeholders": {
+      "what": {
+        "type": "String",
+        "example": "the commit “Fix the parser”"
+      }
+    }
+  },
+  "undoNothing": "Nothing to undo",
+  "@undoNothing": {
+    "description": "Tooltip of the Undo button while it is disabled."
+  },
+  "redoNothing": "Nothing to redo",
+  "@redoNothing": {
+    "description": "Tooltip of the Redo button while it is disabled."
+  },
+  "opCommit": "the commit “{subject}”",
+  "@opCommit": {
+    "description": "Names a commit made in the app, after “Undo” or “Redo”.",
+    "placeholders": {
+      "subject": {
+        "type": "String",
+        "example": "Fix the parser"
+      }
+    }
+  },
+  "undoChangedOutside": "Can't do that: the repository was changed outside Catree after that step.",
+  "@undoChangedOutside": {
+    "description": "Shown in the toolbar when an undo or redo is refused because the refs are not where the app left them."
+  },
+  "undoGone": "Can't do that: a commit it needs no longer exists. Git has cleaned it up.",
+  "@undoGone": {
+    "description": "Shown in the toolbar when an undo or redo is refused because git gc removed a commit."
+  },
+  "undoLocalChanges": "Can't do that: it would overwrite changes you haven't committed. Commit or stash them first.",
+  "@undoLocalChanges": {
+    "description": "Shown in the toolbar when an undo or redo is refused because uncommitted changes are in the way."
   }
 }

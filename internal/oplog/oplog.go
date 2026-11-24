@@ -1,0 +1,298 @@
+// Package oplog keeps what the app did to a repository, so that it can
+// be undone and done again.
+//
+// A step holds where HEAD, the branches and the tags pointed before an
+// operation and after it, and nothing else: undoing moves them back, and
+// redoing forward. The work tree follows them, but for a commit, whose
+// undoing leaves the files and the index as they are: what it committed
+// is staged again, as before the commit was made. The log lives in
+// .catree at the top of the work tree, which ignores itself, so git never
+// sees it and nothing of the app's is kept in .git.
+package oplog
+
+import (
+	"encoding/json"
+	"errors"
+	"maps"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/vulcanshen/catree/internal/git"
+)
+
+// Dir is the app's directory at the top of a work tree.
+const Dir = ".catree"
+
+const (
+	maxSteps = 50
+	maxAge   = 30 * 24 * time.Hour
+)
+
+// A Snapshot is where HEAD and the refs point.
+type Snapshot struct {
+	// Head is the branch checked out, as refs/heads/main, or the commit
+	// when HEAD is detached.
+	Head string `json:"head"`
+	// Refs are the branches and tags, by their full names. An annotated
+	// tag's is its tag object.
+	Refs map[string]string `json:"refs"`
+}
+
+// Equal reports whether two snapshots are the same.
+func (s Snapshot) Equal(o Snapshot) bool { return s.Head == o.Head && maps.Equal(s.Refs, o.Refs) }
+
+// Take reads where HEAD and the refs of a repository point.
+func Take(r *git.Repo) (Snapshot, error) {
+	s := Snapshot{Refs: map[string]string{}}
+	out, err := r.Git("for-each-ref", "--format=%(refname) %(objectname)", "refs/heads", "refs/tags")
+	if err != nil {
+		return s, err
+	}
+	for _, line := range strings.Split(out, "\n") {
+		if name, hash, ok := strings.Cut(line, " "); ok {
+			s.Refs[name] = hash
+		}
+	}
+	if s.Head, err = r.Git("symbolic-ref", "-q", "HEAD"); err != nil {
+		s.Head = r.Head() // detached
+	}
+	return s, nil
+}
+
+// A Step is one operation of the app.
+type Step struct {
+	Kind   string    `json:"kind"`  // what it was: "commit"
+	Label  string    `json:"label"` // what it was done to, as a commit's subject
+	When   time.Time `json:"when"`
+	Before Snapshot  `json:"before"`
+	After  Snapshot  `json:"after"`
+}
+
+// A Log is the steps of a repository: those done, oldest first, then
+// those undone, which redoing does again until a new step replaces them.
+// Its methods are safe from any goroutine: the window asks what there is
+// to undo while an operation records its step.
+type Log struct {
+	mu    sync.Mutex
+	repo  *git.Repo
+	path  string
+	Steps []Step `json:"steps"`
+	Done  int    `json:"done"` // Steps[:Done] are done, the rest undone
+}
+
+// Open reads the log of a repository, empty when it has none yet. A bare
+// repository has no work tree to keep one in.
+func Open(r *git.Repo) (*Log, error) {
+	if bare, _ := r.Git("rev-parse", "--is-bare-repository"); bare == "true" {
+		return nil, errors.New("oplog: a bare repository keeps no log")
+	}
+	l := &Log{repo: r, path: filepath.Join(r.Dir, Dir, "oplog.json")}
+	data, err := os.ReadFile(l.path)
+	if errors.Is(err, os.ErrNotExist) {
+		return l, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(data, l); err != nil {
+		// A log that cannot be read is no reason not to open the
+		// repository: start afresh.
+		l.Steps, l.Done = nil, 0
+	}
+	l.Done = max(0, min(l.Done, len(l.Steps)))
+	l.prune(time.Now())
+	return l, nil
+}
+
+// prune drops the steps too old and those beyond the newest maxSteps.
+func (l *Log) prune(now time.Time) {
+	drop := max(0, len(l.Steps)-maxSteps)
+	for drop < len(l.Steps) && now.Sub(l.Steps[drop].When) > maxAge {
+		drop++
+	}
+	l.Steps = l.Steps[drop:]
+	l.Done = max(0, l.Done-drop)
+}
+
+func (l *Log) save() error {
+	dir := filepath.Dir(l.path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	// The directory ignores all it holds, itself included.
+	if ignore := filepath.Join(dir, ".gitignore"); !exists(ignore) {
+		if err := os.WriteFile(ignore, []byte("*\n"), 0o644); err != nil {
+			return err
+		}
+	}
+	data, err := json.MarshalIndent(l, "", "\t")
+	if err != nil {
+		return err
+	}
+	tmp := l.path + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, l.path)
+}
+
+func exists(path string) bool { _, err := os.Stat(path); return err == nil }
+
+// Record adds a step that was just done. The steps undone before it can
+// no longer be done again. An operation that moved nothing adds none.
+func (l *Log) Record(kind, label string, before, after Snapshot) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if before.Equal(after) {
+		return nil
+	}
+	l.Steps = append(l.Steps[:l.Done], Step{Kind: kind, Label: label, When: time.Now(), Before: before, After: after})
+	l.Done = len(l.Steps)
+	l.prune(time.Now())
+	return l.save()
+}
+
+// Last returns the step Undo would undo, nil when there is none.
+func (l *Log) Last() *Step {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.last()
+}
+
+func (l *Log) last() *Step {
+	if l.Done == 0 {
+		return nil
+	}
+	step := l.Steps[l.Done-1]
+	return &step
+}
+
+// Next returns the step Redo would do again, nil when there is none.
+func (l *Log) Next() *Step {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.next()
+}
+
+func (l *Log) next() *Step {
+	if l.Done == len(l.Steps) {
+		return nil
+	}
+	step := l.Steps[l.Done]
+	return &step
+}
+
+// Why a step cannot be undone or done again.
+var (
+	// ErrChangedOutside: the repository is not as the step left it, so
+	// something else moved its refs since.
+	ErrChangedOutside = errors.New("the repository changed since this step")
+	// ErrGone: a commit the step would go back to no longer exists, as
+	// after git gc.
+	ErrGone = errors.New("a commit of this step no longer exists")
+	// ErrLocalChanges: going back would overwrite changes not committed.
+	ErrLocalChanges = errors.New("uncommitted changes would be overwritten")
+)
+
+// keepsTree reports whether undoing and redoing a kind of step leave the
+// work tree and the index alone: a commit only names what was staged, so
+// taking it back leaves that staged.
+func keepsTree(kind string) bool { return kind == "commit" }
+
+// Undo takes the last step back: HEAD and the refs go where they were
+// before it. The work tree follows, keeping changes not committed; when
+// it cannot keep them, nothing is changed. Undoing a commit leaves the
+// work tree as it is, with what was committed staged.
+func (l *Log) Undo() error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	step := l.last()
+	if step == nil {
+		return nil
+	}
+	if err := l.move(step.After, step.Before, keepsTree(step.Kind)); err != nil {
+		return err
+	}
+	l.Done--
+	return l.save()
+}
+
+// Redo does the step last undone again.
+func (l *Log) Redo() error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	step := l.next()
+	if step == nil {
+		return nil
+	}
+	if err := l.move(step.Before, step.After, keepsTree(step.Kind)); err != nil {
+		return err
+	}
+	l.Done++
+	return l.save()
+}
+
+// move takes the repository from one snapshot to another, the work tree
+// and the index too unless keepTree.
+func (l *Log) move(from, to Snapshot, keepTree bool) error {
+	r := l.repo
+	now, err := Take(r)
+	if err != nil {
+		return err
+	}
+	if !now.Equal(from) {
+		return ErrChangedOutside
+	}
+	for _, hash := range to.Refs {
+		if _, err := r.Git("cat-file", "-e", hash); err != nil {
+			return ErrGone
+		}
+	}
+	if !strings.HasPrefix(to.Head, "refs/") && to.Head != "" {
+		if _, err := r.Git("cat-file", "-e", to.Head); err != nil {
+			return ErrGone
+		}
+	}
+
+	// The work tree first, as it is what can refuse: to the commit HEAD
+	// will be at, with the changes not committed kept.
+	target := to.Head
+	if hash, ok := to.Refs[to.Head]; ok {
+		target = hash
+	} else if strings.HasPrefix(to.Head, "refs/") {
+		target = "" // a branch with no commit yet
+	}
+	current := r.Head()
+	if !keepTree && target != "" && current != "" && target != current {
+		// On the branch it is on, or detached: the refs are put right below.
+		if _, err := r.Git("checkout", "-q", "--detach", target); err != nil {
+			return ErrLocalChanges
+		}
+	}
+
+	// Then the refs, which nothing refuses.
+	for name, hash := range to.Refs {
+		if from.Refs[name] != hash {
+			if _, err := r.Git("update-ref", name, hash); err != nil {
+				return err
+			}
+		}
+	}
+	for name := range from.Refs {
+		if _, ok := to.Refs[name]; !ok {
+			if _, err := r.Git("update-ref", "-d", name); err != nil {
+				return err
+			}
+		}
+	}
+	// And HEAD, on its branch again or detached.
+	if strings.HasPrefix(to.Head, "refs/") {
+		_, err = r.Git("symbolic-ref", "HEAD", to.Head)
+	} else if to.Head != "" {
+		_, err = r.Git("update-ref", "--no-deref", "HEAD", to.Head)
+	}
+	return err
+}

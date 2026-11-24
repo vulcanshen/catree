@@ -2,10 +2,12 @@
 // left, the commit graph in the middle, and the commit selected on the
 // right, whose files open as diffs in place of the graph. The graph's
 // first row is the changes not yet committed, when there are any, and
-// selecting it turns the right panel into the staging area.
+// selecting it turns the right panel into the staging area. What the app
+// does to the repository is kept in a log, and undone from the toolbar.
 package app
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -13,6 +15,7 @@ import (
 
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/graph"
+	"github.com/vulcanshen/catree/internal/oplog"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -26,8 +29,10 @@ type App struct {
 	Go   func(func())
 	Post func(func())
 
-	repo *git.Repo
-	err  error // of reading the repository
+	repo   *git.Repo
+	err    error      // of reading the repository
+	ops    *oplog.Log // what the app did, to undo; nil when it cannot be kept
+	notice string     // why the last undo or redo was refused
 
 	commits []git.Commit
 	rowOf   map[string]int // a commit's place in commits
@@ -73,8 +78,10 @@ type openFile struct{ path, oldPath string }
 
 // New returns the window's state for a repository. Load reads it.
 func New(repo *git.Repo) *App {
+	ops, _ := oplog.Open(repo)
 	return &App{
-		Go: func(f func()) { f() }, Post: func(f func()) { f() },
+		ops: ops,
+		Go:  func(f func()) { f() }, Post: func(f func()) { f() },
 		repo: repo, rowOf: map[string]int{}, refsAt: map[string][]git.Ref{},
 		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1,
 		sidebarW: 220, centerPct: 70,
@@ -406,8 +413,9 @@ func (a *App) commit() {
 	}
 	a.busy = true
 	message := a.message
+	subject, _, _ := strings.Cut(strings.TrimSpace(message), "\n")
 	a.Go(func() {
-		err := a.repo.Commit(message)
+		err := a.record("commit", subject, func() error { return a.repo.Commit(message) })
 		a.Post(func() {
 			a.busy = false
 			if err != nil {
@@ -415,17 +423,112 @@ func (a *App) commit() {
 				return
 			}
 			a.message, a.commitErr = "", ""
-			a.closeDiff()
-			a.detailFor = ""
-			a.Load(func() {
-				if a.wip {
-					a.choose(0)
-				} else {
-					a.reveal(a.head)
-				}
-			})
+			a.reload()
 		})
 	})
+}
+
+// record runs an operation and keeps where it took the refs from and to,
+// so that it can be undone. It runs off the UI thread.
+func (a *App) record(kind, label string, do func() error) error {
+	if a.ops == nil {
+		return do()
+	}
+	before, snapErr := oplog.Take(a.repo)
+	if err := do(); err != nil {
+		return err
+	}
+	if after, err := oplog.Take(a.repo); err == nil && snapErr == nil {
+		a.ops.Record(kind, label, before, after)
+	}
+	return nil
+}
+
+// reload reads the repository again after an operation, then selects
+// what it left: the uncommitted changes if there are any, else HEAD.
+func (a *App) reload() {
+	a.closeDiff()
+	a.detailFor, a.notice = "", ""
+	a.Load(func() {
+		if a.wip {
+			a.choose(0)
+			a.showDetail()
+		} else {
+			a.reveal(a.head)
+		}
+	})
+}
+
+// Undo takes back the last operation, and Redo does again the one last
+// undone.
+func (a *App) Undo() { a.step((*oplog.Log).Undo) }
+func (a *App) Redo() { a.step((*oplog.Log).Redo) }
+
+func (a *App) step(move func(*oplog.Log) error) {
+	if a.ops == nil || a.busy {
+		return
+	}
+	a.busy = true
+	a.Go(func() {
+		err := move(a.ops)
+		a.Post(func() {
+			a.busy = false
+			a.reload()
+			switch {
+			case errors.Is(err, oplog.ErrChangedOutside):
+				a.notice = locales.UndoChangedOutside()
+			case errors.Is(err, oplog.ErrGone):
+				a.notice = locales.UndoGone()
+			case errors.Is(err, oplog.ErrLocalChanges):
+				a.notice = locales.UndoLocalChanges()
+			case err != nil:
+				a.notice = err.Error()
+			}
+		})
+	})
+}
+
+// describe names a step for the buttons that undo and redo it.
+func describe(s *oplog.Step) string {
+	switch s.Kind {
+	case "commit":
+		return locales.OpCommit(s.Label)
+	}
+	return s.Kind
+}
+
+// toolbar is the row over the panels.
+func (a *App) toolbar(c *ui.Context) {
+	t := c.Theme()
+	var last, next *oplog.Step
+	if a.ops != nil {
+		last, next = a.ops.Last(), a.ops.Next()
+	}
+	if c.Shortcut(ui.Cmd, ui.KeyZ) {
+		a.Undo()
+	}
+	if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyZ) {
+		a.Redo()
+	}
+	ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+		undo, redo := locales.UndoNothing(), locales.RedoNothing()
+		if last != nil {
+			undo = locales.UndoTooltip(describe(last))
+		}
+		if next != nil {
+			redo = locales.RedoTooltip(describe(next))
+		}
+		if ui.Button(c, locales.UndoButton()).Disabled(last == nil || a.busy).Tooltip(undo).Clicked() {
+			a.Undo()
+		}
+		if ui.Button(c, locales.RedoButton()).Disabled(next == nil || a.busy).Tooltip(redo).Clicked() {
+			a.Redo()
+		}
+		if a.notice != "" {
+			ui.Text(c, a.notice).TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(2)
+		}
+	})
+	ui.Divider(c)
 }
 
 // View builds the window.
@@ -441,7 +544,15 @@ func (a *App) View(c *ui.Context) {
 	if a.open != nil && c.Shortcut(0, ui.KeyEscape) {
 		a.closeDiff()
 	}
-	ui.Split(c, &a.sidebarW,
+	ui.Column(c).Fill().Children(func() {
+		a.toolbar(c)
+		a.panels(c).Grow(1).FillWidth()
+	})
+}
+
+// panels are the sidebar, the graph or a diff, and the right panel.
+func (a *App) panels(c *ui.Context) ui.Element {
+	return ui.Split(c, &a.sidebarW,
 		func() { a.sidebar(c) },
 		func() {
 			ui.SplitPercent(c, &a.centerPct,
@@ -461,5 +572,5 @@ func (a *App) View(c *ui.Context) {
 				},
 			).Fill()
 		},
-	).SplitReset(220).Fill()
+	).SplitReset(220)
 }
