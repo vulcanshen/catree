@@ -10,6 +10,7 @@ import (
 
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/graph"
+	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -180,7 +181,7 @@ func (a *App) graphView(c *ui.Context) {
 				return
 			}
 			for _, ref := range a.refsAt[cm.Hash] {
-				a.refMenu(refBadge(rc, ref, row.Selected(), a.refColor(ref)), ref)
+				a.refMenu(refBadge(rc, ref, a.refColor(ref)), ref)
 			}
 			ui.Text(rc, cm.Subject).Grow(1).Shrink(1).MaxLines(1)
 			ui.Text(rc, cm.Author).Width(130).MaxLines(1).TextColor(muted)
@@ -194,27 +195,39 @@ func (a *App) graphView(c *ui.Context) {
 }
 
 // refBadge shows a ref beside its commit: a branch, a remote's too, with
-// a paw print of the color of its commit's lane, and a tag with a tag.
-// Selected says the row has the selection's color behind it.
-func refBadge(c *ui.Context, ref git.Ref, selected bool, lane ui.Color) ui.Element {
+// a paw print, and a tag with a tag. A branch is all of the color of its
+// commit's lane, name and outline, a remote's with a fainter outline, and
+// the branch checked out is filled with it. It looks the same in the row
+// selected, whose color is light enough behind it.
+func refBadge(c *ui.Context, ref git.Ref, lane ui.Color) ui.Element {
 	t := c.Theme()
 	b := ui.Row(c).AlignItems(ui.Center).Gap(3).Padding(1, 6, 1, 4).Radius(4).Shrink(1)
-	text, mark, bold := t.Text, lane, false
+	// Under the pointer it fills with its color, lightly: it has a menu
+	// of its own, the ref's, where the row around it has the commit's.
+	hover := b.Cursor(ui.CursorPointer).Hovered()
+	wash := func(color ui.Color) {
+		if hover {
+			b.Background(theme.Mix(t.Background, color, 0.3))
+		}
+	}
+	text, mark, bold := lane, lane, false
 	switch {
-	case selected:
-		b.Border(1, t.AccentText)
-		text, mark, bold = t.AccentText, t.AccentText, ref.Head
 	case ref.Head:
-		b.Background(lane)
+		b.Background(lane).Border(1, lane)
 		text, mark, bold = t.Background, t.Background, true
+		if hover {
+			b.Background(theme.Mix(lane, t.Text, 0.3))
+		}
 	case ref.Kind == git.Tag:
 		b.Border(1, t.Warning)
-		mark = t.Warning
+		text, mark = t.Warning, t.Warning
+		wash(t.Warning)
 	case ref.Kind == git.Remote:
-		b.Border(1, t.Border)
-		text = t.TextMuted
+		b.Border(1, theme.Mix(t.Background, lane, 0.45))
+		wash(lane)
 	default:
 		b.Border(1, lane)
+		wash(lane)
 	}
 	return b.Children(func() {
 		if ref.Kind == git.Tag {

@@ -198,12 +198,13 @@ func (t *Theme) UI() *ui.Theme {
 }
 
 // List returns the theme of the lists: that of the widgets, with the row
-// chosen filled with the accent toned down to the background, and the
+// chosen filled with a neutral, as Catppuccin has selections, which is
+// the color of no branch: the marks of the graph all stand out on it. The
 // text's own color on it, so that what a row holds reads the same chosen
 // or not.
 func (t *Theme) List() *ui.Theme {
 	u := *t.UI()
-	u.Accent = Mix(t.Color("base"), t.accent(), 0.28)
+	u.Accent = Mix(t.Color("base"), t.Color("overlay2"), 0.3)
 	u.AccentHover, u.AccentPressed = u.Accent, u.Accent
 	u.AccentText = t.Color("text")
 	u.InactiveAccent = t.Color("surface0")
