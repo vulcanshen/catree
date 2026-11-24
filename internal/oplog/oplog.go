@@ -93,6 +93,8 @@ type Step struct {
 	When   time.Time `json:"when"`
 	Before Snapshot  `json:"before"`
 	After  Snapshot  `json:"after"`
+	// Files are what a discard threw away, which moves no ref.
+	Files []File `json:"files,omitempty"`
 }
 
 // A Log is the steps of a repository: those done, oldest first, then
@@ -160,7 +162,11 @@ func (l *Log) save() error {
 	if err := os.WriteFile(tmp, data, 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp, l.path)
+	if err := os.Rename(tmp, l.path); err != nil {
+		return err
+	}
+	l.sweep()
+	return nil
 }
 
 func exists(path string) bool { _, err := os.Stat(path); return err == nil }
@@ -237,7 +243,13 @@ func (l *Log) Undo() error {
 	if step == nil {
 		return nil
 	}
-	if err := l.move(step.After, step.Before, keepsTree(step.Kind)); err != nil {
+	var err error
+	if step.Kind == "discard" {
+		err = l.undiscard(step)
+	} else {
+		err = l.move(step.After, step.Before, keepsTree(step.Kind))
+	}
+	if err != nil {
 		return err
 	}
 	l.Done--
@@ -252,7 +264,13 @@ func (l *Log) Redo() error {
 	if step == nil {
 		return nil
 	}
-	if err := l.move(step.Before, step.After, keepsTree(step.Kind)); err != nil {
+	var err error
+	if step.Kind == "discard" {
+		err = l.rediscard(step)
+	} else {
+		err = l.move(step.Before, step.After, keepsTree(step.Kind))
+	}
+	if err != nil {
 		return err
 	}
 	l.Done++

@@ -595,5 +595,33 @@
         "example": "On main: half a fix"
       }
     }
+  },
+  "menuDiscard": "Discard the changes to {path}",
+  "@menuDiscard": {
+    "description": "Menu item of an unstaged file: throw its changes away. Undo brings them back.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "menuDiscardAll": "Discard all unstaged changes",
+  "@menuDiscardAll": {
+    "description": "Menu item of an unstaged file: throw away the changes of every unstaged file."
+  },
+  "opDiscard": "the discard of {path}",
+  "@opDiscard": {
+    "description": "Names a discard, after Undo or Redo.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "opDiscardAll": "the discard of all changes",
+  "@opDiscardAll": {
+    "description": "Names a discard of every unstaged file, after Undo or Redo."
   }
 }

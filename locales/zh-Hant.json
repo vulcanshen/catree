@@ -108,5 +108,9 @@
   "menuStashPop": "取回：套用後刪掉這份暫存",
   "menuStashDrop": "刪除這份暫存…",
   "stashDropAskTitle": "要刪除這份暫存嗎？",
-  "stashDropAskMessage": "「{note}」會永久消失，復原也救不回來。"
+  "stashDropAskMessage": "「{note}」會永久消失，復原也救不回來。",
+  "menuDiscard": "捨棄 {path} 的修改",
+  "menuDiscardAll": "捨棄所有還沒 stage 的修改",
+  "opDiscard": "：捨棄 {path} 的修改",
+  "opDiscardAll": "：捨棄所有修改"
 }

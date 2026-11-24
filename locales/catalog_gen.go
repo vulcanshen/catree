@@ -1591,3 +1591,63 @@ func StashDropAskMessage(note string) string { return In(i18n.Locale()).StashDro
 func (msgs Messages) StashDropAskMessage(note string) string {
 	return Catalog.Format(msgs.locale, "stashDropAskMessage", map[string]any{"note": note})
 }
+
+// MenuDiscard says "Discard the changes to {path}"
+// in the language the app shows.
+//
+// Menu item of an unstaged file: throw its changes away. Undo brings them
+// back.
+func MenuDiscard(path string) string { return In(i18n.Locale()).MenuDiscard(path) }
+
+// MenuDiscard says "Discard the changes to {path}"
+// in the language of msgs.
+//
+// Menu item of an unstaged file: throw its changes away. Undo brings them
+// back.
+func (msgs Messages) MenuDiscard(path string) string {
+	return Catalog.Format(msgs.locale, "menuDiscard", map[string]any{"path": path})
+}
+
+// MenuDiscardAll says "Discard all unstaged changes"
+// in the language the app shows.
+//
+// Menu item of an unstaged file: throw away the changes of every unstaged
+// file.
+func MenuDiscardAll() string { return In(i18n.Locale()).MenuDiscardAll() }
+
+// MenuDiscardAll says "Discard all unstaged changes"
+// in the language of msgs.
+//
+// Menu item of an unstaged file: throw away the changes of every unstaged
+// file.
+func (msgs Messages) MenuDiscardAll() string {
+	return Catalog.Format(msgs.locale, "menuDiscardAll", nil)
+}
+
+// OpDiscard says "the discard of {path}"
+// in the language the app shows.
+//
+// Names a discard, after Undo or Redo.
+func OpDiscard(path string) string { return In(i18n.Locale()).OpDiscard(path) }
+
+// OpDiscard says "the discard of {path}"
+// in the language of msgs.
+//
+// Names a discard, after Undo or Redo.
+func (msgs Messages) OpDiscard(path string) string {
+	return Catalog.Format(msgs.locale, "opDiscard", map[string]any{"path": path})
+}
+
+// OpDiscardAll says "the discard of all changes"
+// in the language the app shows.
+//
+// Names a discard of every unstaged file, after Undo or Redo.
+func OpDiscardAll() string { return In(i18n.Locale()).OpDiscardAll() }
+
+// OpDiscardAll says "the discard of all changes"
+// in the language of msgs.
+//
+// Names a discard of every unstaged file, after Undo or Redo.
+func (msgs Messages) OpDiscardAll() string {
+	return Catalog.Format(msgs.locale, "opDiscardAll", nil)
+}

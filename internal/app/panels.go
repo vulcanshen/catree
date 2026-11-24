@@ -516,8 +516,8 @@ func (a *App) stagingView(c *ui.Context) {
 	if c.Shortcut(ui.Cmd, ui.KeyEnter) {
 		a.commit()
 	}
-	section := func(title, all string, enabled bool, do func()) {
-		ui.Row(c).AlignItems(ui.Center).Padding(6, 8, 6, 12).FillWidth().Children(func() {
+	section := func(title, all string, enabled bool, do func()) ui.Element {
+		return ui.Row(c).AlignItems(ui.Center).Padding(6, 8, 6, 12).FillWidth().Children(func() {
 			ui.Text(c, title).FontSize(11).Bold().TextColor(t.TextMuted).Grow(1)
 			if ui.Button(c, all).Disabled(!enabled || a.busy).Clicked() {
 				do()
@@ -525,12 +525,18 @@ func (a *App) stagingView(c *ui.Context) {
 		})
 	}
 	ui.Column(c).Fill().Children(func() {
+		// The menu of the panel, on its heading and where it has no file.
+		discardAll := func(m *ui.Menu) {
+			if m.Item(locales.MenuDiscardAll()).Disabled(len(unstaged) == 0 || a.busy).Chosen() {
+				a.later(func() { a.discard("", nil) })
+			}
+		}
 		section(locales.StagingUnstaged(len(unstaged)), locales.StagingStageAll(), len(unstaged) > 0,
-			func() { a.change(a.repo.StageAll) })
+			func() { a.change(a.repo.StageAll) }).ContextMenu(discardAll)
 		a.unstaged.Selected = &a.unstagedRow
 		a.unstaged.Key = func(i int) any { return unstaged[i].Path }
 		a.unstaged.Label = func(i int) string { return unstaged[i].Path }
-		a.inList(c).Grow(1).FillWidth().Children(func() {
+		a.inList(c).Grow(1).FillWidth().ContextMenu(discardAll).Children(func() {
 			ui.List(c.Key("unstaged"), &a.unstaged, len(unstaged)).Fill().Padding(0, listInset).Label(locales.StagingUnstaged(len(unstaged))).
 				Rows(func(row ui.ListRow) {
 					e := unstaged[row.Index]
@@ -543,6 +549,11 @@ func (a *App) stagingView(c *ui.Context) {
 						a.stagedRow = -1
 						a.openChange(e, false)
 					}
+					line.ContextMenu(func(m *ui.Menu) {
+						if m.Item(locales.MenuDiscard(e.Path)).Disabled(e.Unstaged == 'U').Chosen() {
+							a.later(func() { a.discard(e.Path, []string{e.Path}) })
+						}
+					})
 				})
 		})
 		ui.Divider(c)
