@@ -48,9 +48,9 @@ vet: ## gofmt 檢查加 go vet（app 和小測試）
 	@for d in $(SPIKES); do go -C $$d vet ./... || exit 1; done
 
 .PHONY: snapshot
-snapshot: ## 不開視窗，把主畫面畫成圖：make snapshot OUT=<png 路徑> [DIFF=1 看 diff 畫面]
+snapshot: ## 不開視窗，把主畫面畫成圖：make snapshot OUT=<png 路徑> [DIFF=1 看 diff 畫面，WIP=1 看 staging 畫面]
 	@test -n "$(OUT)" || { echo "要設 OUT=<png 路徑>" >&2; exit 1; }
-	CATREE_SNAPSHOT="$(abspath $(OUT))" CATREE_SNAPSHOT_DIFF=$(DIFF) go test -count=1 -run TestSnapshot ./internal/app
+	CATREE_SNAPSHOT="$(abspath $(OUT))" CATREE_SNAPSHOT_DIFF=$(DIFF) CATREE_SNAPSHOT_WIP=$(WIP) go test -count=1 -run TestSnapshot ./internal/app
 
 ##@ 開工前的小測試（spikes/）
 

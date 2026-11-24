@@ -1,44 +1,155 @@
 {
   "@@locale": "en",
   "sidebarBranches": "Branches",
-  "@sidebarBranches": { "description": "Sidebar section: the local branches." },
+  "@sidebarBranches": {
+    "description": "Sidebar section: the local branches."
+  },
   "sidebarRemotes": "Remotes",
-  "@sidebarRemotes": { "description": "Sidebar section: the branches of remotes." },
+  "@sidebarRemotes": {
+    "description": "Sidebar section: the branches of remotes."
+  },
   "sidebarTags": "Tags",
-  "@sidebarTags": { "description": "Sidebar section: the tags." },
+  "@sidebarTags": {
+    "description": "Sidebar section: the tags."
+  },
   "sidebarStashes": "Stashes",
-  "@sidebarStashes": { "description": "Sidebar section: the stashes." },
+  "@sidebarStashes": {
+    "description": "Sidebar section: the stashes."
+  },
   "sidebarLabel": "Branches and tags",
-  "@sidebarLabel": { "description": "The sidebar's name for screen readers." },
+  "@sidebarLabel": {
+    "description": "The sidebar's name for screen readers."
+  },
   "graphLabel": "Commits",
-  "@graphLabel": { "description": "The commit graph's name for screen readers." },
+  "@graphLabel": {
+    "description": "The commit graph's name for screen readers."
+  },
   "graphLoading": "Loading commits…",
-  "@graphLoading": { "description": "Shown in place of the graph until the first commits arrive." },
+  "@graphLoading": {
+    "description": "Shown in place of the graph until the first commits arrive."
+  },
   "graphEmpty": "No commits yet",
-  "@graphEmpty": { "description": "Shown in place of the graph in a repository without commits." },
+  "@graphEmpty": {
+    "description": "Shown in place of the graph in a repository without commits."
+  },
   "detailNone": "Select a commit to see what it changed",
-  "@detailNone": { "description": "The right panel, while no commit is selected." },
+  "@detailNone": {
+    "description": "The right panel, while no commit is selected."
+  },
   "detailFiles": "{count, plural, =0 {No files changed} one {# file changed} other {# files changed}}",
   "@detailFiles": {
     "description": "Heading of the list of files a commit changed.",
-    "placeholders": { "count": { "type": "int", "example": "3" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
   },
   "detailFilesLabel": "Changed files",
-  "@detailFilesLabel": { "description": "The changed files list's name for screen readers." },
+  "@detailFilesLabel": {
+    "description": "The changed files list's name for screen readers."
+  },
   "detailParents": "{count, plural, one {Parent} other {Parents}}",
   "@detailParents": {
     "description": "Label before the short hashes of a commit's parents.",
-    "placeholders": { "count": { "type": "int", "example": "2" } }
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
   },
   "diffBack": "Back to the graph",
-  "@diffBack": { "description": "Button that closes a file's diff and shows the graph again. Esc does the same." },
+  "@diffBack": {
+    "description": "Button that closes a file's diff and shows the graph again. Esc does the same."
+  },
   "diffBinary": "Binary file: nothing to show",
-  "@diffBinary": { "description": "Shown in place of a diff for a binary file." },
+  "@diffBinary": {
+    "description": "Shown in place of a diff for a binary file."
+  },
   "diffRenamedFrom": "Renamed from {path}",
   "@diffRenamedFrom": {
     "description": "Under a diff's file name, when the commit renamed the file.",
-    "placeholders": { "path": { "type": "String", "example": "notes.txt" } }
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "notes.txt"
+      }
+    }
   },
   "errorOpen": "Could not open the repository",
-  "@errorOpen": { "description": "Heading above git's own error message." }
+  "@errorOpen": {
+    "description": "Heading above git's own error message."
+  },
+  "wipTitle": "Uncommitted changes",
+  "@wipTitle": {
+    "description": "The first row of the graph, for changes of the work tree not committed yet."
+  },
+  "wipFiles": "{count, plural, one {# file} other {# files}}",
+  "@wipFiles": {
+    "description": "After wipTitle in the graph: how many files have uncommitted changes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "stagingUnstaged": "Unstaged ({count})",
+  "@stagingUnstaged": {
+    "description": "Heading of the files with changes not staged; also the list's name for screen readers.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "stagingStaged": "Staged ({count})",
+  "@stagingStaged": {
+    "description": "Heading of the files with staged changes, which the next commit takes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "stagingStageAll": "Stage all",
+  "@stagingStageAll": {
+    "description": "Button: stage every unstaged change."
+  },
+  "stagingUnstageAll": "Unstage all",
+  "@stagingUnstageAll": {
+    "description": "Button: take every change out of the index."
+  },
+  "stagingStage": "Stage {path}",
+  "@stagingStage": {
+    "description": "Name, for screen readers, of the + button on an unstaged file.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "stagingUnstage": "Unstage {path}",
+  "@stagingUnstage": {
+    "description": "Name, for screen readers, of the − button on a staged file.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "commitMessage": "Commit message",
+  "@commitMessage": {
+    "description": "Placeholder and name of the text area for the commit message."
+  },
+  "commitButton": "Commit",
+  "@commitButton": {
+    "description": "Button: commit what is staged. Verb."
+  }
 }

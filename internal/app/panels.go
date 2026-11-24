@@ -31,8 +31,7 @@ func (a *App) sidebar(c *ui.Context) {
 		Rows(func(row ui.ListRow) {
 			rc, r := row.Context, a.side[row.Index]
 			if r.ref == nil {
-				ui.Text(rc, r.title).FontSize(11).Bold().TextColor(t.TextMuted).
-					Padding(10, 12, 4, 12).FillWidth().Background(t.Background)
+				sectionTitle(rc, r.title).FillWidth().Background(t.Background)
 				return
 			}
 			line := ui.Row(rc).Padding(4, 12, 4, 20).Gap(6).FillWidth().Children(func() {
@@ -50,6 +49,11 @@ func (a *App) sidebar(c *ui.Context) {
 		})
 }
 
+// sectionTitle is the small heading over a list.
+func sectionTitle(c *ui.Context, title string) ui.Element {
+	return ui.Text(c, title).FontSize(11).Bold().TextColor(c.Theme().TextMuted).Padding(10, 12, 4, 12)
+}
+
 const (
 	rowH     = 26
 	laneW    = 14
@@ -65,7 +69,8 @@ func laneColor(lane int32) ui.Color { return palette[int(lane)%len(palette)] }
 
 func (a *App) graphView(c *ui.Context) {
 	t := c.Theme()
-	if len(a.commits) == 0 {
+	rows := min(a.offset()+len(a.commits), a.graph.Len())
+	if rows == 0 {
 		msg := locales.GraphLoading()
 		if a.loaded {
 			msg = locales.GraphEmpty()
@@ -76,21 +81,36 @@ func (a *App) graphView(c *ui.Context) {
 		return
 	}
 	graphW := float32(min(a.graph.Lanes(), maxLanes))*laneW + laneW
-	a.list.Key = func(i int) any { return a.commits[i].Hash }
-	a.list.Label = func(i int) string { return a.commits[i].Subject }
+	a.list.Key = func(i int) any {
+		if cm := a.commitAt(i); cm != nil {
+			return cm.Hash
+		}
+		return wipKey
+	}
+	a.list.Label = func(i int) string {
+		if cm := a.commitAt(i); cm != nil {
+			return cm.Subject
+		}
+		return locales.WipTitle()
+	}
 	a.list.Selected = &a.chosen
-	list := ui.List(c.Key("graph"), &a.list, len(a.commits)).Fill().Label(locales.GraphLabel())
+	list := ui.List(c.Key("graph"), &a.list, rows).Fill().Label(locales.GraphLabel())
 	list.Rows(func(row ui.ListRow) {
 		rc, i := row.Context, row.Index
-		cm := &a.commits[i]
+		cm := a.commitAt(i)
 		muted := t.TextMuted
 		if row.Selected() {
 			muted = t.AccentText // on the selection's color
 		}
 		ui.Row(rc).Height(rowH).AlignItems(ui.Center).Gap(8).Padding(0, 12, 0, 0).Children(func() {
 			ui.Box(rc).Size(graphW, rowH).Draw(func(p *ui.Painter, r ui.Rect) {
-				p.Clip(r, 0, func() { drawRow(p, r, &a.graph, i, t.Background) })
+				p.Clip(r, 0, func() { drawRow(p, r, &a.graph, i, t.Background, cm == nil) })
 			})
+			if cm == nil {
+				ui.Text(rc, locales.WipTitle()).Italic().MaxLines(1).Shrink(1)
+				ui.Text(rc, locales.WipFiles(len(a.status))).Grow(1).Shrink(1).MaxLines(1).TextColor(muted)
+				return
+			}
 			for _, ref := range a.refsAt[cm.Hash] {
 				refBadge(rc, ref, row.Selected())
 			}
@@ -127,7 +147,10 @@ func refBadge(c *ui.Context, ref git.Ref, selected bool) {
 	}
 }
 
-func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, bg ui.Color) {
+// drawRow draws a row of the graph: the lanes passing by, the lines to
+// and from its commit, and the commit's dot, a ring when hollow, as for
+// changes not yet committed.
+func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, bg ui.Color, hollow bool) {
 	x := func(lane int32) float32 { return r.X + laneW + float32(lane)*laneW }
 	top, mid, bottom := r.Y, r.Y+r.H/2, r.Y+r.H
 	for m := g.Through(i) & (1<<maxLanes - 1); m != 0; m &= m - 1 {
@@ -151,10 +174,15 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, bg ui.Color) {
 		}
 	}
 	lane := g.Lane(i)
-	var dot ui.Path
-	p.FillPath(dot.Circle(x(lane), mid, 5.5), bg)
-	dot.Reset()
-	p.FillPath(dot.Circle(x(lane), mid, 4), laneColor(lane))
+	circle := func(radius float32, c ui.Color) {
+		var dot ui.Path
+		p.FillPath(dot.Circle(x(lane), mid, radius), c)
+	}
+	circle(5.5, bg)
+	circle(4, laneColor(lane))
+	if hollow {
+		circle(2.25, bg)
+	}
 }
 
 func (a *App) detailView(c *ui.Context) {
@@ -190,32 +218,42 @@ func (a *App) detailView(c *ui.Context) {
 			}
 		})
 		ui.Divider(c)
-		ui.Text(c, locales.DetailFiles(len(d.Files))).FontSize(11).Bold().TextColor(t.TextMuted).Padding(10, 12, 4, 12)
+		sectionTitle(c, locales.DetailFiles(len(d.Files)))
 		a.files.Selected = &a.fileRow
 		a.files.Label = func(i int) string { return d.Files[i].Path }
 		ui.List(c.Key("files"), &a.files, len(d.Files)).Grow(1).FillWidth().Label(locales.DetailFilesLabel()).
 			Rows(func(row ui.ListRow) {
-				rc, fc := row.Context, d.Files[row.Index]
-				line := ui.Row(rc).Padding(4, 12).Gap(8).FillWidth().Children(func() {
-					status := statusColor(t, fc.Status)
-					if row.Selected() {
-						status = t.AccentText
-					}
-					ui.Text(rc, string(fc.Status)).Font("monospace").Bold().Width(12).TextColor(status)
-					ui.Text(rc, fc.Path).MaxLines(1).Grow(1).Shrink(1)
-				})
-				if line.RowClicked() {
-					a.openDiff(fc)
+				fc := d.Files[row.Index]
+				if fileRow(row, fc.Status, fc.Path, nil).RowClicked() {
+					a.openCommitFile(fc)
 				}
 			})
 	})
 }
 
+// fileRow is a row of a list of files: the letter of its status, its
+// path, and what more builds after them.
+func fileRow(row ui.ListRow, status byte, path string, more func()) ui.Element {
+	rc := row.Context
+	t := rc.Theme()
+	return ui.Row(rc).Padding(3, 12).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+		color := statusColor(t, status)
+		if row.Selected() {
+			color = t.AccentText
+		}
+		ui.Text(rc, string(status)).Font("monospace").Bold().Width(12).TextColor(color)
+		ui.Text(rc, path).MaxLines(1).Grow(1).Shrink(1)
+		if more != nil {
+			more()
+		}
+	})
+}
+
 func statusColor(t *ui.Theme, status byte) ui.Color {
 	switch status {
-	case 'A':
+	case 'A', '?':
 		return t.Success
-	case 'D':
+	case 'D', 'U':
 		return t.Danger
 	case 'R', 'C':
 		return t.Accent
@@ -223,18 +261,94 @@ func statusColor(t *ui.Theme, status byte) ui.Color {
 	return t.Warning
 }
 
+// stagingView is the right panel for the uncommitted changes: what is
+// not staged, what is, the message and the button that commits.
+func (a *App) stagingView(c *ui.Context) {
+	t := c.Theme()
+	var unstaged, staged []git.StatusEntry
+	for _, e := range a.status {
+		if e.Unstaged != 0 {
+			unstaged = append(unstaged, e)
+		}
+		if e.Staged != 0 {
+			staged = append(staged, e)
+		}
+	}
+	if c.Shortcut(ui.Cmd, ui.KeyEnter) {
+		a.commit()
+	}
+	section := func(title, all string, enabled bool, do func()) {
+		ui.Row(c).AlignItems(ui.Center).Padding(6, 8, 6, 12).FillWidth().Children(func() {
+			ui.Text(c, title).FontSize(11).Bold().TextColor(t.TextMuted).Grow(1)
+			if ui.Button(c, all).Disabled(!enabled || a.busy).Clicked() {
+				do()
+			}
+		})
+	}
+	ui.Column(c).Fill().Children(func() {
+		section(locales.StagingUnstaged(len(unstaged)), locales.StagingStageAll(), len(unstaged) > 0,
+			func() { a.change(a.repo.StageAll) })
+		a.unstaged.Selected = &a.unstagedRow
+		a.unstaged.Key = func(i int) any { return unstaged[i].Path }
+		a.unstaged.Label = func(i int) string { return unstaged[i].Path }
+		ui.List(c.Key("unstaged"), &a.unstaged, len(unstaged)).Grow(1).FillWidth().Label(locales.StagingUnstaged(len(unstaged))).
+			Rows(func(row ui.ListRow) {
+				e := unstaged[row.Index]
+				line := fileRow(row, e.Unstaged, e.Path, func() {
+					if ui.Button(row.Context, "+").Label(locales.StagingStage(e.Path)).Disabled(a.busy).Clicked() {
+						a.change(func() error { return a.repo.Stage(e.Path) })
+					}
+				})
+				if line.RowClicked() {
+					a.stagedRow = -1
+					a.openChange(e, false)
+				}
+			})
+		ui.Divider(c)
+		section(locales.StagingStaged(len(staged)), locales.StagingUnstageAll(), len(staged) > 0,
+			func() { a.change(a.repo.UnstageAll) })
+		a.staged.Selected = &a.stagedRow
+		a.staged.Key = func(i int) any { return staged[i].Path }
+		a.staged.Label = func(i int) string { return staged[i].Path }
+		ui.List(c.Key("staged"), &a.staged, len(staged)).Grow(1).FillWidth().Label(locales.StagingStaged(len(staged))).
+			Rows(func(row ui.ListRow) {
+				e := staged[row.Index]
+				line := fileRow(row, e.Staged, e.Path, func() {
+					if ui.Button(row.Context, "−").Label(locales.StagingUnstage(e.Path)).Disabled(a.busy).Clicked() {
+						a.change(func() error { return a.repo.Unstage(e.Path) })
+					}
+				})
+				if line.RowClicked() {
+					a.unstagedRow = -1
+					a.openChange(e, true)
+				}
+			})
+		ui.Divider(c)
+		ui.Column(c).Padding(10, 12, 12, 12).Gap(8).FillWidth().Children(func() {
+			ui.TextArea(c, &a.message).Placeholder(locales.CommitMessage()).Label(locales.CommitMessage()).
+				Height(96).FillWidth()
+			if a.commitErr != "" {
+				ui.Text(c, a.commitErr).FontSize(12).TextColor(t.Danger).Selectable().MaxLines(8)
+			}
+			if ui.PrimaryButton(c, locales.CommitButton()).Disabled(!a.canCommit()).FillWidth().Clicked() {
+				a.commit()
+			}
+		})
+	})
+}
+
 func (a *App) diffView(c *ui.Context) {
 	t := c.Theme()
-	fc := a.open
+	of := a.open
 	ui.Column(c).Fill().Children(func() {
 		ui.Row(c).Padding(6, 12).Gap(12).AlignItems(ui.Center).FillWidth().Children(func() {
 			if ui.Button(c, locales.DiffBack()).Clicked() {
 				a.closeDiff()
 			}
 			ui.Column(c).Grow(1).Shrink(1).Children(func() {
-				ui.Text(c, fc.Path).Bold().MaxLines(1)
-				if fc.OldPath != "" {
-					ui.Text(c, locales.DiffRenamedFrom(fc.OldPath)).FontSize(12).TextColor(t.TextMuted).MaxLines(1)
+				ui.Text(c, of.path).Bold().MaxLines(1)
+				if of.oldPath != "" {
+					ui.Text(c, locales.DiffRenamedFrom(of.oldPath)).FontSize(12).TextColor(t.TextMuted).MaxLines(1)
 				}
 			})
 		})

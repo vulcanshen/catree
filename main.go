@@ -38,6 +38,8 @@ func main() {
 		a.Go = func(f func()) { go f() }
 		a.Post = win.Update
 		a.Load()
+		// Files change while the user is in an editor or a terminal.
+		win.OnFocus(a.Refresh)
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)

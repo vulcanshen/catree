@@ -137,10 +137,25 @@ func TestSnapshot(t *testing.T) {
 	s := gittest.Sample(t)
 	s.Write("README.md", "# Changed\n")
 	s.Git("stash", "push", "-q", "-m", "wip")
-	_, tt := open(t, s)
-	click(t, tt, "Add the parser")
-	if os.Getenv("CATREE_SNAPSHOT_DIFF") != "" {
+	if os.Getenv("CATREE_SNAPSHOT_WIP") != "" {
+		s.Write("NOTES.txt", "one\ntwo\nthree\nfour\n")
+		s.Write("new.txt", "new\n")
+		s.Write("parser.go", "package parser\n\n// Parse parses.\nfunc Parse() {}\n")
+	}
+	a, tt := open(t, s)
+	switch {
+	case os.Getenv("CATREE_SNAPSHOT_WIP") != "":
+		click(t, tt, locales.WipTitle())
+		click(t, tt, locales.StagingStage("new.txt"))
+		a.message = "Add a note"
+		if os.Getenv("CATREE_SNAPSHOT_DIFF") != "" {
+			click(t, tt, "parser.go")
+		}
+	case os.Getenv("CATREE_SNAPSHOT_DIFF") != "":
+		click(t, tt, "Add the parser")
 		click(t, tt, "parser.go")
+	default:
+		click(t, tt, "Add the parser")
 	}
 	f, err := os.Create(out)
 	if err != nil {

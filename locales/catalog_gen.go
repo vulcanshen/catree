@@ -259,3 +259,147 @@ func ErrorOpen() string { return In(i18n.Locale()).ErrorOpen() }
 func (msgs Messages) ErrorOpen() string {
 	return Catalog.Format(msgs.locale, "errorOpen", nil)
 }
+
+// WipTitle says "Uncommitted changes"
+// in the language the app shows.
+//
+// The first row of the graph, for changes of the work tree not committed
+// yet.
+func WipTitle() string { return In(i18n.Locale()).WipTitle() }
+
+// WipTitle says "Uncommitted changes"
+// in the language of msgs.
+//
+// The first row of the graph, for changes of the work tree not committed
+// yet.
+func (msgs Messages) WipTitle() string {
+	return Catalog.Format(msgs.locale, "wipTitle", nil)
+}
+
+// WipFiles says "{count, plural, one {# file} other {# files}}"
+// in the language the app shows.
+//
+// After wipTitle in the graph: how many files have uncommitted changes.
+func WipFiles(count int) string { return In(i18n.Locale()).WipFiles(count) }
+
+// WipFiles says "{count, plural, one {# file} other {# files}}"
+// in the language of msgs.
+//
+// After wipTitle in the graph: how many files have uncommitted changes.
+func (msgs Messages) WipFiles(count int) string {
+	return Catalog.Format(msgs.locale, "wipFiles", map[string]any{"count": count})
+}
+
+// StagingUnstaged says "Unstaged ({count})"
+// in the language the app shows.
+//
+// Heading of the files with changes not staged; also the list's name for
+// screen readers.
+func StagingUnstaged(count int) string { return In(i18n.Locale()).StagingUnstaged(count) }
+
+// StagingUnstaged says "Unstaged ({count})"
+// in the language of msgs.
+//
+// Heading of the files with changes not staged; also the list's name for
+// screen readers.
+func (msgs Messages) StagingUnstaged(count int) string {
+	return Catalog.Format(msgs.locale, "stagingUnstaged", map[string]any{"count": count})
+}
+
+// StagingStaged says "Staged ({count})"
+// in the language the app shows.
+//
+// Heading of the files with staged changes, which the next commit takes.
+func StagingStaged(count int) string { return In(i18n.Locale()).StagingStaged(count) }
+
+// StagingStaged says "Staged ({count})"
+// in the language of msgs.
+//
+// Heading of the files with staged changes, which the next commit takes.
+func (msgs Messages) StagingStaged(count int) string {
+	return Catalog.Format(msgs.locale, "stagingStaged", map[string]any{"count": count})
+}
+
+// StagingStageAll says "Stage all"
+// in the language the app shows.
+//
+// Button: stage every unstaged change.
+func StagingStageAll() string { return In(i18n.Locale()).StagingStageAll() }
+
+// StagingStageAll says "Stage all"
+// in the language of msgs.
+//
+// Button: stage every unstaged change.
+func (msgs Messages) StagingStageAll() string {
+	return Catalog.Format(msgs.locale, "stagingStageAll", nil)
+}
+
+// StagingUnstageAll says "Unstage all"
+// in the language the app shows.
+//
+// Button: take every change out of the index.
+func StagingUnstageAll() string { return In(i18n.Locale()).StagingUnstageAll() }
+
+// StagingUnstageAll says "Unstage all"
+// in the language of msgs.
+//
+// Button: take every change out of the index.
+func (msgs Messages) StagingUnstageAll() string {
+	return Catalog.Format(msgs.locale, "stagingUnstageAll", nil)
+}
+
+// StagingStage says "Stage {path}"
+// in the language the app shows.
+//
+// Name, for screen readers, of the + button on an unstaged file.
+func StagingStage(path string) string { return In(i18n.Locale()).StagingStage(path) }
+
+// StagingStage says "Stage {path}"
+// in the language of msgs.
+//
+// Name, for screen readers, of the + button on an unstaged file.
+func (msgs Messages) StagingStage(path string) string {
+	return Catalog.Format(msgs.locale, "stagingStage", map[string]any{"path": path})
+}
+
+// StagingUnstage says "Unstage {path}"
+// in the language the app shows.
+//
+// Name, for screen readers, of the − button on a staged file.
+func StagingUnstage(path string) string { return In(i18n.Locale()).StagingUnstage(path) }
+
+// StagingUnstage says "Unstage {path}"
+// in the language of msgs.
+//
+// Name, for screen readers, of the − button on a staged file.
+func (msgs Messages) StagingUnstage(path string) string {
+	return Catalog.Format(msgs.locale, "stagingUnstage", map[string]any{"path": path})
+}
+
+// CommitMessage says "Commit message"
+// in the language the app shows.
+//
+// Placeholder and name of the text area for the commit message.
+func CommitMessage() string { return In(i18n.Locale()).CommitMessage() }
+
+// CommitMessage says "Commit message"
+// in the language of msgs.
+//
+// Placeholder and name of the text area for the commit message.
+func (msgs Messages) CommitMessage() string {
+	return Catalog.Format(msgs.locale, "commitMessage", nil)
+}
+
+// CommitButton says "Commit"
+// in the language the app shows.
+//
+// Button: commit what is staged. Verb.
+func CommitButton() string { return In(i18n.Locale()).CommitButton() }
+
+// CommitButton says "Commit"
+// in the language of msgs.
+//
+// Button: commit what is staged. Verb.
+func (msgs Messages) CommitButton() string {
+	return Catalog.Format(msgs.locale, "commitButton", nil)
+}

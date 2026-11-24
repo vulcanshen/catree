@@ -1,9 +1,13 @@
 // Package app is Catree's window for one repository: the refs on the
 // left, the commit graph in the middle, and the commit selected on the
-// right, whose files open as diffs in place of the graph.
+// right, whose files open as diffs in place of the graph. The graph's
+// first row is the changes not yet committed, when there are any, and
+// selecting it turns the right panel into the staging area.
 package app
 
 import (
+	"strings"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
@@ -11,6 +15,9 @@ import (
 	"github.com/vulcanshen/catree/internal/graph"
 	"github.com/vulcanshen/catree/locales"
 )
+
+// wipKey names the row of uncommitted changes, where commits have hashes.
+const wipKey = "\x00wip"
 
 // An App is the state of the window.
 type App struct {
@@ -23,11 +30,16 @@ type App struct {
 	err  error // of reading the repository
 
 	commits []git.Commit
-	graph   graph.Graph
-	rowOf   map[string]int // a commit's row
+	rowOf   map[string]int // a commit's place in commits
 	loaded  bool           // every commit is read
+	loading int            // counts the loads, so that an older one stops
+	graph   graph.Graph    // of the uncommitted changes, if any, then the commits
 	list    ui.ListState
 	chosen  int // the row selected, -1 for none
+
+	head   string            // the commit checked out
+	status []git.StatusEntry // the uncommitted changes
+	wip    bool              // they have a row, the graph's first
 
 	refs    []git.Ref
 	refsAt  map[string][]git.Ref
@@ -41,7 +53,13 @@ type App struct {
 	files     ui.ListState
 	fileRow   int
 
-	open       *git.FileChange // the file whose diff replaces the graph
+	unstaged, staged       ui.ListState
+	unstagedRow, stagedRow int
+	message                string
+	commitErr              string // what git, or a hook, said of a commit that failed
+	busy                   bool   // staging or committing
+
+	open       *openFile // the file whose diff replaces the graph
 	diff       *editor.DiffState
 	diffBinary bool
 	diffErr    error
@@ -50,45 +68,114 @@ type App struct {
 	centerPct float32
 }
 
+// An openFile is the file a diff shows.
+type openFile struct{ path, oldPath string }
+
 // New returns the window's state for a repository. Load reads it.
 func New(repo *git.Repo) *App {
 	return &App{
 		Go: func(f func()) { f() }, Post: func(f func()) { f() },
 		repo: repo, rowOf: map[string]int{}, refsAt: map[string][]git.Ref{},
-		chosen: -1, sideRow: -1, fileRow: -1,
+		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1,
 		sidebarW: 220, centerPct: 70,
 	}
 }
 
-// Load reads the refs, then the commits, which show as they arrive.
-func (a *App) Load() {
+// Load reads the refs and the uncommitted changes, then the commits,
+// which show as they arrive. Then runs once they are all there.
+func (a *App) Load(then ...func()) {
+	a.loading++
+	load := a.loading
+	a.commits, a.loaded = nil, false
+	clear(a.rowOf)
 	a.Go(func() {
 		refs, err := a.repo.Refs()
+		status, statusErr := a.repo.Status()
+		head := a.repo.Head()
 		a.Post(func() {
-			if err != nil {
+			if load != a.loading {
+				return
+			}
+			if err = firstError(err, statusErr); err != nil {
 				a.err = err
 				return
 			}
+			a.err = nil
 			a.setRefs(refs)
+			a.head, a.status, a.wip = head, status, len(status) > 0
+			a.layout()
 		})
 		err = a.repo.Log(func(cs []git.Commit) bool {
 			a.Post(func() {
+				if load != a.loading {
+					return
+				}
 				for _, c := range cs {
 					a.rowOf[c.Hash] = len(a.commits)
 					a.commits = append(a.commits, c)
 					a.graph.Add(c.Hash, c.Parents)
 				}
 			})
-			return true
+			return load == a.loading
 		})
 		a.Post(func() {
+			if load != a.loading {
+				return
+			}
 			a.loaded = true
 			if err != nil {
 				a.err = err
 			}
+			for _, fn := range then {
+				fn()
+			}
 		})
 	})
 }
+
+func firstError(errs ...error) error {
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// layout lays the graph out anew: the uncommitted changes, as a commit to
+// come on HEAD, then the commits.
+func (a *App) layout() {
+	a.graph = graph.Graph{}
+	if a.wip {
+		var parents []string
+		if a.head != "" {
+			parents = []string{a.head}
+		}
+		a.graph.Add(wipKey, parents)
+	}
+	for _, c := range a.commits {
+		a.graph.Add(c.Hash, c.Parents)
+	}
+}
+
+// offset is how many rows come before the commits'.
+func (a *App) offset() int {
+	if a.wip {
+		return 1
+	}
+	return 0
+}
+
+// commitAt returns the commit of a row, nil for the uncommitted changes'.
+func (a *App) commitAt(row int) *git.Commit {
+	if i := row - a.offset(); i >= 0 && i < len(a.commits) {
+		return &a.commits[i]
+	}
+	return nil
+}
+
+// onWIP reports whether the row of uncommitted changes is selected.
+func (a *App) onWIP() bool { return a.wip && a.chosen == 0 }
 
 func (a *App) setRefs(refs []git.Ref) {
 	a.refs = refs
@@ -112,25 +199,72 @@ func (a *App) setRefs(refs []git.Ref) {
 	}
 }
 
+// Refresh reads the uncommitted changes again, as when the window comes
+// to the front after files changed outside it.
+func (a *App) Refresh() {
+	a.Go(func() {
+		status, err := a.repo.Status()
+		head := a.repo.Head()
+		a.Post(func() {
+			if err != nil {
+				return
+			}
+			if head != a.head {
+				a.Load() // commits were made outside the app
+				return
+			}
+			a.setStatus(status)
+		})
+	})
+}
+
+// setStatus shows the uncommitted changes, whose row comes and goes with
+// them, the selection staying on the commit it was on.
+func (a *App) setStatus(status []git.StatusEntry) {
+	a.status = status
+	if wip := len(status) > 0; wip != a.wip {
+		switch {
+		case wip && a.chosen >= 0:
+			a.choose(a.chosen + 1)
+		case !wip && a.chosen == 0:
+			a.choose(-1)
+			a.closeDiff()
+		case !wip:
+			a.choose(a.chosen - 1)
+		}
+		a.wip = wip
+		a.layout()
+		a.showDetail()
+	}
+}
+
+// choose selects a row, -1 for none, telling the list that the app chose
+// it: the list otherwise keeps the choice on the item it chose last.
+func (a *App) choose(row int) {
+	a.chosen = row
+	a.list.Choose(row)
+}
+
 // reveal selects a commit and scrolls the graph to it, if it is loaded.
 func (a *App) reveal(hash string) {
-	row, ok := a.rowOf[hash]
+	i, ok := a.rowOf[hash]
 	if !ok {
 		return
 	}
 	a.closeDiff()
-	a.chosen = row
-	a.list.ScrollTo(row, ui.Center)
+	a.choose(i + a.offset())
+	a.list.ScrollTo(a.chosen, ui.Center)
 	a.showDetail()
 }
 
 // showDetail reads the selected commit for the right panel.
 func (a *App) showDetail() {
-	if a.chosen < 0 || a.chosen >= len(a.commits) {
+	c := a.commitAt(a.chosen)
+	if c == nil {
 		a.detail, a.detailFor, a.detailErr = nil, "", nil
 		return
 	}
-	hash := a.commits[a.chosen].Hash
+	hash := c.Hash
 	if hash == a.detailFor {
 		return
 	}
@@ -146,15 +280,11 @@ func (a *App) showDetail() {
 	})
 }
 
-// openDiff shows the diff of a file of the selected commit in place of
-// the graph.
-func (a *App) openDiff(fc git.FileChange) {
+// openCommitFile shows the diff of a file of the selected commit.
+func (a *App) openCommitFile(fc git.FileChange) {
 	d := a.detail
-	a.open, a.diff, a.diffBinary, a.diffErr = &fc, nil, false, nil
-	a.Go(func() {
-		var before, after string
+	a.openDiff(openFile{fc.Path, fc.OldPath}, func() (before, after string, binary bool, err error) {
 		var binBefore, binAfter bool
-		var err error
 		if fc.Status != 'A' && len(d.Parents) > 0 {
 			path := fc.Path
 			if fc.OldPath != "" {
@@ -165,17 +295,56 @@ func (a *App) openDiff(fc git.FileChange) {
 		if err == nil && fc.Status != 'D' {
 			after, binAfter, err = a.repo.File(d.Hash, fc.Path)
 		}
+		return before, after, binBefore || binAfter, err
+	})
+}
+
+// openChange shows the diff of an uncommitted change: what is staged
+// against HEAD, or the work tree against what is staged.
+func (a *App) openChange(e git.StatusEntry, staged bool) {
+	head := a.head
+	a.openDiff(openFile{e.Path, e.OldPath}, func() (before, after string, binary bool, err error) {
+		var binBefore, binAfter bool
+		if staged {
+			if e.Staged != 'A' && head != "" {
+				path := e.Path
+				if e.OldPath != "" {
+					path = e.OldPath
+				}
+				before, binBefore, err = a.repo.File(head, path)
+			}
+			if err == nil && e.Staged != 'D' {
+				after, binAfter, err = a.repo.IndexFile(e.Path)
+			}
+		} else {
+			if e.Unstaged != '?' {
+				before, binBefore, err = a.repo.IndexFile(e.Path)
+			}
+			if err == nil && e.Unstaged != 'D' {
+				after, binAfter, err = a.repo.WorkFile(e.Path)
+			}
+		}
+		return before, after, binBefore || binAfter, err
+	})
+}
+
+// openDiff shows a diff in place of the graph, of the texts load reads.
+func (a *App) openDiff(of openFile, load func() (before, after string, binary bool, err error)) {
+	file := &of
+	a.open, a.diff, a.diffBinary, a.diffErr = file, nil, false, nil
+	a.Go(func() {
+		before, after, binary, err := load()
 		a.Post(func() {
-			if a.open != &fc {
+			if a.open != file {
 				return // another file was opened meanwhile, or this one closed
 			}
 			switch {
 			case err != nil:
 				a.diffErr = err
-			case binBefore || binAfter:
+			case binary:
 				a.diffBinary = true
 			default:
-				lang := editor.LanguageFor(fc.Path)
+				lang := editor.LanguageFor(of.path)
 				buffer := func(text string) *editor.Buffer {
 					b := editor.NewBuffer(text)
 					b.SetLanguage(lang)
@@ -189,7 +358,74 @@ func (a *App) openDiff(fc git.FileChange) {
 
 func (a *App) closeDiff() {
 	a.open, a.diff, a.diffBinary, a.diffErr = nil, nil, false, nil
-	a.fileRow = -1
+	a.fileRow, a.unstagedRow, a.stagedRow = -1, -1, -1
+}
+
+// change runs a git command that changes the index, then shows the
+// uncommitted changes as it left them.
+func (a *App) change(do func() error) {
+	if a.busy {
+		return
+	}
+	a.busy = true
+	a.closeDiff()
+	a.Go(func() {
+		err := do()
+		status, statusErr := a.repo.Status()
+		a.Post(func() {
+			a.busy = false
+			a.commitErr = ""
+			if err = firstError(err, statusErr); err != nil {
+				a.commitErr = err.Error()
+				return
+			}
+			a.setStatus(status)
+		})
+	})
+}
+
+// canCommit reports whether something is staged and the message says
+// something.
+func (a *App) canCommit() bool {
+	if a.busy || strings.TrimSpace(a.message) == "" {
+		return false
+	}
+	for _, e := range a.status {
+		if e.Staged != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// commit commits what is staged, then shows the new commit: selected,
+// unless changes are left, whose row stays selected.
+func (a *App) commit() {
+	if !a.canCommit() {
+		return
+	}
+	a.busy = true
+	message := a.message
+	a.Go(func() {
+		err := a.repo.Commit(message)
+		a.Post(func() {
+			a.busy = false
+			if err != nil {
+				a.commitErr = err.Error()
+				return
+			}
+			a.message, a.commitErr = "", ""
+			a.closeDiff()
+			a.detailFor = ""
+			a.Load(func() {
+				if a.wip {
+					a.choose(0)
+				} else {
+					a.reveal(a.head)
+				}
+			})
+		})
+	})
 }
 
 // View builds the window.
@@ -216,7 +452,13 @@ func (a *App) View(c *ui.Context) {
 						a.graphView(c)
 					}
 				},
-				func() { a.detailView(c) },
+				func() {
+					if a.onWIP() {
+						a.stagingView(c)
+					} else {
+						a.detailView(c)
+					}
+				},
 			).Fill()
 		},
 	).SplitReset(220).Fill()

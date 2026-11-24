@@ -15,5 +15,15 @@
   "diffBack": "回到線圖",
   "diffBinary": "這是二進位檔，沒有內容可以顯示",
   "diffRenamedFrom": "原本的檔名：{path}",
-  "errorOpen": "打不開這個 repo"
+  "errorOpen": "打不開這個 repo",
+  "wipTitle": "還沒 commit 的修改",
+  "wipFiles": "{count, plural, other {# 個檔案}}",
+  "stagingUnstaged": "還沒 stage（{count}）",
+  "stagingStaged": "已經 stage（{count}）",
+  "stagingStageAll": "全部 stage",
+  "stagingUnstageAll": "全部取消",
+  "stagingStage": "stage {path}",
+  "stagingUnstage": "取消 stage {path}",
+  "commitMessage": "Commit 訊息",
+  "commitButton": "Commit"
 }
