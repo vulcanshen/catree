@@ -35,7 +35,11 @@ func TestFetchThenPull(t *testing.T) {
 		t.Fatalf("after the fetch: main at %s, notice %q, step %+v", got, a.notice, a.ops.Last())
 	}
 
+	wantTexts(t, tt, "↓1") // main, in the sidebar
 	click(t, tt, locales.PullButton())
+	if tt.HasText("↓1") {
+		t.Error("still behind after the pull")
+	}
 	if got := s.Git("rev-parse", "main"); got != made || a.notice != "" {
 		t.Fatalf("after the pull: main at %s, want %s; notice %q", got, made, a.notice)
 	}
@@ -54,6 +58,7 @@ func TestPullRefusesWhatIsNotForward(t *testing.T) {
 	mine := s.Commit("Mine", "mine.txt", "m\n")
 	a, tt := open(t, s)
 	click(t, tt, locales.PullButton())
+	wantTexts(t, tt, "↓1 ↑1")
 	if got := s.Git("rev-parse", "main"); got != mine || a.notice != locales.SyncDiverged() {
 		t.Errorf("main at %s, want %s; notice %q", got, mine, a.notice)
 	}

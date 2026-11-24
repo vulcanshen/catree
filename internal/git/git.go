@@ -155,12 +155,28 @@ type Ref struct {
 	Hash string // the commit it points to
 	Head bool   // the branch checked out
 	Note string // a stash's message
+	// A branch's upstream, as origin/main, and how many commits the branch
+	// has that it has not, and the other way, as of the last fetch.
+	Upstream      string
+	Ahead, Behind int
+}
+
+// track reads git's "[ahead 1, behind 2]".
+func track(s string) (ahead, behind int) {
+	for _, part := range strings.Split(strings.Trim(s, "[]"), ", ") {
+		if n, ok := strings.CutPrefix(part, "ahead "); ok {
+			ahead, _ = strconv.Atoi(n)
+		} else if n, ok := strings.CutPrefix(part, "behind "); ok {
+			behind, _ = strconv.Atoi(n)
+		}
+	}
+	return ahead, behind
 }
 
 // Refs lists the branches, the remotes' branches and the tags, in that
 // order, each by name, then the stashes, newest first.
 func (r *Repo) Refs() ([]Ref, error) {
-	out, err := r.run("for-each-ref", "--format=%(refname)%1f%(objectname)%1f%(*objectname)%1f%(HEAD)",
+	out, err := r.run("for-each-ref", "--format=%(refname)%1f%(objectname)%1f%(*objectname)%1f%(HEAD)%1f%(upstream:short)%1f%(upstream:track)",
 		"refs/heads", "refs/remotes", "refs/tags")
 	if err != nil {
 		return nil, err
@@ -168,13 +184,15 @@ func (r *Repo) Refs() ([]Ref, error) {
 	var refs []Ref
 	for _, line := range strings.Split(strings.TrimRight(string(out), "\n"), "\n") {
 		f := strings.Split(line, fieldSep)
-		if len(f) < 4 {
+		if len(f) < 6 {
 			continue
 		}
 		ref := Ref{Hash: f[1], Head: f[3] == "*"}
 		switch name := f[0]; {
 		case strings.HasPrefix(name, "refs/heads/"):
 			ref.Kind, ref.Name = Branch, strings.TrimPrefix(name, "refs/heads/")
+			ref.Upstream = f[4]
+			ref.Ahead, ref.Behind = track(f[5])
 		case strings.HasPrefix(name, "refs/remotes/"):
 			ref.Kind, ref.Name = Remote, strings.TrimPrefix(name, "refs/remotes/")
 			if strings.HasSuffix(ref.Name, "/HEAD") {
