@@ -94,15 +94,33 @@ func (a *App) deletionView(c *ui.Context) {
 	}
 }
 
-// A branchDialog asks for the name of a branch to create at a commit, or
-// the new name of one.
+func (a *App) checkoutRemote(remoteBranch string) {
+	_, local, _ := strings.Cut(remoteBranch, "/")
+	a.operate("checkout", local, "", func() error {
+		_, err := a.repo.CheckoutRemote(remoteBranch)
+		return err
+	})
+}
+
+func (a *App) deleteTag(name string) {
+	a.operate("delete tag", name, a.chosenHash(), func() error { return a.repo.DeleteTag(name) })
+}
+
+// A branchDialog asks for the name of a branch or a tag to create at a
+// commit, or the new name of a branch.
 type branchDialog struct {
 	open     bool
 	rename   string // the branch to rename, "" to create one
+	tag      bool   // create a tag, not a branch
 	at       string // the commit to create it at
 	name     string
+	message  string // of a tag: with one, it is annotated
 	checkout bool
 	err      string
+}
+
+func (a *App) askNewTag(at string) {
+	a.dialog = branchDialog{open: true, tag: true, at: at}
 }
 
 func (a *App) askNewBranch(at string) {
@@ -119,6 +137,22 @@ func (a *App) submitBranch() {
 	name := strings.TrimSpace(d.name)
 	if name == d.rename && name != "" {
 		d.open = false
+		return
+	}
+	if d.tag {
+		if !a.repo.ValidTagName(name) {
+			d.err = locales.TagNameInvalid()
+			return
+		}
+		for _, ref := range a.refs {
+			if ref.Kind == git.Tag && ref.Name == name {
+				d.err = locales.TagNameTaken()
+				return
+			}
+		}
+		d.open = false
+		at, message := d.at, d.message
+		a.operate("create tag", name, at, func() error { return a.repo.CreateTag(name, at, message) })
 		return
 	}
 	if !a.repo.ValidBranchName(name) {
@@ -146,16 +180,22 @@ func (a *App) submitBranch() {
 func (a *App) branchDialogView(c *ui.Context) {
 	d := &a.dialog
 	ui.Modal(c, &d.open, func() {
-		title, action := locales.BranchCreateTitle(), locales.BranchCreate()
-		if d.rename != "" {
+		title, action, name := locales.BranchCreateTitle(), locales.BranchCreate(), locales.BranchName()
+		switch {
+		case d.rename != "":
 			title, action = locales.BranchRenameTitle(d.rename), locales.BranchRename()
+		case d.tag:
+			title, name = locales.TagCreateTitle(), locales.TagName()
 		}
 		ui.Column(c).Gap(12).Width(360).Children(func() {
 			ui.Text(c, title).FontSize(15).Bold()
-			if ui.TextInput(c, &d.name).Placeholder(locales.BranchName()).Label(locales.BranchName()).AutoFocus().FillWidth().Submitted() {
+			if ui.TextInput(c, &d.name).Placeholder(name).Label(name).AutoFocus().FillWidth().Submitted() {
 				a.later(a.submitBranch)
 			}
-			if d.rename == "" {
+			switch {
+			case d.tag:
+				ui.TextArea(c, &d.message).Placeholder(locales.TagMessage()).Label(locales.TagMessage()).Height(72).FillWidth()
+			case d.rename == "":
 				ui.Checkbox(c, &d.checkout, locales.BranchCreateCheckout())
 			}
 			if d.err != "" {
@@ -189,13 +229,52 @@ func (a *App) branchMenu(m *ui.Menu, ref git.Ref) {
 	}
 }
 
+// remoteMenu is the menu of a remote's branch.
+func (a *App) remoteMenu(m *ui.Menu, ref git.Ref) {
+	if name := ref.Name; m.Item(locales.MenuCheckout(name)).Chosen() {
+		a.later(func() { a.checkoutRemote(name) })
+	}
+}
+
+// tagMenu is the menu of a tag.
+func (a *App) tagMenu(m *ui.Menu, ref git.Ref) {
+	if name := ref.Name; m.Item(locales.MenuDelete(name)).Chosen() {
+		a.later(func() { a.deleteTag(name) })
+	}
+}
+
+// refMenu gives the element of a ref its menu, and checks out a branch,
+// a remote's too, at a double click.
+func (a *App) refMenu(e ui.Element, ref git.Ref) {
+	switch ref.Kind {
+	case git.Branch:
+		e.ContextMenu(func(m *ui.Menu) { a.branchMenu(m, ref) })
+		if e.RowDoubleClicked() && !ref.Head {
+			a.later(func() { a.checkout(ref.Name) })
+		}
+	case git.Remote:
+		e.ContextMenu(func(m *ui.Menu) { a.remoteMenu(m, ref) })
+		if e.RowDoubleClicked() {
+			a.later(func() { a.checkoutRemote(ref.Name) })
+		}
+	case git.Tag:
+		e.ContextMenu(func(m *ui.Menu) { a.tagMenu(m, ref) })
+	}
+}
+
 // commitMenu is the menu of a commit's row in the graph.
-func (a *App) commitMenu(m *ui.Menu, cm *git.Commit) {
+func (a *App) commitMenu(c *ui.Context, m *ui.Menu, cm *git.Commit) {
 	hash := cm.Hash
 	for _, ref := range a.refsAt[hash] {
-		if ref.Kind == git.Branch && !ref.Head {
-			if name := ref.Name; m.Item(locales.MenuCheckout(name)).Chosen() {
+		name := ref.Name
+		switch {
+		case ref.Kind == git.Branch && !ref.Head:
+			if m.Item(locales.MenuCheckout(name)).Chosen() {
 				a.later(func() { a.checkout(name) })
+			}
+		case ref.Kind == git.Remote:
+			if m.Item(locales.MenuCheckout(name)).Chosen() {
+				a.later(func() { a.checkoutRemote(name) })
 			}
 		}
 	}
@@ -205,5 +284,12 @@ func (a *App) commitMenu(m *ui.Menu, cm *git.Commit) {
 	m.Separator()
 	if m.Item(locales.MenuCreateBranch()).Chosen() {
 		a.later(func() { a.askNewBranch(hash) })
+	}
+	if m.Item(locales.MenuCreateTag()).Chosen() {
+		a.later(func() { a.askNewTag(hash) })
+	}
+	m.Separator()
+	if m.Item(locales.MenuCopySHA()).Chosen() {
+		c.WriteClipboard(hash)
 	}
 }

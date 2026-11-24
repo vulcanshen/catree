@@ -56,5 +56,14 @@
   "opRenameBranch": "：分支改名 {names}",
   "deleteAskTitle": "要刪除 {name} 嗎？",
   "deleteAskMessage": "{count, plural, other {有 # 個 commit 只在這個分支上，刪掉後就不會出現在線圖裡了。按「復原」可以把分支救回來。}}",
-  "deleteAskConfirm": "刪除"
+  "deleteAskConfirm": "刪除",
+  "menuCreateTag": "在這裡加標籤…",
+  "menuCopySHA": "複製 SHA",
+  "tagCreateTitle": "加標籤",
+  "tagName": "標籤名稱",
+  "tagMessage": "說明（可以不填；有填就是 annotated tag）",
+  "tagNameInvalid": "git 不接受這個標籤名稱。",
+  "tagNameTaken": "已經有同名的標籤了。",
+  "opCreateTag": "：加標籤 {name}",
+  "opDeleteTag": "：刪除標籤 {name}"
 }

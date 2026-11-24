@@ -508,6 +508,10 @@ func describe(s *oplog.Step) string {
 		return locales.OpDeleteBranch(s.Label)
 	case "rename branch":
 		return locales.OpRenameBranch(s.Label)
+	case "create tag":
+		return locales.OpCreateTag(s.Label)
+	case "delete tag":
+		return locales.OpDeleteTag(s.Label)
 	}
 	return s.Kind
 }

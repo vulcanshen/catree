@@ -855,3 +855,129 @@ func DeleteAskConfirm() string { return In(i18n.Locale()).DeleteAskConfirm() }
 func (msgs Messages) DeleteAskConfirm() string {
 	return Catalog.Format(msgs.locale, "deleteAskConfirm", nil)
 }
+
+// MenuCreateTag says "Create tag here…"
+// in the language the app shows.
+//
+// Menu item of a commit: opens the dialog that tags it.
+func MenuCreateTag() string { return In(i18n.Locale()).MenuCreateTag() }
+
+// MenuCreateTag says "Create tag here…"
+// in the language of msgs.
+//
+// Menu item of a commit: opens the dialog that tags it.
+func (msgs Messages) MenuCreateTag() string {
+	return Catalog.Format(msgs.locale, "menuCreateTag", nil)
+}
+
+// MenuCopySHA says "Copy SHA"
+// in the language the app shows.
+//
+// Menu item of a commit: copy its full hash to the clipboard.
+func MenuCopySHA() string { return In(i18n.Locale()).MenuCopySHA() }
+
+// MenuCopySHA says "Copy SHA"
+// in the language of msgs.
+//
+// Menu item of a commit: copy its full hash to the clipboard.
+func (msgs Messages) MenuCopySHA() string {
+	return Catalog.Format(msgs.locale, "menuCopySHA", nil)
+}
+
+// TagCreateTitle says "Create a tag"
+// in the language the app shows.
+//
+// Title of the dialog that tags a commit.
+func TagCreateTitle() string { return In(i18n.Locale()).TagCreateTitle() }
+
+// TagCreateTitle says "Create a tag"
+// in the language of msgs.
+//
+// Title of the dialog that tags a commit.
+func (msgs Messages) TagCreateTitle() string {
+	return Catalog.Format(msgs.locale, "tagCreateTitle", nil)
+}
+
+// TagName says "Tag name"
+// in the language the app shows.
+//
+// Placeholder and name of the text field for a tag's name.
+func TagName() string { return In(i18n.Locale()).TagName() }
+
+// TagName says "Tag name"
+// in the language of msgs.
+//
+// Placeholder and name of the text field for a tag's name.
+func (msgs Messages) TagName() string {
+	return Catalog.Format(msgs.locale, "tagName", nil)
+}
+
+// TagMessage says "Message (optional: with one, the tag is annotated)"
+// in the language the app shows.
+//
+// Placeholder and name of the text area for a tag's message.
+func TagMessage() string { return In(i18n.Locale()).TagMessage() }
+
+// TagMessage says "Message (optional: with one, the tag is annotated)"
+// in the language of msgs.
+//
+// Placeholder and name of the text area for a tag's message.
+func (msgs Messages) TagMessage() string {
+	return Catalog.Format(msgs.locale, "tagMessage", nil)
+}
+
+// TagNameInvalid says "Git doesn't accept this as a tag name."
+// in the language the app shows.
+//
+// Under the name field, for a name git refuses.
+func TagNameInvalid() string { return In(i18n.Locale()).TagNameInvalid() }
+
+// TagNameInvalid says "Git doesn't accept this as a tag name."
+// in the language of msgs.
+//
+// Under the name field, for a name git refuses.
+func (msgs Messages) TagNameInvalid() string {
+	return Catalog.Format(msgs.locale, "tagNameInvalid", nil)
+}
+
+// TagNameTaken says "A tag with this name already exists."
+// in the language the app shows.
+//
+// Under the name field, for the name of an existing tag.
+func TagNameTaken() string { return In(i18n.Locale()).TagNameTaken() }
+
+// TagNameTaken says "A tag with this name already exists."
+// in the language of msgs.
+//
+// Under the name field, for the name of an existing tag.
+func (msgs Messages) TagNameTaken() string {
+	return Catalog.Format(msgs.locale, "tagNameTaken", nil)
+}
+
+// OpCreateTag says "the new tag {name}"
+// in the language the app shows.
+//
+// Names the creation of a tag, after “Undo” or “Redo”.
+func OpCreateTag(name string) string { return In(i18n.Locale()).OpCreateTag(name) }
+
+// OpCreateTag says "the new tag {name}"
+// in the language of msgs.
+//
+// Names the creation of a tag, after “Undo” or “Redo”.
+func (msgs Messages) OpCreateTag(name string) string {
+	return Catalog.Format(msgs.locale, "opCreateTag", map[string]any{"name": name})
+}
+
+// OpDeleteTag says "the deletion of the tag {name}"
+// in the language the app shows.
+//
+// Names the deletion of a tag, after “Undo” or “Redo”.
+func OpDeleteTag(name string) string { return In(i18n.Locale()).OpDeleteTag(name) }
+
+// OpDeleteTag says "the deletion of the tag {name}"
+// in the language of msgs.
+//
+// Names the deletion of a tag, after “Undo” or “Redo”.
+func (msgs Messages) OpDeleteTag(name string) string {
+	return Catalog.Format(msgs.locale, "opDeleteTag", map[string]any{"name": name})
+}

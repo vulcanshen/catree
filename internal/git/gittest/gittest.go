@@ -61,6 +61,22 @@ func (r *Repo) Commit(message, name, text string) string {
 	return r.Git("rev-parse", "HEAD")
 }
 
+// WithRemote makes the sample with a remote, origin, in a directory beside
+// it: main and feature are pushed, and topic/remote-only is a branch that
+// is only on the remote.
+func WithRemote(t testing.TB) *Repo {
+	r := Sample(t)
+	remote := filepath.Join(t.TempDir(), "origin.git")
+	r.Git("init", "-q", "--bare", remote)
+	r.Git("remote", "add", "origin", remote)
+	r.Git("checkout", "-q", "-b", "topic/remote-only", "v1")
+	r.Commit("Only on the remote", "remote.txt", "r\n")
+	r.Git("push", "-q", "origin", "main", "feature", "topic/remote-only")
+	r.Git("checkout", "-q", "main")
+	r.Git("branch", "-q", "-D", "topic/remote-only")
+	return r
+}
+
 // Sample makes a small history with a branch merged, a tag and a rename:
 //
 //	o   Merge feature         (main)

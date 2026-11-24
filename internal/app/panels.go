@@ -46,13 +46,7 @@ func (a *App) sidebar(c *ui.Context) {
 			if line.RowClicked() {
 				a.reveal(r.ref.Hash)
 			}
-			if r.ref.Kind == git.Branch {
-				ref := *r.ref
-				line.ContextMenu(func(m *ui.Menu) { a.branchMenu(m, ref) })
-				if line.RowDoubleClicked() && !ref.Head {
-					a.later(func() { a.checkout(ref.Name) })
-				}
-			}
+			a.refMenu(line, *r.ref)
 		})
 }
 
@@ -111,7 +105,7 @@ func (a *App) graphView(c *ui.Context) {
 		}
 		line := ui.Row(rc).Height(rowH).AlignItems(ui.Center).Gap(8).Padding(0, 12, 0, 0)
 		if cm != nil {
-			line.ContextMenu(func(m *ui.Menu) { a.commitMenu(m, cm) })
+			line.ContextMenu(func(m *ui.Menu) { a.commitMenu(rc, m, cm) })
 		}
 		line.Children(func() {
 			ui.Box(rc).Size(graphW, rowH).Draw(func(p *ui.Painter, r ui.Rect) {
@@ -123,13 +117,7 @@ func (a *App) graphView(c *ui.Context) {
 				return
 			}
 			for _, ref := range a.refsAt[cm.Hash] {
-				badge := refBadge(rc, ref, row.Selected())
-				if ref.Kind == git.Branch {
-					badge.ContextMenu(func(m *ui.Menu) { a.branchMenu(m, ref) })
-					if badge.RowDoubleClicked() && !ref.Head {
-						a.later(func() { a.checkout(ref.Name) })
-					}
-				}
+				a.refMenu(refBadge(rc, ref, row.Selected()), ref)
 			}
 			ui.Text(rc, cm.Subject).Grow(1).Shrink(1).MaxLines(1)
 			ui.Text(rc, cm.Author).Width(130).MaxLines(1).TextColor(muted)

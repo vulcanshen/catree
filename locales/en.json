@@ -347,5 +347,53 @@
   "deleteAskConfirm": "Delete",
   "@deleteAskConfirm": {
     "description": "Button of that alert that deletes the branch."
+  },
+  "menuCreateTag": "Create tag here…",
+  "@menuCreateTag": {
+    "description": "Menu item of a commit: opens the dialog that tags it."
+  },
+  "menuCopySHA": "Copy SHA",
+  "@menuCopySHA": {
+    "description": "Menu item of a commit: copy its full hash to the clipboard."
+  },
+  "tagCreateTitle": "Create a tag",
+  "@tagCreateTitle": {
+    "description": "Title of the dialog that tags a commit."
+  },
+  "tagName": "Tag name",
+  "@tagName": {
+    "description": "Placeholder and name of the text field for a tag's name."
+  },
+  "tagMessage": "Message (optional: with one, the tag is annotated)",
+  "@tagMessage": {
+    "description": "Placeholder and name of the text area for a tag's message."
+  },
+  "tagNameInvalid": "Git doesn't accept this as a tag name.",
+  "@tagNameInvalid": {
+    "description": "Under the name field, for a name git refuses."
+  },
+  "tagNameTaken": "A tag with this name already exists.",
+  "@tagNameTaken": {
+    "description": "Under the name field, for the name of an existing tag."
+  },
+  "opCreateTag": "the new tag {name}",
+  "@opCreateTag": {
+    "description": "Names the creation of a tag, after “Undo” or “Redo”.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "v1.0"
+      }
+    }
+  },
+  "opDeleteTag": "the deletion of the tag {name}",
+  "@opDeleteTag": {
+    "description": "Names the deletion of a tag, after “Undo” or “Redo”.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "v1.0"
+      }
+    }
   }
 }
