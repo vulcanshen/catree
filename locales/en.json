@@ -459,5 +459,71 @@
   "graphAll": "All",
   "@graphAll": {
     "description": "Over the graph: the main branch is kept in the first lane. Short: it is a tab."
+  },
+  "fetchButton": "Fetch",
+  "@fetchButton": {
+    "description": "Toolbar button: fetch every remote. Verb, short."
+  },
+  "fetchTooltip": "Get what the remotes have, without moving your branches",
+  "@fetchTooltip": {
+    "description": "Tooltip of the Fetch button."
+  },
+  "pullButton": "Pull",
+  "@pullButton": {
+    "description": "Toolbar button: pull the branch checked out. Verb, short."
+  },
+  "pullTooltip": "Bring this branch up to its remote one",
+  "@pullTooltip": {
+    "description": "Tooltip of the Pull button."
+  },
+  "pushButton": "Push",
+  "@pushButton": {
+    "description": "Toolbar button: push the branch checked out. Verb, short."
+  },
+  "pushTooltip": "Send this branch to its remote",
+  "@pushTooltip": {
+    "description": "Tooltip of the Push button."
+  },
+  "fetching": "Fetching…",
+  "@fetching": {
+    "description": "Shown in the toolbar while a fetch runs."
+  },
+  "pulling": "Pulling…",
+  "@pulling": {
+    "description": "Shown in the toolbar while a pull runs."
+  },
+  "pushing": "Pushing…",
+  "@pushing": {
+    "description": "Shown in the toolbar while a push runs."
+  },
+  "syncNoRemote": "This repository has no remote to push to.",
+  "@syncNoRemote": {
+    "description": "Shown in the toolbar when Push finds no remote."
+  },
+  "syncDetached": "No branch is checked out. Check one out first.",
+  "@syncDetached": {
+    "description": "Shown in the toolbar when Pull or Push is pressed with HEAD detached."
+  },
+  "opFetch": "the fetch",
+  "@opFetch": {
+    "description": "Names a fetch that brought tags, after Undo or Redo."
+  },
+  "opPull": "the pull of {name}",
+  "@opPull": {
+    "description": "Names a pull, after Undo or Redo. {name} is the branch.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main"
+      }
+    }
+  },
+  "syncNoUpstream": "This branch isn't linked to a remote branch yet, so there is nothing to pull. Push it first.",
+  "@syncNoUpstream": {
+    "description": "Shown in the toolbar when Pull is pressed on a branch without an upstream."
+  },
+  "syncDiverged": "Can't pull: this branch and the remote one each have commits the other doesn't. They need a merge or a rebase, which Catree can't do yet.",
+  "@syncDiverged": {
+    "description": "Shown in the toolbar when Pull finds commits on both sides."
   }
 }

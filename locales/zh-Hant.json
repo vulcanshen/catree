@@ -81,5 +81,20 @@
   "settingsThemeSystem": "跟隨系統",
   "graphScope": "固定在最左邊的線",
   "graphCurrent": "目前",
-  "graphAll": "全部"
+  "graphAll": "全部",
+  "fetchButton": "抓取",
+  "fetchTooltip": "看看遠端有什麼新東西，不動你的分支",
+  "pullButton": "拉取",
+  "pullTooltip": "把目前的分支更新到遠端的進度",
+  "pushButton": "推送",
+  "pushTooltip": "把目前的分支送到遠端",
+  "fetching": "正在抓取…",
+  "pulling": "正在拉取…",
+  "pushing": "正在推送…",
+  "syncNoRemote": "這個 repo 沒有設定遠端，沒有地方可以推。",
+  "syncDetached": "現在沒有在任何分支上，請先切換到一個分支。",
+  "opFetch": "：抓取",
+  "opPull": "：拉取 {name}",
+  "syncNoUpstream": "這個分支還沒有對應的遠端分支，沒有東西可以拉。請先推送。",
+  "syncDiverged": "沒辦法拉取：你這邊和遠端各有對方沒有的 commit，要用 merge 或 rebase 才能合在一起，Catree 還沒有這個功能。"
 }

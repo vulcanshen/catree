@@ -18,6 +18,8 @@
 #	conflict  a merge stopped by conflicts
 #	unicode   Chinese and spaces in file names, messages and branches, a
 #	          binary file
+#	sync      a remote with commits not fetched yet: main is behind it,
+#	          diverged has commits on both sides, fresh was never pushed
 set -e
 
 ROOT="$1"
@@ -25,7 +27,7 @@ ROOT="$1"
 shift
 mkdir -p "$ROOT"
 ROOT=$(cd "$ROOT" && pwd)
-ALL="basic empty branches wide spans long hooks conflict unicode"
+ALL="basic empty branches wide spans long hooks conflict unicode sync"
 
 # The same commits every time, whoever runs it.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -308,6 +310,36 @@ make_unicode() {
 	git commit -q -m "把說明改名成 README"
 	git tag 版本-1.0
 	printf '還沒 commit 的修改\n' >>README.md
+}
+
+# behind <branch> <file> <message>: a commit of the branch that only the
+# remote has, as someone else pushed it; the repository has not fetched it.
+behind() {
+	old=$(git rev-parse "$1")
+	git checkout -q "$1"
+	as Grace grace@example.com
+	c "$2" "from elsewhere" "$3"
+	as Ada ada@example.com
+	git push -q origin "$1"
+	git reset -q --hard "$old"
+	git update-ref "refs/remotes/origin/$1" "$old"
+}
+
+make_sync() {
+	start sync
+	c README.md "# sync" "Start"
+	c README.md "more" "Second"
+	git init -q --bare "$D.remote"
+	git remote add origin "$D.remote"
+	git checkout -q -b diverged
+	git push -q -u origin main diverged
+	behind main a.txt "Fix a bug elsewhere"
+	behind diverged d.txt "Work pushed by someone else"
+	git checkout -q diverged
+	c mine.txt "mine" "My own work"
+	git checkout -q -b fresh main
+	c fresh.txt "fresh" "Never pushed"
+	git checkout -q main
 }
 
 for name in ${*:-$ALL}; do

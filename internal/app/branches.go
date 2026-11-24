@@ -32,10 +32,10 @@ func (a *App) operate(kind, label, keep string, do func() error) {
 	a.Go(func() {
 		err := a.record(kind, label, do)
 		a.Post(func() {
-			a.busy = false
+			a.busy, a.working = false, ""
 			a.reload(keep)
 			if err != nil {
-				a.notice = err.Error()
+				a.notice = a.explain(err)
 			}
 		})
 	})

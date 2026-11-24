@@ -42,16 +42,17 @@ func (r *Repo) command(args ...string) *exec.Cmd {
 }
 
 // run returns what git printed, or an error with what it complained of.
-func (r *Repo) run(args ...string) ([]byte, error) {
-	cmd := r.command(args...)
+func (r *Repo) run(args ...string) ([]byte, error) { return output(r.command(args...), args[0]) }
+
+func output(cmd *exec.Cmd, name string) ([]byte, error) {
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
 		if msg := strings.TrimSpace(stderr.String()); msg != "" {
-			return out, fmt.Errorf("git %s: %s", args[0], msg)
+			return out, fmt.Errorf("git %s: %s", name, msg)
 		}
-		return out, fmt.Errorf("git %s: %w", args[0], err)
+		return out, fmt.Errorf("git %s: %w", name, err)
 	}
 	return out, nil
 }

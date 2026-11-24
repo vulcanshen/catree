@@ -89,6 +89,7 @@ type App struct {
 	message                string
 	commitErr              string // what git, or a hook, said of a commit that failed
 	busy                   bool   // staging or committing
+	working                string // what a slow operation is doing, for the toolbar
 
 	dialog   branchDialog
 	deleting deletion
@@ -598,9 +599,10 @@ func (a *App) commit() {
 }
 
 // record runs an operation and keeps where it took the refs from and to,
-// so that it can be undone. It runs off the UI thread.
+// so that it can be undone; an operation without a kind is not kept. It
+// runs off the UI thread.
 func (a *App) record(kind, label string, do func() error) error {
-	if a.ops == nil {
+	if a.ops == nil || kind == "" {
 		return do()
 	}
 	before, snapErr := oplog.Take(a.repo)
@@ -677,6 +679,10 @@ func describe(s *oplog.Step) string {
 		return locales.OpCreateTag(s.Label)
 	case "delete tag":
 		return locales.OpDeleteTag(s.Label)
+	case "pull":
+		return locales.OpPull(s.Label)
+	case "fetch":
+		return locales.OpFetch()
 	}
 	return s.Kind
 }
@@ -708,8 +714,20 @@ func (a *App) toolbar(c *ui.Context) {
 		if toolButton(c, iconRedo, locales.RedoButton(), redo, next != nil && !a.busy) {
 			a.Redo()
 		}
+		ui.Divider(c).Vertical()
+		if toolButton(c, iconFetch, locales.FetchButton(), locales.FetchTooltip(), !a.busy) {
+			a.fetch()
+		}
+		if toolButton(c, iconPull, locales.PullButton(), locales.PullTooltip(), !a.busy) {
+			a.pull()
+		}
+		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), !a.busy) {
+			a.push()
+		}
 		if a.notice != "" {
 			ui.Text(c, a.notice).TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(2)
+		} else if a.working != "" {
+			ui.Text(c, a.working).TextColor(t.TextMuted).Grow(1).Shrink(1).SingleLine()
 		} else {
 			ui.Spacer(c)
 		}

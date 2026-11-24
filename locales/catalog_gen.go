@@ -1211,3 +1211,215 @@ func GraphAll() string { return In(i18n.Locale()).GraphAll() }
 func (msgs Messages) GraphAll() string {
 	return Catalog.Format(msgs.locale, "graphAll", nil)
 }
+
+// FetchButton says "Fetch"
+// in the language the app shows.
+//
+// Toolbar button: fetch every remote. Verb, short.
+func FetchButton() string { return In(i18n.Locale()).FetchButton() }
+
+// FetchButton says "Fetch"
+// in the language of msgs.
+//
+// Toolbar button: fetch every remote. Verb, short.
+func (msgs Messages) FetchButton() string {
+	return Catalog.Format(msgs.locale, "fetchButton", nil)
+}
+
+// FetchTooltip says "Get what the remotes have, without moving your branches"
+// in the language the app shows.
+//
+// Tooltip of the Fetch button.
+func FetchTooltip() string { return In(i18n.Locale()).FetchTooltip() }
+
+// FetchTooltip says "Get what the remotes have, without moving your branches"
+// in the language of msgs.
+//
+// Tooltip of the Fetch button.
+func (msgs Messages) FetchTooltip() string {
+	return Catalog.Format(msgs.locale, "fetchTooltip", nil)
+}
+
+// PullButton says "Pull"
+// in the language the app shows.
+//
+// Toolbar button: pull the branch checked out. Verb, short.
+func PullButton() string { return In(i18n.Locale()).PullButton() }
+
+// PullButton says "Pull"
+// in the language of msgs.
+//
+// Toolbar button: pull the branch checked out. Verb, short.
+func (msgs Messages) PullButton() string {
+	return Catalog.Format(msgs.locale, "pullButton", nil)
+}
+
+// PullTooltip says "Bring this branch up to its remote one"
+// in the language the app shows.
+//
+// Tooltip of the Pull button.
+func PullTooltip() string { return In(i18n.Locale()).PullTooltip() }
+
+// PullTooltip says "Bring this branch up to its remote one"
+// in the language of msgs.
+//
+// Tooltip of the Pull button.
+func (msgs Messages) PullTooltip() string {
+	return Catalog.Format(msgs.locale, "pullTooltip", nil)
+}
+
+// PushButton says "Push"
+// in the language the app shows.
+//
+// Toolbar button: push the branch checked out. Verb, short.
+func PushButton() string { return In(i18n.Locale()).PushButton() }
+
+// PushButton says "Push"
+// in the language of msgs.
+//
+// Toolbar button: push the branch checked out. Verb, short.
+func (msgs Messages) PushButton() string {
+	return Catalog.Format(msgs.locale, "pushButton", nil)
+}
+
+// PushTooltip says "Send this branch to its remote"
+// in the language the app shows.
+//
+// Tooltip of the Push button.
+func PushTooltip() string { return In(i18n.Locale()).PushTooltip() }
+
+// PushTooltip says "Send this branch to its remote"
+// in the language of msgs.
+//
+// Tooltip of the Push button.
+func (msgs Messages) PushTooltip() string {
+	return Catalog.Format(msgs.locale, "pushTooltip", nil)
+}
+
+// Fetching says "Fetching…"
+// in the language the app shows.
+//
+// Shown in the toolbar while a fetch runs.
+func Fetching() string { return In(i18n.Locale()).Fetching() }
+
+// Fetching says "Fetching…"
+// in the language of msgs.
+//
+// Shown in the toolbar while a fetch runs.
+func (msgs Messages) Fetching() string {
+	return Catalog.Format(msgs.locale, "fetching", nil)
+}
+
+// Pulling says "Pulling…"
+// in the language the app shows.
+//
+// Shown in the toolbar while a pull runs.
+func Pulling() string { return In(i18n.Locale()).Pulling() }
+
+// Pulling says "Pulling…"
+// in the language of msgs.
+//
+// Shown in the toolbar while a pull runs.
+func (msgs Messages) Pulling() string {
+	return Catalog.Format(msgs.locale, "pulling", nil)
+}
+
+// Pushing says "Pushing…"
+// in the language the app shows.
+//
+// Shown in the toolbar while a push runs.
+func Pushing() string { return In(i18n.Locale()).Pushing() }
+
+// Pushing says "Pushing…"
+// in the language of msgs.
+//
+// Shown in the toolbar while a push runs.
+func (msgs Messages) Pushing() string {
+	return Catalog.Format(msgs.locale, "pushing", nil)
+}
+
+// SyncNoRemote says "This repository has no remote to push to."
+// in the language the app shows.
+//
+// Shown in the toolbar when Push finds no remote.
+func SyncNoRemote() string { return In(i18n.Locale()).SyncNoRemote() }
+
+// SyncNoRemote says "This repository has no remote to push to."
+// in the language of msgs.
+//
+// Shown in the toolbar when Push finds no remote.
+func (msgs Messages) SyncNoRemote() string {
+	return Catalog.Format(msgs.locale, "syncNoRemote", nil)
+}
+
+// SyncDetached says "No branch is checked out. Check one out first."
+// in the language the app shows.
+//
+// Shown in the toolbar when Pull or Push is pressed with HEAD detached.
+func SyncDetached() string { return In(i18n.Locale()).SyncDetached() }
+
+// SyncDetached says "No branch is checked out. Check one out first."
+// in the language of msgs.
+//
+// Shown in the toolbar when Pull or Push is pressed with HEAD detached.
+func (msgs Messages) SyncDetached() string {
+	return Catalog.Format(msgs.locale, "syncDetached", nil)
+}
+
+// OpFetch says "the fetch"
+// in the language the app shows.
+//
+// Names a fetch that brought tags, after Undo or Redo.
+func OpFetch() string { return In(i18n.Locale()).OpFetch() }
+
+// OpFetch says "the fetch"
+// in the language of msgs.
+//
+// Names a fetch that brought tags, after Undo or Redo.
+func (msgs Messages) OpFetch() string {
+	return Catalog.Format(msgs.locale, "opFetch", nil)
+}
+
+// OpPull says "the pull of {name}"
+// in the language the app shows.
+//
+// Names a pull, after Undo or Redo. {name} is the branch.
+func OpPull(name string) string { return In(i18n.Locale()).OpPull(name) }
+
+// OpPull says "the pull of {name}"
+// in the language of msgs.
+//
+// Names a pull, after Undo or Redo. {name} is the branch.
+func (msgs Messages) OpPull(name string) string {
+	return Catalog.Format(msgs.locale, "opPull", map[string]any{"name": name})
+}
+
+// SyncNoUpstream says "This branch isn't linked to a remote branch yet, so there is nothing to pull. Push it first."
+// in the language the app shows.
+//
+// Shown in the toolbar when Pull is pressed on a branch without an
+// upstream.
+func SyncNoUpstream() string { return In(i18n.Locale()).SyncNoUpstream() }
+
+// SyncNoUpstream says "This branch isn't linked to a remote branch yet, so there is nothing to pull. Push it first."
+// in the language of msgs.
+//
+// Shown in the toolbar when Pull is pressed on a branch without an
+// upstream.
+func (msgs Messages) SyncNoUpstream() string {
+	return Catalog.Format(msgs.locale, "syncNoUpstream", nil)
+}
+
+// SyncDiverged says "Can't pull: this branch and the remote one each have commits the other doesn't. They need a merge or a rebase, which …"
+// in the language the app shows.
+//
+// Shown in the toolbar when Pull finds commits on both sides.
+func SyncDiverged() string { return In(i18n.Locale()).SyncDiverged() }
+
+// SyncDiverged says "Can't pull: this branch and the remote one each have commits the other doesn't. They need a merge or a rebase, which …"
+// in the language of msgs.
+//
+// Shown in the toolbar when Pull finds commits on both sides.
+func (msgs Messages) SyncDiverged() string {
+	return Catalog.Format(msgs.locale, "syncDiverged", nil)
+}
