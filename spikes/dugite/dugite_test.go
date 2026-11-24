@@ -36,9 +36,10 @@ func bundled(t *testing.T) (git string, env []string) {
 		}
 	}
 	if runtime.GOOS == "windows" {
+		// The x64 build keeps git under ucrt64, the arm64 one under clangarm64.
 		root := filepath.Join(dir, "ucrt64")
-		if _, err := os.Stat(root); err != nil {
-			root = filepath.Join(dir, "mingw64")
+		if !exists(root) {
+			root = filepath.Join(dir, "clangarm64")
 		}
 		keep("SystemRoot", "SystemDrive", "TEMP", "TMP", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA", "ProgramData")
 		env = append(env,
