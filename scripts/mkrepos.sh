@@ -11,6 +11,7 @@
 #	empty     no commit yet, one file to add
 #	branches  merged and unmerged branches, upstreams, both kinds of tags
 #	wide      thirty branches side by side
+#	spans     branches that leave and come back across many lanes
 #	long      three thousand commits, a branch merged every hundred
 #	hooks     a pre-commit hook that refuses TODO, a commit-msg hook that
 #	          wants a capital letter
@@ -24,7 +25,7 @@ ROOT="$1"
 shift
 mkdir -p "$ROOT"
 ROOT=$(cd "$ROOT" && pwd)
-ALL="basic empty branches wide long hooks conflict unicode"
+ALL="basic empty branches wide spans long hooks conflict unicode"
 
 # The same commits every time, whoever runs it.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -166,6 +167,43 @@ make_wide() {
 	done
 	git checkout -q main
 	for i in 03 11 19 27; do merge "branch-$i"; done
+}
+
+make_spans() {
+	start spans
+	c README.md "# spans" "First"
+	c README.md "2" "Second"
+	git tag second
+	c README.md "3" "Third"
+	# Eight branches off the first three commits, still going at the end:
+	# each keeps a lane between main and what main merges.
+	for i in 1 2 3 4 5 6 7 8; do
+		case $((i % 3)) in
+		0) base=main ;;
+		1) base=main~2 ;;
+		2) base=second ;;
+		esac
+		git checkout -q -b "open-$i" "$base"
+		c "open-$i.txt" "1" "Start open-$i"
+	done
+	# Two that main merges, across all of those.
+	git checkout -q -b far second
+	c far.txt "1" "Start far"
+	c far.txt "2" "More on far"
+	git checkout -q -b farther main
+	c farther.txt "1" "Start farther"
+	git checkout -q main
+	merge far
+	c README.md "4" "Fourth"
+	merge farther
+	# The open ones go on after the merges, so they are listed first.
+	for i in 1 2 3 4 5 6 7 8; do
+		git checkout -q "open-$i"
+		c "open-$i.txt" "2" "Go on with open-$i"
+	done
+	git checkout -q main
+	c README.md "5" "Fifth"
+	git branch -q -d far farther
 }
 
 make_long() {

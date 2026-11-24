@@ -1,6 +1,7 @@
 package app
 
 import (
+	"math"
 	"math/bits"
 
 	"github.com/egoist/mygo/ui"
@@ -66,9 +67,9 @@ func sectionTitle(c *ui.Context, title string) ui.Element {
 }
 
 const (
-	rowH     = 28
-	laneW    = 18
-	maxLanes = 30 // lanes drawn; wider rows are clipped
+	rowH     = 30
+	laneW    = 30
+	maxLanes = 14 // lanes drawn; wider rows are clipped
 )
 
 var palette = []ui.Color{
@@ -122,11 +123,6 @@ func (a *App) graphView(c *ui.Context) {
 				lk := look{dots: a.Settings.DotNodes(), lines: a.Settings.PlainLines(), hollow: cm == nil}
 				if cm != nil {
 					lk.merge, lk.seed = len(cm.Parents) > 1, cm.Hash
-				}
-				// Asked as it paints, so that the pointer passing over the
-				// rows builds none of them again.
-				if !row.Selected() && !row.Hovered() {
-					lk.bg = t.Background
 				}
 				p.Clip(r, 0, func() { drawRow(p, r, &a.graph, i, lk) })
 			})
@@ -189,50 +185,101 @@ func refBadge(c *ui.Context, ref git.Ref, selected bool, lane ui.Color) ui.Eleme
 
 // A look is how a row of the graph is drawn.
 type look struct {
-	bg     ui.Color // behind the row; none, when the row is selected or under the pointer
-	dots   bool     // commits are dots, rather than paw prints
-	lines  bool     // the paths are lines, rather than trails of prints
-	hollow bool     // the row of changes not yet committed
-	merge  bool     // a commit with several parents
-	seed   string   // what mixes the colors of a merge's print: its hash
+	dots   bool   // commits are dots, rather than paw prints
+	lines  bool   // the paths are lines, rather than trails of prints
+	hollow bool   // the row of changes not yet committed
+	merge  bool   // a commit with several parents
+	seed   string // what mixes the colors of a merge's print: its hash
 }
 
 // drawRow draws a row of the graph: the lanes passing by, the paths to
-// and from its commit, and the commit itself.
+// and from its commit, and the commit itself. Nothing is painted behind
+// them, so a row looks the same selected, under the pointer or neither.
 //
 // The paths are trails of small paw prints going up, toward the newer
-// commits, a step left then a step right, or lines. A commit is a paw
-// print, lighter for changes not yet committed, and a merge a larger one,
-// of the colors of the two branches it joins; or a dot, a ring for
-// changes not yet committed. Either paths go with either commits.
+// commits, a step left then a step right; or lines. Where a trail comes
+// to the commit from another lane, it crosses the lower half of the row
+// sideways. A commit is a paw print, lighter for changes not yet
+// committed, and a merge a larger one, of the colors of the two branches
+// it joins; or a dot, a ring for changes not yet committed. Either paths
+// go with either commits.
 func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk look) {
 	x := func(lane int32) float32 { return r.X + laneW + float32(lane)*laneW }
 	top, mid, bottom := r.Y, r.Y+r.H/2, r.Y+r.H
 	own := g.Lane(i)
-	joined := own // the lane of the branch a merge brings in
-	parent := 0   // counts the paths to the commit's parents
-	type cat struct {
-		x, y float32
-		left bool
-		c    ui.Color
+	// How far from its middle the commit reaches: lines stop there, as
+	// nothing behind the commit hides them.
+	reach := float32(nodePaw)/2 + 1
+	switch {
+	case lk.dots:
+		reach = 0 // a dot sits on its line
+	case lk.merge:
+		reach = mergePaw/2 + 1
 	}
-	var cats []cat // where paths change lanes, drawn over the trails
+
+	// The paths that cross to the commit from other lanes. They cross
+	// where the lanes have a step, crossStep, which the lanes crossed
+	// leave to them: one print there, not two.
+	type crossing struct {
+		from, to float32 // the middle of the parent's lane, and where the commit begins
+		c        ui.Color
+	}
+	const crossStep = stepsPerRow/2 + 0 // the first of the lower half
+	stepY := func(k int) float32 { return top + r.H*(float32(k)+0.5)/stepsPerRow }
+	var crossings []crossing
+	joined := own // the lane of the branch a merge brings in
+	for _, e := range g.Edges(i) {
+		if e.Part != graph.Bottom || e.To == own {
+			continue
+		}
+		if joined == own {
+			joined = e.To
+		}
+		if e.To >= maxLanes && own >= maxLanes {
+			continue
+		}
+		side := float32(1) // the side of the commit the parent's lane is on
+		if e.To < own {
+			side = -1
+		}
+		crossings = append(crossings, crossing{
+			from: x(e.To), to: x(own) + side*reach,
+			c: laneColor(e.To),
+		})
+	}
+
+	// crossed reports whether a path crosses the lane at lx.
+	crossed := func(lx float32) bool {
+		for _, k := range crossings {
+			if lx >= min(k.from, k.to)-1 && lx <= max(k.from, k.to)+1 {
+				return true
+			}
+		}
+		return false
+	}
 	// The part of a lane from y0 down to y1. In a trail, the commit is
 	// the step of its own lane.
 	straight := func(lane int32, y0, y1 float32) {
 		c := laneColor(lane)
 		if lk.lines {
+			if lane == own { // up to the commit, or down from it
+				if y0 < mid {
+					y1 = min(y1, mid-reach)
+				} else {
+					y0 = max(y0, mid+reach)
+				}
+			}
 			p.Line(x(lane), y0, x(lane), y1, 2, c)
 			return
 		}
 		if lane == own {
 			return
 		}
-		// Left, right, left: an odd number to a row, so the next row
-		// starts on the other foot.
+		// Left, right, left, right: an even number to a row, so the next
+		// row starts on the same foot.
 		for k := range stepsPerRow {
-			if y := top + r.H*(float32(k)+0.5)/stepsPerRow; y > y0 && y < y1 {
-				step(p, x(lane), y, 0, (i+k)%2 == 0, c)
+			if y := stepY(k); y > y0 && y < y1 && !(k == crossStep && crossed(x(lane))) {
+				step(p, x(lane), y, 0, k%2 == 0, c)
 			}
 		}
 	}
@@ -240,12 +287,6 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk look) {
 		straight(int32(bits.TrailingZeros64(m)), top, bottom)
 	}
 	for _, e := range g.Edges(i) {
-		if e.Part == graph.Bottom {
-			parent++
-			if e.To != own && joined == own {
-				joined = e.To
-			}
-		}
 		if e.From >= maxLanes && e.To >= maxLanes {
 			continue
 		}
@@ -256,55 +297,51 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk look) {
 		case e.From == e.To:
 			straight(e.To, mid, bottom)
 		case lk.lines:
+			side := float32(1)
+			if xt < xf {
+				side = -1
+			}
 			var path ui.Path
-			path.MoveTo(xf, mid).QuadTo(xt, mid, xt, bottom)
+			path.MoveTo(xf+side*reach, mid).QuadTo(xt, mid, xt, bottom)
 			p.StrokePath(&path, 2, laneColor(e.To))
-		default:
-			// Where the path leaves the commit's lane for a parent's, a
-			// cat stands, looking at the branch: the commit's own, when
-			// this is where it left its first parent's lane, and the one
-			// coming in, when the commit merges it.
-			towardCommit := parent == 1
-			cats = append(cats, cat{
-				x: (xf + xt) / 2, y: mid + (bottom-mid)*0.45,
-				left: (xf < xt) == towardCommit,
-				c:    laneColor(e.To),
-			})
 		}
 	}
-	for _, k := range cats {
-		if lk.bg.A != 0 {
-			var disc ui.Path
-			p.FillPath(disc.Circle(k.x, k.y, catSize/2), lk.bg) // clear of the trails
+	if !lk.lines {
+		// The trails crossing to the commit: sideways steps from the
+		// parent's lane, as close as those of a lane, up to the commit.
+		const gap = float32(rowH) / stepsPerRow
+		for _, k := range crossings {
+			dir := float32(1) // the way the steps go
+			heading := math.Pi / 2
+			if k.to < k.from {
+				dir, heading = -1, -math.Pi/2
+			}
+			n := 0
+			for sx := k.from; (k.to-sx)*dir > stepPaw/2; sx += dir * gap {
+				step(p, sx, stepY(crossStep), heading, n%2 == 0, k.c)
+				n++
+			}
 		}
-		drawCat(p, k.x, k.y, catSize, k.left, k.c)
 	}
+
 	c := laneColor(own)
-	circle := func(radius float32, c ui.Color) {
-		var dot ui.Path
-		p.FillPath(dot.Circle(x(own), mid, radius), c)
-	}
-	// clear keeps the paths arriving off the commit, with a disc of the
-	// row's background: not on a selected row, whose color is the list's.
-	clear := func(radius float32) {
-		if lk.bg.A != 0 {
-			circle(radius, lk.bg)
-		}
-	}
 	switch {
 	case lk.dots:
-		clear(5.5)
-		circle(4, c)
+		var dot ui.Path
+		dot.Circle(x(own), mid, 4)
 		if lk.hollow {
-			clear(2.25)
+			var ring ui.Path
+			p.StrokePath(ring.Circle(x(own), mid, 3.25), 1.5, c)
+		} else {
+			p.FillPath(&dot, c)
 		}
 	case lk.merge:
-		clear(mergePaw / 2)
 		drawMixedPaw(p, x(own), mid, mergePaw, c, laneColor(joined), lk.seed)
+	case joined != own && !lk.hollow:
+		// A path comes to it from another lane: of the colors of both
+		// lanes, as a merge is, though no larger than any commit.
+		drawMixedPaw(p, x(own), mid, nodePaw, c, laneColor(joined), lk.seed)
 	default:
-		if lk.lines {
-			clear(nodePaw/2 + 1) // the line stops at the print
-		}
 		if lk.hollow {
 			c.A = 110
 		}

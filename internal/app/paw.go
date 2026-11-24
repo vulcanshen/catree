@@ -12,7 +12,6 @@ import (
 type placement struct {
 	cx, cy, scale float32
 	sin, cos      float32
-	mirror        bool // left and right swapped
 }
 
 func place(cx, cy, size float32, angle float64) placement {
@@ -21,9 +20,6 @@ func place(cx, cy, size float32, angle float64) placement {
 }
 
 func (pl placement) point(u, v float32) (x, y float32) {
-	if pl.mirror {
-		u = 100 - u
-	}
 	u, v = (u-50)*pl.scale, (v-50)*pl.scale
 	return pl.cx + u*pl.cos - v*pl.sin, pl.cy + u*pl.sin + v*pl.cos
 }
@@ -130,46 +126,7 @@ func drawMixedPaw(p *ui.Painter, cx, cy, size float32, a, b ui.Color, seed strin
 	p.FillPath(&second, b)
 }
 
-// drawCat draws a cat seen from the side, standing, size DIPs long,
-// centered at (cx, cy): looking right, or left. It stands where a path
-// leaves a lane for another, looking at the branch that goes or comes.
-func drawCat(p *ui.Painter, cx, cy, size float32, left bool, c ui.Color) {
-	pl := place(cx, cy, size, 0)
-	pl.mirror = left
-	at := pl.point
-	var path ui.Path
-	pl.ellipse(&path, 44, 60, 27, 15, 0) // the body
-	pl.ellipse(&path, 76, 42, 15, 14, 0) // the head
-	pl.ellipse(&path, 28, 80, 5, 13, 0)  // the legs
-	pl.ellipse(&path, 60, 80, 5, 13, 0)
-	for _, ear := range [2][6]float32{{64, 36, 67, 14, 77, 29}, {78, 29, 88, 14, 90, 38}} {
-		x, y := at(ear[0], ear[1])
-		path.MoveTo(x, y)
-		x, y = at(ear[2], ear[3])
-		path.LineTo(x, y)
-		x, y = at(ear[4], ear[5])
-		path.LineTo(x, y)
-		path.Close()
-	}
-	// The tail, up and curled back.
-	curve := func(c [6]float32) {
-		ax, ay := at(c[0], c[1])
-		bx, by := at(c[2], c[3])
-		x, y := at(c[4], c[5])
-		path.CubeTo(ax, ay, bx, by, x, y)
-	}
-	x, y := at(22, 56)
-	path.MoveTo(x, y)
-	curve([6]float32{8, 52, 0, 36, 8, 18})
-	x, y = at(16, 20)
-	path.LineTo(x, y)
-	curve([6]float32{10, 34, 14, 46, 26, 50})
-	path.Close()
-	p.FillPath(&path, c)
-}
-
 const (
-	catSize  = 17  // DIPs, the cat where a path changes lanes
 	nodePaw  = 14  // DIPs, the print of a commit
 	mergePaw = 20  // that of a merge
 	stepPaw  = 6   // those of the trail between commits
@@ -178,7 +135,7 @@ const (
 )
 
 // stepsPerRow is how many prints a trail has in the height of a row.
-const stepsPerRow = 3
+const stepsPerRow = 4
 
 // step draws one print of a trail going toward heading: left of the lane
 // when left, else right.
