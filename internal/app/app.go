@@ -93,6 +93,7 @@ type App struct {
 
 	dialog   branchDialog
 	deleting deletion
+	dropping dropping
 	pending  []func() // what the view chose, to do once it is built
 
 	open       *openFile // the file whose diff replaces the graph
@@ -726,6 +727,14 @@ func (a *App) toolbar(c *ui.Context) {
 		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), !a.busy) {
 			a.push()
 		}
+		ui.Divider(c).Vertical()
+		if toolButton(c, iconStash, locales.StashButton(), locales.StashTooltip(), a.wip && !a.busy) {
+			a.stash()
+		}
+		last := a.lastStash()
+		if toolButton(c, iconPop, locales.PopButton(), locales.PopTooltip(), last != "" && !a.busy) {
+			a.popStash(last)
+		}
 		if a.notice != "" {
 			ui.Text(c, a.notice).TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(2)
 		} else if a.working != "" {
@@ -867,6 +876,7 @@ func (a *App) View(c *ui.Context) {
 	})
 	a.branchDialogView(c)
 	a.deletionView(c)
+	a.droppingView(c)
 	a.settingsView(c)
 	a.runPending()
 }

@@ -1465,3 +1465,129 @@ func MergeConflicts() string { return In(i18n.Locale()).MergeConflicts() }
 func (msgs Messages) MergeConflicts() string {
 	return Catalog.Format(msgs.locale, "mergeConflicts", nil)
 }
+
+// StashButton says "Stash"
+// in the language the app shows.
+//
+// Toolbar button: put the uncommitted changes away in a stash. Verb, short.
+func StashButton() string { return In(i18n.Locale()).StashButton() }
+
+// StashButton says "Stash"
+// in the language of msgs.
+//
+// Toolbar button: put the uncommitted changes away in a stash. Verb, short.
+func (msgs Messages) StashButton() string {
+	return Catalog.Format(msgs.locale, "stashButton", nil)
+}
+
+// StashTooltip says "Put your uncommitted changes away, to bring back later"
+// in the language the app shows.
+//
+// Tooltip of the Stash button.
+func StashTooltip() string { return In(i18n.Locale()).StashTooltip() }
+
+// StashTooltip says "Put your uncommitted changes away, to bring back later"
+// in the language of msgs.
+//
+// Tooltip of the Stash button.
+func (msgs Messages) StashTooltip() string {
+	return Catalog.Format(msgs.locale, "stashTooltip", nil)
+}
+
+// PopButton says "Pop"
+// in the language the app shows.
+//
+// Toolbar button: bring the newest stash back and delete it. Verb, short.
+func PopButton() string { return In(i18n.Locale()).PopButton() }
+
+// PopButton says "Pop"
+// in the language of msgs.
+//
+// Toolbar button: bring the newest stash back and delete it. Verb, short.
+func (msgs Messages) PopButton() string {
+	return Catalog.Format(msgs.locale, "popButton", nil)
+}
+
+// PopTooltip says "Bring back the changes last stashed"
+// in the language the app shows.
+//
+// Tooltip of the Pop button.
+func PopTooltip() string { return In(i18n.Locale()).PopTooltip() }
+
+// PopTooltip says "Bring back the changes last stashed"
+// in the language of msgs.
+//
+// Tooltip of the Pop button.
+func (msgs Messages) PopTooltip() string {
+	return Catalog.Format(msgs.locale, "popTooltip", nil)
+}
+
+// MenuStashApply says "Apply, and keep the stash"
+// in the language the app shows.
+//
+// Menu item of a stash: bring its changes back, keeping the stash.
+func MenuStashApply() string { return In(i18n.Locale()).MenuStashApply() }
+
+// MenuStashApply says "Apply, and keep the stash"
+// in the language of msgs.
+//
+// Menu item of a stash: bring its changes back, keeping the stash.
+func (msgs Messages) MenuStashApply() string {
+	return Catalog.Format(msgs.locale, "menuStashApply", nil)
+}
+
+// MenuStashPop says "Pop: apply, then delete the stash"
+// in the language the app shows.
+//
+// Menu item of a stash: bring its changes back and delete the stash.
+func MenuStashPop() string { return In(i18n.Locale()).MenuStashPop() }
+
+// MenuStashPop says "Pop: apply, then delete the stash"
+// in the language of msgs.
+//
+// Menu item of a stash: bring its changes back and delete the stash.
+func (msgs Messages) MenuStashPop() string {
+	return Catalog.Format(msgs.locale, "menuStashPop", nil)
+}
+
+// MenuStashDrop says "Delete this stash…"
+// in the language the app shows.
+//
+// Menu item of a stash: delete it, after asking.
+func MenuStashDrop() string { return In(i18n.Locale()).MenuStashDrop() }
+
+// MenuStashDrop says "Delete this stash…"
+// in the language of msgs.
+//
+// Menu item of a stash: delete it, after asking.
+func (msgs Messages) MenuStashDrop() string {
+	return Catalog.Format(msgs.locale, "menuStashDrop", nil)
+}
+
+// StashDropAskTitle says "Delete this stash?"
+// in the language the app shows.
+//
+// Title of the alert shown before deleting a stash.
+func StashDropAskTitle() string { return In(i18n.Locale()).StashDropAskTitle() }
+
+// StashDropAskTitle says "Delete this stash?"
+// in the language of msgs.
+//
+// Title of the alert shown before deleting a stash.
+func (msgs Messages) StashDropAskTitle() string {
+	return Catalog.Format(msgs.locale, "stashDropAskTitle", nil)
+}
+
+// StashDropAskMessage says "“{note}” will be gone for good. Undo can't bring a stash back."
+// in the language the app shows.
+//
+// Message of that alert. {note} is the stash's description.
+func StashDropAskMessage(note string) string { return In(i18n.Locale()).StashDropAskMessage(note) }
+
+// StashDropAskMessage says "“{note}” will be gone for good. Undo can't bring a stash back."
+// in the language of msgs.
+//
+// Message of that alert. {note} is the stash's description.
+func (msgs Messages) StashDropAskMessage(note string) string {
+	return Catalog.Format(msgs.locale, "stashDropAskMessage", map[string]any{"note": note})
+}

@@ -19,6 +19,9 @@ var (
 		`<path d="M4 13a8 8 0 0 0 14.5 3.5L20 15"/><path d="M20 20v-5h-5"/>`)
 	iconPull = icon(`<path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>`)
 	iconPush = icon(`<path d="M12 20V8"/><path d="m7 13 5-5 5 5"/><path d="M5 4h14"/>`)
+	// Into a tray, and out of it.
+	iconStash = icon(`<path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>`)
+	iconPop   = icon(`<path d="M12 13V3"/><path d="m8 7 4-4 4 4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>`)
 	// Two sliders.
 	iconSettings = icon(`<path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/>` +
 		`<path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/>`)

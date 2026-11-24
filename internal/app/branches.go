@@ -288,6 +288,8 @@ func (a *App) refMenu(e ui.Element, ref git.Ref) {
 		}
 	case git.Tag:
 		e.ContextMenu(func(m *ui.Menu) { a.tagMenu(m, ref) })
+	case git.Stash:
+		e.ContextMenu(func(m *ui.Menu) { a.stashMenu(m, ref) })
 	}
 }
 

@@ -553,5 +553,47 @@
   "mergeConflicts": "Can't merge: both sides changed the same lines. Catree can't resolve conflicts yet, so nothing was changed.",
   "@mergeConflicts": {
     "description": "Shown in the toolbar when a merge stopped at conflicts and was aborted."
+  },
+  "stashButton": "Stash",
+  "@stashButton": {
+    "description": "Toolbar button: put the uncommitted changes away in a stash. Verb, short."
+  },
+  "stashTooltip": "Put your uncommitted changes away, to bring back later",
+  "@stashTooltip": {
+    "description": "Tooltip of the Stash button."
+  },
+  "popButton": "Pop",
+  "@popButton": {
+    "description": "Toolbar button: bring the newest stash back and delete it. Verb, short."
+  },
+  "popTooltip": "Bring back the changes last stashed",
+  "@popTooltip": {
+    "description": "Tooltip of the Pop button."
+  },
+  "menuStashApply": "Apply, and keep the stash",
+  "@menuStashApply": {
+    "description": "Menu item of a stash: bring its changes back, keeping the stash."
+  },
+  "menuStashPop": "Pop: apply, then delete the stash",
+  "@menuStashPop": {
+    "description": "Menu item of a stash: bring its changes back and delete the stash."
+  },
+  "menuStashDrop": "Delete this stash…",
+  "@menuStashDrop": {
+    "description": "Menu item of a stash: delete it, after asking."
+  },
+  "stashDropAskTitle": "Delete this stash?",
+  "@stashDropAskTitle": {
+    "description": "Title of the alert shown before deleting a stash."
+  },
+  "stashDropAskMessage": "“{note}” will be gone for good. Undo can't bring a stash back.",
+  "@stashDropAskMessage": {
+    "description": "Message of that alert. {note} is the stash's description.",
+    "placeholders": {
+      "note": {
+        "type": "String",
+        "example": "On main: half a fix"
+      }
+    }
   }
 }

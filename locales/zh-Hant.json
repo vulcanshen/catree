@@ -99,5 +99,14 @@
   "syncDiverged": "沒辦法拉取：你這邊和遠端各有對方沒有的 commit，要用 merge 或 rebase 才能合在一起，Catree 還沒有這個功能。",
   "menuMerge": "把 {name} 合併進 {into}",
   "opMerge": "：合併 {name}",
-  "mergeConflicts": "沒辦法合併：兩邊改到同樣的地方，有衝突。Catree 還不能解衝突，所以什麼都沒動。"
+  "mergeConflicts": "沒辦法合併：兩邊改到同樣的地方，有衝突。Catree 還不能解衝突，所以什麼都沒動。",
+  "stashButton": "暫存",
+  "stashTooltip": "把還沒 commit 的修改先收起來，之後再拿回來",
+  "popButton": "取回",
+  "popTooltip": "把最近一次收起來的修改拿回來",
+  "menuStashApply": "套用，留著這份暫存",
+  "menuStashPop": "取回：套用後刪掉這份暫存",
+  "menuStashDrop": "刪除這份暫存…",
+  "stashDropAskTitle": "要刪除這份暫存嗎？",
+  "stashDropAskMessage": "「{note}」會永久消失，復原也救不回來。"
 }
