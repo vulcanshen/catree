@@ -553,3 +553,305 @@ func UndoLocalChanges() string { return In(i18n.Locale()).UndoLocalChanges() }
 func (msgs Messages) UndoLocalChanges() string {
 	return Catalog.Format(msgs.locale, "undoLocalChanges", nil)
 }
+
+// MenuCheckout says "Check out {name}"
+// in the language the app shows.
+//
+// Menu item of a branch: check it out.
+func MenuCheckout(name string) string { return In(i18n.Locale()).MenuCheckout(name) }
+
+// MenuCheckout says "Check out {name}"
+// in the language of msgs.
+//
+// Menu item of a branch: check it out.
+func (msgs Messages) MenuCheckout(name string) string {
+	return Catalog.Format(msgs.locale, "menuCheckout", map[string]any{"name": name})
+}
+
+// MenuCheckoutCommit says "Check out this commit"
+// in the language the app shows.
+//
+// Menu item of a commit: check it out, leaving HEAD detached.
+func MenuCheckoutCommit() string { return In(i18n.Locale()).MenuCheckoutCommit() }
+
+// MenuCheckoutCommit says "Check out this commit"
+// in the language of msgs.
+//
+// Menu item of a commit: check it out, leaving HEAD detached.
+func (msgs Messages) MenuCheckoutCommit() string {
+	return Catalog.Format(msgs.locale, "menuCheckoutCommit", nil)
+}
+
+// MenuCreateBranch says "Create branch here…"
+// in the language the app shows.
+//
+// Menu item of a commit: opens the dialog that creates a branch at it.
+func MenuCreateBranch() string { return In(i18n.Locale()).MenuCreateBranch() }
+
+// MenuCreateBranch says "Create branch here…"
+// in the language of msgs.
+//
+// Menu item of a commit: opens the dialog that creates a branch at it.
+func (msgs Messages) MenuCreateBranch() string {
+	return Catalog.Format(msgs.locale, "menuCreateBranch", nil)
+}
+
+// MenuRename says "Rename…"
+// in the language the app shows.
+//
+// Menu item of a branch: opens the dialog that renames it.
+func MenuRename() string { return In(i18n.Locale()).MenuRename() }
+
+// MenuRename says "Rename…"
+// in the language of msgs.
+//
+// Menu item of a branch: opens the dialog that renames it.
+func (msgs Messages) MenuRename() string {
+	return Catalog.Format(msgs.locale, "menuRename", nil)
+}
+
+// MenuDelete says "Delete {name}"
+// in the language the app shows.
+//
+// Menu item of a branch: delete it.
+func MenuDelete(name string) string { return In(i18n.Locale()).MenuDelete(name) }
+
+// MenuDelete says "Delete {name}"
+// in the language of msgs.
+//
+// Menu item of a branch: delete it.
+func (msgs Messages) MenuDelete(name string) string {
+	return Catalog.Format(msgs.locale, "menuDelete", map[string]any{"name": name})
+}
+
+// BranchCreateTitle says "Create a branch"
+// in the language the app shows.
+//
+// Title of the dialog that creates a branch.
+func BranchCreateTitle() string { return In(i18n.Locale()).BranchCreateTitle() }
+
+// BranchCreateTitle says "Create a branch"
+// in the language of msgs.
+//
+// Title of the dialog that creates a branch.
+func (msgs Messages) BranchCreateTitle() string {
+	return Catalog.Format(msgs.locale, "branchCreateTitle", nil)
+}
+
+// BranchRenameTitle says "Rename {name}"
+// in the language the app shows.
+//
+// Title of the dialog that renames a branch.
+func BranchRenameTitle(name string) string { return In(i18n.Locale()).BranchRenameTitle(name) }
+
+// BranchRenameTitle says "Rename {name}"
+// in the language of msgs.
+//
+// Title of the dialog that renames a branch.
+func (msgs Messages) BranchRenameTitle(name string) string {
+	return Catalog.Format(msgs.locale, "branchRenameTitle", map[string]any{"name": name})
+}
+
+// BranchName says "Branch name"
+// in the language the app shows.
+//
+// Placeholder and name of the text field for a branch's name.
+func BranchName() string { return In(i18n.Locale()).BranchName() }
+
+// BranchName says "Branch name"
+// in the language of msgs.
+//
+// Placeholder and name of the text field for a branch's name.
+func (msgs Messages) BranchName() string {
+	return Catalog.Format(msgs.locale, "branchName", nil)
+}
+
+// BranchCreateCheckout says "Check it out"
+// in the language the app shows.
+//
+// Check box in the dialog that creates a branch: switch to the new branch
+// once created.
+func BranchCreateCheckout() string { return In(i18n.Locale()).BranchCreateCheckout() }
+
+// BranchCreateCheckout says "Check it out"
+// in the language of msgs.
+//
+// Check box in the dialog that creates a branch: switch to the new branch
+// once created.
+func (msgs Messages) BranchCreateCheckout() string {
+	return Catalog.Format(msgs.locale, "branchCreateCheckout", nil)
+}
+
+// BranchCreate says "Create"
+// in the language the app shows.
+//
+// Button of the dialog that creates a branch.
+func BranchCreate() string { return In(i18n.Locale()).BranchCreate() }
+
+// BranchCreate says "Create"
+// in the language of msgs.
+//
+// Button of the dialog that creates a branch.
+func (msgs Messages) BranchCreate() string {
+	return Catalog.Format(msgs.locale, "branchCreate", nil)
+}
+
+// BranchRename says "Rename"
+// in the language the app shows.
+//
+// Button of the dialog that renames a branch.
+func BranchRename() string { return In(i18n.Locale()).BranchRename() }
+
+// BranchRename says "Rename"
+// in the language of msgs.
+//
+// Button of the dialog that renames a branch.
+func (msgs Messages) BranchRename() string {
+	return Catalog.Format(msgs.locale, "branchRename", nil)
+}
+
+// DialogCancel says "Cancel"
+// in the language the app shows.
+//
+// Button that closes a dialog without doing anything.
+func DialogCancel() string { return In(i18n.Locale()).DialogCancel() }
+
+// DialogCancel says "Cancel"
+// in the language of msgs.
+//
+// Button that closes a dialog without doing anything.
+func (msgs Messages) DialogCancel() string {
+	return Catalog.Format(msgs.locale, "dialogCancel", nil)
+}
+
+// BranchNameInvalid says "Git doesn't accept this as a branch name."
+// in the language the app shows.
+//
+// Under the name field, for a name git refuses (spaces, .., a leading
+// dash…).
+func BranchNameInvalid() string { return In(i18n.Locale()).BranchNameInvalid() }
+
+// BranchNameInvalid says "Git doesn't accept this as a branch name."
+// in the language of msgs.
+//
+// Under the name field, for a name git refuses (spaces, .., a leading
+// dash…).
+func (msgs Messages) BranchNameInvalid() string {
+	return Catalog.Format(msgs.locale, "branchNameInvalid", nil)
+}
+
+// BranchNameTaken says "A branch with this name already exists."
+// in the language the app shows.
+//
+// Under the name field, for the name of an existing branch.
+func BranchNameTaken() string { return In(i18n.Locale()).BranchNameTaken() }
+
+// BranchNameTaken says "A branch with this name already exists."
+// in the language of msgs.
+//
+// Under the name field, for the name of an existing branch.
+func (msgs Messages) BranchNameTaken() string {
+	return Catalog.Format(msgs.locale, "branchNameTaken", nil)
+}
+
+// OpCheckout says "the checkout of {name}"
+// in the language the app shows.
+//
+// Names a checkout done in the app, after “Undo” or “Redo”. {name}
+// is a branch or a short hash.
+func OpCheckout(name string) string { return In(i18n.Locale()).OpCheckout(name) }
+
+// OpCheckout says "the checkout of {name}"
+// in the language of msgs.
+//
+// Names a checkout done in the app, after “Undo” or “Redo”. {name}
+// is a branch or a short hash.
+func (msgs Messages) OpCheckout(name string) string {
+	return Catalog.Format(msgs.locale, "opCheckout", map[string]any{"name": name})
+}
+
+// OpCreateBranch says "the new branch {name}"
+// in the language the app shows.
+//
+// Names the creation of a branch, after “Undo” or “Redo”.
+func OpCreateBranch(name string) string { return In(i18n.Locale()).OpCreateBranch(name) }
+
+// OpCreateBranch says "the new branch {name}"
+// in the language of msgs.
+//
+// Names the creation of a branch, after “Undo” or “Redo”.
+func (msgs Messages) OpCreateBranch(name string) string {
+	return Catalog.Format(msgs.locale, "opCreateBranch", map[string]any{"name": name})
+}
+
+// OpDeleteBranch says "the deletion of {name}"
+// in the language the app shows.
+//
+// Names the deletion of a branch, after “Undo” or “Redo”.
+func OpDeleteBranch(name string) string { return In(i18n.Locale()).OpDeleteBranch(name) }
+
+// OpDeleteBranch says "the deletion of {name}"
+// in the language of msgs.
+//
+// Names the deletion of a branch, after “Undo” or “Redo”.
+func (msgs Messages) OpDeleteBranch(name string) string {
+	return Catalog.Format(msgs.locale, "opDeleteBranch", map[string]any{"name": name})
+}
+
+// OpRenameBranch says "the renaming {names}"
+// in the language the app shows.
+//
+// Names the renaming of a branch, after “Undo” or “Redo”. {names}
+// is: old → new.
+func OpRenameBranch(names string) string { return In(i18n.Locale()).OpRenameBranch(names) }
+
+// OpRenameBranch says "the renaming {names}"
+// in the language of msgs.
+//
+// Names the renaming of a branch, after “Undo” or “Redo”. {names}
+// is: old → new.
+func (msgs Messages) OpRenameBranch(names string) string {
+	return Catalog.Format(msgs.locale, "opRenameBranch", map[string]any{"names": names})
+}
+
+// DeleteAskTitle says "Delete {name}?"
+// in the language the app shows.
+//
+// Title of the alert shown before deleting a branch that alone has commits.
+func DeleteAskTitle(name string) string { return In(i18n.Locale()).DeleteAskTitle(name) }
+
+// DeleteAskTitle says "Delete {name}?"
+// in the language of msgs.
+//
+// Title of the alert shown before deleting a branch that alone has commits.
+func (msgs Messages) DeleteAskTitle(name string) string {
+	return Catalog.Format(msgs.locale, "deleteAskTitle", map[string]any{"name": name})
+}
+
+// DeleteAskMessage says "{count, plural, one {# commit is} other {# commits are}} on this branch and nowhere else, and will leave the graph wi…"
+// in the language the app shows.
+//
+// Message of that alert: how many commits no other branch or tag has.
+func DeleteAskMessage(count int) string { return In(i18n.Locale()).DeleteAskMessage(count) }
+
+// DeleteAskMessage says "{count, plural, one {# commit is} other {# commits are}} on this branch and nowhere else, and will leave the graph wi…"
+// in the language of msgs.
+//
+// Message of that alert: how many commits no other branch or tag has.
+func (msgs Messages) DeleteAskMessage(count int) string {
+	return Catalog.Format(msgs.locale, "deleteAskMessage", map[string]any{"count": count})
+}
+
+// DeleteAskConfirm says "Delete"
+// in the language the app shows.
+//
+// Button of that alert that deletes the branch.
+func DeleteAskConfirm() string { return In(i18n.Locale()).DeleteAskConfirm() }
+
+// DeleteAskConfirm says "Delete"
+// in the language of msgs.
+//
+// Button of that alert that deletes the branch.
+func (msgs Messages) DeleteAskConfirm() string {
+	return Catalog.Format(msgs.locale, "deleteAskConfirm", nil)
+}

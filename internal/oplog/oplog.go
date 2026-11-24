@@ -16,6 +16,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -31,7 +32,8 @@ const (
 	maxAge   = 30 * 24 * time.Hour
 )
 
-// A Snapshot is where HEAD and the refs point.
+// A Snapshot is where HEAD and the refs point, and how the branches are
+// configured.
 type Snapshot struct {
 	// Head is the branch checked out, as refs/heads/main, or the commit
 	// when HEAD is detached.
@@ -39,10 +41,20 @@ type Snapshot struct {
 	// Refs are the branches and tags, by their full names. An annotated
 	// tag's is its tag object.
 	Refs map[string]string `json:"refs"`
+	// Config is the configuration of the branches (branch.<name>.remote,
+	// .merge and the like), which deleting or renaming one changes: its
+	// upstream comes back with it.
+	Config map[string][]string `json:"config,omitempty"`
 }
 
-// Equal reports whether two snapshots are the same.
+// Equal reports whether HEAD and the refs of two snapshots are the same.
+// The configuration is left out: setting an upstream in a terminal is no
+// reason to refuse an undo.
 func (s Snapshot) Equal(o Snapshot) bool { return s.Head == o.Head && maps.Equal(s.Refs, o.Refs) }
+
+func sameConfig(a, b map[string][]string) bool {
+	return maps.EqualFunc(a, b, func(x, y []string) bool { return slices.Equal(x, y) })
+}
 
 // Take reads where HEAD and the refs of a repository point.
 func Take(r *git.Repo) (Snapshot, error) {
@@ -58,6 +70,18 @@ func Take(r *git.Repo) (Snapshot, error) {
 	}
 	if s.Head, err = r.Git("symbolic-ref", "-q", "HEAD"); err != nil {
 		s.Head = r.Head() // detached
+	}
+	// One "key\nvalue" after another, each ended by a NUL; git fails when
+	// no branch is configured.
+	if out, err := r.Git("config", "--local", "-z", "--get-regexp", `^branch\.`); err == nil {
+		for _, entry := range strings.Split(out, "\x00") {
+			if key, value, ok := strings.Cut(entry, "\n"); ok {
+				if s.Config == nil {
+					s.Config = map[string][]string{}
+				}
+				s.Config[key] = append(s.Config[key], value)
+			}
+		}
 	}
 	return s, nil
 }
@@ -146,7 +170,7 @@ func exists(path string) bool { _, err := os.Stat(path); return err == nil }
 func (l *Log) Record(kind, label string, before, after Snapshot) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if before.Equal(after) {
+	if before.Equal(after) && sameConfig(before.Config, after.Config) {
 		return nil
 	}
 	l.Steps = append(l.Steps[:l.Done], Step{Kind: kind, Label: label, When: time.Now(), Before: before, After: after})
@@ -294,5 +318,26 @@ func (l *Log) move(from, to Snapshot, keepTree bool) error {
 	} else if to.Head != "" {
 		_, err = r.Git("update-ref", "--no-deref", "HEAD", to.Head)
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	// Last, the configuration the step changed, as it was on the other
+	// side of it; what was configured since, elsewhere, is left alone.
+	for key := range from.Config {
+		if !slices.Equal(from.Config[key], to.Config[key]) {
+			r.Git("config", "--local", "--unset-all", key) // fails when already gone
+		}
+	}
+	for key, values := range to.Config {
+		if slices.Equal(from.Config[key], values) {
+			continue
+		}
+		r.Git("config", "--local", "--unset-all", key)
+		for _, v := range values {
+			if _, err := r.Git("config", "--local", "--add", key, v); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

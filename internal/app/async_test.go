@@ -128,6 +128,40 @@ func TestAsyncUndoWithChangesLeft(t *testing.T) {
 	x.click(locales.UndoButton())
 }
 
+func (x *asyncApp) menu(text, item string) {
+	x.t.Helper()
+	if err := x.tt.RightClick(text); err != nil {
+		x.t.Fatalf("right-click %q: %v", text, err)
+	}
+	if err := x.tt.ChooseMenuItem(item); err != nil {
+		x.t.Fatalf("choose %q: %v", item, err)
+	}
+	x.settle()
+}
+
+func TestAsyncBranches(t *testing.T) {
+	s := gittest.Sample(t)
+	x := openAsync(t, s)
+	x.menu("feature", locales.MenuCheckout("feature"))
+	if current(s) != "feature" {
+		t.Fatalf("on %s", current(s))
+	}
+	x.menu("Start", locales.MenuCreateBranch())
+	x.tt.Type("topic")
+	x.settle()
+	x.click(locales.BranchCreate())
+	if current(s) != "topic" {
+		t.Fatalf("on %s", current(s))
+	}
+	x.menu("feature", locales.MenuDelete("feature"))
+	x.click(locales.UndoButton())
+	x.click(locales.UndoButton())
+	x.click(locales.UndoButton())
+	if current(s) != "main" || branches(s) != "feature main" {
+		t.Errorf("on %s, branches %q", current(s), branches(s))
+	}
+}
+
 func TestAsyncRefresh(t *testing.T) {
 	s := gittest.Sample(t)
 	x := openAsync(t, s)

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/vulcanshen/catree/internal/git"
@@ -205,6 +207,40 @@ func TestBranchesTagsAndCheckouts(t *testing.T) {
 	f.want("tags", s.Git("tag"), "v1\nv2")
 	f.want("the tag is annotated still", s.Git("cat-file", "-t", "v2"), "tag")
 	f.want("branches", s.Git("branch", "--format=%(refname:short)"), "main\ntopic")
+}
+
+func TestABranchComesBackWithItsUpstream(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	s := f.s
+	s.Git("config", "branch.feature.remote", "origin")
+	s.Git("config", "branch.feature.merge", "refs/heads/feature")
+	upstream := func(branch string) string {
+		out, _ := f.r.Git("config", "--get-regexp", `^branch\.`+branch+`\.`)
+		lines := strings.Split(out, "\n")
+		slices.Sort(lines) // git lists them in the order they were set
+		return strings.Join(lines, "\n")
+	}
+	want := "branch.feature.merge refs/heads/feature\nbranch.feature.remote origin"
+
+	f.step("rename branch", func() { s.Git("branch", "-m", "feature", "parser") })
+	f.step("delete branch", func() { s.Git("branch", "-D", "parser") })
+	if upstream("parser") != "" {
+		t.Fatal("git kept the configuration of a deleted branch")
+	}
+	// Configured elsewhere meanwhile: no reason to refuse, and left alone.
+	s.Git("config", "branch.main.remote", "origin")
+
+	f.undo()
+	f.want("the upstream of the branch deleted", upstream("parser"),
+		"branch.parser.merge refs/heads/feature\nbranch.parser.remote origin")
+	f.undo()
+	f.want("the upstream under its first name", upstream("feature"), want)
+	f.want("nothing left under the other", upstream("parser"), "")
+	f.want("what was configured meanwhile", upstream("main"), "branch.main.remote origin")
+
+	f.redo()
+	f.redo()
+	f.want("after redoing both", upstream("feature")+upstream("parser"), "")
 }
 
 func TestTheFirstCommit(t *testing.T) {

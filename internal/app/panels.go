@@ -46,6 +46,13 @@ func (a *App) sidebar(c *ui.Context) {
 			if line.RowClicked() {
 				a.reveal(r.ref.Hash)
 			}
+			if r.ref.Kind == git.Branch {
+				ref := *r.ref
+				line.ContextMenu(func(m *ui.Menu) { a.branchMenu(m, ref) })
+				if line.RowDoubleClicked() && !ref.Head {
+					a.later(func() { a.checkout(ref.Name) })
+				}
+			}
 		})
 }
 
@@ -102,7 +109,11 @@ func (a *App) graphView(c *ui.Context) {
 		if row.Selected() {
 			muted = t.AccentText // on the selection's color
 		}
-		ui.Row(rc).Height(rowH).AlignItems(ui.Center).Gap(8).Padding(0, 12, 0, 0).Children(func() {
+		line := ui.Row(rc).Height(rowH).AlignItems(ui.Center).Gap(8).Padding(0, 12, 0, 0)
+		if cm != nil {
+			line.ContextMenu(func(m *ui.Menu) { a.commitMenu(m, cm) })
+		}
+		line.Children(func() {
 			ui.Box(rc).Size(graphW, rowH).Draw(func(p *ui.Painter, r ui.Rect) {
 				p.Clip(r, 0, func() { drawRow(p, r, &a.graph, i, t.Background, cm == nil) })
 			})
@@ -112,7 +123,13 @@ func (a *App) graphView(c *ui.Context) {
 				return
 			}
 			for _, ref := range a.refsAt[cm.Hash] {
-				refBadge(rc, ref, row.Selected())
+				badge := refBadge(rc, ref, row.Selected())
+				if ref.Kind == git.Branch {
+					badge.ContextMenu(func(m *ui.Menu) { a.branchMenu(m, ref) })
+					if badge.RowDoubleClicked() && !ref.Head {
+						a.later(func() { a.checkout(ref.Name) })
+					}
+				}
 			}
 			ui.Text(rc, cm.Subject).Grow(1).Shrink(1).MaxLines(1)
 			ui.Text(rc, cm.Author).Width(130).MaxLines(1).TextColor(muted)
@@ -127,7 +144,7 @@ func (a *App) graphView(c *ui.Context) {
 
 // refBadge shows a ref beside its commit; selected says the row has the
 // selection's color behind it.
-func refBadge(c *ui.Context, ref git.Ref, selected bool) {
+func refBadge(c *ui.Context, ref git.Ref, selected bool) ui.Element {
 	t := c.Theme()
 	b := ui.Text(c, ref.Name).FontSize(11).MaxLines(1).Padding(1, 6).Radius(4)
 	switch {
@@ -145,6 +162,7 @@ func refBadge(c *ui.Context, ref git.Ref, selected bool) {
 	default:
 		b.Border(1, t.Accent).TextColor(t.Text)
 	}
+	return b
 }
 
 // drawRow draws a row of the graph: the lanes passing by, the lines to

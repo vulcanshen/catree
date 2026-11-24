@@ -209,5 +209,143 @@
   "undoLocalChanges": "Can't do that: it would overwrite changes you haven't committed. Commit or stash them first.",
   "@undoLocalChanges": {
     "description": "Shown in the toolbar when an undo or redo is refused because uncommitted changes are in the way."
+  },
+  "menuCheckout": "Check out {name}",
+  "@menuCheckout": {
+    "description": "Menu item of a branch: check it out.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main"
+      }
+    }
+  },
+  "menuCheckoutCommit": "Check out this commit",
+  "@menuCheckoutCommit": {
+    "description": "Menu item of a commit: check it out, leaving HEAD detached."
+  },
+  "menuCreateBranch": "Create branch here…",
+  "@menuCreateBranch": {
+    "description": "Menu item of a commit: opens the dialog that creates a branch at it."
+  },
+  "menuRename": "Rename…",
+  "@menuRename": {
+    "description": "Menu item of a branch: opens the dialog that renames it."
+  },
+  "menuDelete": "Delete {name}",
+  "@menuDelete": {
+    "description": "Menu item of a branch: delete it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "feature"
+      }
+    }
+  },
+  "branchCreateTitle": "Create a branch",
+  "@branchCreateTitle": {
+    "description": "Title of the dialog that creates a branch."
+  },
+  "branchRenameTitle": "Rename {name}",
+  "@branchRenameTitle": {
+    "description": "Title of the dialog that renames a branch.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "feature"
+      }
+    }
+  },
+  "branchName": "Branch name",
+  "@branchName": {
+    "description": "Placeholder and name of the text field for a branch's name."
+  },
+  "branchCreateCheckout": "Check it out",
+  "@branchCreateCheckout": {
+    "description": "Check box in the dialog that creates a branch: switch to the new branch once created."
+  },
+  "branchCreate": "Create",
+  "@branchCreate": {
+    "description": "Button of the dialog that creates a branch."
+  },
+  "branchRename": "Rename",
+  "@branchRename": {
+    "description": "Button of the dialog that renames a branch."
+  },
+  "dialogCancel": "Cancel",
+  "@dialogCancel": {
+    "description": "Button that closes a dialog without doing anything."
+  },
+  "branchNameInvalid": "Git doesn't accept this as a branch name.",
+  "@branchNameInvalid": {
+    "description": "Under the name field, for a name git refuses (spaces, .., a leading dash…)."
+  },
+  "branchNameTaken": "A branch with this name already exists.",
+  "@branchNameTaken": {
+    "description": "Under the name field, for the name of an existing branch."
+  },
+  "opCheckout": "the checkout of {name}",
+  "@opCheckout": {
+    "description": "Names a checkout done in the app, after “Undo” or “Redo”. {name} is a branch or a short hash.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main"
+      }
+    }
+  },
+  "opCreateBranch": "the new branch {name}",
+  "@opCreateBranch": {
+    "description": "Names the creation of a branch, after “Undo” or “Redo”.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "topic"
+      }
+    }
+  },
+  "opDeleteBranch": "the deletion of {name}",
+  "@opDeleteBranch": {
+    "description": "Names the deletion of a branch, after “Undo” or “Redo”.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "topic"
+      }
+    }
+  },
+  "opRenameBranch": "the renaming {names}",
+  "@opRenameBranch": {
+    "description": "Names the renaming of a branch, after “Undo” or “Redo”. {names} is: old → new.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "topic → fix/login"
+      }
+    }
+  },
+  "deleteAskTitle": "Delete {name}?",
+  "@deleteAskTitle": {
+    "description": "Title of the alert shown before deleting a branch that alone has commits.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "topic"
+      }
+    }
+  },
+  "deleteAskMessage": "{count, plural, one {# commit is} other {# commits are}} on this branch and nowhere else, and will leave the graph with it. Undo brings the branch back.",
+  "@deleteAskMessage": {
+    "description": "Message of that alert: how many commits no other branch or tag has.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "deleteAskConfirm": "Delete",
+  "@deleteAskConfirm": {
+    "description": "Button of that alert that deletes the branch."
   }
 }

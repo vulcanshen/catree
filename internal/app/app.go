@@ -64,6 +64,10 @@ type App struct {
 	commitErr              string // what git, or a hook, said of a commit that failed
 	busy                   bool   // staging or committing
 
+	dialog   branchDialog
+	deleting deletion
+	pending  []func() // what the view chose, to do once it is built
+
 	open       *openFile // the file whose diff replaces the graph
 	diff       *editor.DiffState
 	diffBinary bool
@@ -423,7 +427,7 @@ func (a *App) commit() {
 				return
 			}
 			a.message, a.commitErr = "", ""
-			a.reload()
+			a.reload("")
 		})
 	})
 }
@@ -444,13 +448,16 @@ func (a *App) record(kind, label string, do func() error) error {
 	return nil
 }
 
-// reload reads the repository again after an operation, then selects
-// what it left: the uncommitted changes if there are any, else HEAD.
-func (a *App) reload() {
+// reload reads the repository again after an operation, then selects the
+// commit to keep, if it is still there, or what the operation left: the
+// uncommitted changes if there are any, else HEAD.
+func (a *App) reload(keep string) {
 	a.closeDiff()
 	a.detailFor, a.notice = "", ""
 	a.Load(func() {
-		if a.wip {
+		if _, ok := a.rowOf[keep]; ok {
+			a.reveal(keep)
+		} else if a.wip {
 			a.choose(0)
 			a.showDetail()
 		} else {
@@ -473,7 +480,7 @@ func (a *App) step(move func(*oplog.Log) error) {
 		err := move(a.ops)
 		a.Post(func() {
 			a.busy = false
-			a.reload()
+			a.reload("")
 			switch {
 			case errors.Is(err, oplog.ErrChangedOutside):
 				a.notice = locales.UndoChangedOutside()
@@ -493,6 +500,14 @@ func describe(s *oplog.Step) string {
 	switch s.Kind {
 	case "commit":
 		return locales.OpCommit(s.Label)
+	case "checkout":
+		return locales.OpCheckout(s.Label)
+	case "create branch":
+		return locales.OpCreateBranch(s.Label)
+	case "delete branch":
+		return locales.OpDeleteBranch(s.Label)
+	case "rename branch":
+		return locales.OpRenameBranch(s.Label)
 	}
 	return s.Kind
 }
@@ -548,6 +563,9 @@ func (a *App) View(c *ui.Context) {
 		a.toolbar(c)
 		a.panels(c).Grow(1).FillWidth()
 	})
+	a.branchDialogView(c)
+	a.deletionView(c)
+	a.runPending()
 }
 
 // panels are the sidebar, the graph or a diff, and the right panel.
