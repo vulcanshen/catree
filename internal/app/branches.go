@@ -102,6 +102,33 @@ func (a *App) checkoutRemote(remoteBranch string) {
 	})
 }
 
+// merge merges a branch into the one checked out.
+func (a *App) merge(name string) {
+	a.operate("merge", name, "", func() error { return a.repo.Merge(name) })
+}
+
+// current is the branch checked out, "" when HEAD is detached.
+func (a *App) current() string {
+	for _, ref := range a.refs {
+		if ref.Kind == git.Branch && ref.Head {
+			return ref.Name
+		}
+	}
+	return ""
+}
+
+// mergeItem is the menu item that merges a branch into the one checked
+// out, when there is one, and it is another.
+func (a *App) mergeItem(m *ui.Menu, name string) {
+	into := a.current()
+	if into == "" || into == name {
+		return
+	}
+	if m.Item(locales.MenuMerge(name, into)).Chosen() {
+		a.later(func() { a.merge(name) })
+	}
+}
+
 func (a *App) deleteTag(name string) {
 	a.operate("delete tag", name, a.chosenHash(), func() error { return a.repo.DeleteTag(name) })
 }
@@ -223,6 +250,7 @@ func (a *App) branchMenu(m *ui.Menu, ref git.Ref) {
 	if m.Item(locales.MenuRename()).Chosen() {
 		a.later(func() { a.askRename(name) })
 	}
+	a.mergeItem(m, name)
 	m.Separator()
 	if m.Item(locales.MenuDelete(name)).Disabled(ref.Head).Chosen() {
 		a.later(func() { a.deleteBranch(name) })
@@ -234,6 +262,7 @@ func (a *App) remoteMenu(m *ui.Menu, ref git.Ref) {
 	if name := ref.Name; m.Item(locales.MenuCheckout(name)).Chosen() {
 		a.later(func() { a.checkoutRemote(name) })
 	}
+	a.mergeItem(m, ref.Name)
 }
 
 // tagMenu is the menu of a tag.
@@ -280,6 +309,11 @@ func (a *App) commitMenu(c *ui.Context, m *ui.Menu, cm *git.Commit) {
 	}
 	if m.Item(locales.MenuCheckoutCommit()).Chosen() {
 		a.later(func() { a.checkoutCommit(hash) })
+	}
+	for _, ref := range a.refsAt[hash] {
+		if ref.Kind == git.Branch || ref.Kind == git.Remote {
+			a.mergeItem(m, ref.Name)
+		}
 	}
 	m.Separator()
 	if m.Item(locales.MenuCreateBranch()).Chosen() {

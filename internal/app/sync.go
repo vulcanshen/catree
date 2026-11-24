@@ -39,6 +39,8 @@ func (a *App) explain(err error) string {
 		return locales.SyncNoUpstream()
 	case errors.Is(err, git.ErrDiverged):
 		return locales.SyncDiverged()
+	case errors.Is(err, git.ErrConflicts):
+		return locales.MergeConflicts()
 	}
 	return err.Error()
 }

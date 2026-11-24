@@ -1423,3 +1423,45 @@ func SyncDiverged() string { return In(i18n.Locale()).SyncDiverged() }
 func (msgs Messages) SyncDiverged() string {
 	return Catalog.Format(msgs.locale, "syncDiverged", nil)
 }
+
+// MenuMerge says "Merge {name} into {into}"
+// in the language the app shows.
+//
+// Menu item of a branch: merge it into the branch checked out, {into}.
+func MenuMerge(name string, into string) string { return In(i18n.Locale()).MenuMerge(name, into) }
+
+// MenuMerge says "Merge {name} into {into}"
+// in the language of msgs.
+//
+// Menu item of a branch: merge it into the branch checked out, {into}.
+func (msgs Messages) MenuMerge(name string, into string) string {
+	return Catalog.Format(msgs.locale, "menuMerge", map[string]any{"name": name, "into": into})
+}
+
+// OpMerge says "the merge of {name}"
+// in the language the app shows.
+//
+// Names a merge, after Undo or Redo.
+func OpMerge(name string) string { return In(i18n.Locale()).OpMerge(name) }
+
+// OpMerge says "the merge of {name}"
+// in the language of msgs.
+//
+// Names a merge, after Undo or Redo.
+func (msgs Messages) OpMerge(name string) string {
+	return Catalog.Format(msgs.locale, "opMerge", map[string]any{"name": name})
+}
+
+// MergeConflicts says "Can't merge: both sides changed the same lines. Catree can't resolve conflicts yet, so nothing was changed."
+// in the language the app shows.
+//
+// Shown in the toolbar when a merge stopped at conflicts and was aborted.
+func MergeConflicts() string { return In(i18n.Locale()).MergeConflicts() }
+
+// MergeConflicts says "Can't merge: both sides changed the same lines. Catree can't resolve conflicts yet, so nothing was changed."
+// in the language of msgs.
+//
+// Shown in the toolbar when a merge stopped at conflicts and was aborted.
+func (msgs Messages) MergeConflicts() string {
+	return Catalog.Format(msgs.locale, "mergeConflicts", nil)
+}

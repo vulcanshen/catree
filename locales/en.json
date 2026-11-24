@@ -525,5 +525,33 @@
   "syncDiverged": "Can't pull: this branch and the remote one each have commits the other doesn't. They need a merge or a rebase, which Catree can't do yet.",
   "@syncDiverged": {
     "description": "Shown in the toolbar when Pull finds commits on both sides."
+  },
+  "menuMerge": "Merge {name} into {into}",
+  "@menuMerge": {
+    "description": "Menu item of a branch: merge it into the branch checked out, {into}.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "topic"
+      },
+      "into": {
+        "type": "String",
+        "example": "topic"
+      }
+    }
+  },
+  "opMerge": "the merge of {name}",
+  "@opMerge": {
+    "description": "Names a merge, after Undo or Redo.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "topic"
+      }
+    }
+  },
+  "mergeConflicts": "Can't merge: both sides changed the same lines. Catree can't resolve conflicts yet, so nothing was changed.",
+  "@mergeConflicts": {
+    "description": "Shown in the toolbar when a merge stopped at conflicts and was aborted."
   }
 }

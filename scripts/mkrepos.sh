@@ -19,7 +19,8 @@
 #	unicode   Chinese and spaces in file names, messages and branches, a
 #	          binary file
 #	sync      a remote with commits not fetched yet: main is behind it,
-#	          diverged has commits on both sides, fresh was never pushed
+#	          diverged has commits on both sides, fresh was never pushed,
+#	          clash conflicts with main
 set -e
 
 ROOT="$1"
@@ -337,6 +338,8 @@ make_sync() {
 	behind diverged d.txt "Work pushed by someone else"
 	git checkout -q diverged
 	c mine.txt "mine" "My own work"
+	git checkout -q -b clash main~1
+	c README.md "something else" "Change the same line"
 	git checkout -q -b fresh main
 	c fresh.txt "fresh" "Never pushed"
 	git checkout -q main
