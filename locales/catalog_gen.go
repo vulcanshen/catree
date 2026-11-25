@@ -2473,3 +2473,101 @@ func TabClose(name string) string { return In(i18n.Locale()).TabClose(name) }
 func (msgs Messages) TabClose(name string) string {
 	return Catalog.Format(msgs.locale, "tabClose", map[string]any{"name": name})
 }
+
+// TabCloseThis says "Close this tab"
+// in the language the app shows.
+//
+// Menu item of a tab.
+func TabCloseThis() string { return In(i18n.Locale()).TabCloseThis() }
+
+// TabCloseThis says "Close this tab"
+// in the language of msgs.
+//
+// Menu item of a tab.
+func (msgs Messages) TabCloseThis() string {
+	return Catalog.Format(msgs.locale, "tabCloseThis", nil)
+}
+
+// TabCloseOthers says "Close the other tabs"
+// in the language the app shows.
+//
+// Menu item of a tab.
+func TabCloseOthers() string { return In(i18n.Locale()).TabCloseOthers() }
+
+// TabCloseOthers says "Close the other tabs"
+// in the language of msgs.
+//
+// Menu item of a tab.
+func (msgs Messages) TabCloseOthers() string {
+	return Catalog.Format(msgs.locale, "tabCloseOthers", nil)
+}
+
+// TabCopyPath says "Copy the path"
+// in the language the app shows.
+//
+// Menu item of a tab: copy the directory of its repository.
+func TabCopyPath() string { return In(i18n.Locale()).TabCopyPath() }
+
+// TabCopyPath says "Copy the path"
+// in the language of msgs.
+//
+// Menu item of a tab: copy the directory of its repository.
+func (msgs Messages) TabCopyPath() string {
+	return Catalog.Format(msgs.locale, "tabCopyPath", nil)
+}
+
+// TabFetchFailed says "The last background fetch failed: the remote may want a password. Press Fetch to see why."
+// in the language the app shows.
+//
+// Tooltip of the mark on a tab whose background fetch failed.
+func TabFetchFailed() string { return In(i18n.Locale()).TabFetchFailed() }
+
+// TabFetchFailed says "The last background fetch failed: the remote may want a password. Press Fetch to see why."
+// in the language of msgs.
+//
+// Tooltip of the mark on a tab whose background fetch failed.
+func (msgs Messages) TabFetchFailed() string {
+	return Catalog.Format(msgs.locale, "tabFetchFailed", nil)
+}
+
+// SettingsFetch says "Fetch in the background"
+// in the language the app shows.
+//
+// Label of the choice of how often remotes are fetched without asking.
+func SettingsFetch() string { return In(i18n.Locale()).SettingsFetch() }
+
+// SettingsFetch says "Fetch in the background"
+// in the language of msgs.
+//
+// Label of the choice of how often remotes are fetched without asking.
+func (msgs Messages) SettingsFetch() string {
+	return Catalog.Format(msgs.locale, "settingsFetch", nil)
+}
+
+// SettingsFetchOff says "Never"
+// in the language the app shows.
+//
+// The choice that turns background fetching off.
+func SettingsFetchOff() string { return In(i18n.Locale()).SettingsFetchOff() }
+
+// SettingsFetchOff says "Never"
+// in the language of msgs.
+//
+// The choice that turns background fetching off.
+func (msgs Messages) SettingsFetchOff() string {
+	return Catalog.Format(msgs.locale, "settingsFetchOff", nil)
+}
+
+// SettingsFetchMinutes says "{count, plural, one {Every minute} other {Every # minutes}}"
+// in the language the app shows.
+//
+// A choice of how often remotes are fetched in the background.
+func SettingsFetchMinutes(count int) string { return In(i18n.Locale()).SettingsFetchMinutes(count) }
+
+// SettingsFetchMinutes says "{count, plural, one {Every minute} other {Every # minutes}}"
+// in the language of msgs.
+//
+// A choice of how often remotes are fetched in the background.
+func (msgs Messages) SettingsFetchMinutes(count int) string {
+	return Catalog.Format(msgs.locale, "settingsFetchMinutes", map[string]any{"count": count})
+}

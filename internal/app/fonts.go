@@ -122,6 +122,31 @@ func (a *App) textSettings(c *ui.Context) {
 			}
 		})
 	})
+	// Alone on its line, in a row as the pairs are, which gives it its height.
+	pair(func() {
+		row(locales.SettingsFetch(), func() {
+			off := locales.SettingsFetchOff()
+			minutes := []int{1, 5, 15, 30, 60}
+			options, chosen := []string{off}, off
+			every := int(a.Settings.FetchEvery().Minutes())
+			for _, n := range minutes {
+				name := locales.SettingsFetchMinutes(n)
+				options = append(options, name)
+				if n == every {
+					chosen = name
+				}
+			}
+			if ui.Select(c, &chosen, options).Label(locales.SettingsFetch()).FillWidth().Changed() {
+				a.Settings.FetchMinutes = -1
+				for _, n := range minutes {
+					if chosen == locales.SettingsFetchMinutes(n) {
+						a.Settings.FetchMinutes = n
+					}
+				}
+				a.changed()
+			}
+		})
+	})
 	all, code := a.families()
 	pair(func() {
 		pick(locales.SettingsFont(), locales.SettingsFontSystem(), all, &a.Settings.Font, true)

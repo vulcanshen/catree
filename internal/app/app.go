@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
@@ -73,10 +74,14 @@ type App struct {
 	list   ui.ListState
 	chosen int // the row selected, -1 for none
 
-	head       string            // the commit checked out
-	status     []git.StatusEntry // the uncommitted changes
-	wip        bool              // they have a row, the graph's first
-	refreshing bool              // Refresh is reading the repository
+	head   string            // the commit checked out
+	status []git.StatusEntry // the uncommitted changes
+	wip    bool              // they have a row, the graph's first
+	// Of the fetch in the background: when the last one began, and that
+	// it failed, as for want of a password, which it does not ask for.
+	fetched     time.Time
+	fetchFailed bool
+	refreshing  bool // Refresh is reading the repository
 	// doing is the merge, or the like, stopped at conflicts; it has the
 	// row of the changes too, where it is concluded or given up.
 	doing git.Progress

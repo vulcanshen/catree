@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // How the commits of the graph are drawn, and the paths between them.
@@ -42,6 +43,22 @@ type Settings struct {
 	Tabs      []string `json:"tabs,omitempty"`
 	ActiveTab int      `json:"activeTab,omitempty"`
 	Recent    []string `json:"recent,omitempty"`
+	// FetchMinutes is how often the remotes of the repositories open are
+	// fetched in the background: every 5 minutes when 0, never when
+	// negative.
+	FetchMinutes int `json:"fetchMinutes,omitempty"`
+}
+
+// FetchEvery is the time between two fetches in the background, 0 for
+// none.
+func (s Settings) FetchEvery() time.Duration {
+	switch {
+	case s.FetchMinutes < 0:
+		return 0
+	case s.FetchMinutes == 0:
+		return 5 * time.Minute
+	}
+	return time.Duration(s.FetchMinutes) * time.Minute
 }
 
 // DotNodes reports whether commits are drawn as dots rather than as paw

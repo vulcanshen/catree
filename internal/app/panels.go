@@ -73,10 +73,7 @@ func (a *App) sidebar(c *ui.Context) {
 				// commits to push: in the orange and the green of the theme.
 				if r.ref.Ahead > 0 || r.ref.Behind > 0 {
 					ui.Spacer(rc)
-					pull, push := t.Warning, t.Success
-					if a.theme != nil {
-						pull = a.theme.Color("peach")
-					}
+					pull, push := a.pullColor(t), t.Success
 					if n := r.ref.Behind; n > 0 {
 						ui.Text(rc, "↓"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(pull)
 					}
@@ -97,6 +94,15 @@ func (a *App) sidebar(c *ui.Context) {
 			}
 			a.refMenu(line, *r.ref)
 		})
+}
+
+// pullColor is the color of what there is to pull: the orange of the
+// theme.
+func (a *App) pullColor(t *ui.Theme) ui.Color {
+	if a.theme != nil {
+		return a.theme.Color("peach")
+	}
+	return t.Warning
 }
 
 // sectionTitle is the small heading over a list.

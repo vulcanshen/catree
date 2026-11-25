@@ -3,6 +3,8 @@ package app
 import (
 	"path/filepath"
 	"slices"
+	"strconv"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -42,13 +44,15 @@ type Shell struct {
 	problem string // why the last repository could not be opened
 	pending []func()
 	ticks   int
-	title   string
-	titled  bool
+	// Now is the time, which tests set.
+	Now    func() time.Time
+	title  string
+	titled bool
 }
 
 // NewShell returns a window without a repository.
 func NewShell() *Shell {
-	s := &Shell{Themes: theme.Builtin(), Go: func(f func()) { f() }, Post: func(f func()) { f() }}
+	s := &Shell{Themes: theme.Builtin(), Go: func(f func()) { f() }, Post: func(f func()) { f() }, Now: time.Now}
 	s.home = &App{}
 	return s
 }
@@ -79,6 +83,7 @@ func (s *Shell) Open(dir string) error {
 		s.Settings = set
 		s.keep()
 	}
+	a.fetched = s.Now() // the first fetch comes after the time between two
 	a.Load()
 	s.tabs = append(s.tabs, a)
 	s.show(len(s.tabs) - 1)
@@ -166,10 +171,35 @@ func (s *Shell) Restore() {
 // the focus, and when it gets it.
 func (s *Shell) Tick() {
 	s.ticks++
+	now, every := s.Now(), s.Settings.FetchEvery()
 	for i, tab := range s.tabs {
+		if every > 0 && now.Sub(tab.fetched) >= every {
+			// The remotes, of every repository open, each in its time.
+			tab.fetched = now
+			tab.fetchQuietly()
+			continue
+		}
 		if i == s.active || s.ticks%10 == 0 {
 			tab.Refresh()
 		}
+	}
+}
+
+// tabMenu is the menu of a tab.
+func (s *Shell) tabMenu(m *ui.Menu, c *ui.Context, i int) {
+	dir := s.tabs[i].repo.Dir
+	if m.Item(locales.TabCloseThis()).Chosen() {
+		s.later(func() { s.Close(i) })
+	}
+	if m.Item(locales.TabCloseOthers()).Disabled(len(s.tabs) < 2).Chosen() {
+		s.later(func() {
+			s.tabs, s.active = []*App{s.tabs[i]}, 0
+			s.remember()
+		})
+	}
+	m.Separator()
+	if m.Item(locales.TabCopyPath()).Chosen() {
+		c.WriteClipboard(dir)
 	}
 }
 
@@ -278,6 +308,13 @@ func (s *Shell) tabBar(c *ui.Context) {
 				} else {
 					label.TextColor(t.TextMuted)
 				}
+				// What the last fetch found on the remote, or that it failed.
+				switch n := tab.behind(); {
+				case tab.fetchFailed:
+					ui.Text(c, "!").FontSize(fs(11)).Bold().TextColor(t.Danger).Tooltip(locales.TabFetchFailed())
+				case n > 0:
+					ui.Text(c, "↓"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(tab.pullColor(t))
+				}
 				if ui.Button(c, "×").Label(locales.TabClose(name)).Padding(0, 5).Clicked() {
 					s.later(func() { s.Close(i) })
 				}
@@ -285,6 +322,7 @@ func (s *Shell) tabBar(c *ui.Context) {
 			if pill.Clicked() && !active {
 				s.later(func() { s.show(i) })
 			}
+			pill.ContextMenu(func(m *ui.Menu) { s.tabMenu(m, c, i) })
 		}
 		ui.Button(c, "+").Label(locales.OpenRepository()).Padding(2, 9).PopoverMenuButton(s.openMenu)
 	})

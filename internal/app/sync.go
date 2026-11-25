@@ -11,8 +11,35 @@ import (
 // fetch gets what the remotes have. It moves none of the branches; the
 // tags it may bring are a step, so that undo still knows where it is.
 func (a *App) fetch() {
+	a.fetchFailed = false
 	a.working = locales.Fetching()
 	a.operate("fetch", "", a.chosenHash(), a.repo.Fetch)
+}
+
+// fetchQuietly fetches in the background: nothing shows but what the
+// remotes brought, and a failure is kept for the tab to tell, not said.
+func (a *App) fetchQuietly() {
+	if a.busy || a.doing.Kind != "" {
+		return
+	}
+	a.Go(func() {
+		err := a.repo.Fetch()
+		a.Post(func() {
+			a.fetchFailed = err != nil
+			a.Refresh()
+		})
+	})
+}
+
+// behind is how many commits the upstream of the branch checked out has
+// that it has not, as of the last fetch.
+func (a *App) behind() int {
+	for _, ref := range a.refs {
+		if ref.Kind == git.Branch && ref.Head {
+			return ref.Behind
+		}
+	}
+	return 0
 }
 
 // pull brings the upstream's commits into the branch checked out.

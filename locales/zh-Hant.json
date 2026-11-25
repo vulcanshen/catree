@@ -168,5 +168,12 @@
   "openRepository": "開啟 repo…",
   "openRecent": "最近開過的",
   "openNotARepository": "{dir} 不是 git repo。",
-  "tabClose": "關閉 {name}"
+  "tabClose": "關閉 {name}",
+  "tabCloseThis": "關閉這個分頁",
+  "tabCloseOthers": "關閉其他分頁",
+  "tabCopyPath": "複製路徑",
+  "tabFetchFailed": "上一次背景抓取失敗了，遠端可能需要密碼。按「抓取」可以看到原因。",
+  "settingsFetch": "背景自動抓取",
+  "settingsFetchOff": "不要",
+  "settingsFetchMinutes": "每 {count} 分鐘"
 }

@@ -951,5 +951,39 @@
         "example": "catree"
       }
     }
+  },
+  "tabCloseThis": "Close this tab",
+  "@tabCloseThis": {
+    "description": "Menu item of a tab."
+  },
+  "tabCloseOthers": "Close the other tabs",
+  "@tabCloseOthers": {
+    "description": "Menu item of a tab."
+  },
+  "tabCopyPath": "Copy the path",
+  "@tabCopyPath": {
+    "description": "Menu item of a tab: copy the directory of its repository."
+  },
+  "tabFetchFailed": "The last background fetch failed: the remote may want a password. Press Fetch to see why.",
+  "@tabFetchFailed": {
+    "description": "Tooltip of the mark on a tab whose background fetch failed."
+  },
+  "settingsFetch": "Fetch in the background",
+  "@settingsFetch": {
+    "description": "Label of the choice of how often remotes are fetched without asking."
+  },
+  "settingsFetchOff": "Never",
+  "@settingsFetchOff": {
+    "description": "The choice that turns background fetching off."
+  },
+  "settingsFetchMinutes": "{count, plural, one {Every minute} other {Every # minutes}}",
+  "@settingsFetchMinutes": {
+    "description": "A choice of how often remotes are fetched in the background.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "5"
+      }
+    }
   }
 }

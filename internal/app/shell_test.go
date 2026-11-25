@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -160,5 +161,58 @@ func TestSnapshotShell(t *testing.T) {
 	defer f.Close()
 	if err := png.Encode(f, tt.Image()); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The remotes are fetched now and then, without a word: the tab tells
+// what they have that the branch has not.
+func TestFetchInTheBackground(t *testing.T) {
+	r := gittest.WithRemote(t)
+	ahead(t, r)
+	s, tt := shell(t)
+	now := time.Date(2026, 1, 2, 3, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	s.Open(r.Dir)
+	tt.Frame()
+
+	s.Tick()
+	tt.Frame()
+	if slices.Contains(tt.Texts(), "Fix it elsewhere") {
+		t.Fatal("fetched before its time")
+	}
+	now = now.Add(5 * time.Minute)
+	s.Tick()
+	tt.Frame()
+	wantTexts(t, tt, "Fix it elsewhere", "↓1")
+	tabs, _ := s.Tabs()
+	if tabs[0].notice != "" || tabs[0].fetchFailed {
+		t.Errorf("notice %q, failed %v", tabs[0].notice, tabs[0].fetchFailed)
+	}
+
+	// Turned off, nothing is fetched.
+	s.Settings.FetchMinutes = -1
+	r.Git("update-ref", "refs/remotes/origin/main", r.Git("rev-parse", "main"))
+	now = now.Add(time.Hour)
+	s.Tick()
+	tt.Frame()
+	if slices.Contains(tt.Texts(), "↓1") {
+		t.Error("fetched though turned off")
+	}
+}
+
+func TestTheMenuOfATab(t *testing.T) {
+	one, two := gittest.Sample(t), gittest.Sample(t)
+	s, tt := shell(t)
+	s.Open(one.Dir)
+	s.Open(two.Dir)
+	tt.Frame()
+	menu(t, tt, filepath.Base(one.Dir), locales.TabCopyPath())
+	tabs, _ := s.Tabs()
+	if got := tt.Clipboard(); got != tabs[0].Dir() {
+		t.Errorf("copied %q", got)
+	}
+	menu(t, tt, filepath.Base(one.Dir), locales.TabCloseOthers())
+	if tabs, active := s.Tabs(); len(tabs) != 1 || active != 0 || filepath.Base(tabs[0].Dir()) != filepath.Base(one.Dir) {
+		t.Errorf("%d tabs left", len(tabs))
 	}
 }
