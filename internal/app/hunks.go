@@ -236,7 +236,9 @@ func (a *App) linesBar(c *ui.Context) {
 	a.followCaret()
 	t := c.Theme()
 	r, n := a.selectedChanges()
-	ui.Row(c).Padding(4, 12).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+	// As high with the hint as with the buttons: the lines under it stay
+	// where the pointer chose them.
+	ui.Row(c).Height(fs(40)).Padding(0, 12).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 		if n == 0 {
 			ui.Text(c, locales.LinesHint()).FontSize(fs(12)).TextColor(t.TextMuted).Grow(1).Shrink(1).MaxLines(1)
 			return

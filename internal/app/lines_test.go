@@ -21,7 +21,7 @@ func TestDragOverTheLinesOfADiff(t *testing.T) {
 	tt.Frame()
 
 	// From the second line of the new side to the third.
-	tt.Press(760, 172)
+	tt.Press(760, 193)
 	tt.Frame()
 	if r, ok := a.diff.SelectedLines(); !ok || r != (editor.DiffLineRange{Side: editor.DiffNew, Start: 1, End: 1}) {
 		t.Fatalf("the press chose %+v, %v", r, ok)
