@@ -9,6 +9,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -72,9 +73,10 @@ type App struct {
 	list   ui.ListState
 	chosen int // the row selected, -1 for none
 
-	head   string            // the commit checked out
-	status []git.StatusEntry // the uncommitted changes
-	wip    bool              // they have a row, the graph's first
+	head       string            // the commit checked out
+	status     []git.StatusEntry // the uncommitted changes
+	wip        bool              // they have a row, the graph's first
+	refreshing bool              // Refresh is reading the repository
 	// doing is the merge, or the like, stopped at conflicts; it has the
 	// row of the changes too, where it is concluded or given up.
 	doing git.Progress
@@ -399,15 +401,22 @@ func (a *App) setRefs(refs []git.Ref) {
 // Refresh reads the uncommitted changes again, as when the window comes
 // to the front after files changed outside it.
 func (a *App) Refresh() {
+	if a.refreshing || a.busy {
+		return
+	}
+	a.refreshing = true
 	a.Go(func() {
 		status, err := a.repo.Status()
 		head, doing := a.repo.Head(), a.repo.Progress()
+		refs, refsErr := a.repo.Refs()
 		a.Post(func() {
-			if err != nil {
+			a.refreshing = false
+			if err != nil || a.busy {
 				return
 			}
-			if head != a.head {
-				a.Load() // commits were made outside the app
+			if head != a.head || (refsErr == nil && a.loaded && !slices.Equal(refs, a.refs)) {
+				// Commits were made, or branches moved, outside the app.
+				a.reload(a.chosenHash())
 				return
 			}
 			a.setDoing(doing)
@@ -1000,9 +1009,14 @@ func (a *App) inList(c *ui.Context) ui.Element {
 	return ui.Themed(c, a.look.list)
 }
 
-// View builds the window.
+// View builds the window of one repository.
 func (a *App) View(c *ui.Context) {
 	a.useTheme(c)
+	a.body(c)
+}
+
+// body builds the repository, in the theme set.
+func (a *App) body(c *ui.Context) {
 	if a.err != nil && len(a.commits) == 0 {
 		t := c.Theme()
 		ui.Column(c).Fill().Center().Gap(8).Padding(24).Children(func() {

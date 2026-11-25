@@ -2,6 +2,7 @@ package app
 
 import (
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -62,14 +63,14 @@ func TestGraphSettings(t *testing.T) {
 
 func TestSettingsFile(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "catree", "settings.json")
-	if s := settings.Load(file); s != (settings.Settings{}) {
+	if s := settings.Load(file); !reflect.DeepEqual(s, settings.Settings{}) {
 		t.Errorf("without a file: %+v", s)
 	}
-	want := settings.Settings{GraphNode: settings.NodeDot, GraphLine: settings.LineLine}
+	want := settings.Settings{GraphNode: settings.NodeDot, GraphLine: settings.LineLine, Recent: []string{"/a", "/b"}}
 	if err := settings.Save(file, want); err != nil {
 		t.Fatal(err)
 	}
-	if got := settings.Load(file); got != want {
+	if got := settings.Load(file); !reflect.DeepEqual(got, want) {
 		t.Errorf("read back %+v", got)
 	}
 }

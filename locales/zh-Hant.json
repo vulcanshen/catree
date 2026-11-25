@@ -164,5 +164,9 @@
   "settingsFontSystem": "系統字型",
   "settingsCodeFont": "程式碼的字型",
   "settingsFontSize": "文字大小",
-  "settingsFontSizeSystem": "系統大小"
+  "settingsFontSizeSystem": "系統大小",
+  "openRepository": "開啟 repo…",
+  "openRecent": "最近開過的",
+  "openNotARepository": "{dir} 不是 git repo。",
+  "tabClose": "關閉 {name}"
 }

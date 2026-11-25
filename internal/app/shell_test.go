@@ -1,0 +1,164 @@
+package app
+
+import (
+	"image/png"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/internal/settings"
+	"github.com/vulcanshen/catree/locales"
+)
+
+func shell(t *testing.T) (*Shell, *ui.Tester) {
+	t.Helper()
+	s := NewShell()
+	tt := ui.NewTester(s.View, 1400, 860)
+	tt.Frame()
+	return s, tt
+}
+
+func TestOpenRepositoriesInTabs(t *testing.T) {
+	one, two := gittest.Sample(t), gittest.Sample(t)
+	two.Commit("Only in the second", "second.txt", "2\n")
+	s, tt := shell(t)
+	var saved settings.Settings
+	s.OnSettings = func(set settings.Settings) { saved = set }
+	var title string
+	s.OnTitle = func(name string) { title = name }
+
+	// Without a repository, the window says how to open one.
+	wantTexts(t, tt, "Catree", locales.OpenRepository())
+
+	s.PickFolder = func() string { return one.Dir }
+	click(t, tt, locales.OpenRepository())
+	tt.Frame()
+	wantTexts(t, tt, filepath.Base(one.Dir), "Merge feature")
+	if title != filepath.Base(one.Dir) {
+		t.Errorf("the title is %q", title)
+	}
+
+	// A second, from the + of the tabs.
+	s.PickFolder = func() string { return two.Dir }
+	if err := tt.Click(locales.OpenRepository()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.ChooseMenuItem(locales.OpenRepository()); err != nil {
+		t.Fatalf("%v: the menu has %q", err, tt.Menu())
+	}
+	tt.Frame()
+	tt.Frame()
+	tabs, active := s.Tabs()
+	if len(tabs) != 2 || active != 1 {
+		t.Fatalf("%d tabs, tab %d shown", len(tabs), active)
+	}
+	wantTexts(t, tt, "Only in the second", filepath.Base(one.Dir), filepath.Base(two.Dir))
+	if !slices.Equal(saved.Tabs, []string{tabs[0].Dir(), tabs[1].Dir()}) || saved.ActiveTab != 1 || saved.Recent[0] != tabs[1].Dir() {
+		t.Errorf("kept %+v", saved)
+	}
+
+	// A click on the first tab shows it; opening it again shows it too.
+	click(t, tt, filepath.Base(one.Dir))
+	tt.Frame()
+	if _, active := s.Tabs(); active != 0 || slices.Contains(tt.Texts(), "Only in the second") {
+		t.Errorf("tab %d shown after the click", active)
+	}
+	s.Open(two.Dir)
+	s.Open(one.Dir)
+	if tabs, active := s.Tabs(); len(tabs) != 2 || active != 0 {
+		t.Errorf("%d tabs, tab %d shown, after opening both again", len(tabs), active)
+	}
+
+	// Closed, a tab leaves the other; the last leaves the window as it began.
+	click(t, tt, locales.TabClose(filepath.Base(one.Dir)))
+	tt.Frame()
+	if tabs, _ := s.Tabs(); len(tabs) != 1 || tabs[0].Dir() != tabs[0].repo.Dir || !slices.Contains(tt.Texts(), "Only in the second") {
+		t.Fatalf("%d tabs after closing one", len(tabs))
+	}
+	click(t, tt, locales.TabClose(filepath.Base(two.Dir)))
+	tt.Frame()
+	wantTexts(t, tt, locales.OpenRecent(), filepath.Base(one.Dir), filepath.Base(two.Dir))
+	if len(saved.Tabs) != 0 || len(saved.Recent) != 2 {
+		t.Errorf("kept %+v", saved)
+	}
+}
+
+func TestRestoreTheTabsOfTheLastTime(t *testing.T) {
+	one, two := gittest.Sample(t), gittest.Sample(t)
+	s, tt := shell(t)
+	s.Settings.Tabs = []string{one.Dir, filepath.Join(t.TempDir(), "gone"), two.Dir}
+	s.Settings.ActiveTab = 0
+	s.Restore()
+	tt.Frame()
+	if tabs, active := s.Tabs(); len(tabs) != 2 || active != 0 {
+		t.Errorf("%d tabs, tab %d shown", len(tabs), active)
+	}
+}
+
+func TestNotARepository(t *testing.T) {
+	s, tt := shell(t)
+	dir := t.TempDir()
+	s.PickFolder = func() string { return dir }
+	click(t, tt, locales.OpenRepository())
+	tt.Frame()
+	wantTexts(t, tt, locales.OpenNotARepository(dir))
+}
+
+// What changes outside the app shows at the next tick: changes not
+// committed, and a branch made in a terminal.
+func TestTheWindowFollowsTheRepository(t *testing.T) {
+	r := gittest.Sample(t)
+	s, tt := shell(t)
+	s.Open(r.Dir)
+	tt.Frame()
+	tabs, _ := s.Tabs()
+	a := tabs[0]
+	if a.wip {
+		t.Fatal("changes before any is made")
+	}
+	r.Write("README.md", "# Changed outside\n")
+	s.Tick()
+	tt.Frame()
+	wantTexts(t, tt, locales.WipTitle())
+	r.Git("branch", "made-outside", "v1")
+	s.Tick()
+	tt.Frame()
+	wantTexts(t, tt, "made-outside")
+}
+
+// TestSnapshotShell draws the window, with the repositories of
+// CATREE_SNAPSHOT_REPOS in tabs, to CATREE_SNAPSHOT_SHELL.
+func TestSnapshotShell(t *testing.T) {
+	out := os.Getenv("CATREE_SNAPSHOT_SHELL")
+	if out == "" {
+		t.Skip("set CATREE_SNAPSHOT_SHELL to a png path")
+	}
+	s := NewShell()
+	s.Settings.Theme = os.Getenv("CATREE_SNAPSHOT_THEME")
+	s.Settings.Recent = []string{"/Users/ada/code/catree", "/Users/ada/code/gittu"}
+	for _, dir := range strings.Fields(os.Getenv("CATREE_SNAPSHOT_REPOS")) {
+		s.Open(dir)
+	}
+	tabs, _ := s.Tabs()
+	for _, tab := range tabs {
+		tab.ops = nil
+	}
+	tt := ui.NewTester(s.View, 1000, 560)
+	tt.SetScale(2)
+	tt.Frame()
+	tt.Frame()
+	f, err := os.Create(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, tt.Image()); err != nil {
+		t.Fatal(err)
+	}
+}

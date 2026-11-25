@@ -2417,3 +2417,59 @@ func SettingsFontSizeSystem() string { return In(i18n.Locale()).SettingsFontSize
 func (msgs Messages) SettingsFontSizeSystem() string {
 	return Catalog.Format(msgs.locale, "settingsFontSizeSystem", nil)
 }
+
+// OpenRepository says "Open a repository…"
+// in the language the app shows.
+//
+// Button and menu item: choose a directory to open as a repository.
+func OpenRepository() string { return In(i18n.Locale()).OpenRepository() }
+
+// OpenRepository says "Open a repository…"
+// in the language of msgs.
+//
+// Button and menu item: choose a directory to open as a repository.
+func (msgs Messages) OpenRepository() string {
+	return Catalog.Format(msgs.locale, "openRepository", nil)
+}
+
+// OpenRecent says "Opened before"
+// in the language the app shows.
+//
+// Heading of the list of repositories opened before.
+func OpenRecent() string { return In(i18n.Locale()).OpenRecent() }
+
+// OpenRecent says "Opened before"
+// in the language of msgs.
+//
+// Heading of the list of repositories opened before.
+func (msgs Messages) OpenRecent() string {
+	return Catalog.Format(msgs.locale, "openRecent", nil)
+}
+
+// OpenNotARepository says "{dir} is not a git repository."
+// in the language the app shows.
+//
+// Shown when the directory chosen is not in a repository.
+func OpenNotARepository(dir string) string { return In(i18n.Locale()).OpenNotARepository(dir) }
+
+// OpenNotARepository says "{dir} is not a git repository."
+// in the language of msgs.
+//
+// Shown when the directory chosen is not in a repository.
+func (msgs Messages) OpenNotARepository(dir string) string {
+	return Catalog.Format(msgs.locale, "openNotARepository", map[string]any{"dir": dir})
+}
+
+// TabClose says "Close {name}"
+// in the language the app shows.
+//
+// Name, for screen readers, of the × button of a tab.
+func TabClose(name string) string { return In(i18n.Locale()).TabClose(name) }
+
+// TabClose says "Close {name}"
+// in the language of msgs.
+//
+// Name, for screen readers, of the × button of a tab.
+func (msgs Messages) TabClose(name string) string {
+	return Catalog.Format(msgs.locale, "tabClose", map[string]any{"name": name})
+}

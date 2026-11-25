@@ -923,5 +923,33 @@
   "settingsFontSizeSystem": "System size",
   "@settingsFontSizeSystem": {
     "description": "The first choice of text size: the system's."
+  },
+  "openRepository": "Open a repository…",
+  "@openRepository": {
+    "description": "Button and menu item: choose a directory to open as a repository."
+  },
+  "openRecent": "Opened before",
+  "@openRecent": {
+    "description": "Heading of the list of repositories opened before."
+  },
+  "openNotARepository": "{dir} is not a git repository.",
+  "tabClose": "Close {name}",
+  "@openNotARepository": {
+    "description": "Shown when the directory chosen is not in a repository.",
+    "placeholders": {
+      "dir": {
+        "type": "String",
+        "example": "/Users/ada/notes"
+      }
+    }
+  },
+  "@tabClose": {
+    "description": "Name, for screen readers, of the × button of a tab.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "catree"
+      }
+    }
   }
 }

@@ -36,6 +36,12 @@ type Settings struct {
 	CodeFont string `json:"codeFont,omitempty"`
 	// FontSize is the size of the text: the system's when 0.
 	FontSize float32 `json:"fontSize,omitempty"`
+	// Tabs are the repositories open, by directory, and ActiveTab the
+	// one shown: they open again the next time. Recent are those opened
+	// before, the last first.
+	Tabs      []string `json:"tabs,omitempty"`
+	ActiveTab int      `json:"activeTab,omitempty"`
+	Recent    []string `json:"recent,omitempty"`
 }
 
 // DotNodes reports whether commits are drawn as dots rather than as paw
