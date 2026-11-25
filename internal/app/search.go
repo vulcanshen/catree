@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -16,6 +17,7 @@ import (
 type search struct {
 	query string
 	focus bool // the field takes the focus, in the frame to come
+	back  bool // Shift+Enter was pressed in the field: to the one before
 	// The commits found, in the graph's order, and whether each commit
 	// is one, for what was typed over so many commits.
 	hits  []int
@@ -85,6 +87,32 @@ func (a *App) findFrom(forward, stay bool) {
 	a.reveal(a.commits[hits[k]].Hash)
 }
 
+// found is a text of a commit the search found, with the words marked
+// wherever it has them: only at its start, for a hash. The words are in
+// lower case; without any it is the text as it is.
+func found(c *ui.Context, text, query string, start bool) ui.Element {
+	lower := strings.ToLower(text)
+	if query == "" || len(lower) != len(text) || !strings.Contains(lower, query) || start && !strings.HasPrefix(lower, query) {
+		return ui.Text(c, text)
+	}
+	t := c.Theme()
+	mark := theme.Mix(t.Background, t.Warning, 0.55)
+	var spans []ui.Span
+	for at := 0; at < len(text); {
+		i := strings.Index(lower[at:], query)
+		if i < 0 || start && at+i > 0 {
+			spans = append(spans, ui.Span{Text: text[at:]})
+			break
+		}
+		if i > 0 {
+			spans = append(spans, ui.Span{Text: text[at : at+i]})
+		}
+		at += i + len(query)
+		spans = append(spans, ui.Span{Text: text[at-len(query) : at], Background: mark, Color: t.Text})
+	}
+	return ui.RichText(c, spans...)
+}
+
 // searchField is the search, at the end of the bar over the graph.
 func (a *App) searchField(c *ui.Context) {
 	t := c.Theme()
@@ -120,10 +148,18 @@ func (a *App) searchField(c *ui.Context) {
 		s.focus = false
 		field.Focus()
 	}
+	// Shift+Enter comes to the field as an Enter of its own, which goes
+	// forward: it is taken before the field has it.
+	field.OnTextKey(func(k ui.TextKey) bool {
+		s.back = k.Key == ui.KeyEnter && k.Mods == ui.Shift
+		return s.back
+	})
+	back := s.back || field.Shortcut(ui.Shift, ui.KeyEnter)
+	s.back = false
 	switch {
 	case field.Changed():
 		a.later(func() { a.findFrom(true, true) })
-	case field.Shortcut(ui.Shift, ui.KeyEnter):
+	case back:
 		a.later(func() { a.findFrom(false, false) })
 	case field.Submitted():
 		a.later(func() { a.findFrom(true, false) })
