@@ -93,6 +93,8 @@ type App struct {
 	commitErr              string // what git, or a hook, said of a commit that failed
 	busy                   bool   // staging or committing
 	working                string // what a slow operation is doing, for the toolbar
+	amend, amendWas        bool   // the next commit replaces the last; as of the frame before
+	rewording              reword
 
 	dialog   branchDialog
 	deleting deletion
@@ -598,8 +600,9 @@ func (a *App) canCommit() bool {
 			return true
 		}
 	}
-	// What is under way is concluded by a commit, even one of nothing.
-	return a.doing.Kind != ""
+	// What is under way is concluded by a commit, even one of nothing;
+	// amending may change the message alone.
+	return a.doing.Kind != "" || (a.amend && a.head != "")
 }
 
 // conflicts counts the files still in conflict.
@@ -639,19 +642,22 @@ func (a *App) commit() {
 	subject, _, _ := strings.Cut(strings.TrimSpace(message), "\n")
 	// The commit that concludes a merge is undone as the merge is: back
 	// to before it, the work tree too, not with its result left staged.
-	kind := "commit"
-	if a.doing.Kind != "" {
+	kind, do := "commit", func() error { return a.repo.Commit(message) }
+	switch {
+	case a.doing.Kind != "":
 		kind = "conclude"
+	case a.amend && a.head != "":
+		kind, do = "amend", func() error { return a.repo.Amend(message, false) }
 	}
 	a.Go(func() {
-		err := a.record(kind, subject, func() error { return a.repo.Commit(message) })
+		err := a.record(kind, subject, do)
 		a.Post(func() {
 			a.busy = false
 			if err != nil {
 				a.commitErr = err.Error()
 				return
 			}
-			a.message, a.commitErr = "", ""
+			a.message, a.commitErr, a.amend = "", "", false
 			a.reload("")
 		})
 	})
@@ -726,6 +732,8 @@ func describe(s *oplog.Step) string {
 	switch s.Kind {
 	case "commit", "conclude":
 		return locales.OpCommit(s.Label)
+	case "amend":
+		return locales.OpAmend(s.Label)
 	case "checkout":
 		return locales.OpCheckout(s.Label)
 	case "create branch":
@@ -945,6 +953,7 @@ func (a *App) View(c *ui.Context) {
 	})
 	a.branchDialogView(c)
 	a.deletionView(c)
+	a.rewordView(c)
 	a.droppingView(c)
 	a.settingsView(c)
 	a.runPending()

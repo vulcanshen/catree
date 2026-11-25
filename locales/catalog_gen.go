@@ -1993,3 +1993,77 @@ func ProgressLooseConflicts(count int) string { return In(i18n.Locale()).Progres
 func (msgs Messages) ProgressLooseConflicts(count int) string {
 	return Catalog.Format(msgs.locale, "progressLooseConflicts", map[string]any{"count": count})
 }
+
+// CommitAmend says "Amend the last commit"
+// in the language the app shows.
+//
+// Check box under the commit message: what is staged is added to the last
+// commit instead of making a new one.
+func CommitAmend() string { return In(i18n.Locale()).CommitAmend() }
+
+// CommitAmend says "Amend the last commit"
+// in the language of msgs.
+//
+// Check box under the commit message: what is staged is added to the last
+// commit instead of making a new one.
+func (msgs Messages) CommitAmend() string {
+	return Catalog.Format(msgs.locale, "commitAmend", nil)
+}
+
+// MenuReword says "Edit the commit message…"
+// in the language the app shows.
+//
+// Menu item of the commit checked out: opens the dialog that changes its
+// message.
+func MenuReword() string { return In(i18n.Locale()).MenuReword() }
+
+// MenuReword says "Edit the commit message…"
+// in the language of msgs.
+//
+// Menu item of the commit checked out: opens the dialog that changes its
+// message.
+func (msgs Messages) MenuReword() string {
+	return Catalog.Format(msgs.locale, "menuReword", nil)
+}
+
+// RewordTitle says "Edit the message of the last commit"
+// in the language the app shows.
+//
+// Title of that dialog.
+func RewordTitle() string { return In(i18n.Locale()).RewordTitle() }
+
+// RewordTitle says "Edit the message of the last commit"
+// in the language of msgs.
+//
+// Title of that dialog.
+func (msgs Messages) RewordTitle() string {
+	return Catalog.Format(msgs.locale, "rewordTitle", nil)
+}
+
+// RewordSave says "Save"
+// in the language the app shows.
+//
+// Button of that dialog.
+func RewordSave() string { return In(i18n.Locale()).RewordSave() }
+
+// RewordSave says "Save"
+// in the language of msgs.
+//
+// Button of that dialog.
+func (msgs Messages) RewordSave() string {
+	return Catalog.Format(msgs.locale, "rewordSave", nil)
+}
+
+// OpAmend says "the amend of “{subject}”"
+// in the language the app shows.
+//
+// Names an amend, after Undo or Redo.
+func OpAmend(subject string) string { return In(i18n.Locale()).OpAmend(subject) }
+
+// OpAmend says "the amend of “{subject}”"
+// in the language of msgs.
+//
+// Names an amend, after Undo or Redo.
+func (msgs Messages) OpAmend(subject string) string {
+	return Catalog.Format(msgs.locale, "opAmend", map[string]any{"subject": subject})
+}

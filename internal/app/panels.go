@@ -4,6 +4,7 @@ import (
 	"math"
 	"math/bits"
 	"strconv"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
@@ -644,6 +645,15 @@ func (a *App) stagingView(c *ui.Context) {
 				Height(96).FillWidth()
 			if a.commitErr != "" {
 				ui.Text(c, a.commitErr).FontSize(12).TextColor(t.Danger).Selectable().MaxLines(8)
+			}
+			// Amending: what is staged joins the last commit, whose message
+			// is offered when none is being written.
+			if a.doing.Kind == "" && a.head != "" {
+				ui.Checkbox(c, &a.amend, locales.CommitAmend())
+				if a.amend && !a.amendWas && strings.TrimSpace(a.message) == "" {
+					a.later(a.offerLastMessage)
+				}
+				a.amendWas = a.amend
 			}
 			if ui.PrimaryButton(c, locales.CommitButton()).Disabled(!a.canCommit()).FillWidth().Clicked() {
 				a.commit()

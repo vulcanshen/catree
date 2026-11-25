@@ -139,3 +139,29 @@ func (r *Repo) WriteWorkFile(path, text string) error {
 	}
 	return os.WriteFile(full, []byte(text), info.Mode().Perm())
 }
+
+// LastMessage is the message of the commit checked out.
+func (r *Repo) LastMessage() string {
+	out, _ := r.Git("log", "-1", "--format=%B")
+	return out
+}
+
+// Amend replaces the commit checked out with one that has the message
+// and, unless only the message changes, what is staged too. Hooks run as
+// for a commit.
+func (r *Repo) Amend(message string, messageOnly bool) error {
+	args := []string{"commit", "-q", "--amend", "-F", "-"}
+	if messageOnly {
+		args = append(args, "--only")
+	}
+	cmd := r.command(args...)
+	cmd.Stdin = strings.NewReader(message)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		if msg := strings.TrimSpace(string(out)); msg != "" {
+			return errors.New(msg)
+		}
+		return err
+	}
+	return nil
+}

@@ -761,5 +761,31 @@
         "example": "2"
       }
     }
+  },
+  "commitAmend": "Amend the last commit",
+  "@commitAmend": {
+    "description": "Check box under the commit message: what is staged is added to the last commit instead of making a new one."
+  },
+  "menuReword": "Edit the commit message…",
+  "@menuReword": {
+    "description": "Menu item of the commit checked out: opens the dialog that changes its message."
+  },
+  "rewordTitle": "Edit the message of the last commit",
+  "@rewordTitle": {
+    "description": "Title of that dialog."
+  },
+  "rewordSave": "Save",
+  "@rewordSave": {
+    "description": "Button of that dialog."
+  },
+  "opAmend": "the amend of “{subject}”",
+  "@opAmend": {
+    "description": "Names an amend, after Undo or Redo.",
+    "placeholders": {
+      "subject": {
+        "type": "String",
+        "example": "Fix the parser"
+      }
+    }
   }
 }

@@ -341,6 +341,11 @@ func (a *App) commitMenu(c *ui.Context, m *ui.Menu, cm *git.Commit) {
 			a.mergeItem(m, ref.Name)
 		}
 	}
+	if hash == a.head && a.doing.Kind == "" {
+		if m.Item(locales.MenuReword()).Chosen() {
+			a.later(a.askReword)
+		}
+	}
 	// A merge has no one change to pick or to revert.
 	one, picked := len(cm.Parents) < 2, *cm
 	if m.Item(locales.MenuCherryPick()).Disabled(!one || hash == a.head).Chosen() {

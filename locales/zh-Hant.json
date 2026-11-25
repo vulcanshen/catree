@@ -135,5 +135,10 @@
   "conflictProgress": "已決定 {picked}／{count} 處衝突",
   "conflictSave": "存檔並標成已解決",
   "progressLoose": "有檔案衝突",
-  "progressLooseConflicts": "有 {count} 個檔案衝突，在下面標成 U。點檔案可以一處一處選要哪一邊，按右鍵可以整個檔案選一邊。如果這是取回暫存造成的，那份暫存還留著，確定東西都拿到了再刪。"
+  "progressLooseConflicts": "有 {count} 個檔案衝突，在下面標成 U。點檔案可以一處一處選要哪一邊，按右鍵可以整個檔案選一邊。如果這是取回暫存造成的，那份暫存還留著，確定東西都拿到了再刪。",
+  "commitAmend": "修改上一個 commit（amend）",
+  "menuReword": "修改 commit 訊息…",
+  "rewordTitle": "修改上一個 commit 的訊息",
+  "rewordSave": "儲存",
+  "opAmend": "：amend「{subject}」"
 }

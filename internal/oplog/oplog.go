@@ -230,7 +230,7 @@ var (
 // keepsTree reports whether undoing and redoing a kind of step leave the
 // work tree and the index alone: a commit only names what was staged, so
 // taking it back leaves that staged.
-func keepsTree(kind string) bool { return kind == "commit" }
+func keepsTree(kind string) bool { return kind == "commit" || kind == "amend" }
 
 // Undo takes the last step back: HEAD and the refs go where they were
 // before it. The work tree follows, keeping changes not committed; when
