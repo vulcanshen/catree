@@ -122,7 +122,7 @@ func found(c *ui.Context, text, query string, start bool, swell float32) ui.Elem
 	if query == "" || len(lower) != len(text) || !strings.Contains(lower, query) || start && !strings.HasPrefix(lower, query) {
 		return ui.Text(c, text)
 	}
-	mark := ui.Span{Background: ui.Hex("#ffd60a"), Color: ui.Hex("#000000"), Radius: 4, PaddingX: 2 + 4*swell, PaddingY: 1 + 3*swell}
+	mark := ui.Span{Background: ui.Hex("#ffd60a"), Color: ui.Hex("#000000"), Weight: 700, Radius: 4, PaddingX: 2 + 4*swell, PaddingY: 1 + 3*swell}
 	var spans []ui.Span
 	for at := 0; at < len(text); {
 		i := strings.Index(lower[at:], query)
@@ -179,6 +179,8 @@ func (a *App) searchField(c *ui.Context) {
 	case field.Changed():
 		a.later(func() { a.findFrom(true, true) })
 	case field.Submitted():
-		a.later(func() { a.findFrom(true, false) })
+		// Shift+Enter submits as Enter does: Shift, held, goes back.
+		forward := c.Modifiers()&ui.Shift == 0
+		a.later(func() { a.findFrom(forward, false) })
 	}
 }

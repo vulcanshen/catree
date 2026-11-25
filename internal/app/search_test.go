@@ -33,7 +33,7 @@ func TestSearchCommits(t *testing.T) {
 	first := subject(a)
 	wantTexts(t, tt, locales.SearchCount("1", "3"))
 
-	// Enter goes to the next, around the end.
+	// Enter goes to the next, around the end, and Shift+Enter back.
 	seen := map[string]bool{first: true}
 	for range 2 {
 		tt.Key(0, ui.KeyEnter)
@@ -47,6 +47,16 @@ func TestSearchCommits(t *testing.T) {
 	tt.Frame()
 	if subject(a) != first {
 		t.Errorf("after the last comes %q, not the first, %q", subject(a), first)
+	}
+
+	// Shift+Enter goes back: from the first, around to the last.
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	second := subject(a)
+	tt.Key(ui.Shift, ui.KeyEnter)
+	tt.Frame()
+	if subject(a) != first {
+		t.Errorf("Shift+Enter went from %q to %q, not back to %q", second, subject(a), first)
 	}
 
 	// By the start of a hash, and by author; nothing found says so.
