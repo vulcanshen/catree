@@ -54,8 +54,23 @@ func TestDragATabAlongTheBar(t *testing.T) {
 	} else if tabs[active] != shown && filepath.Base(tabs[active].Dir()) != first {
 		t.Errorf("tab %d is shown", active)
 	}
-	// And back.
-	drag(t, tt, first, -(r.W + 60), 0)
+	// And back, the name under the pointer all the way: it never leaps
+	// when the two change places.
+	at, _ := tt.Find(first)
+	x, y := at.X+at.W/2, at.Y+at.H/2
+	tt.Press(x, y)
+	tt.Frame()
+	for dx := float32(4); dx <= r.W+60; dx += 4 {
+		tt.Move(x-dx, y)
+		tt.Frame()
+		now, _ := tt.Find(first)
+		if off := now.X + now.W/2 - (x - dx); off > 6 || off < -6 {
+			t.Fatalf("dragged by %v, the name is %v from the pointer", dx, off)
+		}
+	}
+	tt.Release(x-(r.W+60), y)
+	tt.Frame()
+	tt.Frame()
 	if tabs, _ := s.Tabs(); filepath.Base(tabs[0].Dir()) != first {
 		t.Errorf("after the drag back the first tab is %s", tabs[0].Dir())
 	}

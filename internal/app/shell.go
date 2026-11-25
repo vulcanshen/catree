@@ -430,16 +430,20 @@ func (s *Shell) dragTab(frame, pill ui.Element, i int) bool {
 		return true
 	}
 	if w := s.widths[s.tabs[to]]; w > 0 && max(s.dragX, -s.dragX) > w/2 {
-		// The other makes room, sliding by the width of this one.
-		own := s.widths[tab] + 2
-		if s.dragX > 0 {
-			s.dragX -= w + 2
-			s.slideTab(s.tabs[to], own, s.now)
-		} else {
-			s.dragX += w + 2
-			s.slideTab(s.tabs[to], -own, s.now)
-		}
-		s.later(func() { s.Move(i, to) })
+		// The other makes room, sliding by the width of this one: with
+		// the change of places, after this frame, which is built with the
+		// tabs where they were.
+		own, other, now := s.widths[tab]+2, s.tabs[to], s.now
+		s.later(func() {
+			if s.dragX > 0 {
+				s.dragX -= w + 2
+				s.slideTab(other, own, now)
+			} else {
+				s.dragX += w + 2
+				s.slideTab(other, -own, now)
+			}
+			s.Move(i, to)
+		})
 	}
 	return true
 }
