@@ -15,6 +15,7 @@ import (
 	"github.com/vulcanshen/catree/internal/app"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/internal/theme"
+	"github.com/vulcanshen/catree/locales"
 )
 
 func main() {
@@ -41,16 +42,50 @@ func main() {
 				}
 			}
 		}
-		s.SetLocale = mygo.App.SetLocale
+		// The tabs are the title bar: the window has none of its own.
 		win := mygo.NewWindow(mygo.WindowOptions{
-			Title:     "Catree",
-			Width:     1400,
-			Height:    860,
-			MinWidth:  800,
-			MinHeight: 480,
-			StateKey:  "main",
-			Content:   ui.View(s.View),
+			Title:         "Catree",
+			TitleBarStyle: mygo.TitleBarHidden,
+			Width:         1400,
+			Height:        860,
+			MinWidth:      800,
+			MinHeight:     480,
+			StateKey:      "main",
+			Content:       ui.View(s.View),
 		})
+		// The menu bar, in the language shown: Close closes a tab before
+		// it closes the window, and the tabs have the usual keys.
+		setMenu := func() {
+			do := func(fn func()) func(*mygo.MenuItem, *mygo.Window) {
+				return func(*mygo.MenuItem, *mygo.Window) { win.Update(fn) }
+			}
+			mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
+				{Role: mygo.RoleAppMenu},
+				{Label: locales.MenuFile(), Submenu: []*mygo.MenuItem{
+					{Label: locales.OpenRepository(), Accelerator: "CmdOrCtrl+O", Click: do(s.Pick)},
+					mygo.Separator(),
+					{Label: locales.MenuCloseTab(), Accelerator: "CmdOrCtrl+W", Click: do(func() {
+						if !s.CloseActive() {
+							win.Close()
+						}
+					})},
+				}},
+				{Role: mygo.RoleEditMenu},
+				{Role: mygo.RoleViewMenu},
+				{Role: mygo.RoleWindowMenu, Submenu: []*mygo.MenuItem{
+					{Role: mygo.RoleMinimize},
+					{Role: mygo.RoleZoom},
+					mygo.Separator(),
+					{Label: locales.MenuNextTab(), Accelerator: "Ctrl+Tab", Click: do(func() { s.Next(1) })},
+					{Label: locales.MenuPreviousTab(), Accelerator: "Ctrl+Shift+Tab", Click: do(func() { s.Next(-1) })},
+				}},
+			}))
+		}
+		setMenu()
+		s.SetLocale = func(tag string) {
+			mygo.App.SetLocale(tag)
+			setMenu()
+		}
 		s.Go = func(f func()) { go f() }
 		s.Post = win.Update
 		s.OnTitle = func(name string) {

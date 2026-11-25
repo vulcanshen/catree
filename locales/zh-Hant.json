@@ -175,5 +175,11 @@
   "tabFetchFailed": "上一次背景抓取失敗了，遠端可能需要密碼。按「抓取」可以看到原因。",
   "settingsFetch": "背景自動抓取",
   "settingsFetchOff": "不要",
-  "settingsFetchMinutes": "每 {count} 分鐘"
+  "settingsFetchMinutes": "每 {count} 分鐘",
+  "welcomeOpen": "開啟 repo…",
+  "problemDismiss": "知道了",
+  "menuFile": "檔案",
+  "menuCloseTab": "關閉分頁",
+  "menuNextTab": "顯示下一個分頁",
+  "menuPreviousTab": "顯示上一個分頁"
 }

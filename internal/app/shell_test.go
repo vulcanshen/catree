@@ -37,7 +37,7 @@ func TestOpenRepositoriesInTabs(t *testing.T) {
 	wantTexts(t, tt, "Catree", locales.OpenRepository())
 
 	s.PickFolder = func() string { return one.Dir }
-	click(t, tt, locales.OpenRepository())
+	click(t, tt, locales.WelcomeOpen())
 	tt.Frame()
 	wantTexts(t, tt, filepath.Base(one.Dir), "Merge feature")
 	if title != filepath.Base(one.Dir) {
@@ -106,9 +106,48 @@ func TestNotARepository(t *testing.T) {
 	s, tt := shell(t)
 	dir := t.TempDir()
 	s.PickFolder = func() string { return dir }
-	click(t, tt, locales.OpenRepository())
+	click(t, tt, locales.WelcomeOpen())
 	tt.Frame()
-	wantTexts(t, tt, locales.OpenNotARepository(dir))
+	wantTexts(t, tt, locales.OpenNotARepository(tilde(dir)))
+
+	// With a repository open too, and until it is dismissed.
+	s.Open(gittest.Sample(t).Dir)
+	s.Pick()
+	tt.Frame()
+	wantTexts(t, tt, locales.OpenNotARepository(tilde(dir)), "Merge feature")
+	click(t, tt, locales.ProblemDismiss())
+	if slices.Contains(tt.Texts(), locales.OpenNotARepository(tilde(dir))) {
+		t.Error("still shown after it was dismissed")
+	}
+}
+
+// The diff of a file follows the file as an editor writes it.
+func TestTheDiffFollowsTheFile(t *testing.T) {
+	r := gittest.Sample(t)
+	r.Write("README.md", "# First\n")
+	s, tt := shell(t)
+	s.Open(r.Dir)
+	tt.Frame()
+	click(t, tt, locales.WipTitle())
+	click(t, tt, "README.md")
+	tabs, _ := s.Tabs()
+	a := tabs[0]
+	if a.diffNew != "# First\n" {
+		t.Fatalf("the diff shows %q", a.diffNew)
+	}
+	r.Write("README.md", "# Second\n")
+	s.Tick()
+	tt.Frame()
+	if a.diff == nil || a.diffNew != "# Second\n" {
+		t.Errorf("after the file changed the diff shows %q", a.diffNew)
+	}
+	// Back as it was committed, there is no change left to show.
+	r.Git("checkout", "--", "README.md")
+	s.Tick()
+	tt.Frame()
+	if a.open != nil {
+		t.Error("the diff of a change that is no more is still open")
+	}
 }
 
 // What changes outside the app shows at the next tick: changes not

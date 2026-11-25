@@ -124,6 +124,7 @@ type App struct {
 	openEntry        *git.StatusEntry
 	openStaged       bool
 	diffOld, diffNew string
+	openLoad         func() (before, after string, binary bool, err error)
 	diffErr          error
 
 	sidebarW  float32
@@ -426,6 +427,36 @@ func (a *App) Refresh() {
 			}
 			a.setDoing(doing)
 			a.setStatus(status)
+			a.followFile()
+		})
+	})
+}
+
+// followFile shows again the diff of an uncommitted change whose file
+// was written since, as in an editor: with what it holds now, or closed
+// when the change is no more.
+func (a *App) followFile() {
+	e, load, file := a.openEntry, a.openLoad, a.open
+	if e == nil || load == nil || a.diff == nil {
+		return
+	}
+	still := false
+	for _, now := range a.status {
+		if now.Path == e.Path && ((a.openStaged && now.Staged != 0) || (!a.openStaged && now.Unstaged != 0)) {
+			still = true
+		}
+	}
+	if !still {
+		a.closeDiff()
+		return
+	}
+	a.Go(func() {
+		before, after, _, err := load()
+		a.Post(func() {
+			if err != nil || a.open != file || (before == a.diffOld && after == a.diffNew) {
+				return
+			}
+			a.reopen(e.Path, a.openStaged)
 		})
 	})
 }
@@ -559,6 +590,7 @@ func (a *App) openChangeDiff(e git.StatusEntry, staged bool) {
 // openDiff shows a diff in place of the graph, of the texts load reads.
 func (a *App) openDiff(of openFile, load func() (before, after string, binary bool, err error)) {
 	file := &of
+	a.openLoad = load
 	a.open, a.diff, a.diffBinary, a.diffErr = file, nil, false, nil
 	a.Go(func() {
 		before, after, binary, err := load()

@@ -985,5 +985,29 @@
         "example": "5"
       }
     }
+  },
+  "welcomeOpen": "Open a repository…",
+  "@welcomeOpen": {
+    "description": "The button of the window without a repository."
+  },
+  "problemDismiss": "Dismiss",
+  "@problemDismiss": {
+    "description": "Button that hides the message saying a directory could not be opened."
+  },
+  "menuFile": "File",
+  "@menuFile": {
+    "description": "The File menu of the menu bar."
+  },
+  "menuCloseTab": "Close Tab",
+  "@menuCloseTab": {
+    "description": "Item of the File menu: close the tab shown, or the window when it has none."
+  },
+  "menuNextTab": "Show Next Tab",
+  "@menuNextTab": {
+    "description": "Item of the Window menu."
+  },
+  "menuPreviousTab": "Show Previous Tab",
+  "@menuPreviousTab": {
+    "description": "Item of the Window menu."
   }
 }

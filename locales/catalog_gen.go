@@ -2571,3 +2571,89 @@ func SettingsFetchMinutes(count int) string { return In(i18n.Locale()).SettingsF
 func (msgs Messages) SettingsFetchMinutes(count int) string {
 	return Catalog.Format(msgs.locale, "settingsFetchMinutes", map[string]any{"count": count})
 }
+
+// WelcomeOpen says "Open a repository…"
+// in the language the app shows.
+//
+// The button of the window without a repository.
+func WelcomeOpen() string { return In(i18n.Locale()).WelcomeOpen() }
+
+// WelcomeOpen says "Open a repository…"
+// in the language of msgs.
+//
+// The button of the window without a repository.
+func (msgs Messages) WelcomeOpen() string {
+	return Catalog.Format(msgs.locale, "welcomeOpen", nil)
+}
+
+// ProblemDismiss says "Dismiss"
+// in the language the app shows.
+//
+// Button that hides the message saying a directory could not be opened.
+func ProblemDismiss() string { return In(i18n.Locale()).ProblemDismiss() }
+
+// ProblemDismiss says "Dismiss"
+// in the language of msgs.
+//
+// Button that hides the message saying a directory could not be opened.
+func (msgs Messages) ProblemDismiss() string {
+	return Catalog.Format(msgs.locale, "problemDismiss", nil)
+}
+
+// MenuFile says "File"
+// in the language the app shows.
+//
+// The File menu of the menu bar.
+func MenuFile() string { return In(i18n.Locale()).MenuFile() }
+
+// MenuFile says "File"
+// in the language of msgs.
+//
+// The File menu of the menu bar.
+func (msgs Messages) MenuFile() string {
+	return Catalog.Format(msgs.locale, "menuFile", nil)
+}
+
+// MenuCloseTab says "Close Tab"
+// in the language the app shows.
+//
+// Item of the File menu: close the tab shown, or the window when it has
+// none.
+func MenuCloseTab() string { return In(i18n.Locale()).MenuCloseTab() }
+
+// MenuCloseTab says "Close Tab"
+// in the language of msgs.
+//
+// Item of the File menu: close the tab shown, or the window when it has
+// none.
+func (msgs Messages) MenuCloseTab() string {
+	return Catalog.Format(msgs.locale, "menuCloseTab", nil)
+}
+
+// MenuNextTab says "Show Next Tab"
+// in the language the app shows.
+//
+// Item of the Window menu.
+func MenuNextTab() string { return In(i18n.Locale()).MenuNextTab() }
+
+// MenuNextTab says "Show Next Tab"
+// in the language of msgs.
+//
+// Item of the Window menu.
+func (msgs Messages) MenuNextTab() string {
+	return Catalog.Format(msgs.locale, "menuNextTab", nil)
+}
+
+// MenuPreviousTab says "Show Previous Tab"
+// in the language the app shows.
+//
+// Item of the Window menu.
+func MenuPreviousTab() string { return In(i18n.Locale()).MenuPreviousTab() }
+
+// MenuPreviousTab says "Show Previous Tab"
+// in the language of msgs.
+//
+// Item of the Window menu.
+func (msgs Messages) MenuPreviousTab() string {
+	return Catalog.Format(msgs.locale, "menuPreviousTab", nil)
+}

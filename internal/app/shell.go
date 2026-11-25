@@ -1,9 +1,11 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -98,7 +100,7 @@ func (s *Shell) open(dir string) {
 		return
 	}
 	if err := s.Open(dir); err != nil {
-		s.problem = locales.OpenNotARepository(dir)
+		s.problem = locales.OpenNotARepository(tilde(dir))
 	}
 }
 
@@ -205,6 +207,37 @@ func (s *Shell) tabMenu(m *ui.Menu, c *ui.Context, i int) {
 
 func (s *Shell) later(fn func()) { s.pending = append(s.pending, fn) }
 
+// Pick asks for a directory and opens it: the menu's Open.
+func (s *Shell) Pick() { s.pick() }
+
+// CloseActive closes the tab shown, and reports whether there was one:
+// with none, the menu's Close closes the window.
+func (s *Shell) CloseActive() bool {
+	if len(s.tabs) == 0 {
+		return false
+	}
+	s.Close(s.active)
+	return true
+}
+
+// Next shows the tab after the one shown, or before it for -1, round
+// the ends.
+func (s *Shell) Next(by int) {
+	if n := len(s.tabs); n > 1 {
+		s.show(((s.active+by)%n + n) % n)
+	}
+}
+
+// tilde writes a path with ~ for the user's home, as shells show it.
+func tilde(path string) string {
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		if rest, ok := strings.CutPrefix(path, home); ok && (rest == "" || rest[0] == filepath.Separator) {
+			return "~" + rest
+		}
+	}
+	return path
+}
+
 // View builds the window.
 func (s *Shell) View(c *ui.Context) {
 	var tab *App
@@ -218,24 +251,15 @@ func (s *Shell) View(c *ui.Context) {
 	themed.Themes, themed.Settings = s.Themes, s.Settings
 	themed.useTheme(c)
 
-	if c.Shortcut(ui.Cmd, ui.KeyO) {
-		s.later(s.pick)
-	}
-	if tab != nil && c.Shortcut(ui.Cmd, ui.KeyW) {
-		active := s.active
-		s.later(func() { s.Close(active) })
-	}
-	if len(s.tabs) > 1 && c.Shortcut(ui.Ctrl, ui.KeyTab) {
-		next := (s.active + 1) % len(s.tabs)
-		s.later(func() { s.show(next) })
-	}
-
 	ui.Column(c).Fill().Children(func() {
+		s.tabBar(c, themed)
+		if s.problem != "" {
+			s.problemBar(c)
+		}
 		if tab == nil {
 			s.welcome(c)
 			return
 		}
-		s.tabBar(c)
 		ui.Column(c.Key(tab.repo.Dir)).Grow(1).FillWidth().Children(func() { tab.body(c) })
 	})
 
@@ -254,8 +278,20 @@ func (s *Shell) View(c *ui.Context) {
 	}
 }
 
+// problemBar says why the last repository could not be opened, until it
+// is dismissed or another is opened.
+func (s *Shell) problemBar(c *ui.Context) {
+	t := c.Theme()
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(10).Padding(6, 12).Background(theme.Mix(t.Background, t.Danger, 0.16)).Children(func() {
+		ui.Text(c, s.problem).TextColor(t.Danger).Shrink(1).MaxLines(2)
+		if ui.Button(c, locales.ProblemDismiss()).Clicked() {
+			s.later(func() { s.problem = "" })
+		}
+	})
+}
+
 // openMenu is the menu that opens a repository: one to choose, or one
-// opened before.
+// opened before, by its name, with where it is.
 func (s *Shell) openMenu(m *ui.Menu) {
 	if m.Item(locales.OpenRepository()).Chosen() {
 		s.later(s.pick)
@@ -273,40 +309,68 @@ func (s *Shell) openMenu(m *ui.Menu) {
 			m.Separator()
 			first = false
 		}
-		if m.Item(dir).Chosen() {
+		if m.Item(filepath.Base(dir)).Trailing(tilde(filepath.Dir(dir))).Chosen() {
 			s.later(func() { s.open(dir) })
 		}
 	}
 }
 
-// tabBar is the row of the repositories open, over the one shown.
-func (s *Shell) tabBar(c *ui.Context) {
+// closeButton is the × of a tab, drawn so that it sits in the middle of
+// its square whatever the font.
+func closeButton(c *ui.Context, label string, color ui.Color) bool {
 	t := c.Theme()
-	bar := s.tabs[s.active].look.sidebar
-	ui.Row(c).FillWidth().AlignItems(ui.End).Padding(6, 8, 0, 8).Gap(2).Background(bar).Children(func() {
+	size := fs(18)
+	btn := ui.Box(c).Role(ui.RoleButton).Label(label).Size(size, size).Shrink(0).Radius(4).Cursor(ui.CursorPointer)
+	if btn.Hovered() {
+		btn.Background(theme.Mix(t.Background, t.Text, 0.16))
+	}
+	btn.Draw(func(p *ui.Painter, b ui.Rect) {
+		// Painter.Line draws no slanted line: a path does.
+		cx, cy, r := b.X+b.W/2, b.Y+b.H/2, b.W*0.2
+		var cross ui.Path
+		cross.MoveTo(cx-r, cy-r).LineTo(cx+r, cy+r).MoveTo(cx-r, cy+r).LineTo(cx+r, cy-r)
+		p.StrokePath(&cross, fs(1.4), color)
+	})
+	return btn.Clicked()
+}
+
+// tabBar is the row of the repositories open, which is the window's
+// title bar too: the window is dragged by it, and it keeps clear of the
+// window's own buttons.
+func (s *Shell) tabBar(c *ui.Context, themed *App) {
+	t := c.Theme()
+	// Behind the tabs, the darkest of the theme: the tab shown stands out
+	// on it, of the color of what is under it.
+	bar := themed.look.sidebar
+	if themed.theme != nil {
+		bar = themed.theme.Color("crust")
+	}
+	room := c.TitleBar()
+	ui.Row(c).FillWidth().MinHeight(max(room.Height, fs(36))).AlignItems(ui.End).
+		Padding(6, room.Right+8, 0, room.Left+8).Gap(2).Background(bar).DragWindow().Children(func() {
 		for i, tab := range s.tabs {
 			active := i == s.active
 			name := filepath.Base(tab.repo.Dir)
-			pill := ui.Row(c.Key(tab.repo.Dir)).AlignItems(ui.Center).Gap(6).Padding(5, 6, 5, 12).
-				Radius(6).Shrink(1).Tooltip(tab.repo.Dir).Cursor(ui.CursorPointer)
+			pill := ui.Row(c.Key(tab.repo.Dir)).AlignItems(ui.Center).Gap(6).Padding(6, 6, 6, 10).
+				Radius(8, 8, 0, 0).Shrink(1).Tooltip(tilde(tab.repo.Dir)).Cursor(ui.CursorPointer)
+			text := t.TextMuted
 			switch {
 			case active:
 				pill.Background(t.Background)
+				text = t.Text
 			case pill.Hovered():
-				pill.Background(theme.Mix(bar, t.Text, 0.08))
+				pill.Background(theme.Mix(bar, t.Text, 0.1))
 			}
 			pill.Children(func() {
 				// A paw print where changes are not committed.
-				ui.Box(c).Size(fs(9), fs(9)).Draw(func(p *ui.Painter, b ui.Rect) {
+				ui.Box(c).Size(fs(10), fs(10)).Draw(func(p *ui.Painter, b ui.Rect) {
 					if tab.wip {
 						drawPaw(p, b.X+b.W/2, b.Y+b.H/2, b.W, 0, t.Warning)
 					}
 				})
-				label := ui.Text(c, name).MaxLines(1).Shrink(1)
+				label := ui.Text(c, name).MaxLines(1).Shrink(1).TextColor(text)
 				if active {
 					label.Bold()
-				} else {
-					label.TextColor(t.TextMuted)
 				}
 				// What the last fetch found on the remote, or that it failed.
 				switch n := tab.behind(); {
@@ -315,7 +379,7 @@ func (s *Shell) tabBar(c *ui.Context) {
 				case n > 0:
 					ui.Text(c, "↓"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(tab.pullColor(t))
 				}
-				if ui.Button(c, "×").Label(locales.TabClose(name)).Padding(0, 5).Clicked() {
+				if closeButton(c, locales.TabClose(name), text) {
 					s.later(func() { s.Close(i) })
 				}
 			})
@@ -324,23 +388,37 @@ func (s *Shell) tabBar(c *ui.Context) {
 			}
 			pill.ContextMenu(func(m *ui.Menu) { s.tabMenu(m, c, i) })
 		}
-		ui.Button(c, "+").Label(locales.OpenRepository()).Padding(2, 9).PopoverMenuButton(s.openMenu)
+		// Without a repository the window itself says how to open one.
+		// The + is as high as a tab, its mark in the middle.
+		if len(s.tabs) > 0 {
+			ui.Row(c).AlignItems(ui.Center).Padding(6, 4).Children(func() {
+				size := fs(18)
+				plus := ui.Box(c).Role(ui.RoleButton).Label(locales.OpenRepository()).Size(size, size).Shrink(0).
+					Radius(4).Cursor(ui.CursorPointer)
+				if plus.Hovered() {
+					plus.Background(theme.Mix(bar, t.Text, 0.16))
+				}
+				plus.Draw(func(p *ui.Painter, b ui.Rect) {
+					cx, cy, r := b.X+b.W/2, b.Y+b.H/2, b.W*0.26
+					p.Line(cx-r, cy, cx+r, cy, fs(1.4), t.TextMuted)
+					p.Line(cx, cy-r, cx, cy+r, fs(1.4), t.TextMuted)
+				})
+				plus.PopoverMenuButton(s.openMenu)
+			})
+		}
 	})
 }
 
 // welcome is the window without a repository: where to open one.
 func (s *Shell) welcome(c *ui.Context) {
 	t := c.Theme()
-	ui.Column(c).Fill().Center().Gap(14).Padding(24).Children(func() {
+	ui.Column(c).Grow(1).FillWidth().Center().Gap(14).Padding(24).Children(func() {
 		ui.Box(c).Size(fs(56), fs(56)).Draw(func(p *ui.Painter, b ui.Rect) {
 			drawPaw(p, b.X+b.W/2, b.Y+b.H/2, b.W, 0, t.Accent)
 		})
 		ui.Text(c, "Catree").FontSize(fs(22)).Bold()
-		if ui.PrimaryButton(c, locales.OpenRepository()).Clicked() {
+		if ui.PrimaryButton(c, locales.WelcomeOpen()).Clicked() {
 			s.later(s.pick)
-		}
-		if s.problem != "" {
-			ui.Text(c, s.problem).TextColor(t.Danger).MaxWidth(fs(520))
 		}
 		if len(s.Settings.Recent) > 0 {
 			ui.Column(c).Gap(2).Width(fs(520)).Padding(10, 0, 0, 0).Children(func() {
@@ -352,7 +430,7 @@ func (s *Shell) welcome(c *ui.Context) {
 					}
 					row.Children(func() {
 						ui.Text(c, filepath.Base(dir)).Bold().MaxLines(1)
-						ui.Text(c, filepath.Dir(dir)).TextColor(t.TextMuted).MaxLines(1).Shrink(1)
+						ui.Text(c, tilde(filepath.Dir(dir))).TextColor(t.TextMuted).MaxLines(1).Shrink(1)
 					})
 					if row.Clicked() {
 						s.later(func() { s.open(dir) })
