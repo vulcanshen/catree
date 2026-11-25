@@ -119,12 +119,20 @@
   "progressMerge": "合併進行到一半",
   "progressCherryPick": "Cherry-pick 進行到一半",
   "progressRevert": "Revert 進行到一半",
-  "progressConflicts": "有 {count} 個檔案衝突，在下面標成 U。每個檔案可以按右鍵選一邊，或在編輯器裡改好再 stage。全部處理完再 commit。",
+  "progressConflicts": "有 {count} 個檔案衝突，在下面標成 U。點檔案可以一處一處選要哪一邊，按右鍵可以整個檔案選一邊。全部處理完再 commit。",
   "progressResolved": "衝突都處理完了，commit 就完成。",
   "abortMerge": "放棄這次合併",
   "abortCherryPick": "放棄這次 cherry-pick",
   "abortRevert": "放棄這次 revert",
   "menuTakeOurs": "用目前分支的版本",
   "menuTakeTheirs": "用要合進來的版本",
-  "localChangesInTheWay": "沒辦法這樣做：會蓋掉你在 {files} 還沒 commit 的修改。請先 commit、暫存或捨棄。"
+  "localChangesInTheWay": "沒辦法這樣做：會蓋掉你在 {files} 還沒 commit 的修改。請先 commit、暫存或捨棄。",
+  "conflictOurs": "目前分支上的",
+  "conflictTheirs": "要合進來的（{name}）",
+  "conflictUseOurs": "用這邊",
+  "conflictUseTheirs": "用合進來的",
+  "conflictUseBoth": "兩邊都留，這邊的在前",
+  "conflictNothing": "這邊沒有內容：這幾行被刪掉了",
+  "conflictProgress": "已決定 {picked}／{count} 處衝突",
+  "conflictSave": "存檔並標成已解決"
 }

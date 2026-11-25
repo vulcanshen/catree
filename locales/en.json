@@ -660,7 +660,7 @@
   "@progressRevert": {
     "description": "Heading over the uncommitted changes while a revert is stopped at conflicts."
   },
-  "progressConflicts": "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. For each, right-click to keep one side, or fix the file in your editor and stage it. Then commit.",
+  "progressConflicts": "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. Click one to pick a side for each conflict in it, or right-click it to take one side whole. Then commit.",
   "@progressConflicts": {
     "description": "Under that heading: how many files are in conflict and what to do.",
     "placeholders": {
@@ -703,5 +703,53 @@
         "example": "README.md, main.go"
       }
     }
+  },
+  "conflictOurs": "On your branch",
+  "@conflictOurs": {
+    "description": "Title of the left side of a conflict: what the branch checked out has."
+  },
+  "conflictTheirs": "Incoming, from {name}",
+  "@conflictTheirs": {
+    "description": "Title of the right side of a conflict: what is being merged in. {name} is a branch or a commit.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "feature"
+      }
+    }
+  },
+  "conflictUseOurs": "Use yours",
+  "@conflictUseOurs": {
+    "description": "Button on the left side of a conflict: resolve it with what the branch checked out has."
+  },
+  "conflictUseTheirs": "Use incoming",
+  "@conflictUseTheirs": {
+    "description": "Button on the right side of a conflict: resolve it with what is being merged in."
+  },
+  "conflictUseBoth": "Keep both, yours first",
+  "@conflictUseBoth": {
+    "description": "Button under a conflict: resolve it with both sides, one after the other."
+  },
+  "conflictNothing": "Nothing here: this side removed the lines",
+  "@conflictNothing": {
+    "description": "Shown in a side of a conflict that has no line."
+  },
+  "conflictProgress": "{picked} of {count, plural, one {# conflict} other {# conflicts}} decided",
+  "@conflictProgress": {
+    "description": "Under the name of a file being resolved.",
+    "placeholders": {
+      "picked": {
+        "type": "int",
+        "example": "1"
+      },
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "conflictSave": "Save and mark resolved",
+  "@conflictSave": {
+    "description": "Button: write the file with the sides picked and stage it."
   }
 }

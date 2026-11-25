@@ -99,10 +99,12 @@ type App struct {
 	dropping dropping
 	pending  []func() // what the view chose, to do once it is built
 
-	open       *openFile // the file whose diff replaces the graph
-	diff       *editor.DiffState
-	diffBinary bool
-	diffErr    error
+	resolve     *resolving // the file in conflict that replaces the graph
+	resolveLoad int
+	open        *openFile // the file whose diff replaces the graph
+	diff        *editor.DiffState
+	diffBinary  bool
+	diffErr     error
 
 	sidebarW  float32
 	centerPct float32
@@ -485,6 +487,15 @@ func (a *App) openCommitFile(fc git.FileChange) {
 // openChange shows the diff of an uncommitted change: what is staged
 // against HEAD, or the work tree against what is staged.
 func (a *App) openChange(e git.StatusEntry, staged bool) {
+	if e.Unstaged == 'U' && !staged {
+		a.openConflict(e)
+		return
+	}
+	a.openChangeDiff(e, staged)
+}
+
+func (a *App) openChangeDiff(e git.StatusEntry, staged bool) {
+	a.resolve = nil
 	head := a.head
 	a.openDiff(openFile{e.Path, e.OldPath}, func() (before, after string, binary bool, err error) {
 		var binBefore, binAfter bool
@@ -546,6 +557,8 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 
 func (a *App) closeDiff() {
 	a.open, a.diff, a.diffBinary, a.diffErr = nil, nil, false, nil
+	a.resolve = nil
+	a.resolveLoad++
 	a.fileRow, a.unstagedRow, a.stagedRow = -1, -1, -1
 }
 
@@ -944,7 +957,9 @@ func (a *App) panels(c *ui.Context) ui.Element {
 		func() {
 			ui.SplitPercent(c, &a.centerPct,
 				func() {
-					if a.open != nil {
+					if a.resolve != nil {
+						a.conflictView(c)
+					} else if a.open != nil {
 						a.diffView(c)
 					} else {
 						ui.Column(c).Fill().Children(func() {

@@ -128,3 +128,14 @@ func (r *Repo) WorkFile(path string) (text string, binary bool, err error) {
 func (r *Repo) IndexFile(path string) (text string, binary bool, err error) {
 	return r.File("", path)
 }
+
+// WriteWorkFile writes a file of the work tree, which exists, keeping
+// its permissions.
+func (r *Repo) WriteWorkFile(path, text string) error {
+	full := filepath.Join(r.Dir, filepath.FromSlash(path))
+	info, err := os.Stat(full)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(full, []byte(text), info.Mode().Perm())
+}

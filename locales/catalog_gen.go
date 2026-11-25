@@ -1744,13 +1744,13 @@ func (msgs Messages) ProgressRevert() string {
 	return Catalog.Format(msgs.locale, "progressRevert", nil)
 }
 
-// ProgressConflicts says "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. For each, right-click to keep one s…"
+// ProgressConflicts says "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. Click one to pick a side for each c…"
 // in the language the app shows.
 //
 // Under that heading: how many files are in conflict and what to do.
 func ProgressConflicts(count int) string { return In(i18n.Locale()).ProgressConflicts(count) }
 
-// ProgressConflicts says "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. For each, right-click to keep one s…"
+// ProgressConflicts says "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. Click one to pick a side for each c…"
 // in the language of msgs.
 //
 // Under that heading: how many files are in conflict and what to do.
@@ -1856,4 +1856,124 @@ func LocalChangesInTheWay(files string) string { return In(i18n.Locale()).LocalC
 // changes are in its way. {files} lists them.
 func (msgs Messages) LocalChangesInTheWay(files string) string {
 	return Catalog.Format(msgs.locale, "localChangesInTheWay", map[string]any{"files": files})
+}
+
+// ConflictOurs says "On your branch"
+// in the language the app shows.
+//
+// Title of the left side of a conflict: what the branch checked out has.
+func ConflictOurs() string { return In(i18n.Locale()).ConflictOurs() }
+
+// ConflictOurs says "On your branch"
+// in the language of msgs.
+//
+// Title of the left side of a conflict: what the branch checked out has.
+func (msgs Messages) ConflictOurs() string {
+	return Catalog.Format(msgs.locale, "conflictOurs", nil)
+}
+
+// ConflictTheirs says "Incoming, from {name}"
+// in the language the app shows.
+//
+// Title of the right side of a conflict: what is being merged in. {name} is
+// a branch or a commit.
+func ConflictTheirs(name string) string { return In(i18n.Locale()).ConflictTheirs(name) }
+
+// ConflictTheirs says "Incoming, from {name}"
+// in the language of msgs.
+//
+// Title of the right side of a conflict: what is being merged in. {name} is
+// a branch or a commit.
+func (msgs Messages) ConflictTheirs(name string) string {
+	return Catalog.Format(msgs.locale, "conflictTheirs", map[string]any{"name": name})
+}
+
+// ConflictUseOurs says "Use yours"
+// in the language the app shows.
+//
+// Button on the left side of a conflict: resolve it with what the branch
+// checked out has.
+func ConflictUseOurs() string { return In(i18n.Locale()).ConflictUseOurs() }
+
+// ConflictUseOurs says "Use yours"
+// in the language of msgs.
+//
+// Button on the left side of a conflict: resolve it with what the branch
+// checked out has.
+func (msgs Messages) ConflictUseOurs() string {
+	return Catalog.Format(msgs.locale, "conflictUseOurs", nil)
+}
+
+// ConflictUseTheirs says "Use incoming"
+// in the language the app shows.
+//
+// Button on the right side of a conflict: resolve it with what is being
+// merged in.
+func ConflictUseTheirs() string { return In(i18n.Locale()).ConflictUseTheirs() }
+
+// ConflictUseTheirs says "Use incoming"
+// in the language of msgs.
+//
+// Button on the right side of a conflict: resolve it with what is being
+// merged in.
+func (msgs Messages) ConflictUseTheirs() string {
+	return Catalog.Format(msgs.locale, "conflictUseTheirs", nil)
+}
+
+// ConflictUseBoth says "Keep both, yours first"
+// in the language the app shows.
+//
+// Button under a conflict: resolve it with both sides, one after the other.
+func ConflictUseBoth() string { return In(i18n.Locale()).ConflictUseBoth() }
+
+// ConflictUseBoth says "Keep both, yours first"
+// in the language of msgs.
+//
+// Button under a conflict: resolve it with both sides, one after the other.
+func (msgs Messages) ConflictUseBoth() string {
+	return Catalog.Format(msgs.locale, "conflictUseBoth", nil)
+}
+
+// ConflictNothing says "Nothing here: this side removed the lines"
+// in the language the app shows.
+//
+// Shown in a side of a conflict that has no line.
+func ConflictNothing() string { return In(i18n.Locale()).ConflictNothing() }
+
+// ConflictNothing says "Nothing here: this side removed the lines"
+// in the language of msgs.
+//
+// Shown in a side of a conflict that has no line.
+func (msgs Messages) ConflictNothing() string {
+	return Catalog.Format(msgs.locale, "conflictNothing", nil)
+}
+
+// ConflictProgress says "{picked} of {count, plural, one {# conflict} other {# conflicts}} decided"
+// in the language the app shows.
+//
+// Under the name of a file being resolved.
+func ConflictProgress(picked int, count int) string {
+	return In(i18n.Locale()).ConflictProgress(picked, count)
+}
+
+// ConflictProgress says "{picked} of {count, plural, one {# conflict} other {# conflicts}} decided"
+// in the language of msgs.
+//
+// Under the name of a file being resolved.
+func (msgs Messages) ConflictProgress(picked int, count int) string {
+	return Catalog.Format(msgs.locale, "conflictProgress", map[string]any{"picked": picked, "count": count})
+}
+
+// ConflictSave says "Save and mark resolved"
+// in the language the app shows.
+//
+// Button: write the file with the sides picked and stage it.
+func ConflictSave() string { return In(i18n.Locale()).ConflictSave() }
+
+// ConflictSave says "Save and mark resolved"
+// in the language of msgs.
+//
+// Button: write the file with the sides picked and stage it.
+func (msgs Messages) ConflictSave() string {
+	return Catalog.Format(msgs.locale, "conflictSave", nil)
 }

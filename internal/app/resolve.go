@@ -1,0 +1,167 @@
+package app
+
+import (
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/conflict"
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/theme"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// A resolving is a file in conflict, shown conflict by conflict in place
+// of the graph, with the side picked for each.
+type resolving struct {
+	path   string
+	blocks []conflict.Block
+	picks  []conflict.Pick // one for each conflict, in order
+}
+
+func (r *resolving) picked() int {
+	n := 0
+	for _, p := range r.picks {
+		if p != conflict.None {
+			n++
+		}
+	}
+	return n
+}
+
+// openConflict shows a file in conflict to resolve, or its diff when it
+// has no markers to pick between: a binary file, or one a side deleted.
+func (a *App) openConflict(e git.StatusEntry) {
+	a.closeDiff()
+	a.resolveLoad++
+	load := a.resolveLoad
+	a.Go(func() {
+		text, binary, err := a.repo.WorkFile(e.Path)
+		blocks, ok := conflict.Parse(text)
+		a.Post(func() {
+			if load != a.resolveLoad {
+				return
+			}
+			if err != nil || binary || !ok {
+				a.openChangeDiff(e, false)
+				return
+			}
+			n := 0
+			for _, b := range blocks {
+				if b.Conflict {
+					n++
+				}
+			}
+			a.resolve = &resolving{path: e.Path, blocks: blocks, picks: make([]conflict.Pick, n)}
+		})
+	})
+}
+
+// saveResolved writes the file with the sides picked and stages it,
+// which tells git the conflict is resolved.
+func (a *App) saveResolved() {
+	r := a.resolve
+	if r == nil || r.picked() < len(r.picks) {
+		return
+	}
+	text := conflict.Resolve(r.blocks, r.picks)
+	a.change(func() error {
+		if err := a.repo.WriteWorkFile(r.path, text); err != nil {
+			return err
+		}
+		return a.repo.Stage(r.path)
+	})
+}
+
+// edges keeps the lines of a text nearest a conflict: the last of what
+// is before one, the first of what is after, three of each, with a mark
+// where lines are left out.
+func edges(text string, before, after bool) string {
+	const keep = 3
+	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
+	switch {
+	case before && after && len(lines) > 2*keep+1:
+		lines = append(append(append([]string{}, lines[:keep]...), "⋯"), lines[len(lines)-keep:]...)
+	case before && !after && len(lines) > keep:
+		lines = append([]string{"⋯"}, lines[len(lines)-keep:]...)
+	case after && !before && len(lines) > keep:
+		lines = append(append([]string{}, lines[:keep]...), "⋯")
+	}
+	return strings.Join(lines, "\n")
+}
+
+func (a *App) conflictView(c *ui.Context) {
+	t := c.Theme()
+	r := a.resolve
+	ui.Column(c).Fill().Children(func() {
+		ui.Row(c).Padding(6, 12).Gap(12).AlignItems(ui.Center).FillWidth().Children(func() {
+			if ui.Button(c, locales.DiffBack()).Clicked() {
+				a.later(a.closeDiff)
+			}
+			ui.Column(c).Grow(1).Shrink(1).Children(func() {
+				ui.Text(c, r.path).Bold().MaxLines(1)
+				ui.Text(c, locales.ConflictProgress(r.picked(), len(r.picks))).FontSize(12).TextColor(t.TextMuted).MaxLines(1)
+			})
+			if ui.PrimaryButton(c, locales.ConflictSave()).Disabled(a.busy || r.picked() < len(r.picks)).Clicked() {
+				a.later(a.saveResolved)
+			}
+		})
+		ui.Divider(c)
+		ui.Scroll(c).Grow(1).FillWidth().Children(func() {
+			ui.Column(c).Padding(12).Gap(10).FillWidth().Children(func() {
+				n := 0
+				for i, b := range r.blocks {
+					if !b.Conflict {
+						code(c, edges(b.Text, i > 0, i < len(r.blocks)-1)).TextColor(t.TextMuted).Padding(0, 10)
+						continue
+					}
+					a.conflictBlock(c.Key(i), b, &r.picks[n])
+					n++
+				}
+			})
+		})
+	})
+}
+
+func code(c *ui.Context, text string) ui.Element {
+	return ui.Text(c, text).Font("monospace").FontSize(12).FillWidth()
+}
+
+// conflictBlock shows a conflict's two sides next to each other, each
+// with the button that picks it, and one that keeps both.
+func (a *App) conflictBlock(c *ui.Context, b conflict.Block, pick *conflict.Pick) {
+	t := c.Theme()
+	side := func(title, text, use string, mine conflict.Pick, color ui.Color) {
+		on := *pick == mine || *pick == conflict.Both
+		box := ui.Column(c).Grow(1).Basis(0).Shrink(1).Gap(6).Padding(8, 10).Radius(6).Border(1, t.Border)
+		if on {
+			box.Border(1, color).Background(theme.Mix(t.Background, color, 0.14))
+		}
+		box.Children(func() {
+			ui.Row(c).AlignItems(ui.Center).Gap(8).FillWidth().Children(func() {
+				ui.Text(c, title).FontSize(11).Bold().TextColor(color).Grow(1).Shrink(1).MaxLines(1)
+				if ui.Button(c, use).Clicked() {
+					*pick = mine
+				}
+			})
+			if text == "" {
+				ui.Text(c, locales.ConflictNothing()).FontSize(12).Italic().TextColor(t.TextMuted)
+			} else {
+				code(c, strings.TrimSuffix(text, "\n"))
+			}
+		})
+	}
+	ui.Column(c).Gap(6).FillWidth().Children(func() {
+		ui.Row(c).Gap(10).FillWidth().Children(func() {
+			side(locales.ConflictOurs(), b.Ours, locales.ConflictUseOurs(), conflict.Ours, t.Accent)
+			side(locales.ConflictTheirs(b.TheirsName), b.Theirs, locales.ConflictUseTheirs(), conflict.Theirs, t.Success)
+		})
+		ui.Row(c).FillWidth().Children(func() {
+			ui.Spacer(c)
+			if ui.Button(c, locales.ConflictUseBoth()).Clicked() {
+				*pick = conflict.Both
+			}
+			ui.Spacer(c)
+		})
+	})
+}
