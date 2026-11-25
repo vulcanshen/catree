@@ -1,7 +1,11 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
+
+	"github.com/vulcanshen/catree/internal/git/gittest"
 
 	"github.com/vulcanshen/catree/locales"
 )
@@ -44,5 +48,32 @@ func TestApplyAndDropAStash(t *testing.T) {
 	click(t, tt, locales.DeleteAskConfirm())
 	if s.Git("stash", "list") != "" || tt.HasText("stash@{0}") {
 		t.Error("the stash is still there")
+	}
+}
+
+// A stash that conflicts with what was committed since is applied with
+// the conflicts to resolve, and kept.
+func TestPopAStashThatConflicts(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Write("README.md", "# Stashed\n")
+	a, tt := open(t, s)
+	click(t, tt, locales.StashButton())
+	s.Commit("Say more", "README.md", "# Sample, and more\n")
+	a.Refresh()
+	tt.Frame()
+
+	click(t, tt, locales.PopButton())
+	if a.notice != "" || a.conflicts() != 1 || s.Git("stash", "list") == "" {
+		t.Fatalf("notice %q, %d conflicts, stashes %q", a.notice, a.conflicts(), s.Git("stash", "list"))
+	}
+	wantTexts(t, tt, locales.ProgressLoose(), locales.ProgressLooseConflicts(1))
+	click(t, tt, "README.md")
+	click(t, tt, locales.ConflictUseTheirs())
+	click(t, tt, locales.ConflictSave())
+	if got, _ := os.ReadFile(filepath.Join(s.Dir, "README.md")); string(got) != "# Stashed\n" {
+		t.Errorf("README.md holds %q", got)
+	}
+	if tt.HasText(locales.ProgressLoose()) {
+		t.Error("still says there are conflicts")
 	}
 }

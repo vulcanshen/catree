@@ -1977,3 +1977,33 @@ func ConflictSave() string { return In(i18n.Locale()).ConflictSave() }
 func (msgs Messages) ConflictSave() string {
 	return Catalog.Format(msgs.locale, "conflictSave", nil)
 }
+
+// ProgressLoose says "Files are in conflict"
+// in the language the app shows.
+//
+// Heading over the uncommitted changes when files are in conflict with no
+// merge under way, as after a stash that did not apply cleanly.
+func ProgressLoose() string { return In(i18n.Locale()).ProgressLoose() }
+
+// ProgressLoose says "Files are in conflict"
+// in the language of msgs.
+//
+// Heading over the uncommitted changes when files are in conflict with no
+// merge under way, as after a stash that did not apply cleanly.
+func (msgs Messages) ProgressLoose() string {
+	return Catalog.Format(msgs.locale, "progressLoose", nil)
+}
+
+// ProgressLooseConflicts says "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. Click one to pick a side for each c…"
+// in the language the app shows.
+//
+// Under that heading.
+func ProgressLooseConflicts(count int) string { return In(i18n.Locale()).ProgressLooseConflicts(count) }
+
+// ProgressLooseConflicts says "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. Click one to pick a side for each c…"
+// in the language of msgs.
+//
+// Under that heading.
+func (msgs Messages) ProgressLooseConflicts(count int) string {
+	return Catalog.Format(msgs.locale, "progressLooseConflicts", map[string]any{"count": count})
+}

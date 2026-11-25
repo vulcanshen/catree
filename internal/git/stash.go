@@ -1,5 +1,7 @@
 package git
 
+import "strings"
+
 // Stash puts the changes not committed away, new files too, and leaves
 // the work tree as HEAD has it.
 func (r *Repo) Stash() error {
@@ -12,14 +14,25 @@ func (r *Repo) Stash() error {
 // in its way.
 func (r *Repo) ApplyStash(name string) error {
 	_, err := r.run("stash", "apply", "--index", "--quiet", name)
-	if err != nil {
+	if err != nil && !r.unmerged() {
 		// What was staged cannot always be staged again.
 		_, err = r.run("stash", "apply", "--quiet", name)
+	}
+	if err != nil && r.unmerged() {
+		// It applied, with conflicts left in the files to resolve.
+		return ErrConflicts
 	}
 	return err
 }
 
-// PopStash brings a stash back and, when that went well, drops it.
+// unmerged reports whether files are in conflict.
+func (r *Repo) unmerged() bool {
+	out, _ := r.run("diff", "--name-only", "--diff-filter=U")
+	return strings.TrimSpace(string(out)) != ""
+}
+
+// PopStash brings a stash back and, when that went well, drops it: with
+// conflicts the stash is kept, and the error is ErrConflicts.
 func (r *Repo) PopStash(name string) error {
 	if err := r.ApplyStash(name); err != nil {
 		return err

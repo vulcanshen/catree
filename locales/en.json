@@ -751,5 +751,19 @@
   "conflictSave": "Save and mark resolved",
   "@conflictSave": {
     "description": "Button: write the file with the sides picked and stage it."
+  },
+  "progressLoose": "Files are in conflict",
+  "@progressLoose": {
+    "description": "Heading over the uncommitted changes when files are in conflict with no merge under way, as after a stash that did not apply cleanly."
+  },
+  "progressLooseConflicts": "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. Click one to pick a side for each conflict in it, or right-click it to take one side whole. If this came from a stash, the stash is still there: delete it once you have what you need.",
+  "@progressLooseConflicts": {
+    "description": "Under that heading.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
   }
 }

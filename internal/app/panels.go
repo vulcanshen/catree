@@ -516,10 +516,19 @@ func statusColor(t *ui.Theme, status byte) ui.Color {
 // progressBanner says, over the uncommitted changes, what is stopped
 // halfway and how to go on, with the button that gives it up.
 func (a *App) progressBanner(c *ui.Context) {
+	t := c.Theme()
 	if a.doing.Kind == "" {
+		// Conflicts with nothing under way: a stash that did not apply
+		// cleanly. There is nothing to conclude, nor to abort.
+		if n := a.conflicts(); n > 0 {
+			ui.Column(c).Padding(10, 12).Gap(6).FillWidth().Children(func() {
+				ui.Text(c, locales.ProgressLoose()).Bold().TextColor(t.Warning)
+				ui.Text(c, locales.ProgressLooseConflicts(n)).FontSize(12).TextColor(t.TextMuted)
+			})
+			ui.Divider(c)
+		}
 		return
 	}
-	t := c.Theme()
 	title, abort := locales.ProgressMerge(), locales.AbortMerge()
 	switch a.doing.Kind {
 	case "cherry-pick":

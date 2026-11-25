@@ -134,5 +134,7 @@
   "conflictUseBoth": "兩邊都留，這邊的在前",
   "conflictNothing": "這邊沒有內容：這幾行被刪掉了",
   "conflictProgress": "已決定 {picked}／{count} 處衝突",
-  "conflictSave": "存檔並標成已解決"
+  "conflictSave": "存檔並標成已解決",
+  "progressLoose": "有檔案衝突",
+  "progressLooseConflicts": "有 {count} 個檔案衝突，在下面標成 U。點檔案可以一處一處選要哪一邊，按右鍵可以整個檔案選一邊。如果這是取回暫存造成的，那份暫存還留著，確定東西都拿到了再刪。"
 }

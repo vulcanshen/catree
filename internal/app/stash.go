@@ -14,11 +14,11 @@ import (
 func (a *App) stash() { a.operate("", "", "", a.repo.Stash) }
 
 func (a *App) applyStash(name string) {
-	a.operate("", "", "", func() error { return a.repo.ApplyStash(name) })
+	a.operate("", "", "", func() error { return stopped(a.repo.ApplyStash(name)) })
 }
 
 func (a *App) popStash(name string) {
-	a.operate("", "", "", func() error { return a.repo.PopStash(name) })
+	a.operate("", "", "", func() error { return stopped(a.repo.PopStash(name)) })
 }
 
 // lastStash is the newest stash, "" when there is none.
