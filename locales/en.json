@@ -550,10 +550,6 @@
       }
     }
   },
-  "mergeConflicts": "Can't merge: both sides changed the same lines. Catree can't resolve conflicts yet, so nothing was changed.",
-  "@mergeConflicts": {
-    "description": "Shown in the toolbar when a merge stopped at conflicts and was aborted."
-  },
   "stashButton": "Stash",
   "@stashButton": {
     "description": "Toolbar button: put the uncommitted changes away in a stash. Verb, short."
@@ -652,12 +648,60 @@
       }
     }
   },
-  "pickConflicts": "Can't cherry-pick: this commit changes lines that are different here. Catree can't resolve conflicts yet, so nothing was changed.",
-  "@pickConflicts": {
-    "description": "Shown in the toolbar when a cherry-pick stopped at conflicts and was aborted."
+  "progressMerge": "A merge is under way",
+  "@progressMerge": {
+    "description": "Heading over the uncommitted changes while a merge is stopped at conflicts."
   },
-  "revertConflicts": "Can't revert: later commits changed the same lines. Catree can't resolve conflicts yet, so nothing was changed.",
-  "@revertConflicts": {
-    "description": "Shown in the toolbar when a revert stopped at conflicts and was aborted."
+  "progressCherryPick": "A cherry-pick is under way",
+  "@progressCherryPick": {
+    "description": "Heading over the uncommitted changes while a cherry-pick is stopped at conflicts."
+  },
+  "progressRevert": "A revert is under way",
+  "@progressRevert": {
+    "description": "Heading over the uncommitted changes while a revert is stopped at conflicts."
+  },
+  "progressConflicts": "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. For each, right-click to keep one side, or fix the file in your editor and stage it. Then commit.",
+  "@progressConflicts": {
+    "description": "Under that heading: how many files are in conflict and what to do.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "progressResolved": "No conflict is left. Commit to finish.",
+  "@progressResolved": {
+    "description": "Under that heading once every conflict is resolved."
+  },
+  "abortMerge": "Abort the merge",
+  "@abortMerge": {
+    "description": "Button: give the merge up; the repository goes back to before it."
+  },
+  "abortCherryPick": "Abort the cherry-pick",
+  "@abortCherryPick": {
+    "description": "Button: give the cherry-pick up."
+  },
+  "abortRevert": "Abort the revert",
+  "@abortRevert": {
+    "description": "Button: give the revert up."
+  },
+  "menuTakeOurs": "Keep the version of the branch you are on",
+  "@menuTakeOurs": {
+    "description": "Menu item of a file in conflict: resolve it with our side, whole."
+  },
+  "menuTakeTheirs": "Take the incoming version",
+  "@menuTakeTheirs": {
+    "description": "Menu item of a file in conflict: resolve it with their side, whole."
+  },
+  "localChangesInTheWay": "Can't do that: it would overwrite your uncommitted changes to {files}. Commit, stash or discard them first.",
+  "@localChangesInTheWay": {
+    "description": "Shown in the toolbar when git refuses an operation because uncommitted changes are in its way. {files} lists them.",
+    "placeholders": {
+      "files": {
+        "type": "String",
+        "example": "README.md, main.go"
+      }
+    }
   }
 }

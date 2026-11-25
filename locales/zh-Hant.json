@@ -99,7 +99,6 @@
   "syncDiverged": "沒辦法拉取：你這邊和遠端各有對方沒有的 commit，要用 merge 或 rebase 才能合在一起，Catree 還沒有這個功能。",
   "menuMerge": "把 {name} 合併進 {into}",
   "opMerge": "：合併 {name}",
-  "mergeConflicts": "沒辦法合併：兩邊改到同樣的地方，有衝突。Catree 還不能解衝突，所以什麼都沒動。",
   "stashButton": "暫存",
   "stashTooltip": "把還沒 commit 的修改先收起來，之後再拿回來",
   "popButton": "取回",
@@ -117,6 +116,15 @@
   "menuRevert": "Revert 這個 commit",
   "opCherryPick": "：cherry-pick「{subject}」",
   "opRevert": "：revert「{subject}」",
-  "pickConflicts": "沒辦法 cherry-pick：這個 commit 改的地方，在這裡的內容不一樣，有衝突。Catree 還不能解衝突，所以什麼都沒動。",
-  "revertConflicts": "沒辦法 revert：後來的 commit 又改過同樣的地方，有衝突。Catree 還不能解衝突，所以什麼都沒動。"
+  "progressMerge": "合併進行到一半",
+  "progressCherryPick": "Cherry-pick 進行到一半",
+  "progressRevert": "Revert 進行到一半",
+  "progressConflicts": "有 {count} 個檔案衝突，在下面標成 U。每個檔案可以按右鍵選一邊，或在編輯器裡改好再 stage。全部處理完再 commit。",
+  "progressResolved": "衝突都處理完了，commit 就完成。",
+  "abortMerge": "放棄這次合併",
+  "abortCherryPick": "放棄這次 cherry-pick",
+  "abortRevert": "放棄這次 revert",
+  "menuTakeOurs": "用目前分支的版本",
+  "menuTakeTheirs": "用要合進來的版本",
+  "localChangesInTheWay": "沒辦法這樣做：會蓋掉你在 {files} 還沒 commit 的修改。請先 commit、暫存或捨棄。"
 }

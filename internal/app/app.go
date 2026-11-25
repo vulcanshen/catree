@@ -71,6 +71,9 @@ type App struct {
 	head   string            // the commit checked out
 	status []git.StatusEntry // the uncommitted changes
 	wip    bool              // they have a row, the graph's first
+	// doing is the merge, or the like, stopped at conflicts; it has the
+	// row of the changes too, where it is concluded or given up.
+	doing git.Progress
 
 	refs    []git.Ref
 	refsAt  map[string][]git.Ref
@@ -130,7 +133,7 @@ func (a *App) Load(then ...func()) {
 	a.Go(func() {
 		refs, err := a.repo.Refs()
 		status, statusErr := a.repo.Status()
-		head := a.repo.Head()
+		head, doing := a.repo.Head(), a.repo.Progress()
 		a.Post(func() {
 			if load != a.loading {
 				return
@@ -141,7 +144,8 @@ func (a *App) Load(then ...func()) {
 			}
 			a.err = nil
 			a.setRefs(refs)
-			a.head, a.status, a.wip = head, status, len(status) > 0
+			a.head, a.status, a.wip = head, status, len(status) > 0 || doing.Kind != ""
+			a.setDoing(doing)
 			a.layout()
 		})
 		err = a.repo.Log(func(cs []git.Commit) bool {
@@ -382,7 +386,7 @@ func (a *App) setRefs(refs []git.Ref) {
 func (a *App) Refresh() {
 	a.Go(func() {
 		status, err := a.repo.Status()
-		head := a.repo.Head()
+		head, doing := a.repo.Head(), a.repo.Progress()
 		a.Post(func() {
 			if err != nil {
 				return
@@ -391,6 +395,7 @@ func (a *App) Refresh() {
 				a.Load() // commits were made outside the app
 				return
 			}
+			a.setDoing(doing)
 			a.setStatus(status)
 		})
 	})
@@ -400,7 +405,7 @@ func (a *App) Refresh() {
 // them, the selection staying on the commit it was on.
 func (a *App) setStatus(status []git.StatusEntry) {
 	a.status = status
-	if wip := len(status) > 0; wip != a.wip {
+	if wip := len(status) > 0 || a.doing.Kind != ""; wip != a.wip {
 		switch {
 		case wip && a.chosen >= 0:
 			a.choose(a.chosen + 1)
@@ -495,7 +500,12 @@ func (a *App) openChange(e git.StatusEntry, staged bool) {
 				after, binAfter, err = a.repo.IndexFile(e.Path)
 			}
 		} else {
-			if e.Unstaged != '?' {
+			switch e.Unstaged {
+			case '?':
+			case 'U':
+				// In conflict: our side, against the file with both.
+				before, binBefore, _ = a.repo.File(":2", e.Path)
+			default:
 				before, binBefore, err = a.repo.IndexFile(e.Path)
 			}
 			if err == nil && e.Unstaged != 'D' {
@@ -550,6 +560,7 @@ func (a *App) change(do func() error) {
 	a.Go(func() {
 		err := do()
 		status, statusErr := a.repo.Status()
+		doing := a.repo.Progress()
 		a.Post(func() {
 			a.busy = false
 			a.commitErr = ""
@@ -557,6 +568,7 @@ func (a *App) change(do func() error) {
 				a.commitErr = err.Error()
 				return
 			}
+			a.setDoing(doing)
 			a.setStatus(status)
 		})
 	})
@@ -565,7 +577,7 @@ func (a *App) change(do func() error) {
 // canCommit reports whether something is staged and the message says
 // something.
 func (a *App) canCommit() bool {
-	if a.busy || strings.TrimSpace(a.message) == "" {
+	if a.busy || strings.TrimSpace(a.message) == "" || a.conflicts() > 0 {
 		return false
 	}
 	for _, e := range a.status {
@@ -573,7 +585,34 @@ func (a *App) canCommit() bool {
 			return true
 		}
 	}
-	return false
+	// What is under way is concluded by a commit, even one of nothing.
+	return a.doing.Kind != ""
+}
+
+// conflicts counts the files still in conflict.
+func (a *App) conflicts() int {
+	n := 0
+	for _, e := range a.status {
+		if e.Unstaged == 'U' {
+			n++
+		}
+	}
+	return n
+}
+
+// setDoing notes what is stopped halfway, and offers git's message for
+// the commit that concludes it, once, if none is being written.
+func (a *App) setDoing(doing git.Progress) {
+	if doing.Kind != "" && a.doing.Kind == "" && strings.TrimSpace(a.message) == "" {
+		a.message = doing.Message
+	}
+	a.doing = doing
+}
+
+// abort gives up what is stopped halfway.
+func (a *App) abort() {
+	a.message, a.commitErr = "", ""
+	a.operate("", "", "", a.repo.Abort)
 }
 
 // commit commits what is staged, then shows the new commit: selected,
@@ -585,8 +624,14 @@ func (a *App) commit() {
 	a.busy = true
 	message := a.message
 	subject, _, _ := strings.Cut(strings.TrimSpace(message), "\n")
+	// The commit that concludes a merge is undone as the merge is: back
+	// to before it, the work tree too, not with its result left staged.
+	kind := "commit"
+	if a.doing.Kind != "" {
+		kind = "conclude"
+	}
 	a.Go(func() {
-		err := a.record("commit", subject, func() error { return a.repo.Commit(message) })
+		err := a.record(kind, subject, func() error { return a.repo.Commit(message) })
 		a.Post(func() {
 			a.busy = false
 			if err != nil {
@@ -640,7 +685,7 @@ func (a *App) Undo() { a.step((*oplog.Log).Undo) }
 func (a *App) Redo() { a.step((*oplog.Log).Redo) }
 
 func (a *App) step(move func(*oplog.Log) error) {
-	if a.ops == nil || a.busy {
+	if a.ops == nil || a.busy || a.doing.Kind != "" {
 		return
 	}
 	a.busy = true
@@ -666,7 +711,7 @@ func (a *App) step(move func(*oplog.Log) error) {
 // describe names a step for the buttons that undo and redo it.
 func describe(s *oplog.Step) string {
 	switch s.Kind {
-	case "commit":
+	case "commit", "conclude":
 		return locales.OpCommit(s.Label)
 	case "checkout":
 		return locales.OpCheckout(s.Label)
@@ -720,10 +765,12 @@ func (a *App) toolbar(c *ui.Context) {
 		if next != nil {
 			redo = locales.RedoTooltip(describe(next))
 		}
-		if toolButton(c, iconUndo, locales.UndoButton(), undo, last != nil && !a.busy) {
+		// Not in the middle of a merge: it is concluded or given up first.
+		free := !a.busy && a.doing.Kind == ""
+		if toolButton(c, iconUndo, locales.UndoButton(), undo, last != nil && free) {
 			a.Undo()
 		}
-		if toolButton(c, iconRedo, locales.RedoButton(), redo, next != nil && !a.busy) {
+		if toolButton(c, iconRedo, locales.RedoButton(), redo, next != nil && free) {
 			a.Redo()
 		}
 		ui.Divider(c).Vertical()
@@ -737,7 +784,7 @@ func (a *App) toolbar(c *ui.Context) {
 			a.push()
 		}
 		ui.Divider(c).Vertical()
-		if toolButton(c, iconStash, locales.StashButton(), locales.StashTooltip(), a.wip && !a.busy) {
+		if toolButton(c, iconStash, locales.StashButton(), locales.StashTooltip(), a.wip && free) {
 			a.stash()
 		}
 		last := a.lastStash()

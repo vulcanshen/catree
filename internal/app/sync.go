@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/locales"
@@ -39,8 +40,20 @@ func (a *App) explain(err error) string {
 		return locales.SyncNoUpstream()
 	case errors.Is(err, git.ErrDiverged):
 		return locales.SyncDiverged()
-	case errors.Is(err, git.ErrConflicts):
-		return locales.MergeConflicts()
+	}
+	// Git's own words for the commonest refusal of all.
+	if strings.Contains(err.Error(), "would be overwritten") {
+		// It lists the files, each on a line after a tab.
+		var files []string
+		for _, line := range strings.Split(err.Error(), "\n") {
+			if file, ok := strings.CutPrefix(line, "\t"); ok {
+				files = append(files, file)
+			}
+		}
+		if len(files) == 0 {
+			return locales.UndoLocalChanges()
+		}
+		return locales.LocalChangesInTheWay(strings.Join(files, ", "))
 	}
 	return err.Error()
 }

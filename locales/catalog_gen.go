@@ -1452,20 +1452,6 @@ func (msgs Messages) OpMerge(name string) string {
 	return Catalog.Format(msgs.locale, "opMerge", map[string]any{"name": name})
 }
 
-// MergeConflicts says "Can't merge: both sides changed the same lines. Catree can't resolve conflicts yet, so nothing was changed."
-// in the language the app shows.
-//
-// Shown in the toolbar when a merge stopped at conflicts and was aborted.
-func MergeConflicts() string { return In(i18n.Locale()).MergeConflicts() }
-
-// MergeConflicts says "Can't merge: both sides changed the same lines. Catree can't resolve conflicts yet, so nothing was changed."
-// in the language of msgs.
-//
-// Shown in the toolbar when a merge stopped at conflicts and was aborted.
-func (msgs Messages) MergeConflicts() string {
-	return Catalog.Format(msgs.locale, "mergeConflicts", nil)
-}
-
 // StashButton says "Stash"
 // in the language the app shows.
 //
@@ -1710,32 +1696,164 @@ func (msgs Messages) OpRevert(subject string) string {
 	return Catalog.Format(msgs.locale, "opRevert", map[string]any{"subject": subject})
 }
 
-// PickConflicts says "Can't cherry-pick: this commit changes lines that are different here. Catree can't resolve conflicts yet, so nothing …"
+// ProgressMerge says "A merge is under way"
 // in the language the app shows.
 //
-// Shown in the toolbar when a cherry-pick stopped at conflicts and was
-// aborted.
-func PickConflicts() string { return In(i18n.Locale()).PickConflicts() }
+// Heading over the uncommitted changes while a merge is stopped at
+// conflicts.
+func ProgressMerge() string { return In(i18n.Locale()).ProgressMerge() }
 
-// PickConflicts says "Can't cherry-pick: this commit changes lines that are different here. Catree can't resolve conflicts yet, so nothing …"
+// ProgressMerge says "A merge is under way"
 // in the language of msgs.
 //
-// Shown in the toolbar when a cherry-pick stopped at conflicts and was
-// aborted.
-func (msgs Messages) PickConflicts() string {
-	return Catalog.Format(msgs.locale, "pickConflicts", nil)
+// Heading over the uncommitted changes while a merge is stopped at
+// conflicts.
+func (msgs Messages) ProgressMerge() string {
+	return Catalog.Format(msgs.locale, "progressMerge", nil)
 }
 
-// RevertConflicts says "Can't revert: later commits changed the same lines. Catree can't resolve conflicts yet, so nothing was changed."
+// ProgressCherryPick says "A cherry-pick is under way"
 // in the language the app shows.
 //
-// Shown in the toolbar when a revert stopped at conflicts and was aborted.
-func RevertConflicts() string { return In(i18n.Locale()).RevertConflicts() }
+// Heading over the uncommitted changes while a cherry-pick is stopped at
+// conflicts.
+func ProgressCherryPick() string { return In(i18n.Locale()).ProgressCherryPick() }
 
-// RevertConflicts says "Can't revert: later commits changed the same lines. Catree can't resolve conflicts yet, so nothing was changed."
+// ProgressCherryPick says "A cherry-pick is under way"
 // in the language of msgs.
 //
-// Shown in the toolbar when a revert stopped at conflicts and was aborted.
-func (msgs Messages) RevertConflicts() string {
-	return Catalog.Format(msgs.locale, "revertConflicts", nil)
+// Heading over the uncommitted changes while a cherry-pick is stopped at
+// conflicts.
+func (msgs Messages) ProgressCherryPick() string {
+	return Catalog.Format(msgs.locale, "progressCherryPick", nil)
+}
+
+// ProgressRevert says "A revert is under way"
+// in the language the app shows.
+//
+// Heading over the uncommitted changes while a revert is stopped at
+// conflicts.
+func ProgressRevert() string { return In(i18n.Locale()).ProgressRevert() }
+
+// ProgressRevert says "A revert is under way"
+// in the language of msgs.
+//
+// Heading over the uncommitted changes while a revert is stopped at
+// conflicts.
+func (msgs Messages) ProgressRevert() string {
+	return Catalog.Format(msgs.locale, "progressRevert", nil)
+}
+
+// ProgressConflicts says "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. For each, right-click to keep one s…"
+// in the language the app shows.
+//
+// Under that heading: how many files are in conflict and what to do.
+func ProgressConflicts(count int) string { return In(i18n.Locale()).ProgressConflicts(count) }
+
+// ProgressConflicts says "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. For each, right-click to keep one s…"
+// in the language of msgs.
+//
+// Under that heading: how many files are in conflict and what to do.
+func (msgs Messages) ProgressConflicts(count int) string {
+	return Catalog.Format(msgs.locale, "progressConflicts", map[string]any{"count": count})
+}
+
+// ProgressResolved says "No conflict is left. Commit to finish."
+// in the language the app shows.
+//
+// Under that heading once every conflict is resolved.
+func ProgressResolved() string { return In(i18n.Locale()).ProgressResolved() }
+
+// ProgressResolved says "No conflict is left. Commit to finish."
+// in the language of msgs.
+//
+// Under that heading once every conflict is resolved.
+func (msgs Messages) ProgressResolved() string {
+	return Catalog.Format(msgs.locale, "progressResolved", nil)
+}
+
+// AbortMerge says "Abort the merge"
+// in the language the app shows.
+//
+// Button: give the merge up; the repository goes back to before it.
+func AbortMerge() string { return In(i18n.Locale()).AbortMerge() }
+
+// AbortMerge says "Abort the merge"
+// in the language of msgs.
+//
+// Button: give the merge up; the repository goes back to before it.
+func (msgs Messages) AbortMerge() string {
+	return Catalog.Format(msgs.locale, "abortMerge", nil)
+}
+
+// AbortCherryPick says "Abort the cherry-pick"
+// in the language the app shows.
+//
+// Button: give the cherry-pick up.
+func AbortCherryPick() string { return In(i18n.Locale()).AbortCherryPick() }
+
+// AbortCherryPick says "Abort the cherry-pick"
+// in the language of msgs.
+//
+// Button: give the cherry-pick up.
+func (msgs Messages) AbortCherryPick() string {
+	return Catalog.Format(msgs.locale, "abortCherryPick", nil)
+}
+
+// AbortRevert says "Abort the revert"
+// in the language the app shows.
+//
+// Button: give the revert up.
+func AbortRevert() string { return In(i18n.Locale()).AbortRevert() }
+
+// AbortRevert says "Abort the revert"
+// in the language of msgs.
+//
+// Button: give the revert up.
+func (msgs Messages) AbortRevert() string {
+	return Catalog.Format(msgs.locale, "abortRevert", nil)
+}
+
+// MenuTakeOurs says "Keep the version of the branch you are on"
+// in the language the app shows.
+//
+// Menu item of a file in conflict: resolve it with our side, whole.
+func MenuTakeOurs() string { return In(i18n.Locale()).MenuTakeOurs() }
+
+// MenuTakeOurs says "Keep the version of the branch you are on"
+// in the language of msgs.
+//
+// Menu item of a file in conflict: resolve it with our side, whole.
+func (msgs Messages) MenuTakeOurs() string {
+	return Catalog.Format(msgs.locale, "menuTakeOurs", nil)
+}
+
+// MenuTakeTheirs says "Take the incoming version"
+// in the language the app shows.
+//
+// Menu item of a file in conflict: resolve it with their side, whole.
+func MenuTakeTheirs() string { return In(i18n.Locale()).MenuTakeTheirs() }
+
+// MenuTakeTheirs says "Take the incoming version"
+// in the language of msgs.
+//
+// Menu item of a file in conflict: resolve it with their side, whole.
+func (msgs Messages) MenuTakeTheirs() string {
+	return Catalog.Format(msgs.locale, "menuTakeTheirs", nil)
+}
+
+// LocalChangesInTheWay says "Can't do that: it would overwrite your uncommitted changes to {files}. Commit, stash or discard them first."
+// in the language the app shows.
+//
+// Shown in the toolbar when git refuses an operation because uncommitted
+// changes are in its way. {files} lists them.
+func LocalChangesInTheWay(files string) string { return In(i18n.Locale()).LocalChangesInTheWay(files) }
+
+// LocalChangesInTheWay says "Can't do that: it would overwrite your uncommitted changes to {files}. Commit, stash or discard them first."
+// in the language of msgs.
+//
+// Shown in the toolbar when git refuses an operation because uncommitted
+// changes are in its way. {files} lists them.
+func (msgs Messages) LocalChangesInTheWay(files string) string {
+	return Catalog.Format(msgs.locale, "localChangesInTheWay", map[string]any{"files": files})
 }

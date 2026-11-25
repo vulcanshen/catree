@@ -105,27 +105,28 @@ func (a *App) checkoutRemote(remoteBranch string) {
 
 // merge merges a branch into the one checked out.
 func (a *App) merge(name string) {
-	a.operate("merge", name, "", func() error { return a.repo.Merge(name) })
+	a.operate("merge", name, "", func() error { return stopped(a.repo.Merge(name)) })
 }
 
 // cherryPick commits a commit's changes again on what is checked out,
 // and revert commits their opposite.
 func (a *App) cherryPick(cm git.Commit) {
 	a.operate("cherry-pick", cm.Subject, "", func() error {
-		return conflicts(a.repo.CherryPick(cm.Hash), locales.PickConflicts())
+		return stopped(a.repo.CherryPick(cm.Hash))
 	})
 }
 
 func (a *App) revert(cm git.Commit) {
 	a.operate("revert", cm.Subject, "", func() error {
-		return conflicts(a.repo.Revert(cm.Hash), locales.RevertConflicts())
+		return stopped(a.repo.Revert(cm.Hash))
 	})
 }
 
-// conflicts says in the words of the operation that conflicts stopped it.
-func conflicts(err error, message string) error {
+// stopped lets an operation stop at conflicts without that being an
+// error: the row of the changes then shows them, to resolve.
+func stopped(err error) error {
 	if errors.Is(err, git.ErrConflicts) {
-		return errors.New(message)
+		return nil
 	}
 	return err
 }

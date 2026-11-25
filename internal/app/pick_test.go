@@ -43,20 +43,22 @@ func TestCherryPickAndRevert(t *testing.T) {
 	}
 }
 
-func TestACherryPickWithConflictsIsGivenUp(t *testing.T) {
-	s := gittest.Sample(t)
-	s.Git("checkout", "-q", "-b", "clash", "v1")
-	s.Commit("Say something else", "README.md", "# Other\n")
-	s.Git("checkout", "-q", "main")
-	old := s.Commit("Say more", "README.md", "# Sample, and more\n")
+func TestACherryPickStopsAtConflicts(t *testing.T) {
+	s, old := clashing(t)
 	a, tt := open(t, s)
 
 	menu(t, tt, "Say something else", locales.MenuCherryPick())
-	if a.notice != locales.PickConflicts() {
-		t.Errorf("notice %q", a.notice)
+	if a.notice != "" || a.doing.Kind != "cherry-pick" {
+		t.Fatalf("notice %q, doing %+v", a.notice, a.doing)
 	}
-	if got := s.Git("rev-parse", "main"); got != old || s.Git("status", "--porcelain") != "" {
-		t.Errorf("main at %s, want %s; status %q", got, old, s.Git("status", "--porcelain"))
+	wantTexts(t, tt, locales.ProgressCherryPick(), locales.ProgressConflicts(1))
+	menu(t, tt, "README.md", locales.MenuTakeTheirs())
+	click(t, tt, locales.CommitButton())
+	if got := s.Git("log", "-1", "--format=%s %P", "main"); got != "Say something else "+old {
+		t.Errorf("main is %q", got)
+	}
+	if a.doing.Kind != "" {
+		t.Errorf("doing %+v", a.doing)
 	}
 }
 

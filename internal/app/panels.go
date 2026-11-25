@@ -513,6 +513,34 @@ func statusColor(t *ui.Theme, status byte) ui.Color {
 	return t.Warning
 }
 
+// progressBanner says, over the uncommitted changes, what is stopped
+// halfway and how to go on, with the button that gives it up.
+func (a *App) progressBanner(c *ui.Context) {
+	if a.doing.Kind == "" {
+		return
+	}
+	t := c.Theme()
+	title, abort := locales.ProgressMerge(), locales.AbortMerge()
+	switch a.doing.Kind {
+	case "cherry-pick":
+		title, abort = locales.ProgressCherryPick(), locales.AbortCherryPick()
+	case "revert":
+		title, abort = locales.ProgressRevert(), locales.AbortRevert()
+	}
+	how := locales.ProgressResolved()
+	if n := a.conflicts(); n > 0 {
+		how = locales.ProgressConflicts(n)
+	}
+	ui.Column(c).Padding(10, 12).Gap(6).FillWidth().Children(func() {
+		ui.Text(c, title).Bold().TextColor(t.Warning)
+		ui.Text(c, how).FontSize(12).TextColor(t.TextMuted)
+		if ui.Button(c, abort).Disabled(a.busy).Clicked() {
+			a.later(a.abort)
+		}
+	})
+	ui.Divider(c)
+}
+
 // stagingView is the right panel for the uncommitted changes: what is
 // not staged, what is, the message and the button that commits.
 func (a *App) stagingView(c *ui.Context) {
@@ -538,6 +566,7 @@ func (a *App) stagingView(c *ui.Context) {
 		})
 	}
 	ui.Column(c).Fill().Children(func() {
+		a.progressBanner(c)
 		// The menu of the panel, on its heading and where it has no file.
 		discardAll := func(m *ui.Menu) {
 			if m.Item(locales.MenuDiscardAll()).Disabled(len(unstaged) == 0 || a.busy).Chosen() {
@@ -563,7 +592,17 @@ func (a *App) stagingView(c *ui.Context) {
 						a.openChange(e, false)
 					}
 					line.ContextMenu(func(m *ui.Menu) {
-						if m.Item(locales.MenuDiscard(e.Path)).Disabled(e.Unstaged == 'U').Chosen() {
+						if e.Unstaged == 'U' {
+							// In conflict: one side or the other, whole.
+							if m.Item(locales.MenuTakeOurs()).Chosen() {
+								a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, false) }) })
+							}
+							if m.Item(locales.MenuTakeTheirs()).Chosen() {
+								a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, true) }) })
+							}
+							return
+						}
+						if m.Item(locales.MenuDiscard(e.Path)).Chosen() {
 							a.later(func() { a.discard(e.Path, []string{e.Path}) })
 						}
 					})
