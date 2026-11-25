@@ -1038,20 +1038,6 @@ func (msgs Messages) TerminalButton() string {
 	return Catalog.Format(msgs.locale, "terminalButton", nil)
 }
 
-// TerminalSoon says "Not available yet"
-// in the language the app shows.
-//
-// Tooltip of the Terminal button while the terminal is not built.
-func TerminalSoon() string { return In(i18n.Locale()).TerminalSoon() }
-
-// TerminalSoon says "Not available yet"
-// in the language of msgs.
-//
-// Tooltip of the Terminal button while the terminal is not built.
-func (msgs Messages) TerminalSoon() string {
-	return Catalog.Format(msgs.locale, "terminalSoon", nil)
-}
-
 // SettingsNodes says "Commits in the graph"
 // in the language the app shows.
 //
@@ -3744,4 +3730,52 @@ func ConflictTyped() string { return In(i18n.Locale()).ConflictTyped() }
 // Over the text field in which a conflict is resolved by typing.
 func (msgs Messages) ConflictTyped() string {
 	return Catalog.Format(msgs.locale, "conflictTyped", nil)
+}
+
+// TerminalTooltip says "Open a terminal in the repository, or hide it (⌃`)"
+// in the language the app shows.
+//
+// Tooltip of the Terminal button of the toolbar, with its shortcut
+// Control+backquote.
+func TerminalTooltip() string { return In(i18n.Locale()).TerminalTooltip() }
+
+// TerminalTooltip says "Open a terminal in the repository, or hide it (⌃`)"
+// in the language of msgs.
+//
+// Tooltip of the Terminal button of the toolbar, with its shortcut
+// Control+backquote.
+func (msgs Messages) TerminalTooltip() string {
+	return Catalog.Format(msgs.locale, "terminalTooltip", nil)
+}
+
+// TerminalHide says "Hide the terminal"
+// in the language the app shows.
+//
+// Label of the close button of the terminal pane: it hides the pane, the
+// shell keeps running.
+func TerminalHide() string { return In(i18n.Locale()).TerminalHide() }
+
+// TerminalHide says "Hide the terminal"
+// in the language of msgs.
+//
+// Label of the close button of the terminal pane: it hides the pane, the
+// shell keeps running.
+func (msgs Messages) TerminalHide() string {
+	return Catalog.Format(msgs.locale, "terminalHide", nil)
+}
+
+// TerminalFailed says "The terminal could not start: {reason}"
+// in the language the app shows.
+//
+// Shown in the terminal pane when the terminal could not be started, with
+// the reason.
+func TerminalFailed(reason string) string { return In(i18n.Locale()).TerminalFailed(reason) }
+
+// TerminalFailed says "The terminal could not start: {reason}"
+// in the language of msgs.
+//
+// Shown in the terminal pane when the terminal could not be started, with
+// the reason.
+func (msgs Messages) TerminalFailed(reason string) string {
+	return Catalog.Format(msgs.locale, "terminalFailed", map[string]any{"reason": reason})
 }

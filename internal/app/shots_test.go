@@ -4,8 +4,10 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
@@ -97,4 +99,17 @@ func TestShots(t *testing.T) {
 	}
 	shot(rt, "rework")
 	_ = ra
+
+	// The terminal under the panels, after a command.
+	if terminal.Load() == nil {
+		t.Setenv("SHELL", "/bin/sh")
+		ta, tt := open(t, gittest.Sample(t))
+		click(t, tt, locales.TerminalButton())
+		defer ta.Close()
+		until(t, tt, "has the keys", func() bool { return ta.terminal.focused })
+		tt.Type("git log --oneline --graph --color")
+		tt.Key(0, ui.KeyEnter)
+		until(t, tt, "shows the log", func() bool { return strings.Contains(ta.terminal.term.Text(), "Start") })
+		shot(tt, "terminal")
+	}
 }

@@ -145,6 +145,7 @@ type App struct {
 	blame      *blame
 
 	sidebarW  float32
+	terminal  termPane
 	centerPct float32
 }
 
@@ -164,7 +165,7 @@ func New(repo *git.Repo) *App {
 		Go: func(f func()) { f() }, Post: func(f func()) { f() },
 		repo: repo, rowOf: map[string]int{}, refsAt: map[string][]git.Ref{},
 		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1,
-		sidebarW: 220, centerPct: 70, historyPct: 38,
+		sidebarW: 220, centerPct: 70, historyPct: 38, terminal: termPane{pct: 62},
 	}
 }
 
@@ -875,11 +876,17 @@ func (a *App) toolbar(c *ui.Context) {
 	if a.ops != nil {
 		last, next = a.ops.Last(), a.ops.Next()
 	}
-	if c.Shortcut(ui.Cmd, ui.KeyZ) {
-		a.Undo()
+	// Not from the terminal: what is typed there is the shell's.
+	if !a.terminal.focused {
+		if c.Shortcut(ui.Cmd, ui.KeyZ) {
+			a.Undo()
+		}
+		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyZ) {
+			a.Redo()
+		}
 	}
-	if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyZ) {
-		a.Redo()
+	if c.Shortcut(ui.Ctrl, ui.KeyBackquote) {
+		a.later(a.toggleTerminal)
 	}
 	bar := ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).FillWidth()
 	// Ten buttons with their words, and what the bar says between them.
@@ -933,8 +940,9 @@ func (a *App) toolbar(c *ui.Context) {
 		if toolButton(c, iconSettings, locales.SettingsButton(), "", true) {
 			a.settingsUI = true
 		}
-		// The terminal has its place; it comes later.
-		toolButton(c, iconTerminal, locales.TerminalButton(), locales.TerminalSoon(), false)
+		if toolButton(c, iconTerminal, locales.TerminalButton(), locales.TerminalTooltip(), true) {
+			a.later(a.toggleTerminal)
+		}
 	})
 	ui.Divider(c)
 }
@@ -1101,12 +1109,20 @@ func (a *App) body(c *ui.Context) {
 		})
 		return
 	}
-	if (a.open != nil || a.history != nil || a.blame != nil) && c.Shortcut(0, ui.KeyEscape) {
+	// Escape in the terminal is its program's.
+	if (a.open != nil || a.history != nil || a.blame != nil) && !a.terminal.focused && c.Shortcut(0, ui.KeyEscape) {
 		a.closeDiff()
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.toolbar(c)
-		a.panels(c).Grow(1).FillWidth()
+		if a.terminal.open {
+			ui.SplitVerticalPercent(c, &a.terminal.pct,
+				func() { a.panels(c).Fill() },
+				func() { a.terminalView(c) },
+			).Grow(1).FillWidth()
+		} else {
+			a.panels(c).Grow(1).FillWidth()
+		}
 	})
 	a.branchDialogView(c)
 	a.deletionView(c)

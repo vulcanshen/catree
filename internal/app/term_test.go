@@ -1,0 +1,109 @@
+package app
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// needTerminal skips a test where the terminal's library is not at hand.
+func needTerminal(t *testing.T) {
+	t.Helper()
+	if err := terminal.Load(); err != nil {
+		t.Skip("no terminal:", err)
+	}
+	t.Setenv("SHELL", "/bin/sh")
+}
+
+// until builds frames until ok, for a while.
+func until(t *testing.T, tt *ui.Tester, what string, ok func() bool) {
+	t.Helper()
+	for end := time.Now().Add(10 * time.Second); !ok(); {
+		if time.Now().After(end) {
+			t.Fatalf("never %s", what)
+		}
+		time.Sleep(10 * time.Millisecond)
+		tt.Frame()
+	}
+}
+
+func TestTheTerminalRunsInTheRepository(t *testing.T) {
+	needTerminal(t)
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	click(t, tt, locales.TerminalButton())
+	tt.Frame()
+	p := &a.terminal
+	if !p.open || p.term == nil {
+		t.Fatalf("the terminal is open: %v, with %v: %v", p.open, p.term, p.err)
+	}
+	defer a.Close()
+	until(t, tt, "has the keys", func() bool { return p.focused })
+
+	// What is typed is the shell's, in the repository: a branch made
+	// there shows in the sidebar.
+	tt.Type("pwd; git branch from-the-terminal")
+	tt.Key(0, ui.KeyEnter)
+	until(t, tt, "says where it is", func() bool { return strings.Contains(p.term.Text(), "\n"+real(t, s.Dir)) })
+	until(t, tt, "shows the branch", func() bool {
+		a.Refresh()
+		return tt.HasText("from-the-terminal")
+	})
+
+	// Hidden, the shell runs on, and what it showed is there again.
+	click(t, tt, locales.TerminalHide())
+	tt.Frame()
+	if p.open || p.term == nil {
+		t.Fatalf("hidden, the terminal is open: %v, with %v", p.open, p.term)
+	}
+	click(t, tt, locales.TerminalButton())
+	tt.Frame()
+	if !strings.Contains(p.term.Text(), "git branch from-the-terminal") {
+		t.Errorf("shown again, the terminal has %q", p.term.Text())
+	}
+
+	// The shell's end closes the pane.
+	until(t, tt, "has the keys again", func() bool { return p.focused })
+	tt.Type("exit")
+	tt.Key(0, ui.KeyEnter)
+	until(t, tt, "closes", func() bool { return !p.open && p.term == nil })
+}
+
+func TestClosingATabEndsItsTerminal(t *testing.T) {
+	needTerminal(t)
+	s, tt := shell(t)
+	if err := s.Open(gittest.Sample(t).Dir); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	a := s.tabs[0]
+	click(t, tt, locales.TerminalButton())
+	tt.Frame()
+	term := a.terminal.term
+	if term == nil {
+		t.Fatal("no terminal:", a.terminal.err)
+	}
+	s.Close(0)
+	select {
+	case <-term.Done():
+	case <-time.After(10 * time.Second):
+		t.Error("the shell runs on")
+	}
+}
+
+// real is a path without its symbolic links, as a shell says it.
+func real(t *testing.T, dir string) string {
+	t.Helper()
+	p, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}

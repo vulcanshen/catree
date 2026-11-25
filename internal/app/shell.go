@@ -137,6 +137,7 @@ func (s *Shell) Close(i int) {
 	if i < 0 || i >= len(s.tabs) {
 		return
 	}
+	s.tabs[i].Close()
 	s.tabs = slices.Delete(s.tabs, i, i+1)
 	if s.active > i || s.active >= len(s.tabs) {
 		s.active = max(0, s.active-1)

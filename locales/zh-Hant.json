@@ -70,7 +70,6 @@
   "settingsTitle": "設定",
   "settingsDone": "完成",
   "terminalButton": "終端機",
-  "terminalSoon": "還沒做好",
   "settingsNodes": "線圖上的 commit",
   "settingsNodesPaws": "貓腳印",
   "settingsNodesDots": "圓點",
@@ -255,5 +254,8 @@
   "reworkPushedMark": "已推送",
   "reworkDrag": "拖曳可以調整順序",
   "conflictType": "手動編輯",
-  "conflictTyped": "這一處衝突最後的內容"
+  "conflictTyped": "這一處衝突最後的內容",
+  "terminalTooltip": "在這個 repo 的目錄開終端機，再按一次收起來（⌃`）",
+  "terminalHide": "收起終端機",
+  "terminalFailed": "終端機開不起來：{reason}"
 }

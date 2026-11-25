@@ -68,6 +68,7 @@ func (a *App) commandsIn(m locales.Messages) []Command {
 		add(m.PullButton(), m.PullTooltip(), a.pull)
 		add(m.PushButton(), m.PushTooltip(), a.push)
 	}
+	add(m.TerminalButton(), "⌃`", a.toggleTerminal)
 	if a.wip {
 		add(m.CmdShowChanges(), "", func() {
 			a.closeDiff()

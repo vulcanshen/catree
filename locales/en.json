@@ -412,10 +412,6 @@
   "@terminalButton": {
     "description": "Toolbar button that will open the built-in terminal."
   },
-  "terminalSoon": "Not available yet",
-  "@terminalSoon": {
-    "description": "Tooltip of the Terminal button while the terminal is not built."
-  },
   "settingsNodes": "Commits in the graph",
   "@settingsNodes": {
     "description": "Label of the choice of how a commit is drawn in the graph."
@@ -1305,5 +1301,17 @@
   "conflictTyped": "What this conflict becomes",
   "@conflictTyped": {
     "description": "Over the text field in which a conflict is resolved by typing."
+  },
+  "terminalTooltip": "Open a terminal in the repository, or hide it (⌃`)",
+  "@terminalTooltip": {
+    "description": "Tooltip of the Terminal button of the toolbar, with its shortcut Control+backquote."
+  },
+  "terminalHide": "Hide the terminal",
+  "@terminalHide": {
+    "description": "Label of the close button of the terminal pane: it hides the pane, the shell keeps running."
+  },
+  "terminalFailed": "The terminal could not start: {reason}",
+  "@terminalFailed": {
+    "description": "Shown in the terminal pane when the terminal could not be started, with the reason."
   }
 }
