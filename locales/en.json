@@ -1101,5 +1101,53 @@
   "blameLabel": "Lines of the file",
   "@blameLabel": {
     "description": "The blame list's name for screen readers."
+  },
+  "paletteButton": "Commands",
+  "@paletteButton": {
+    "description": "Toolbar button, and the name of the field it opens: find a command by typing part of its name."
+  },
+  "paletteTooltip": "Type a few letters to find a command and run it (⌘P)",
+  "@paletteTooltip": {
+    "description": "Tooltip of the Commands button of the toolbar."
+  },
+  "palettePlaceholder": "Type a command, a branch or the start of a commit hash",
+  "@palettePlaceholder": {
+    "description": "Placeholder of the field of the command palette."
+  },
+  "paletteNone": "No command matches",
+  "@paletteNone": {
+    "description": "Shown in the command palette when nothing matches what was typed."
+  },
+  "cmdShowChanges": "Show the uncommitted changes",
+  "@cmdShowChanges": {
+    "description": "Command of the palette: select the row of uncommitted changes."
+  },
+  "cmdNewBranch": "New branch…",
+  "@cmdNewBranch": {
+    "description": "Command of the palette: create a branch at the commit checked out."
+  },
+  "cmdGraphCurrent": "Graph: keep the current branch on the left",
+  "@cmdGraphCurrent": {
+    "description": "Command of the palette: lay the graph out around the branch checked out."
+  },
+  "cmdGraphAll": "Graph: keep the main branch on the left",
+  "@cmdGraphAll": {
+    "description": "Command of the palette: lay the graph out around the main branch."
+  },
+  "cmdGoTo": "Go to {name}",
+  "@cmdGoTo": {
+    "description": "Command of the palette: select the commit of a branch or tag, or a commit by its hash, in the graph."
+  },
+  "cmdTheme": "Theme: {name}",
+  "@cmdTheme": {
+    "description": "Command of the palette: use this theme."
+  },
+  "cmdSwitchTab": "Switch to the tab {name}",
+  "@cmdSwitchTab": {
+    "description": "Command of the palette: show another repository that is open."
+  },
+  "cmdOpenRecent": "Open {name}",
+  "@cmdOpenRecent": {
+    "description": "Command of the palette: open a repository that was opened before."
   }
 }

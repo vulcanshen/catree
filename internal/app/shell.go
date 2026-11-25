@@ -85,6 +85,7 @@ func (s *Shell) Open(dir string) error {
 		s.Settings = set
 		s.keep()
 	}
+	a.Commands = s.commands
 	a.fetched = s.Now() // the first fetch comes after the time between two
 	a.Load()
 	s.tabs = append(s.tabs, a)
@@ -206,6 +207,29 @@ func (s *Shell) tabMenu(m *ui.Menu, c *ui.Context, i int) {
 }
 
 func (s *Shell) later(fn func()) { s.pending = append(s.pending, fn) }
+
+// commands are those of the window, for the palette of its repositories:
+// to open a repository, one opened before too, and to go to another tab.
+func (s *Shell) commands() []Command {
+	cmds := []Command{
+		{locales.OpenRepository(), "⌘O", func() { s.later(s.pick) }},
+		{locales.MenuCloseTab(), "⌘W", func() { s.later(func() { s.Close(s.active) }) }},
+	}
+	open := map[string]bool{}
+	for i, tab := range s.tabs {
+		dir := tab.repo.Dir
+		open[dir] = true
+		if i != s.active {
+			cmds = append(cmds, Command{locales.CmdSwitchTab(filepath.Base(dir)), tilde(dir), func() { s.later(func() { s.show(i) }) }})
+		}
+	}
+	for _, dir := range s.Settings.Recent {
+		if !open[dir] {
+			cmds = append(cmds, Command{locales.CmdOpenRecent(filepath.Base(dir)), tilde(dir), func() { s.later(func() { s.open(dir) }) }})
+		}
+	}
+	return cmds
+}
 
 // Pick asks for a directory and opens it: the menu's Open.
 func (s *Shell) Pick() { s.pick() }

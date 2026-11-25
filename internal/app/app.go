@@ -127,7 +127,11 @@ type App struct {
 	openLoad         func() (before, after string, binary bool, err error)
 	diffErr          error
 
-	search search // of the graph
+	search  search // of the graph
+	palette palette
+	// Commands are those of the window around the repository, for the
+	// palette, after the repository's own.
+	Commands func() []Command
 	// What replaces the graph, as a diff does: the commits of a file,
 	// over the diff of one, or its lines and who wrote them.
 	history    *history
@@ -901,6 +905,9 @@ func (a *App) toolbar(c *ui.Context) {
 		} else {
 			ui.Spacer(c)
 		}
+		if toolButton(c, iconCommands, locales.PaletteButton(), locales.PaletteTooltip(), true) {
+			a.openPalette()
+		}
 		if toolButton(c, iconSettings, locales.SettingsButton(), "", true) {
 			a.settingsUI = true
 		}
@@ -1085,6 +1092,7 @@ func (a *App) body(c *ui.Context) {
 	a.hardResetView(c)
 	a.droppingView(c)
 	a.settingsView(c)
+	a.paletteView(c)
 	a.runPending()
 }
 

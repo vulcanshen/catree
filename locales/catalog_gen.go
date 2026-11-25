@@ -2989,3 +2989,175 @@ func BlameLabel() string { return In(i18n.Locale()).BlameLabel() }
 func (msgs Messages) BlameLabel() string {
 	return Catalog.Format(msgs.locale, "blameLabel", nil)
 }
+
+// PaletteButton says "Commands"
+// in the language the app shows.
+//
+// Toolbar button, and the name of the field it opens: find a command by
+// typing part of its name.
+func PaletteButton() string { return In(i18n.Locale()).PaletteButton() }
+
+// PaletteButton says "Commands"
+// in the language of msgs.
+//
+// Toolbar button, and the name of the field it opens: find a command by
+// typing part of its name.
+func (msgs Messages) PaletteButton() string {
+	return Catalog.Format(msgs.locale, "paletteButton", nil)
+}
+
+// PaletteTooltip says "Type a few letters to find a command and run it (⌘P)"
+// in the language the app shows.
+//
+// Tooltip of the Commands button of the toolbar.
+func PaletteTooltip() string { return In(i18n.Locale()).PaletteTooltip() }
+
+// PaletteTooltip says "Type a few letters to find a command and run it (⌘P)"
+// in the language of msgs.
+//
+// Tooltip of the Commands button of the toolbar.
+func (msgs Messages) PaletteTooltip() string {
+	return Catalog.Format(msgs.locale, "paletteTooltip", nil)
+}
+
+// PalettePlaceholder says "Type a command, a branch or the start of a commit hash"
+// in the language the app shows.
+//
+// Placeholder of the field of the command palette.
+func PalettePlaceholder() string { return In(i18n.Locale()).PalettePlaceholder() }
+
+// PalettePlaceholder says "Type a command, a branch or the start of a commit hash"
+// in the language of msgs.
+//
+// Placeholder of the field of the command palette.
+func (msgs Messages) PalettePlaceholder() string {
+	return Catalog.Format(msgs.locale, "palettePlaceholder", nil)
+}
+
+// PaletteNone says "No command matches"
+// in the language the app shows.
+//
+// Shown in the command palette when nothing matches what was typed.
+func PaletteNone() string { return In(i18n.Locale()).PaletteNone() }
+
+// PaletteNone says "No command matches"
+// in the language of msgs.
+//
+// Shown in the command palette when nothing matches what was typed.
+func (msgs Messages) PaletteNone() string {
+	return Catalog.Format(msgs.locale, "paletteNone", nil)
+}
+
+// CmdShowChanges says "Show the uncommitted changes"
+// in the language the app shows.
+//
+// Command of the palette: select the row of uncommitted changes.
+func CmdShowChanges() string { return In(i18n.Locale()).CmdShowChanges() }
+
+// CmdShowChanges says "Show the uncommitted changes"
+// in the language of msgs.
+//
+// Command of the palette: select the row of uncommitted changes.
+func (msgs Messages) CmdShowChanges() string {
+	return Catalog.Format(msgs.locale, "cmdShowChanges", nil)
+}
+
+// CmdNewBranch says "New branch…"
+// in the language the app shows.
+//
+// Command of the palette: create a branch at the commit checked out.
+func CmdNewBranch() string { return In(i18n.Locale()).CmdNewBranch() }
+
+// CmdNewBranch says "New branch…"
+// in the language of msgs.
+//
+// Command of the palette: create a branch at the commit checked out.
+func (msgs Messages) CmdNewBranch() string {
+	return Catalog.Format(msgs.locale, "cmdNewBranch", nil)
+}
+
+// CmdGraphCurrent says "Graph: keep the current branch on the left"
+// in the language the app shows.
+//
+// Command of the palette: lay the graph out around the branch checked out.
+func CmdGraphCurrent() string { return In(i18n.Locale()).CmdGraphCurrent() }
+
+// CmdGraphCurrent says "Graph: keep the current branch on the left"
+// in the language of msgs.
+//
+// Command of the palette: lay the graph out around the branch checked out.
+func (msgs Messages) CmdGraphCurrent() string {
+	return Catalog.Format(msgs.locale, "cmdGraphCurrent", nil)
+}
+
+// CmdGraphAll says "Graph: keep the main branch on the left"
+// in the language the app shows.
+//
+// Command of the palette: lay the graph out around the main branch.
+func CmdGraphAll() string { return In(i18n.Locale()).CmdGraphAll() }
+
+// CmdGraphAll says "Graph: keep the main branch on the left"
+// in the language of msgs.
+//
+// Command of the palette: lay the graph out around the main branch.
+func (msgs Messages) CmdGraphAll() string {
+	return Catalog.Format(msgs.locale, "cmdGraphAll", nil)
+}
+
+// CmdGoTo says "Go to {name}"
+// in the language the app shows.
+//
+// Command of the palette: select the commit of a branch or tag, or a commit
+// by its hash, in the graph.
+func CmdGoTo(name string) string { return In(i18n.Locale()).CmdGoTo(name) }
+
+// CmdGoTo says "Go to {name}"
+// in the language of msgs.
+//
+// Command of the palette: select the commit of a branch or tag, or a commit
+// by its hash, in the graph.
+func (msgs Messages) CmdGoTo(name string) string {
+	return Catalog.Format(msgs.locale, "cmdGoTo", map[string]any{"name": name})
+}
+
+// CmdTheme says "Theme: {name}"
+// in the language the app shows.
+//
+// Command of the palette: use this theme.
+func CmdTheme(name string) string { return In(i18n.Locale()).CmdTheme(name) }
+
+// CmdTheme says "Theme: {name}"
+// in the language of msgs.
+//
+// Command of the palette: use this theme.
+func (msgs Messages) CmdTheme(name string) string {
+	return Catalog.Format(msgs.locale, "cmdTheme", map[string]any{"name": name})
+}
+
+// CmdSwitchTab says "Switch to the tab {name}"
+// in the language the app shows.
+//
+// Command of the palette: show another repository that is open.
+func CmdSwitchTab(name string) string { return In(i18n.Locale()).CmdSwitchTab(name) }
+
+// CmdSwitchTab says "Switch to the tab {name}"
+// in the language of msgs.
+//
+// Command of the palette: show another repository that is open.
+func (msgs Messages) CmdSwitchTab(name string) string {
+	return Catalog.Format(msgs.locale, "cmdSwitchTab", map[string]any{"name": name})
+}
+
+// CmdOpenRecent says "Open {name}"
+// in the language the app shows.
+//
+// Command of the palette: open a repository that was opened before.
+func CmdOpenRecent(name string) string { return In(i18n.Locale()).CmdOpenRecent(name) }
+
+// CmdOpenRecent says "Open {name}"
+// in the language of msgs.
+//
+// Command of the palette: open a repository that was opened before.
+func (msgs Messages) CmdOpenRecent(name string) string {
+	return Catalog.Format(msgs.locale, "cmdOpenRecent", map[string]any{"name": name})
+}

@@ -204,5 +204,17 @@
   "blameLoading": "正在讀取每一行是誰改的…",
   "blameEmpty": "這個檔案是空的",
   "blameUncommitted": "還沒 commit",
-  "blameLabel": "檔案的每一行"
+  "blameLabel": "檔案的每一行",
+  "paletteButton": "指令",
+  "paletteTooltip": "打幾個字找到指令來執行（⌘P）",
+  "palettePlaceholder": "輸入指令、分支名稱或 commit hash 的開頭",
+  "paletteNone": "沒有符合的指令",
+  "cmdShowChanges": "看還沒 commit 的修改",
+  "cmdNewBranch": "開新分支…",
+  "cmdGraphCurrent": "線圖：把目前的分支固定在最左邊",
+  "cmdGraphAll": "線圖：把主分支固定在最左邊",
+  "cmdGoTo": "跳到 {name}",
+  "cmdTheme": "主題：{name}",
+  "cmdSwitchTab": "切換到分頁 {name}",
+  "cmdOpenRecent": "開啟 {name}"
 }
