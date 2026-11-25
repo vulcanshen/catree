@@ -212,7 +212,7 @@ func (a *App) blameList(c *ui.Context) {
 		if r.line >= 0 {
 			// A line of the commit over it: its number in the file, and itself.
 			line.Children(func() {
-				ui.Text(rc, strconv.Itoa(r.line+1)).Font(mono()).FontSize(fs(12)).Width(fs(24)+digits).Shrink(0).
+				ui.Text(rc, strconv.Itoa(r.line+1)).Font(mono()).FontSize(fs(12)).Width(fs(24) + digits).Shrink(0).
 					TextAlign(ui.End).MaxLines(1).TextColor(muted)
 				ui.Text(rc, strings.ReplaceAll(b.lines[r.line].Text, "\t", "    ")).Font(mono()).FontSize(fs(12.5)).
 					Grow(1).Shrink(1).MaxLines(1).PreserveSpaces()
