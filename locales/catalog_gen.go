@@ -2672,13 +2672,13 @@ func (msgs Messages) SearchPlaceholder() string {
 	return Catalog.Format(msgs.locale, "searchPlaceholder", nil)
 }
 
-// SearchLabel says "Search commits by message, author or hash"
+// SearchLabel says "Search commits by message, author, branch, tag or hash"
 // in the language the app shows.
 //
 // The search field's name for screen readers, and its tooltip.
 func SearchLabel() string { return In(i18n.Locale()).SearchLabel() }
 
-// SearchLabel says "Search commits by message, author or hash"
+// SearchLabel says "Search commits by message, author, branch, tag or hash"
 // in the language of msgs.
 //
 // The search field's name for screen readers, and its tooltip.

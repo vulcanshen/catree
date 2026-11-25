@@ -71,6 +71,11 @@ func TestSearchCommits(t *testing.T) {
 	if len(a.found()) != 5 {
 		t.Errorf("%d commits of Ada, want 5", len(a.found()))
 	}
+	// By the name of a branch or a tag on it.
+	a.search.query = "v1"
+	if hits := a.found(); len(hits) != 1 || a.commits[hits[0]].Subject != "Describe the project" {
+		t.Errorf("the tag found %v", hits)
+	}
 	a.search.query = "no such thing"
 	tt.Frame()
 	wantTexts(t, tt, locales.SearchNone())

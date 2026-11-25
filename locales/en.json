@@ -1014,7 +1014,7 @@
   "@searchPlaceholder": {
     "description": "Placeholder of the search field over the graph."
   },
-  "searchLabel": "Search commits by message, author or hash",
+  "searchLabel": "Search commits by message, author, branch, tag or hash",
   "@searchLabel": {
     "description": "The search field's name for screen readers, and its tooltip."
   },

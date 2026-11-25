@@ -31,8 +31,14 @@ type search struct {
 }
 
 // matches reports whether a commit has the words, which are in lower
-// case: in its subject or its author, or at the start of its hash.
-func matches(c *git.Commit, query string) bool {
+// case: in its subject or its author, at the start of its hash, or in the
+// name of a branch or tag on it.
+func matches(c *git.Commit, refs []git.Ref, query string) bool {
+	for _, ref := range refs {
+		if strings.Contains(strings.ToLower(ref.Name), query) {
+			return true
+		}
+	}
 	return strings.Contains(strings.ToLower(c.Subject), query) ||
 		strings.Contains(strings.ToLower(c.Author), query) ||
 		strings.Contains(strings.ToLower(c.Email), query) ||
@@ -53,7 +59,7 @@ func (a *App) found() []int {
 	}
 	s.match = make([]bool, len(a.commits))
 	for i := range a.commits {
-		if matches(&a.commits[i], query) {
+		if matches(&a.commits[i], a.refsAt[a.commits[i].Hash], query) {
 			s.match[i] = true
 			s.hits = append(s.hits, i)
 		}
