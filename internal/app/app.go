@@ -37,9 +37,10 @@ type App struct {
 
 	// Settings are the user's choices, and OnSettings is called when the
 	// window changes them, to keep them.
-	Settings   settings.Settings
-	OnSettings func(settings.Settings)
-	settingsUI bool // the dialog is open
+	Settings    settings.Settings
+	OnSettings  func(settings.Settings)
+	settingsUI  bool // the dialog is open
+	settingsTab int  // the page of the dialog shown
 	// SetLocale shows the app in a language, the system's for "".
 	SetLocale        func(tag string)
 	fonts, codeFonts []string // the families of the system, once asked
@@ -948,82 +949,6 @@ func (a *App) toolbar(c *ui.Context) {
 		}
 	})
 	ui.Divider(c)
-}
-
-// settingsView is the dialog of the user's choices, which Cmd+, opens too.
-func (a *App) settingsView(c *ui.Context) {
-	if c.Shortcut(ui.Cmd, ui.KeyComma) {
-		a.settingsUI = true
-	}
-	ui.Modal(c, &a.settingsUI, func() {
-		t := c.Theme()
-		// choice is one setting: its name, and what it can be, of which
-		// second says whether it is the second.
-		choice := func(name string, second bool, first, other string, set func(second bool)) {
-			ui.Column(c).Gap(6).FillWidth().Children(func() {
-				ui.Text(c, name).FontSize(fs(12)).TextColor(t.TextMuted)
-				chosen := 0
-				if second {
-					chosen = 1
-				}
-				if ui.Segmented(c, &chosen, first, other).Label(name).Changed() {
-					set(chosen == 1)
-					if a.OnSettings != nil {
-						a.OnSettings(a.Settings)
-					}
-				}
-			})
-		}
-		ui.Column(c).Gap(14).Width(fs(440)).Children(func() {
-			ui.Text(c, locales.SettingsTitle()).FontSize(fs(15)).Bold()
-			// The choices scroll in a window too low for them all.
-			ui.Scroll(c).MaxHeight(400).FillWidth().Children(func() {
-				ui.Column(c).Gap(14).FillWidth().Children(func() {
-					choice(locales.SettingsNodes(), a.Settings.DotNodes(), locales.SettingsNodesPaws(), locales.SettingsNodesDots(),
-						func(dots bool) {
-							a.Settings.GraphNode = settings.NodePaw
-							if dots {
-								a.Settings.GraphNode = settings.NodeDot
-							}
-						})
-					choice(locales.SettingsLines(), a.Settings.PlainLines(), locales.SettingsLinesTrail(), locales.SettingsLinesLines(),
-						func(lines bool) {
-							a.Settings.GraphLine = settings.LineTrail
-							if lines {
-								a.Settings.GraphLine = settings.LineLine
-							}
-						})
-					ui.Column(c).Gap(6).FillWidth().Children(func() {
-						ui.Text(c, locales.SettingsTheme()).FontSize(fs(12)).TextColor(t.TextMuted)
-						// The theme following the system first, then each by name.
-						options := []string{locales.SettingsThemeSystem()}
-						chosen := options[0]
-						for _, th := range a.Themes {
-							options = append(options, th.Name)
-							if th.Name == a.Settings.Theme {
-								chosen = th.Name
-							}
-						}
-						if ui.Select(c, &chosen, options).Label(locales.SettingsTheme()).FillWidth().Changed() {
-							a.Settings.Theme = chosen
-							if chosen == options[0] {
-								a.Settings.Theme = ""
-							}
-							if a.OnSettings != nil {
-								a.OnSettings(a.Settings)
-							}
-						}
-					})
-					a.textSettings(c)
-				})
-			})
-			ui.Row(c).Justify(ui.End).FillWidth().Children(func() {
-				if ui.PrimaryButton(c, locales.SettingsDone()).Clicked() {
-					a.settingsUI = false
-				}
-			})
-		})
-	})
 }
 
 // A look is a theme as the window draws with it.

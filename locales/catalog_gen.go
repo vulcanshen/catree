@@ -3945,3 +3945,33 @@ func CmdTerminalMaximize() string { return In(i18n.Locale()).CmdTerminalMaximize
 func (msgs Messages) CmdTerminalMaximize() string {
 	return Catalog.Format(msgs.locale, "cmdTerminalMaximize", nil)
 }
+
+// SettingsGeneral says "General"
+// in the language the app shows.
+//
+// Tab of the settings dialog: the language and what the app does by itself.
+func SettingsGeneral() string { return In(i18n.Locale()).SettingsGeneral() }
+
+// SettingsGeneral says "General"
+// in the language of msgs.
+//
+// Tab of the settings dialog: the language and what the app does by itself.
+func (msgs Messages) SettingsGeneral() string {
+	return Catalog.Format(msgs.locale, "settingsGeneral", nil)
+}
+
+// SettingsAppearance says "Appearance"
+// in the language the app shows.
+//
+// Tab of the settings dialog: the theme, the fonts and how the graph is
+// drawn.
+func SettingsAppearance() string { return In(i18n.Locale()).SettingsAppearance() }
+
+// SettingsAppearance says "Appearance"
+// in the language of msgs.
+//
+// Tab of the settings dialog: the theme, the fonts and how the graph is
+// drawn.
+func (msgs Messages) SettingsAppearance() string {
+	return Catalog.Format(msgs.locale, "settingsAppearance", nil)
+}

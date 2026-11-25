@@ -268,5 +268,7 @@
   "settingsTerminalShellHint": "程式和它的參數，例如 /bin/bash -l。下次開啟終端機時生效。",
   "terminalMaximize": "把終端機放到最大（⌃⇧`）",
   "terminalRestore": "把終端機縮回原本的大小（⌃⇧`）",
-  "cmdTerminalMaximize": "終端機放到最大／縮回原本的大小"
+  "cmdTerminalMaximize": "終端機放到最大／縮回原本的大小",
+  "settingsGeneral": "一般",
+  "settingsAppearance": "外觀"
 }

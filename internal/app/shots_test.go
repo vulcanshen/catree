@@ -65,6 +65,15 @@ func TestShots(t *testing.T) {
 	big.Settings.FontSize = 0
 	small.Frame()
 
+	// The pages of the settings.
+	sa, st := open(t, gittest.Sample(t))
+	sa.settingsUI = true
+	for i, name := range []string{"settings-general", "settings-appearance", "settings-terminal"} {
+		sa.settingsTab = i
+		st.Frame()
+		shot(st, name)
+	}
+
 	// A tab held by the pointer.
 	one, two := gittest.Sample(t), gittest.Sample(t)
 	s, tt := shell(t)

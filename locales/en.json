@@ -1357,5 +1357,13 @@
   "cmdTerminalMaximize": "Maximize or restore the terminal",
   "@cmdTerminalMaximize": {
     "description": "Command of the palette: toggles the terminal between all the room and its own pane."
+  },
+  "settingsGeneral": "General",
+  "@settingsGeneral": {
+    "description": "Tab of the settings dialog: the language and what the app does by itself."
+  },
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "Tab of the settings dialog: the theme, the fonts and how the graph is drawn."
   }
 }

@@ -33,7 +33,10 @@ func TestGraphSettings(t *testing.T) {
 	look("paws and trails")
 
 	click(t, tt, locales.SettingsButton())
-	wantTexts(t, tt, locales.SettingsTitle(), locales.SettingsNodes(), locales.SettingsLines())
+	// The page of how things look stays the one shown.
+	wantTexts(t, tt, locales.SettingsGeneral(), locales.SettingsAppearance(), locales.SettingsLanguage())
+	click(t, tt, locales.SettingsAppearance())
+	wantTexts(t, tt, locales.SettingsNodes(), locales.SettingsLines())
 	// Paw prints with lines between them.
 	click(t, tt, locales.SettingsLinesLines())
 	if a.Settings.DotNodes() || !a.Settings.PlainLines() || len(saved) != 1 || saved[0].GraphLine != settings.LineLine {
@@ -91,6 +94,7 @@ func TestThemeFollowsTheSystemOrTheSetting(t *testing.T) {
 	var saved []settings.Settings
 	a.OnSettings = func(s settings.Settings) { saved = append(saved, s) }
 	click(t, tt, locales.SettingsButton())
+	click(t, tt, locales.SettingsAppearance())
 	wantTexts(t, tt, locales.SettingsTheme(), locales.SettingsThemeSystem())
 	click(t, tt, locales.SettingsThemeSystem()) // opens the choices
 	click(t, tt, "Frappé")
@@ -132,10 +136,10 @@ func TestLanguageAndText(t *testing.T) {
 	var saved settings.Settings
 	a.OnSettings = func(s settings.Settings) { saved = s }
 	click(t, tt, locales.SettingsButton())
-	wantTexts(t, tt, locales.SettingsLanguage(), locales.SettingsFont(), locales.SettingsCodeFont(), locales.SettingsFontSize())
-
 	// The languages go by their own names, whatever the app shows.
-	wantTexts(t, tt, locales.SettingsLanguageSystem())
+	wantTexts(t, tt, locales.SettingsLanguage(), locales.SettingsLanguageSystem())
+	click(t, tt, locales.SettingsAppearance())
+	wantTexts(t, tt, locales.SettingsFont(), locales.SettingsCodeFont(), locales.SettingsFontSize())
 
 	// A larger text is larger everywhere: in the widgets, and in what the
 	// app sizes itself.
