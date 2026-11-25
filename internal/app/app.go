@@ -127,6 +127,8 @@ type App struct {
 	openLoad         func() (before, after string, binary bool, err error)
 	diffErr          error
 
+	search search // of the graph
+
 	sidebarW  float32
 	centerPct float32
 }

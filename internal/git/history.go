@@ -1,0 +1,108 @@
+package git
+
+import (
+	"strconv"
+	"strings"
+	"time"
+)
+
+// A FileRev is a commit that changed a file, and the file as it was
+// named then.
+type FileRev struct {
+	Commit
+	FileChange
+}
+
+// FileLog lists the commits that changed a file, newest first, through
+// its renames.
+func (r *Repo) FileLog(path string) ([]FileRev, error) {
+	out, err := r.run("log", "--follow", "--name-status", "--format=%x00"+logFormat, "--", path)
+	if err != nil {
+		return nil, err
+	}
+	var revs []FileRev
+	for _, chunk := range strings.Split(string(out), "\x00")[1:] {
+		lines := strings.Split(chunk, "\n")
+		c, ok := parseCommit(lines[0])
+		if !ok {
+			continue
+		}
+		rev := FileRev{Commit: c, FileChange: FileChange{Status: 'M', Path: path}}
+		for _, line := range lines[1:] {
+			// M, a tab and the path; R100, the old path and the new.
+			if f := strings.Split(line, "\t"); len(f) >= 2 && f[0] != "" {
+				rev.FileChange = FileChange{Status: f[0][0], Path: f[len(f)-1]}
+				if len(f) == 3 {
+					rev.OldPath = f[1]
+				}
+			}
+		}
+		// Before a rename the file had its old name.
+		if rev.OldPath != "" {
+			path = rev.OldPath
+		} else {
+			path = rev.Path
+		}
+		revs = append(revs, rev)
+	}
+	return revs, nil
+}
+
+// A BlameLine is a line of a file and the commit that wrote it last.
+type BlameLine struct {
+	Hash    string // "" for a line not committed yet
+	Author  string
+	When    time.Time
+	Subject string
+	Text    string
+}
+
+// Blame reads who wrote each line of a file as it is at a commit, or in
+// the work tree for "".
+func (r *Repo) Blame(rev, path string) ([]BlameLine, error) {
+	args := []string{"blame", "--porcelain"}
+	if rev != "" {
+		args = append(args, rev)
+	}
+	out, err := r.run(append(args, "--", path)...)
+	if err != nil {
+		return nil, err
+	}
+	// Each line has a header, its commit and its place, then what git
+	// knows of the commit, the first time it shows, then a tab and the
+	// line itself.
+	known := map[string]*BlameLine{}
+	var lines []BlameLine
+	var of *BlameLine
+	for _, line := range strings.Split(strings.TrimSuffix(string(out), "\n"), "\n") {
+		if text, ok := strings.CutPrefix(line, "\t"); ok {
+			if of != nil {
+				l := *of
+				l.Text = text
+				lines = append(lines, l)
+			}
+			continue
+		}
+		key, value, _ := strings.Cut(line, " ")
+		switch key {
+		case "author":
+			of.Author = value
+		case "author-time":
+			at, _ := strconv.ParseInt(value, 10, 64)
+			of.When = time.Unix(at, 0)
+		case "summary":
+			of.Subject = value
+		default:
+			if len(key) == 40 && strings.Trim(key, "0123456789abcdef") == "" {
+				if of = known[key]; of == nil {
+					of = &BlameLine{Hash: key}
+					if strings.Trim(key, "0") == "" {
+						of.Hash = ""
+					}
+					known[key] = of
+				}
+			}
+		}
+	}
+	return lines, nil
+}

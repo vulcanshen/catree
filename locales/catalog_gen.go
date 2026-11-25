@@ -2657,3 +2657,105 @@ func MenuPreviousTab() string { return In(i18n.Locale()).MenuPreviousTab() }
 func (msgs Messages) MenuPreviousTab() string {
 	return Catalog.Format(msgs.locale, "menuPreviousTab", nil)
 }
+
+// SearchPlaceholder says "Search commits"
+// in the language the app shows.
+//
+// Placeholder of the search field over the graph.
+func SearchPlaceholder() string { return In(i18n.Locale()).SearchPlaceholder() }
+
+// SearchPlaceholder says "Search commits"
+// in the language of msgs.
+//
+// Placeholder of the search field over the graph.
+func (msgs Messages) SearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "searchPlaceholder", nil)
+}
+
+// SearchLabel says "Search commits by message, author or hash"
+// in the language the app shows.
+//
+// The search field's name for screen readers, and its tooltip.
+func SearchLabel() string { return In(i18n.Locale()).SearchLabel() }
+
+// SearchLabel says "Search commits by message, author or hash"
+// in the language of msgs.
+//
+// The search field's name for screen readers, and its tooltip.
+func (msgs Messages) SearchLabel() string {
+	return Catalog.Format(msgs.locale, "searchLabel", nil)
+}
+
+// SearchCount says "{at} of {count}"
+// in the language the app shows.
+//
+// Beside the search field: which of the matching commits is selected, and
+// how many match.
+func SearchCount(at string, count string) string { return In(i18n.Locale()).SearchCount(at, count) }
+
+// SearchCount says "{at} of {count}"
+// in the language of msgs.
+//
+// Beside the search field: which of the matching commits is selected, and
+// how many match.
+func (msgs Messages) SearchCount(at string, count string) string {
+	return Catalog.Format(msgs.locale, "searchCount", map[string]any{"at": at, "count": count})
+}
+
+// SearchFound says "{count, plural, one {# match} other {# matches}}"
+// in the language the app shows.
+//
+// Beside the search field: how many commits match, when none of them is
+// selected.
+func SearchFound(count int) string { return In(i18n.Locale()).SearchFound(count) }
+
+// SearchFound says "{count, plural, one {# match} other {# matches}}"
+// in the language of msgs.
+//
+// Beside the search field: how many commits match, when none of them is
+// selected.
+func (msgs Messages) SearchFound(count int) string {
+	return Catalog.Format(msgs.locale, "searchFound", map[string]any{"count": count})
+}
+
+// SearchNone says "No commit matches"
+// in the language the app shows.
+//
+// Beside the search field, when no commit matches.
+func SearchNone() string { return In(i18n.Locale()).SearchNone() }
+
+// SearchNone says "No commit matches"
+// in the language of msgs.
+//
+// Beside the search field, when no commit matches.
+func (msgs Messages) SearchNone() string {
+	return Catalog.Format(msgs.locale, "searchNone", nil)
+}
+
+// SearchPrevious says "Previous match"
+// in the language the app shows.
+//
+// Button beside the search field: select the matching commit above.
+func SearchPrevious() string { return In(i18n.Locale()).SearchPrevious() }
+
+// SearchPrevious says "Previous match"
+// in the language of msgs.
+//
+// Button beside the search field: select the matching commit above.
+func (msgs Messages) SearchPrevious() string {
+	return Catalog.Format(msgs.locale, "searchPrevious", nil)
+}
+
+// SearchNext says "Next match"
+// in the language the app shows.
+//
+// Button beside the search field: select the matching commit below.
+func SearchNext() string { return In(i18n.Locale()).SearchNext() }
+
+// SearchNext says "Next match"
+// in the language of msgs.
+//
+// Button beside the search field: select the matching commit below.
+func (msgs Messages) SearchNext() string {
+	return Catalog.Format(msgs.locale, "searchNext", nil)
+}

@@ -1009,5 +1009,33 @@
   "menuPreviousTab": "Show Previous Tab",
   "@menuPreviousTab": {
     "description": "Item of the Window menu."
+  },
+  "searchPlaceholder": "Search commits",
+  "@searchPlaceholder": {
+    "description": "Placeholder of the search field over the graph."
+  },
+  "searchLabel": "Search commits by message, author or hash",
+  "@searchLabel": {
+    "description": "The search field's name for screen readers, and its tooltip."
+  },
+  "searchCount": "{at} of {count}",
+  "@searchCount": {
+    "description": "Beside the search field: which of the matching commits is selected, and how many match."
+  },
+  "searchFound": "{count, plural, one {# match} other {# matches}}",
+  "@searchFound": {
+    "description": "Beside the search field: how many commits match, when none of them is selected."
+  },
+  "searchNone": "No commit matches",
+  "@searchNone": {
+    "description": "Beside the search field, when no commit matches."
+  },
+  "searchPrevious": "Previous match",
+  "@searchPrevious": {
+    "description": "Button beside the search field: select the matching commit above."
+  },
+  "searchNext": "Next match",
+  "@searchNext": {
+    "description": "Button beside the search field: select the matching commit below."
   }
 }

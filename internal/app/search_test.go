@@ -1,0 +1,75 @@
+package app
+
+import (
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/locales"
+)
+
+func subject(a *App) string {
+	if c := a.commitAt(a.chosen); c != nil {
+		return c.Subject
+	}
+	return ""
+}
+
+func TestSearchCommits(t *testing.T) {
+	s := gittest.Sample(t)
+	hash := s.Git("rev-parse", "v1")
+	a, tt := open(t, s)
+
+	// Cmd+F puts the focus in the field; what is typed selects the first
+	// commit that has it.
+	tt.Key(ui.Cmd, ui.KeyF)
+	tt.Frame()
+	tt.Type("the")
+	tt.Frame()
+	if len(a.search.hits) != 3 {
+		t.Fatalf("%d commits found, want 3", len(a.search.hits))
+	}
+	first := subject(a)
+	wantTexts(t, tt, locales.SearchCount("1", "3"))
+
+	// Enter goes to the next, around the end, and Shift+Enter back.
+	seen := map[string]bool{first: true}
+	for range 2 {
+		tt.Key(0, ui.KeyEnter)
+		tt.Frame()
+		seen[subject(a)] = true
+	}
+	if len(seen) != 3 || !seen["Add the parser"] || !seen["Rename the notes"] || !seen["Describe the project"] {
+		t.Errorf("Enter went through %v", seen)
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if subject(a) != first {
+		t.Errorf("after the last comes %q, not the first, %q", subject(a), first)
+	}
+	tt.Key(ui.Shift, ui.KeyEnter)
+	tt.Frame()
+	if subject(a) == first || !seen[subject(a)] {
+		t.Errorf("Shift+Enter went to %q", subject(a))
+	}
+
+	// By the start of a hash, and by author; nothing found says so.
+	a.search.query = hash[:6]
+	a.findFrom(true, true)
+	tt.Frame()
+	if subject(a) != "Describe the project" {
+		t.Errorf("the hash found %q", subject(a))
+	}
+	a.search.query = "ADA"
+	tt.Frame()
+	if len(a.found()) != 5 {
+		t.Errorf("%d commits of Ada, want 5", len(a.found()))
+	}
+	a.search.query = "no such thing"
+	tt.Frame()
+	wantTexts(t, tt, locales.SearchNone())
+	if subject(a) != "Describe the project" {
+		t.Errorf("finding nothing moved the selection to %q", subject(a))
+	}
+}

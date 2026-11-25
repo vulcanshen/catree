@@ -181,5 +181,12 @@
   "menuFile": "檔案",
   "menuCloseTab": "關閉分頁",
   "menuNextTab": "顯示下一個分頁",
-  "menuPreviousTab": "顯示上一個分頁"
+  "menuPreviousTab": "顯示上一個分頁",
+  "searchPlaceholder": "搜尋 commit",
+  "searchLabel": "用訊息、作者或 hash 搜尋 commit",
+  "searchCount": "第 {at} 個，共 {count} 個",
+  "searchFound": "{count, plural, other {找到 # 個}}",
+  "searchNone": "沒有符合的 commit",
+  "searchPrevious": "上一個",
+  "searchNext": "下一個"
 }

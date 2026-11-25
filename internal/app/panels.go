@@ -129,7 +129,7 @@ func dotRing() float32 { return fs(5.4) }
 
 // graphBar is the bar over the graph: which line it keeps on the left.
 func (a *App) graphBar(c *ui.Context) {
-	ui.Row(c).Padding(6, 12).AlignItems(ui.Center).FillWidth().Children(func() {
+	ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 		scope := 0
 		if a.all {
 			scope = 1
@@ -137,6 +137,8 @@ func (a *App) graphBar(c *ui.Context) {
 		if ui.Segmented(c, &scope, locales.GraphCurrent(), locales.GraphAll()).Label(locales.GraphScope()).Changed() {
 			a.setAll(scope == 1)
 		}
+		ui.Spacer(c)
+		a.searchField(c)
 	})
 	ui.Divider(c)
 }
@@ -179,6 +181,9 @@ func (a *App) graphView(c *ui.Context) {
 		line := ui.Row(rc).Height(rowH()).AlignItems(ui.Center).Gap(8).Padding(0, 12, 0, 0)
 		if cm != nil {
 			line.ContextMenu(func(m *ui.Menu) { a.commitMenu(rc, m, cm) })
+		}
+		if a.searching() && !a.isFound(i) {
+			line.Opacity(0.35) // what the search did not find stands back
 		}
 		line.Children(func() {
 			ui.Box(rc).Size(graphW, rowH()).Draw(func(p *ui.Painter, r ui.Rect) {
