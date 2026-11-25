@@ -554,7 +554,8 @@ func (s *Shell) tabBar(c *ui.Context, themed *App) {
 					}
 				})
 			})
-			if (pill.Clicked() || frame.Clicked()) && !active {
+			// Pressed, it is the one shown: before it is let go, or dragged.
+			if (pill.Pressed() || frame.Clicked()) && !active {
 				s.later(func() { s.show(i) })
 			}
 			frame.ContextMenu(func(m *ui.Menu) { s.tabMenu(m, c, i) })

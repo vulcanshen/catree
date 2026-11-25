@@ -76,6 +76,40 @@ func TestDragATabAlongTheBar(t *testing.T) {
 	}
 }
 
+func TestATabPressedIsTheOneShown(t *testing.T) {
+	one, two := gittest.Sample(t), gittest.Sample(t)
+	s, tt := shell(t)
+	s.Open(one.Dir)
+	s.Open(two.Dir)
+	tt.Frame()
+	tt.Frame()
+	first := filepath.Base(one.Dir)
+	r, _ := tt.Find(first)
+	// Its button to close it, pressed, does not show it.
+	x, ok := tt.Find(locales.TabClose(first))
+	if !ok {
+		t.Fatal("the first tab has no button to close it")
+	}
+	tt.Press(x.X+x.W/2, x.Y+x.H/2)
+	tt.Frame()
+	tt.Frame()
+	if _, active := s.Tabs(); active != 1 {
+		t.Fatalf("pressing the button to close the first tab shows tab %d", active)
+	}
+	tt.Move(x.X+x.W/2, x.Y-200)
+	tt.Release(x.X+x.W/2, x.Y-200)
+	tt.Frame()
+	// Its name, pressed and not yet let go, does.
+	tt.Press(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	tt.Frame()
+	if _, active := s.Tabs(); active != 0 {
+		t.Errorf("with the first tab pressed, tab %d is shown", active)
+	}
+	tt.Release(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+}
+
 func TestDragACommitOfARework(t *testing.T) {
 	s := gittest.Sample(t)
 	s.Commit("One", "one.txt", "1\n")
