@@ -203,10 +203,10 @@ func (a *App) graphView(c *ui.Context) {
 			if a.isFound(i) {
 				query = a.search.of
 			}
-			for _, ref := range a.refsAt[cm.Hash] {
-				a.refMenu(refBadge(rc, ref, a.refColor(ref), query), ref)
-			}
 			swell := a.swell(rc, i)
+			for _, ref := range a.refsAt[cm.Hash] {
+				a.refMenu(refBadge(rc, ref, a.refColor(ref), query, swell), ref)
+			}
 			found(rc, cm.Subject, query, false, swell).Grow(1).Shrink(1).MaxLines(1)
 			found(rc, cm.Author, query, false, swell).Width(fs(130)).MaxLines(1).TextColor(muted)
 			ui.Text(rc, cm.When.Format("2006-01-02")).Width(fs(86)).MaxLines(1).TextColor(muted)
@@ -223,7 +223,7 @@ func (a *App) graphView(c *ui.Context) {
 // commit's lane, name and outline, a remote's with a fainter outline, and
 // the branch checked out is filled with it. It looks the same in the row
 // selected, whose color is light enough behind it.
-func refBadge(c *ui.Context, ref git.Ref, lane ui.Color, query string) ui.Element {
+func refBadge(c *ui.Context, ref git.Ref, lane ui.Color, query string, swell float32) ui.Element {
 	t := c.Theme()
 	b := ui.Row(c).AlignItems(ui.Center).Gap(3).Padding(1, 6, 1, 4).Radius(4).Shrink(1)
 	// Under the pointer it fills with its color, lightly: it has a menu
@@ -263,7 +263,7 @@ func refBadge(c *ui.Context, ref git.Ref, lane ui.Color, query string) ui.Elemen
 				drawPaw(p, r.X+r.W/2, r.Y+r.H/2, r.W, 0, mark)
 			})
 		}
-		name := found(c, ref.Name, query, false, 0).FontSize(fs(11)).MaxLines(1).Shrink(1).TextColor(text)
+		name := found(c, ref.Name, query, false, swell).FontSize(fs(11)).MaxLines(1).Shrink(1).TextColor(text)
 		if bold {
 			name.Bold()
 		}
