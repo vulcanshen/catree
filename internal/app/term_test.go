@@ -119,6 +119,36 @@ func TestTheTerminalOfTheSettings(t *testing.T) {
 	until(t, tt, "runs the program", func() bool { return strings.Contains(a.terminal.term.Text(), "from-the-settings") })
 }
 
+func TestTheTerminalTakesAllTheRoom(t *testing.T) {
+	needTerminal(t)
+	a, tt := open(t, gittest.Sample(t))
+	click(t, tt, locales.TerminalButton())
+	defer a.Close()
+	tt.Frame()
+	wantTexts(t, tt, "Merge feature")
+	_, rows := a.terminal.term.Size()
+
+	// Maximized, the panels make room; the shell is the same.
+	term := a.terminal.term
+	click(t, tt, locales.TerminalMaximize())
+	tt.Frame()
+	tt.Frame()
+	if tt.HasText("Merge feature") {
+		t.Error("the graph shows over the terminal maximized")
+	}
+	if _, now := a.terminal.term.Size(); now <= rows || a.terminal.term != term {
+		t.Errorf("maximized, the terminal has %d rows, after %d", now, rows)
+	}
+	// And back, by the same button.
+	click(t, tt, locales.TerminalRestore())
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, "Merge feature")
+	if _, now := a.terminal.term.Size(); now != rows {
+		t.Errorf("restored, the terminal has %d rows, after %d", now, rows)
+	}
+}
+
 // real is a path without its symbolic links, as a shell says it.
 func real(t *testing.T, dir string) string {
 	t.Helper()

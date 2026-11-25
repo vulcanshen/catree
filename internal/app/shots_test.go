@@ -111,5 +111,8 @@ func TestShots(t *testing.T) {
 		tt.Key(0, ui.KeyEnter)
 		until(t, tt, "shows the log", func() bool { return strings.Contains(ta.terminal.term.Text(), "Start") })
 		shot(tt, "terminal")
+		click(t, tt, locales.TerminalMaximize())
+		tt.Frame()
+		shot(tt, "terminal-max")
 	}
 }

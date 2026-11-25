@@ -28,6 +28,9 @@ var (
 	iconSettings = icon(`<path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/>` +
 		`<path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/>`)
 	// A window with a prompt.
+	// Arrows to the corners, and from them.
+	iconMaximize = icon(`<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="M9 21H3v-6"/><path d="m3 21 7-7"/>`)
+	iconRestore  = icon(`<path d="M14 4v6h6"/><path d="m14 10 7-7"/><path d="M10 20v-6H4"/><path d="m10 14-7 7"/>`)
 	iconTerminal = icon(`<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 10 3 2-3 2"/><path d="M12 15h5"/>`)
 )
 

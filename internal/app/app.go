@@ -888,6 +888,9 @@ func (a *App) toolbar(c *ui.Context) {
 	if c.Shortcut(ui.Ctrl, ui.KeyBackquote) {
 		a.later(a.toggleTerminal)
 	}
+	if c.Shortcut(ui.Ctrl|ui.Shift, ui.KeyBackquote) {
+		a.later(a.maximizeTerminal)
+	}
 	bar := ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).FillWidth()
 	// Ten buttons with their words, and what the bar says between them.
 	if w := a.widthOf(c, bar, "toolbar"); w > 0 {
@@ -1115,7 +1118,9 @@ func (a *App) body(c *ui.Context) {
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.toolbar(c)
-		if a.terminal.open {
+		if a.terminal.open && a.terminal.max {
+			ui.Column(c).Grow(1).FillWidth().Children(func() { a.terminalView(c) })
+		} else if a.terminal.open {
 			ui.SplitVerticalPercent(c, &a.terminal.pct,
 				func() { a.panels(c).Fill() },
 				func() { a.terminalView(c) },

@@ -1345,5 +1345,17 @@
   "settingsTerminalShellHint": "A program and its arguments, such as /bin/bash -l. It applies to the next terminal you open.",
   "@settingsTerminalShellHint": {
     "description": "Under the Shell setting: what to type, and when it applies."
+  },
+  "terminalMaximize": "Maximize the terminal (⌃⇧`)",
+  "@terminalMaximize": {
+    "description": "Tooltip of the button of the terminal's bar that makes the terminal take all the room under the toolbar, with its shortcut Control+Shift+backquote."
+  },
+  "terminalRestore": "Restore the terminal's size (⌃⇧`)",
+  "@terminalRestore": {
+    "description": "Tooltip of the same button while the terminal is maximized."
+  },
+  "cmdTerminalMaximize": "Maximize or restore the terminal",
+  "@cmdTerminalMaximize": {
+    "description": "Command of the palette: toggles the terminal between all the room and its own pane."
   }
 }

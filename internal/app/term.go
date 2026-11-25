@@ -18,6 +18,7 @@ import (
 type termPane struct {
 	term *terminal.Terminal
 	open bool
+	max  bool    // it takes the room of the panels too
 	pct  float32 // of the height, what the panels over it take
 	// focus is asked for when the pane opens; focused is whether the
 	// terminal had the keys in the last frame, which are then its own.
@@ -55,6 +56,31 @@ func (a *App) toggleTerminal() {
 	if p.err == nil {
 		p.term, p.look = t, ""
 	}
+}
+
+// maximizeTerminal gives the terminal the room of the panels, opening it
+// if it is not, or its own pane again.
+func (a *App) maximizeTerminal() {
+	p := &a.terminal
+	if !p.open {
+		a.toggleTerminal()
+		p.max = true
+		return
+	}
+	p.max, p.focus = !p.max, true
+}
+
+// paneButton is a small button of a pane's bar, an icon.
+func paneButton(c *ui.Context, icon *ui.SVG, label string, color ui.Color) bool {
+	t := c.Theme()
+	size := fs(18)
+	btn := ui.Row(c).Role(ui.RoleButton).Label(label).Tooltip(label).Size(size, size).Shrink(0).Radius(4).
+		Center().Cursor(ui.CursorPointer)
+	if btn.Hovered() {
+		btn.Background(theme.Mix(t.Background, t.Text, 0.16))
+	}
+	btn.Children(func() { ui.Icon(c, icon).FontSize(fs(12)).TextColor(color) })
+	return btn.Clicked()
 }
 
 // closeTerminal ends the shell, if one runs, and hides the pane.
@@ -153,6 +179,13 @@ func (a *App) terminalView(c *ui.Context) {
 				}
 			}
 			ui.Text(c, title).FontSize(fs(11)).TextColor(t.TextMuted).Basis(0).Grow(1).Shrink(1).SingleLine()
+			grow, label := iconMaximize, locales.TerminalMaximize()
+			if p.max {
+				grow, label = iconRestore, locales.TerminalRestore()
+			}
+			if paneButton(c, grow, label, t.TextMuted) {
+				a.later(a.maximizeTerminal)
+			}
 			if closeButton(c, locales.TerminalHide(), t.TextMuted) {
 				a.later(a.toggleTerminal)
 			}

@@ -3897,3 +3897,51 @@ func SettingsTerminalShellHint() string { return In(i18n.Locale()).SettingsTermi
 func (msgs Messages) SettingsTerminalShellHint() string {
 	return Catalog.Format(msgs.locale, "settingsTerminalShellHint", nil)
 }
+
+// TerminalMaximize says "Maximize the terminal (⌃⇧`)"
+// in the language the app shows.
+//
+// Tooltip of the button of the terminal's bar that makes the terminal take
+// all the room under the toolbar, with its shortcut
+// Control+Shift+backquote.
+func TerminalMaximize() string { return In(i18n.Locale()).TerminalMaximize() }
+
+// TerminalMaximize says "Maximize the terminal (⌃⇧`)"
+// in the language of msgs.
+//
+// Tooltip of the button of the terminal's bar that makes the terminal take
+// all the room under the toolbar, with its shortcut
+// Control+Shift+backquote.
+func (msgs Messages) TerminalMaximize() string {
+	return Catalog.Format(msgs.locale, "terminalMaximize", nil)
+}
+
+// TerminalRestore says "Restore the terminal's size (⌃⇧`)"
+// in the language the app shows.
+//
+// Tooltip of the same button while the terminal is maximized.
+func TerminalRestore() string { return In(i18n.Locale()).TerminalRestore() }
+
+// TerminalRestore says "Restore the terminal's size (⌃⇧`)"
+// in the language of msgs.
+//
+// Tooltip of the same button while the terminal is maximized.
+func (msgs Messages) TerminalRestore() string {
+	return Catalog.Format(msgs.locale, "terminalRestore", nil)
+}
+
+// CmdTerminalMaximize says "Maximize or restore the terminal"
+// in the language the app shows.
+//
+// Command of the palette: toggles the terminal between all the room and its
+// own pane.
+func CmdTerminalMaximize() string { return In(i18n.Locale()).CmdTerminalMaximize() }
+
+// CmdTerminalMaximize says "Maximize or restore the terminal"
+// in the language of msgs.
+//
+// Command of the palette: toggles the terminal between all the room and its
+// own pane.
+func (msgs Messages) CmdTerminalMaximize() string {
+	return Catalog.Format(msgs.locale, "cmdTerminalMaximize", nil)
+}
