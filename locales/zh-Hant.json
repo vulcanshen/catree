@@ -140,5 +140,13 @@
   "menuReword": "修改 commit 訊息…",
   "rewordTitle": "修改上一個 commit 的訊息",
   "rewordSave": "儲存",
-  "opAmend": "：amend「{subject}」"
+  "opAmend": "：amend「{subject}」",
+  "menuReset": "把 {name} 重設到這個 commit",
+  "menuResetSoft": "Soft：修改留著，放在已 stage",
+  "menuResetMixed": "Mixed：修改留著，但不 stage",
+  "menuResetHard": "Hard：修改全部丟掉",
+  "resetAskTitle": "要重設並丟掉還沒 commit 的修改嗎？",
+  "resetAskMessage": "有 {count} 個檔案的修改還沒 commit。Hard reset 會把它們丟掉，復原只能把分支放回原位，救不回這些修改。",
+  "resetAskConfirm": "重設",
+  "opReset": "：重設到 {hash}"
 }

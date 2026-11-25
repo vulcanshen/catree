@@ -787,5 +787,55 @@
         "example": "Fix the parser"
       }
     }
+  },
+  "menuReset": "Reset {name} to this commit",
+  "@menuReset": {
+    "description": "Menu item of a commit that opens the three ways to reset the branch checked out to it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main"
+      }
+    }
+  },
+  "menuResetSoft": "Soft: keep the changes, staged",
+  "@menuResetSoft": {
+    "description": "Way to reset: the commits left behind become staged changes."
+  },
+  "menuResetMixed": "Mixed: keep the changes, not staged",
+  "@menuResetMixed": {
+    "description": "Way to reset: the commits left behind become unstaged changes."
+  },
+  "menuResetHard": "Hard: throw the changes away",
+  "@menuResetHard": {
+    "description": "Way to reset: the commits left behind and every uncommitted change are discarded."
+  },
+  "resetAskTitle": "Reset, and lose your uncommitted changes?",
+  "@resetAskTitle": {
+    "description": "Title of the alert shown before a hard reset over uncommitted changes."
+  },
+  "resetAskMessage": "{count, plural, one {# file has} other {# files have}} changes that are not committed. A hard reset throws them away, and Undo can't bring those back: it only puts the branch where it was.",
+  "@resetAskMessage": {
+    "description": "Message of that alert.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "resetAskConfirm": "Reset",
+  "@resetAskConfirm": {
+    "description": "Button of that alert that resets."
+  },
+  "opReset": "the reset to {hash}",
+  "@opReset": {
+    "description": "Names a reset, after Undo or Redo. {hash} is a short hash.",
+    "placeholders": {
+      "hash": {
+        "type": "String",
+        "example": "1a2b3c4"
+      }
+    }
   }
 }

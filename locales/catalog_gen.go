@@ -2067,3 +2067,119 @@ func OpAmend(subject string) string { return In(i18n.Locale()).OpAmend(subject) 
 func (msgs Messages) OpAmend(subject string) string {
 	return Catalog.Format(msgs.locale, "opAmend", map[string]any{"subject": subject})
 }
+
+// MenuReset says "Reset {name} to this commit"
+// in the language the app shows.
+//
+// Menu item of a commit that opens the three ways to reset the branch
+// checked out to it.
+func MenuReset(name string) string { return In(i18n.Locale()).MenuReset(name) }
+
+// MenuReset says "Reset {name} to this commit"
+// in the language of msgs.
+//
+// Menu item of a commit that opens the three ways to reset the branch
+// checked out to it.
+func (msgs Messages) MenuReset(name string) string {
+	return Catalog.Format(msgs.locale, "menuReset", map[string]any{"name": name})
+}
+
+// MenuResetSoft says "Soft: keep the changes, staged"
+// in the language the app shows.
+//
+// Way to reset: the commits left behind become staged changes.
+func MenuResetSoft() string { return In(i18n.Locale()).MenuResetSoft() }
+
+// MenuResetSoft says "Soft: keep the changes, staged"
+// in the language of msgs.
+//
+// Way to reset: the commits left behind become staged changes.
+func (msgs Messages) MenuResetSoft() string {
+	return Catalog.Format(msgs.locale, "menuResetSoft", nil)
+}
+
+// MenuResetMixed says "Mixed: keep the changes, not staged"
+// in the language the app shows.
+//
+// Way to reset: the commits left behind become unstaged changes.
+func MenuResetMixed() string { return In(i18n.Locale()).MenuResetMixed() }
+
+// MenuResetMixed says "Mixed: keep the changes, not staged"
+// in the language of msgs.
+//
+// Way to reset: the commits left behind become unstaged changes.
+func (msgs Messages) MenuResetMixed() string {
+	return Catalog.Format(msgs.locale, "menuResetMixed", nil)
+}
+
+// MenuResetHard says "Hard: throw the changes away"
+// in the language the app shows.
+//
+// Way to reset: the commits left behind and every uncommitted change are
+// discarded.
+func MenuResetHard() string { return In(i18n.Locale()).MenuResetHard() }
+
+// MenuResetHard says "Hard: throw the changes away"
+// in the language of msgs.
+//
+// Way to reset: the commits left behind and every uncommitted change are
+// discarded.
+func (msgs Messages) MenuResetHard() string {
+	return Catalog.Format(msgs.locale, "menuResetHard", nil)
+}
+
+// ResetAskTitle says "Reset, and lose your uncommitted changes?"
+// in the language the app shows.
+//
+// Title of the alert shown before a hard reset over uncommitted changes.
+func ResetAskTitle() string { return In(i18n.Locale()).ResetAskTitle() }
+
+// ResetAskTitle says "Reset, and lose your uncommitted changes?"
+// in the language of msgs.
+//
+// Title of the alert shown before a hard reset over uncommitted changes.
+func (msgs Messages) ResetAskTitle() string {
+	return Catalog.Format(msgs.locale, "resetAskTitle", nil)
+}
+
+// ResetAskMessage says "{count, plural, one {# file has} other {# files have}} changes that are not committed. A hard reset throws them away,…"
+// in the language the app shows.
+//
+// Message of that alert.
+func ResetAskMessage(count int) string { return In(i18n.Locale()).ResetAskMessage(count) }
+
+// ResetAskMessage says "{count, plural, one {# file has} other {# files have}} changes that are not committed. A hard reset throws them away,…"
+// in the language of msgs.
+//
+// Message of that alert.
+func (msgs Messages) ResetAskMessage(count int) string {
+	return Catalog.Format(msgs.locale, "resetAskMessage", map[string]any{"count": count})
+}
+
+// ResetAskConfirm says "Reset"
+// in the language the app shows.
+//
+// Button of that alert that resets.
+func ResetAskConfirm() string { return In(i18n.Locale()).ResetAskConfirm() }
+
+// ResetAskConfirm says "Reset"
+// in the language of msgs.
+//
+// Button of that alert that resets.
+func (msgs Messages) ResetAskConfirm() string {
+	return Catalog.Format(msgs.locale, "resetAskConfirm", nil)
+}
+
+// OpReset says "the reset to {hash}"
+// in the language the app shows.
+//
+// Names a reset, after Undo or Redo. {hash} is a short hash.
+func OpReset(hash string) string { return In(i18n.Locale()).OpReset(hash) }
+
+// OpReset says "the reset to {hash}"
+// in the language of msgs.
+//
+// Names a reset, after Undo or Redo. {hash} is a short hash.
+func (msgs Messages) OpReset(hash string) string {
+	return Catalog.Format(msgs.locale, "opReset", map[string]any{"hash": hash})
+}

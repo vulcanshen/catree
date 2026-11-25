@@ -95,6 +95,7 @@ type App struct {
 	working                string // what a slow operation is doing, for the toolbar
 	amend, amendWas        bool   // the next commit replaces the last; as of the frame before
 	rewording              reword
+	resetting              hardReset
 
 	dialog   branchDialog
 	deleting deletion
@@ -734,6 +735,8 @@ func describe(s *oplog.Step) string {
 		return locales.OpCommit(s.Label)
 	case "amend":
 		return locales.OpAmend(s.Label)
+	case "reset soft", "reset mixed", "reset hard":
+		return locales.OpReset(s.Label)
 	case "checkout":
 		return locales.OpCheckout(s.Label)
 	case "create branch":
@@ -954,6 +957,7 @@ func (a *App) View(c *ui.Context) {
 	a.branchDialogView(c)
 	a.deletionView(c)
 	a.rewordView(c)
+	a.hardResetView(c)
 	a.droppingView(c)
 	a.settingsView(c)
 	a.runPending()

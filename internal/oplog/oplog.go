@@ -230,7 +230,22 @@ var (
 // keepsTree reports whether undoing and redoing a kind of step leave the
 // work tree and the index alone: a commit only names what was staged, so
 // taking it back leaves that staged.
-func keepsTree(kind string) bool { return kind == "commit" || kind == "amend" }
+func keepsTree(kind string) bool {
+	switch kind {
+	case "commit", "amend", "reset soft", "reset mixed":
+		return true
+	}
+	return false
+}
+
+// after puts the index right once a step is undone or done again: a
+// mixed reset leaves the changes in the work tree, not staged, so the
+// index follows HEAD.
+func (l *Log) after(kind string) {
+	if kind == "reset mixed" {
+		l.repo.Git("reset", "-q")
+	}
+}
 
 // Undo takes the last step back: HEAD and the refs go where they were
 // before it. The work tree follows, keeping changes not committed; when
@@ -252,6 +267,7 @@ func (l *Log) Undo() error {
 	if err != nil {
 		return err
 	}
+	l.after(step.Kind)
 	l.Done--
 	return l.save()
 }
@@ -273,6 +289,7 @@ func (l *Log) Redo() error {
 	if err != nil {
 		return err
 	}
+	l.after(step.Kind)
 	l.Done++
 	return l.save()
 }

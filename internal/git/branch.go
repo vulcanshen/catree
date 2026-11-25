@@ -59,3 +59,12 @@ func (r *Repo) ValidBranchName(name string) bool {
 	_, err := r.run("check-ref-format", "--branch", name)
 	return err == nil
 }
+
+// Reset moves the branch checked out to a commit. Mode says what becomes
+// of the changes between the two: "soft" leaves them staged, "mixed" in
+// the work tree, not staged, and "hard" throws them away, with every
+// change not committed.
+func (r *Repo) Reset(mode, hash string) error {
+	_, err := r.run("reset", "-q", "--"+mode, hash, "--")
+	return err
+}
