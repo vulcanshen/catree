@@ -1,0 +1,81 @@
+package app
+
+import (
+	"image/png"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// TestShots draws what the others cannot check, how things look, into
+// the directory CATREE_SHOTS names: it is skipped without one.
+func TestShots(t *testing.T) {
+	dir := os.Getenv("CATREE_SHOTS")
+	if dir == "" {
+		t.Skip("CATREE_SHOTS names no directory")
+	}
+	shot := func(tt *ui.Tester, name string) {
+		tt.Frame()
+		f, err := os.Create(filepath.Join(dir, name+".png"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		png.Encode(f, tt.Image())
+	}
+
+	// A narrow window.
+	repo, err := git.Open(gittest.Sample(t).Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := New(repo)
+	a.Load()
+	narrow := ui.NewTester(a.View, 760, 500)
+	narrow.Frame()
+	shot(narrow, "narrow")
+	narrower := ui.NewTester(a.View, 640, 500)
+	narrower.Frame()
+	shot(narrower, "narrower")
+
+	// A tab held by the pointer.
+	one, two := gittest.Sample(t), gittest.Sample(t)
+	s, tt := shell(t)
+	s.Open(one.Dir)
+	s.Open(two.Dir)
+	tt.Frame()
+	tt.Frame()
+	r, _ := tt.Find(filepath.Base(one.Dir))
+	tt.Press(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	for dx := float32(5); dx <= 40; dx += 5 {
+		tt.Move(r.X+r.W/2+dx, r.Y+r.H/2)
+		tt.Frame()
+	}
+	shot(tt, "tab")
+	tt.Release(r.X+r.W/2+40, r.Y+r.H/2)
+
+	// A commit of a rework held by the pointer.
+	rs := gittest.Sample(t)
+	rs.Commit("One", "one.txt", "1\n")
+	rs.Commit("Two", "two.txt", "2\n")
+	rs.Commit("Three", "three.txt", "3\n")
+	ra, rt := open(t, rs)
+	choose(t, rt, "One", locales.MenuRework())
+	rt.Frame()
+	g, _ := rt.Find(locales.ReworkDrag())
+	rt.Press(g.X+g.W/2, g.Y+g.H/2)
+	rt.Frame()
+	for dy := float32(3); dy <= 12; dy += 3 {
+		rt.Move(g.X+g.W/2, g.Y+g.H/2+dy)
+		rt.Frame()
+	}
+	shot(rt, "rework")
+	_ = ra
+}

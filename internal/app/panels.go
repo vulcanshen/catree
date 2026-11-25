@@ -171,6 +171,7 @@ func (a *App) graphView(c *ui.Context) {
 	}
 	a.list.Selected = &a.chosen
 	list := ui.List(c.Key("graph"), &a.list, rows).Fill().Padding(2, listInset).Label(locales.GraphLabel())
+	author, date := columns(list.Bounds().W - graphW)
 	list.Rows(func(row ui.ListRow) {
 		rc, i := row.Context, row.Index
 		cm := a.commitAt(i)
@@ -209,15 +210,30 @@ func (a *App) graphView(c *ui.Context) {
 			}
 			found(rc, cm.Subject, query, false, swell).Grow(1).Shrink(1).MaxLines(1)
 			// Narrow, the row gives up the author first, then the date: the
-			// hash keeps its room.
-			found(rc, cm.Author, query, false, swell).Width(fs(130)).Shrink(8).MaxLines(1).TextColor(muted)
-			ui.Text(rc, cm.When.Format("2006-01-02")).Width(fs(86)).Shrink(4).MaxLines(1).TextColor(muted)
+			// subject and the hash keep their room.
+			if author {
+				found(rc, cm.Author, query, false, swell).Width(fs(130)).Shrink(0).MaxLines(1).TextColor(muted)
+			}
+			if date {
+				ui.Text(rc, cm.When.Format("2006-01-02")).Width(fs(86)).Shrink(0).MaxLines(1).TextColor(muted)
+			}
 			found(rc, cm.Hash[:7], query, true, swell).Font(mono()).FontSize(fs(12)).Width(fs(64)).Shrink(0).MaxLines(1).TextColor(muted)
 		})
 	})
 	if list.Changed() {
 		a.showDetail()
 	}
+}
+
+// columns says which of the author and the date a row of commits has
+// room for, in that width, after its subject and its hash: both in a
+// width not known yet.
+func columns(width float32) (author, date bool) {
+	if width <= 0 {
+		return true, true
+	}
+	rest := width - fs(64) - fs(220) // the hash, and a subject that can be read
+	return rest >= fs(130+86), rest >= fs(86)
 }
 
 // refBadge shows a ref beside its commit: a branch, a remote's too, with

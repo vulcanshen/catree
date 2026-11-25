@@ -194,7 +194,13 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 	rc := c.Key(row.Hash)
 	line := ui.Row(rc).Gap(8).Padding(3, 6).Radius(6).AlignItems(ui.Center).FillWidth()
 	pushed := i >= len(d.rows)-d.pushed
-	if pushed {
+	switch {
+	case d.dragged == row.Hash:
+		// Held by the pointer: it goes where the pointer does, over the
+		// others.
+		line.Translate(0, d.dragY).ZIndex(1).Background(theme.Mix(t.Background, t.Text, 0.12)).
+			Shadow(0, fs(2), fs(10), 0, ui.RGBA(0, 0, 0, 110))
+	case pushed:
 		line.Background(theme.Mix(t.Background, t.Warning, 0.22))
 	}
 	height := line.Bounds().H + 2 // with the room between two rows

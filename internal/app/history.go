@@ -222,6 +222,7 @@ func (a *App) historyList(c *ui.Context) {
 	h.list.Key = func(i int) any { return h.revs[i].Hash } // "" for what is not committed
 	h.list.Label = func(i int) string { return h.revs[i].Subject }
 	list := ui.List(c.Key("history"), &h.list, len(h.revs)).Fill().Padding(2, listInset).Label(locales.HistoryLabel())
+	author, date := columns(list.Bounds().W)
 	list.Rows(func(row ui.ListRow) {
 		rc, rev := row.Context, h.revs[row.Index]
 		muted, status := t.TextMuted, a.statusColor(t, rev.Status)
@@ -250,8 +251,12 @@ func (a *App) historyList(c *ui.Context) {
 			if rev.OldPath != "" {
 				ui.Text(rc, locales.DiffRenamedFrom(rev.OldPath)).FontSize(fs(12)).Shrink(2).MaxLines(1).TextColor(muted)
 			}
-			ui.Text(rc, rev.Author).Width(fs(130)).Shrink(8).MaxLines(1).TextColor(muted)
-			ui.Text(rc, rev.When.Format("2006-01-02")).Width(fs(86)).Shrink(4).MaxLines(1).TextColor(muted)
+			if author {
+				ui.Text(rc, rev.Author).Width(fs(130)).Shrink(0).MaxLines(1).TextColor(muted)
+			}
+			if date {
+				ui.Text(rc, rev.When.Format("2006-01-02")).Width(fs(86)).Shrink(0).MaxLines(1).TextColor(muted)
+			}
 			ui.Text(rc, rev.Hash[:7]).Font(mono()).FontSize(fs(12)).Width(fs(64)).Shrink(0).MaxLines(1).TextColor(muted)
 		})
 	})

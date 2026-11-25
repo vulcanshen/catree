@@ -370,8 +370,9 @@ func closeButton(c *ui.Context, label string, color ui.Color) bool {
 }
 
 // dragTab moves a tab along the bar with the pointer that presses it:
-// past the middle of the tab beside it, the two change places.
-func (s *Shell) dragTab(pill ui.Element, i int) {
+// past the middle of the tab beside it, the two change places. It reports
+// whether the tab is being dragged, by dragX from its place.
+func (s *Shell) dragTab(pill ui.Element, i int) bool {
 	tab := s.tabs[i]
 	if s.widths == nil {
 		s.widths = map[*App]float32{}
@@ -382,7 +383,7 @@ func (s *Shell) dragTab(pill ui.Element, i int) {
 		if s.dragged == tab && !pill.Pressed() {
 			s.dragged = nil
 		}
-		return
+		return s.dragged == tab
 	}
 	if s.dragged != tab {
 		s.dragged, s.dragX = tab, 0
@@ -393,7 +394,7 @@ func (s *Shell) dragTab(pill ui.Element, i int) {
 		to = i - 1
 	}
 	if to < 0 || to >= len(s.tabs) {
-		return
+		return true
 	}
 	if w := s.widths[s.tabs[to]]; w > 0 && max(s.dragX, -s.dragX) > w/2 {
 		if s.dragX > 0 {
@@ -403,6 +404,7 @@ func (s *Shell) dragTab(pill ui.Element, i int) {
 		}
 		s.later(func() { s.Move(i, to) })
 	}
+	return true
 }
 
 // Move puts the tab at i where the one at to is, which takes its place.
@@ -443,7 +445,12 @@ func (s *Shell) tabBar(c *ui.Context, themed *App) {
 			case pill.Hovered():
 				pill.Background(theme.Mix(bar, t.Text, 0.1))
 			}
-			s.dragTab(pill, i)
+			if s.dragTab(pill, i) {
+				// Held by the pointer: it goes where the pointer does,
+				// over the others.
+				pill.Translate(s.dragX, 0).ZIndex(1).Background(theme.Mix(t.Background, t.Text, 0.1)).
+					Shadow(0, fs(2), fs(10), 0, ui.RGBA(0, 0, 0, 110))
+			}
 			pill.Children(func() {
 				// A paw print where changes are not committed.
 				ui.Box(c).Size(fs(10), fs(10)).Draw(func(p *ui.Painter, b ui.Rect) {

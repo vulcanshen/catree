@@ -102,15 +102,13 @@ func main() {
 			}
 			return paths[0]
 		}
-		// The repositories named, or those open the last time.
-		if len(os.Args) > 1 {
-			for _, dir := range os.Args[1:] {
-				if err := s.Open(dir); err != nil {
-					log.Print(err)
-				}
+		// The repositories open the last time, then those named, the last
+		// of which is shown.
+		s.Restore()
+		for _, dir := range os.Args[1:] {
+			if err := s.Open(dir); err != nil {
+				log.Print(err)
 			}
-		} else {
-			s.Restore()
 		}
 		// Files change while the user is in an editor or a terminal: the
 		// window looks again when it gets the focus, and every couple of
