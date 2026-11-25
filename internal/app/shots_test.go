@@ -46,6 +46,8 @@ func TestShots(t *testing.T) {
 
 	// A small window with the largest text, and changes not committed.
 	ds := dirty(t)
+	ds.Git("branch", "a-branch-with-a-long-name")
+	ds.Git("tag", "v2.0.0")
 	drepo, err := git.Open(ds.Dir)
 	if err != nil {
 		t.Fatal(err)

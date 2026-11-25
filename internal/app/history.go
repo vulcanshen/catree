@@ -222,7 +222,8 @@ func (a *App) historyList(c *ui.Context) {
 	h.list.Key = func(i int) any { return h.revs[i].Hash } // "" for what is not committed
 	h.list.Label = func(i int) string { return h.revs[i].Subject }
 	list := ui.List(c.Key("history"), &h.list, len(h.revs)).Fill().Padding(2, listInset).Label(locales.HistoryLabel())
-	author, date := columns(list.Bounds().W)
+	rowW := list.Bounds().W - 2*listInset
+	author, date, _ := columns(list.Bounds().W)
 	list.Rows(func(row ui.ListRow) {
 		rc, rev := row.Context, h.revs[row.Index]
 		muted, status := t.TextMuted, a.statusColor(t, rev.Status)
@@ -230,6 +231,9 @@ func (a *App) historyList(c *ui.Context) {
 			muted, status = t.AccentText, t.AccentText
 		}
 		line := ui.Row(rc).Height(rowH()).AlignItems(ui.Center).Gap(8).Padding(0, 12)
+		if rowW > 0 {
+			line.Width(rowW) // as the rows of the graph
+		}
 		if rev.Hash == "" {
 			line.Children(func() {
 				ui.Text(rc, string(rev.Status)).Font(mono()).Bold().Width(fs(12)).TextColor(status)
@@ -247,7 +251,7 @@ func (a *App) historyList(c *ui.Context) {
 		})
 		line.Children(func() {
 			ui.Text(rc, string(rev.Status)).Font(mono()).Bold().Width(fs(12)).TextColor(status)
-			ui.Text(rc, rev.Subject).Grow(1).Shrink(1).MaxLines(1)
+			ui.Text(rc, rev.Subject).Basis(0).Grow(1).Shrink(1).SingleLine()
 			if rev.OldPath != "" {
 				ui.Text(rc, locales.DiffRenamedFrom(rev.OldPath)).FontSize(fs(12)).Shrink(2).MaxLines(1).TextColor(muted)
 			}

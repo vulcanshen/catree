@@ -183,7 +183,10 @@ func (a *App) graphView(c *ui.Context) {
 	}
 	a.list.Selected = &a.chosen
 	list := ui.List(c.Key("graph"), &a.list, rows).Fill().Padding(2, listInset).Label(locales.GraphLabel())
-	author, date := columns(list.Bounds().W - graphW)
+	// A row is as wide as the list, whatever it holds: what ends the rows
+	// is one under the other, and what has no room is cut short.
+	rowW := list.Bounds().W - 2*listInset
+	author, date, tight := columns(list.Bounds().W - graphW)
 	list.Rows(func(row ui.ListRow) {
 		rc, i := row.Context, row.Index
 		cm := a.commitAt(i)
@@ -194,6 +197,9 @@ func (a *App) graphView(c *ui.Context) {
 		line := ui.Row(rc).Height(rowH()).AlignItems(ui.Center).Gap(8).Padding(0, 12, 0, 0)
 		if cm != nil {
 			line.ContextMenu(func(m *ui.Menu) { a.commitMenu(rc, m, cm) })
+		}
+		if rowW > 0 {
+			line.Width(rowW)
 		}
 		if a.searching() && !a.isFound(i) {
 			line.Opacity(0.35) // what the search did not find stands back
@@ -207,8 +213,8 @@ func (a *App) graphView(c *ui.Context) {
 				p.Clip(r, 0, func() { drawRow(p, r, &a.graph, i, lk, a.color) })
 			})
 			if cm == nil {
-				ui.Text(rc, locales.WipTitle()).Italic().MaxLines(1).Shrink(1)
-				ui.Text(rc, locales.WipFiles(len(a.status))).Grow(1).Shrink(1).MaxLines(1).TextColor(muted)
+				ui.Text(rc, locales.WipTitle()).Italic().SingleLine().Shrink(1)
+				ui.Text(rc, locales.WipFiles(len(a.status))).Basis(0).Grow(1).Shrink(1).SingleLine().TextColor(muted)
 				return
 			}
 			// What the search found shows in what it found it in.
@@ -217,10 +223,16 @@ func (a *App) graphView(c *ui.Context) {
 				query = a.search.of
 			}
 			swell := a.swell(rc, i)
-			for _, ref := range a.refsAt[cm.Hash] {
-				a.refMenu(refBadge(rc, ref, a.refColor(ref), query, swell), ref)
+			// Without room for their names, the refs are their marks, and
+			// two of them at most: the sidebar has them all.
+			for n, ref := range a.refsAt[cm.Hash] {
+				if tight && n == 2 {
+					break
+				}
+				a.refMenu(refBadge(rc, ref, a.refColor(ref), query, swell, tight), ref)
 			}
-			found(rc, cm.Subject, query, false, swell).Grow(1).Shrink(1).MaxLines(1)
+			// The subject takes the room the rest leaves.
+			found(rc, cm.Subject, query, false, swell).Basis(0).Grow(1).Shrink(1).SingleLine()
 			// Narrow, the row gives up the author first, then the date: the
 			// subject and the hash keep their room.
 			if author {
@@ -238,24 +250,30 @@ func (a *App) graphView(c *ui.Context) {
 }
 
 // columns says which of the author and the date a row of commits has
-// room for, in that width, after its subject and its hash: both in a
-// width not known yet.
-func columns(width float32) (author, date bool) {
+// room for, in that width, after its subject and its hash, and whether
+// it is tight: without room even for the names of the refs. A width not
+// known yet has room for all.
+func columns(width float32) (author, date, tight bool) {
 	if width <= 0 {
-		return true, true
+		return true, true, false
 	}
 	rest := width - fs(64) - fs(220) // the hash, and a subject that can be read
-	return rest >= fs(130+86), rest >= fs(86)
+	return rest >= fs(130+86), rest >= fs(86), rest < 0
 }
 
 // refBadge shows a ref beside its commit: a branch, a remote's too, with
 // a paw print, and a tag with a tag. A branch is all of the color of its
 // commit's lane, name and outline, a remote's with a fainter outline, and
 // the branch checked out is filled with it. It looks the same in the row
-// selected, whose color is light enough behind it.
-func refBadge(c *ui.Context, ref git.Ref, lane ui.Color, query string, swell float32) ui.Element {
+// selected, whose color is light enough behind it. Bare, it is its mark
+// alone, and its name is said under the pointer. It keeps its width, no
+// wider than a name of a fair length: the subject after it gives way.
+func refBadge(c *ui.Context, ref git.Ref, lane ui.Color, query string, swell float32, bare bool) ui.Element {
 	t := c.Theme()
-	b := ui.Row(c).AlignItems(ui.Center).Gap(3).Padding(1, 6, 1, 4).Radius(4).Shrink(1)
+	b := ui.Row(c).AlignItems(ui.Center).Gap(3).Padding(1, 6, 1, 4).Radius(4).Shrink(0).MaxWidth(fs(140))
+	if bare {
+		b.Padding(2, 4).Tooltip(ref.Name)
+	}
 	// Under the pointer it fills with its color, lightly: it has a menu
 	// of its own, the ref's, where the row around it has the commit's.
 	hover := b.Cursor(ui.CursorPointer).Hovered()
@@ -293,7 +311,10 @@ func refBadge(c *ui.Context, ref git.Ref, lane ui.Color, query string, swell flo
 				drawPaw(p, r.X+r.W/2, r.Y+r.H/2, r.W, 0, mark)
 			})
 		}
-		name := found(c, ref.Name, query, false, swell).FontSize(fs(11)).MaxLines(1).Shrink(1).TextColor(text)
+		if bare {
+			return
+		}
+		name := found(c, ref.Name, query, false, swell).FontSize(fs(11)).SingleLine().Shrink(1).TextColor(text)
 		if bold {
 			name.Bold()
 		}
