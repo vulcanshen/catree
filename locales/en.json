@@ -1037,5 +1037,69 @@
   "searchNext": "Next match",
   "@searchNext": {
     "description": "Button beside the search field: select the matching commit below."
+  },
+  "menuFileHistory": "File History",
+  "@menuFileHistory": {
+    "description": "Item of a file's menu: list the commits that changed the file."
+  },
+  "menuBlame": "Blame",
+  "@menuBlame": {
+    "description": "Item of a file's menu: show the file line by line with the commit that last changed each line."
+  },
+  "menuShowInGraph": "Show in the Graph",
+  "@menuShowInGraph": {
+    "description": "Item of the menu of a commit listed outside the graph: go back to the graph with this commit selected."
+  },
+  "historyButton": "History",
+  "@historyButton": {
+    "description": "Button over a diff or a blame: list the commits that changed this file."
+  },
+  "blameButton": "Blame",
+  "@blameButton": {
+    "description": "Button over a diff or a file's history: show who last changed each line of this file."
+  },
+  "historyCount": "{count, plural, one {Changed by # commit} other {Changed by # commits}}",
+  "@historyCount": {
+    "description": "Under the file's name, over its history."
+  },
+  "historyLoading": "Reading the history…",
+  "@historyLoading": {
+    "description": "Shown while the commits of a file are being read."
+  },
+  "historyNone": "No commit has changed this file",
+  "@historyNone": {
+    "description": "Shown in place of a file's history when it has none."
+  },
+  "historyLabel": "Commits that changed the file",
+  "@historyLabel": {
+    "description": "The file history list's name for screen readers."
+  },
+  "blameNow": "As it is now",
+  "@blameNow": {
+    "description": "Under the file's name, over a blame of the file in the work tree."
+  },
+  "blameAt": "As of {hash}",
+  "@blameAt": {
+    "description": "Under the file's name, over a blame of the file at a commit."
+  },
+  "blameBefore": "As it was before it was deleted",
+  "@blameBefore": {
+    "description": "Under the file's name, over a blame of a deleted file."
+  },
+  "blameLoading": "Reading who wrote each line…",
+  "@blameLoading": {
+    "description": "Shown while a blame is being read."
+  },
+  "blameEmpty": "This file is empty",
+  "@blameEmpty": {
+    "description": "Shown in place of a blame when the file has no line."
+  },
+  "blameUncommitted": "Not committed yet",
+  "@blameUncommitted": {
+    "description": "In a blame, beside lines changed in the work tree."
+  },
+  "blameLabel": "Lines of the file",
+  "@blameLabel": {
+    "description": "The blame list's name for screen readers."
   }
 }

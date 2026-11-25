@@ -2759,3 +2759,233 @@ func SearchNext() string { return In(i18n.Locale()).SearchNext() }
 func (msgs Messages) SearchNext() string {
 	return Catalog.Format(msgs.locale, "searchNext", nil)
 }
+
+// MenuFileHistory says "File History"
+// in the language the app shows.
+//
+// Item of a file's menu: list the commits that changed the file.
+func MenuFileHistory() string { return In(i18n.Locale()).MenuFileHistory() }
+
+// MenuFileHistory says "File History"
+// in the language of msgs.
+//
+// Item of a file's menu: list the commits that changed the file.
+func (msgs Messages) MenuFileHistory() string {
+	return Catalog.Format(msgs.locale, "menuFileHistory", nil)
+}
+
+// MenuBlame says "Blame"
+// in the language the app shows.
+//
+// Item of a file's menu: show the file line by line with the commit that
+// last changed each line.
+func MenuBlame() string { return In(i18n.Locale()).MenuBlame() }
+
+// MenuBlame says "Blame"
+// in the language of msgs.
+//
+// Item of a file's menu: show the file line by line with the commit that
+// last changed each line.
+func (msgs Messages) MenuBlame() string {
+	return Catalog.Format(msgs.locale, "menuBlame", nil)
+}
+
+// MenuShowInGraph says "Show in the Graph"
+// in the language the app shows.
+//
+// Item of the menu of a commit listed outside the graph: go back to the
+// graph with this commit selected.
+func MenuShowInGraph() string { return In(i18n.Locale()).MenuShowInGraph() }
+
+// MenuShowInGraph says "Show in the Graph"
+// in the language of msgs.
+//
+// Item of the menu of a commit listed outside the graph: go back to the
+// graph with this commit selected.
+func (msgs Messages) MenuShowInGraph() string {
+	return Catalog.Format(msgs.locale, "menuShowInGraph", nil)
+}
+
+// HistoryButton says "History"
+// in the language the app shows.
+//
+// Button over a diff or a blame: list the commits that changed this file.
+func HistoryButton() string { return In(i18n.Locale()).HistoryButton() }
+
+// HistoryButton says "History"
+// in the language of msgs.
+//
+// Button over a diff or a blame: list the commits that changed this file.
+func (msgs Messages) HistoryButton() string {
+	return Catalog.Format(msgs.locale, "historyButton", nil)
+}
+
+// BlameButton says "Blame"
+// in the language the app shows.
+//
+// Button over a diff or a file's history: show who last changed each line
+// of this file.
+func BlameButton() string { return In(i18n.Locale()).BlameButton() }
+
+// BlameButton says "Blame"
+// in the language of msgs.
+//
+// Button over a diff or a file's history: show who last changed each line
+// of this file.
+func (msgs Messages) BlameButton() string {
+	return Catalog.Format(msgs.locale, "blameButton", nil)
+}
+
+// HistoryCount says "{count, plural, one {Changed by # commit} other {Changed by # commits}}"
+// in the language the app shows.
+//
+// Under the file's name, over its history.
+func HistoryCount(count int) string { return In(i18n.Locale()).HistoryCount(count) }
+
+// HistoryCount says "{count, plural, one {Changed by # commit} other {Changed by # commits}}"
+// in the language of msgs.
+//
+// Under the file's name, over its history.
+func (msgs Messages) HistoryCount(count int) string {
+	return Catalog.Format(msgs.locale, "historyCount", map[string]any{"count": count})
+}
+
+// HistoryLoading says "Reading the history…"
+// in the language the app shows.
+//
+// Shown while the commits of a file are being read.
+func HistoryLoading() string { return In(i18n.Locale()).HistoryLoading() }
+
+// HistoryLoading says "Reading the history…"
+// in the language of msgs.
+//
+// Shown while the commits of a file are being read.
+func (msgs Messages) HistoryLoading() string {
+	return Catalog.Format(msgs.locale, "historyLoading", nil)
+}
+
+// HistoryNone says "No commit has changed this file"
+// in the language the app shows.
+//
+// Shown in place of a file's history when it has none.
+func HistoryNone() string { return In(i18n.Locale()).HistoryNone() }
+
+// HistoryNone says "No commit has changed this file"
+// in the language of msgs.
+//
+// Shown in place of a file's history when it has none.
+func (msgs Messages) HistoryNone() string {
+	return Catalog.Format(msgs.locale, "historyNone", nil)
+}
+
+// HistoryLabel says "Commits that changed the file"
+// in the language the app shows.
+//
+// The file history list's name for screen readers.
+func HistoryLabel() string { return In(i18n.Locale()).HistoryLabel() }
+
+// HistoryLabel says "Commits that changed the file"
+// in the language of msgs.
+//
+// The file history list's name for screen readers.
+func (msgs Messages) HistoryLabel() string {
+	return Catalog.Format(msgs.locale, "historyLabel", nil)
+}
+
+// BlameNow says "As it is now"
+// in the language the app shows.
+//
+// Under the file's name, over a blame of the file in the work tree.
+func BlameNow() string { return In(i18n.Locale()).BlameNow() }
+
+// BlameNow says "As it is now"
+// in the language of msgs.
+//
+// Under the file's name, over a blame of the file in the work tree.
+func (msgs Messages) BlameNow() string {
+	return Catalog.Format(msgs.locale, "blameNow", nil)
+}
+
+// BlameAt says "As of {hash}"
+// in the language the app shows.
+//
+// Under the file's name, over a blame of the file at a commit.
+func BlameAt(hash string) string { return In(i18n.Locale()).BlameAt(hash) }
+
+// BlameAt says "As of {hash}"
+// in the language of msgs.
+//
+// Under the file's name, over a blame of the file at a commit.
+func (msgs Messages) BlameAt(hash string) string {
+	return Catalog.Format(msgs.locale, "blameAt", map[string]any{"hash": hash})
+}
+
+// BlameBefore says "As it was before it was deleted"
+// in the language the app shows.
+//
+// Under the file's name, over a blame of a deleted file.
+func BlameBefore() string { return In(i18n.Locale()).BlameBefore() }
+
+// BlameBefore says "As it was before it was deleted"
+// in the language of msgs.
+//
+// Under the file's name, over a blame of a deleted file.
+func (msgs Messages) BlameBefore() string {
+	return Catalog.Format(msgs.locale, "blameBefore", nil)
+}
+
+// BlameLoading says "Reading who wrote each line…"
+// in the language the app shows.
+//
+// Shown while a blame is being read.
+func BlameLoading() string { return In(i18n.Locale()).BlameLoading() }
+
+// BlameLoading says "Reading who wrote each line…"
+// in the language of msgs.
+//
+// Shown while a blame is being read.
+func (msgs Messages) BlameLoading() string {
+	return Catalog.Format(msgs.locale, "blameLoading", nil)
+}
+
+// BlameEmpty says "This file is empty"
+// in the language the app shows.
+//
+// Shown in place of a blame when the file has no line.
+func BlameEmpty() string { return In(i18n.Locale()).BlameEmpty() }
+
+// BlameEmpty says "This file is empty"
+// in the language of msgs.
+//
+// Shown in place of a blame when the file has no line.
+func (msgs Messages) BlameEmpty() string {
+	return Catalog.Format(msgs.locale, "blameEmpty", nil)
+}
+
+// BlameUncommitted says "Not committed yet"
+// in the language the app shows.
+//
+// In a blame, beside lines changed in the work tree.
+func BlameUncommitted() string { return In(i18n.Locale()).BlameUncommitted() }
+
+// BlameUncommitted says "Not committed yet"
+// in the language of msgs.
+//
+// In a blame, beside lines changed in the work tree.
+func (msgs Messages) BlameUncommitted() string {
+	return Catalog.Format(msgs.locale, "blameUncommitted", nil)
+}
+
+// BlameLabel says "Lines of the file"
+// in the language the app shows.
+//
+// The blame list's name for screen readers.
+func BlameLabel() string { return In(i18n.Locale()).BlameLabel() }
+
+// BlameLabel says "Lines of the file"
+// in the language of msgs.
+//
+// The blame list's name for screen readers.
+func (msgs Messages) BlameLabel() string {
+	return Catalog.Format(msgs.locale, "blameLabel", nil)
+}

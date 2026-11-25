@@ -1,0 +1,215 @@
+package app
+
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// A fileAt is a file as it is at a commit, or in the work tree for "".
+type fileAt struct {
+	path  string
+	rev   string
+	fresh bool // not committed yet: it has no history
+	gone  bool // deleted there
+}
+
+// commitFile is a file a commit changed, as the commit left it.
+func commitFile(hash string, fc git.FileChange) fileAt {
+	return fileAt{path: fc.Path, rev: hash, gone: fc.Status == 'D'}
+}
+
+// changedFile is a file with changes not committed.
+func changedFile(e git.StatusEntry) fileAt {
+	if e.OldPath != "" {
+		// Renamed since: its history is under the name it was committed with.
+		return fileAt{path: e.OldPath, rev: "HEAD"}
+	}
+	return fileAt{
+		path:  e.Path,
+		fresh: e.Unstaged == '?' || e.Staged == 'A',
+		gone:  e.Unstaged == 'D' || e.Staged == 'D',
+	}
+}
+
+// fileMenu adds to a file's menu what shows where it comes from.
+func (a *App) fileMenu(m *ui.Menu, f fileAt) {
+	if m.Item(locales.MenuFileHistory()).Disabled(f.fresh).Chosen() {
+		a.later(func() { a.showHistory(f) })
+	}
+	if m.Item(locales.MenuBlame()).Disabled(f.fresh).Chosen() {
+		a.later(func() { a.showBlame(f) })
+	}
+}
+
+// A history is the commits that changed a file, which replace the graph,
+// over the diff of the one selected.
+type history struct {
+	file   fileAt
+	revs   []git.FileRev
+	err    error
+	loaded bool
+	list   ui.ListState
+	row    int
+}
+
+// showHistory shows the commits that changed a file: all those of the
+// branch checked out when the file is still there, else those before the
+// commit the file is seen at.
+func (a *App) showHistory(f fileAt) {
+	a.closeDiff()
+	h := &history{file: f, row: -1}
+	a.history = h
+	a.Go(func() {
+		from := f.rev
+		if from != "" && a.repo.Has("HEAD", f.path) {
+			from = ""
+		}
+		revs, err := a.repo.FileLog(from, f.path)
+		a.Post(func() {
+			if a.history != h {
+				return
+			}
+			h.revs, h.err, h.loaded = revs, err, true
+			if len(revs) > 0 {
+				h.row = 0
+				h.list.Choose(0)
+				a.openRev(0)
+			}
+		})
+	})
+}
+
+// openRev shows what a commit of the history did to the file, and
+// selects the commit, for the right panel to show it.
+func (a *App) openRev(i int) {
+	h := a.history
+	if h == nil || i < 0 || i >= len(h.revs) {
+		return
+	}
+	rev := h.revs[i]
+	a.openEntry = nil
+	a.openDiff(openFile{path: rev.Path, oldPath: rev.OldPath, at: commitFile(rev.Hash, rev.FileChange)},
+		func() (before, after string, binary bool, err error) {
+			var binBefore, binAfter bool
+			if rev.Status != 'A' && len(rev.Parents) > 0 {
+				path := rev.Path
+				if rev.OldPath != "" {
+					path = rev.OldPath
+				}
+				before, binBefore, err = a.repo.File(rev.Parents[0], path)
+			}
+			if err == nil && rev.Status != 'D' {
+				after, binAfter, err = a.repo.File(rev.Hash, rev.Path)
+			}
+			return before, after, binBefore || binAfter, err
+		})
+	a.pick(rev.Hash)
+}
+
+// pick selects a commit in the graph, which another view covers, so that
+// the right panel shows it.
+func (a *App) pick(hash string) {
+	if i, ok := a.rowOf[hash]; ok {
+		a.choose(i + a.offset())
+		a.list.ScrollTo(a.chosen, ui.Center)
+		a.showDetail()
+	}
+}
+
+// viewBar is the bar over a view that replaces the graph: the way back,
+// what the view is of, and what more builds at its end.
+func (a *App) viewBar(c *ui.Context, title, about string, more func()) {
+	ui.Row(c).Padding(6, 12).Gap(12).AlignItems(ui.Center).FillWidth().Children(func() {
+		if ui.Button(c, locales.DiffBack()).Clicked() {
+			a.later(a.closeDiff)
+		}
+		ui.Column(c).Grow(1).Shrink(1).Children(func() {
+			ui.Text(c, title).Bold().MaxLines(1)
+			if about != "" {
+				ui.Text(c, about).FontSize(fs(12)).TextColor(c.Theme().TextMuted).MaxLines(1)
+			}
+		})
+		if more != nil {
+			more()
+		}
+	})
+	ui.Divider(c)
+}
+
+// message is what a view says in place of what it has not.
+func message(c *ui.Context, text string, color ui.Color) {
+	ui.Column(c).Fill().Center().Padding(24).Children(func() {
+		ui.Text(c, text).TextColor(color).TextAlign(ui.Center).Selectable()
+	})
+}
+
+func (a *App) historyView(c *ui.Context) {
+	t := c.Theme()
+	h := a.history
+	about := ""
+	if h.loaded && h.err == nil {
+		about = locales.HistoryCount(len(h.revs))
+	}
+	ui.Column(c).Fill().Children(func() {
+		a.viewBar(c, h.file.path, about, func() {
+			if ui.Button(c, locales.BlameButton()).Disabled(h.file.fresh).Clicked() {
+				a.later(func() { a.showBlame(h.file) })
+			}
+		})
+		switch {
+		case h.err != nil:
+			message(c, h.err.Error(), t.Danger)
+			return
+		case !h.loaded:
+			message(c, locales.HistoryLoading(), t.TextMuted)
+			return
+		case len(h.revs) == 0:
+			message(c, locales.HistoryNone(), t.TextMuted)
+			return
+		}
+		ui.SplitVerticalPercent(c, &a.historyPct,
+			func() { a.inList(c).Fill().Children(func() { a.historyList(c) }) },
+			func() { a.diffBody(c) },
+		).Grow(1).FillWidth()
+	})
+}
+
+func (a *App) historyList(c *ui.Context) {
+	t := c.Theme()
+	h := a.history
+	h.list.Selected = &h.row
+	h.list.Key = func(i int) any { return h.revs[i].Hash }
+	h.list.Label = func(i int) string { return h.revs[i].Subject }
+	list := ui.List(c.Key("history"), &h.list, len(h.revs)).Fill().Padding(2, listInset).Label(locales.HistoryLabel())
+	list.Rows(func(row ui.ListRow) {
+		rc, rev := row.Context, h.revs[row.Index]
+		muted, status := t.TextMuted, statusColor(t, rev.Status)
+		if row.Selected() {
+			muted, status = t.AccentText, t.AccentText
+		}
+		line := ui.Row(rc).Height(rowH()).AlignItems(ui.Center).Gap(8).Padding(0, 12)
+		line.ContextMenu(func(m *ui.Menu) {
+			if _, ok := a.rowOf[rev.Hash]; ok && m.Item(locales.MenuShowInGraph()).Chosen() {
+				a.later(func() { a.reveal(rev.Hash) })
+			}
+			if m.Item(locales.MenuCopySHA()).Chosen() {
+				rc.WriteClipboard(rev.Hash)
+			}
+		})
+		line.Children(func() {
+			ui.Text(rc, string(rev.Status)).Font(mono()).Bold().Width(fs(12)).TextColor(status)
+			ui.Text(rc, rev.Subject).Grow(1).Shrink(1).MaxLines(1)
+			if rev.OldPath != "" {
+				ui.Text(rc, locales.DiffRenamedFrom(rev.OldPath)).FontSize(fs(12)).Shrink(2).MaxLines(1).TextColor(muted)
+			}
+			ui.Text(rc, rev.Author).Width(fs(130)).MaxLines(1).TextColor(muted)
+			ui.Text(rc, rev.When.Format("2006-01-02")).Width(fs(86)).MaxLines(1).TextColor(muted)
+			ui.Text(rc, rev.Hash[:7]).Font(mono()).FontSize(fs(12)).Width(fs(64)).MaxLines(1).TextColor(muted)
+		})
+	})
+	if list.Changed() {
+		a.later(func() { a.openRev(h.row) })
+	}
+}

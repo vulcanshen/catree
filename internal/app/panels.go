@@ -493,9 +493,11 @@ func (a *App) detailView(c *ui.Context) {
 			ui.List(c.Key("files"), &a.files, len(d.Files)).Fill().Padding(0, listInset).Label(locales.DetailFilesLabel()).
 				Rows(func(row ui.ListRow) {
 					fc := d.Files[row.Index]
-					if fileRow(row, fc.Status, fc.Path, nil).RowClicked() {
+					line := fileRow(row, fc.Status, fc.Path, nil)
+					if line.RowClicked() {
 						a.openCommitFile(fc)
 					}
+					line.ContextMenu(func(m *ui.Menu) { a.fileMenu(m, commitFile(d.Hash, fc)) })
 				})
 		})
 	})
@@ -641,6 +643,8 @@ func (a *App) stagingView(c *ui.Context) {
 						if m.Item(locales.MenuDiscard(e.Path)).Chosen() {
 							a.later(func() { a.discard(e.Path, []string{e.Path}) })
 						}
+						m.Separator()
+						a.fileMenu(m, changedFile(e))
 					})
 				})
 		})
@@ -695,34 +699,39 @@ func (a *App) stagingView(c *ui.Context) {
 }
 
 func (a *App) diffView(c *ui.Context) {
-	t := c.Theme()
 	of := a.open
+	about := ""
+	if of.oldPath != "" {
+		about = locales.DiffRenamedFrom(of.oldPath)
+	}
 	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(6, 12).Gap(12).AlignItems(ui.Center).FillWidth().Children(func() {
-			if ui.Button(c, locales.DiffBack()).Clicked() {
-				a.closeDiff()
+		a.viewBar(c, of.path, about, func() {
+			if ui.Button(c, locales.HistoryButton()).Disabled(of.at.fresh).Clicked() {
+				a.later(func() { a.showHistory(of.at) })
 			}
-			ui.Column(c).Grow(1).Shrink(1).Children(func() {
-				ui.Text(c, of.path).Bold().MaxLines(1)
-				if of.oldPath != "" {
-					ui.Text(c, locales.DiffRenamedFrom(of.oldPath)).FontSize(fs(12)).TextColor(t.TextMuted).MaxLines(1)
-				}
-			})
+			if ui.Button(c, locales.BlameButton()).Disabled(of.at.fresh).Clicked() {
+				a.later(func() { a.showBlame(of.at) })
+			}
 		})
-		ui.Divider(c)
-		switch {
-		case a.open == nil: // closed by the button, in this frame
-		case a.diff != nil:
-			editor.DiffView(c, a.diff).Grow(1).FillWidth()
-		default:
-			ui.Column(c).Grow(1).FillWidth().Center().Children(func() {
-				switch {
-				case a.diffErr != nil:
-					ui.Text(c, a.diffErr.Error()).TextColor(t.Danger).Selectable()
-				case a.diffBinary:
-					ui.Text(c, locales.DiffBinary()).TextColor(t.TextMuted)
-				}
-			})
-		}
+		a.diffBody(c)
 	})
+}
+
+// diffBody is the diff of the file opened, or why there is none.
+func (a *App) diffBody(c *ui.Context) {
+	t := c.Theme()
+	switch {
+	case a.open == nil: // closed by the button, in this frame
+	case a.diff != nil:
+		editor.DiffView(c, a.diff).Grow(1).FillWidth()
+	default:
+		ui.Column(c).Grow(1).FillWidth().Center().Children(func() {
+			switch {
+			case a.diffErr != nil:
+				ui.Text(c, a.diffErr.Error()).TextColor(t.Danger).Selectable()
+			case a.diffBinary:
+				ui.Text(c, locales.DiffBinary()).TextColor(t.TextMuted)
+			}
+		})
+	}
 }

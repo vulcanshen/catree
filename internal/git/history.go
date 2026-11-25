@@ -14,9 +14,13 @@ type FileRev struct {
 }
 
 // FileLog lists the commits that changed a file, newest first, through
-// its renames.
-func (r *Repo) FileLog(path string) ([]FileRev, error) {
-	out, err := r.run("log", "--follow", "--name-status", "--format=%x00"+logFormat, "--", path)
+// its renames: those of the commit rev and before, of HEAD for "".
+func (r *Repo) FileLog(rev, path string) ([]FileRev, error) {
+	args := []string{"log", "--follow", "--name-status", "--format=%x00" + logFormat}
+	if rev != "" {
+		args = append(args, rev)
+	}
+	out, err := r.run(append(args, "--", path)...)
 	if err != nil {
 		return nil, err
 	}
@@ -46,6 +50,12 @@ func (r *Repo) FileLog(path string) ([]FileRev, error) {
 		revs = append(revs, rev)
 	}
 	return revs, nil
+}
+
+// Has reports whether a commit has a file.
+func (r *Repo) Has(rev, path string) bool {
+	_, err := r.run("cat-file", "-e", rev+":"+path)
+	return err == nil
 }
 
 // A BlameLine is a line of a file and the commit that wrote it last.

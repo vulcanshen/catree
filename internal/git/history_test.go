@@ -10,7 +10,7 @@ func TestFileLogFollowsRenames(t *testing.T) {
 	s := gittest.Sample(t)
 	s.Commit("Add a fourth", "NOTES.txt", "one\ntwo\nthree\nfour\n")
 	r := open(t, s.Dir)
-	revs, err := r.FileLog("NOTES.txt")
+	revs, err := r.FileLog("", "NOTES.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,6 +29,14 @@ func TestFileLogFollowsRenames(t *testing.T) {
 		if got.Subject != want.subject || got.Path != want.path || got.OldPath != want.old || got.Status != want.status {
 			t.Errorf("commit %d is %q, %c %q from %q", i, got.Subject, got.Status, got.Path, got.OldPath)
 		}
+	}
+
+	// Up to a commit, under the name the file had then.
+	if revs, err = r.FileLog("v1", "notes.txt"); err != nil || len(revs) != 1 {
+		t.Errorf("%d commits up to v1, %v", len(revs), err)
+	}
+	if !r.Has("HEAD", "NOTES.txt") || r.Has("HEAD", "notes.txt") || !r.Has("v1", "notes.txt") {
+		t.Error("Has is wrong about the notes")
 	}
 }
 

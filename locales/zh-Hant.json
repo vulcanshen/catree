@@ -188,5 +188,21 @@
   "searchFound": "{count, plural, other {找到 # 個}}",
   "searchNone": "沒有符合的 commit",
   "searchPrevious": "上一個",
-  "searchNext": "下一個"
+  "searchNext": "下一個",
+  "menuFileHistory": "檔案歷史",
+  "menuBlame": "Blame（每一行是誰改的）",
+  "menuShowInGraph": "在線圖上顯示",
+  "historyButton": "歷史",
+  "blameButton": "Blame",
+  "historyCount": "{count, plural, other {有 # 個 commit 改過這個檔案}}",
+  "historyLoading": "正在讀取歷史…",
+  "historyNone": "還沒有 commit 改過這個檔案",
+  "historyLabel": "改過這個檔案的 commit",
+  "blameNow": "目前的內容",
+  "blameAt": "{hash} 當時的內容",
+  "blameBefore": "刪除之前的內容",
+  "blameLoading": "正在讀取每一行是誰改的…",
+  "blameEmpty": "這個檔案是空的",
+  "blameUncommitted": "還沒 commit",
+  "blameLabel": "檔案的每一行"
 }

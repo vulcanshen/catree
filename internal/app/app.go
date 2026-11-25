@@ -128,13 +128,21 @@ type App struct {
 	diffErr          error
 
 	search search // of the graph
+	// What replaces the graph, as a diff does: the commits of a file,
+	// over the diff of one, or its lines and who wrote them.
+	history    *history
+	historyPct float32
+	blame      *blame
 
 	sidebarW  float32
 	centerPct float32
 }
 
-// An openFile is the file a diff shows.
-type openFile struct{ path, oldPath string }
+// An openFile is the file a diff shows, and where it is seen from.
+type openFile struct {
+	path, oldPath string
+	at            fileAt
+}
 
 // New returns the window's state for a repository. Load reads it.
 func New(repo *git.Repo) *App {
@@ -144,7 +152,7 @@ func New(repo *git.Repo) *App {
 		Go: func(f func()) { f() }, Post: func(f func()) { f() },
 		repo: repo, rowOf: map[string]int{}, refsAt: map[string][]git.Ref{},
 		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1,
-		sidebarW: 220, centerPct: 70,
+		sidebarW: 220, centerPct: 70, historyPct: 38,
 	}
 }
 
@@ -528,8 +536,8 @@ func (a *App) showDetail() {
 // openCommitFile shows the diff of a file of the selected commit.
 func (a *App) openCommitFile(fc git.FileChange) {
 	d := a.detail
-	a.openEntry = nil
-	a.openDiff(openFile{fc.Path, fc.OldPath}, func() (before, after string, binary bool, err error) {
+	a.openEntry, a.history, a.blame = nil, nil, nil
+	a.openDiff(openFile{fc.Path, fc.OldPath, commitFile(d.Hash, fc)}, func() (before, after string, binary bool, err error) {
 		var binBefore, binAfter bool
 		if fc.Status != 'A' && len(d.Parents) > 0 {
 			path := fc.Path
@@ -556,10 +564,10 @@ func (a *App) openChange(e git.StatusEntry, staged bool) {
 }
 
 func (a *App) openChangeDiff(e git.StatusEntry, staged bool) {
-	a.resolve = nil
+	a.resolve, a.history, a.blame = nil, nil, nil
 	a.openEntry, a.openStaged = &e, staged
 	head := a.head
-	a.openDiff(openFile{e.Path, e.OldPath}, func() (before, after string, binary bool, err error) {
+	a.openDiff(openFile{e.Path, e.OldPath, changedFile(e)}, func() (before, after string, binary bool, err error) {
 		var binBefore, binAfter bool
 		if staged {
 			if e.Staged != 'A' && head != "" {
@@ -626,7 +634,7 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 func (a *App) closeDiff() {
 	a.open, a.diff, a.diffBinary, a.diffErr = nil, nil, false, nil
 	a.openEntry = nil
-	a.resolve = nil
+	a.resolve, a.history, a.blame = nil, nil, nil
 	a.resolveLoad++
 	a.fileRow, a.unstagedRow, a.stagedRow = -1, -1, -1
 }
@@ -1064,7 +1072,7 @@ func (a *App) body(c *ui.Context) {
 		})
 		return
 	}
-	if a.open != nil && c.Shortcut(0, ui.KeyEscape) {
+	if (a.open != nil || a.history != nil || a.blame != nil) && c.Shortcut(0, ui.KeyEscape) {
 		a.closeDiff()
 	}
 	ui.Column(c).Fill().Children(func() {
@@ -1087,11 +1095,16 @@ func (a *App) panels(c *ui.Context) ui.Element {
 		func() {
 			ui.SplitPercent(c, &a.centerPct,
 				func() {
-					if a.resolve != nil {
+					switch {
+					case a.resolve != nil:
 						a.conflictView(c)
-					} else if a.open != nil {
+					case a.history != nil:
+						a.historyView(c)
+					case a.blame != nil:
+						a.blameView(c)
+					case a.open != nil:
 						a.diffView(c)
-					} else {
+					default:
 						ui.Column(c).Fill().Children(func() {
 							a.graphBar(c)
 							a.inList(c).Grow(1).FillWidth().Children(func() { a.graphView(c) })
