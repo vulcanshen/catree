@@ -152,35 +152,11 @@ func TestStageAndDiscardSingleLines(t *testing.T) {
 	}
 }
 
-func TestChooseLinesWithThePointer(t *testing.T) {
+func TestTheUndoOfTheMenusInADiff(t *testing.T) {
 	s := twoChanges(t)
 	a, tt := open(t, s)
 	click(t, tt, locales.WipTitle())
 	click(t, tt, "list.txt")
-
-	// A press that takes the caret to a line chooses it.
-	a.observeDiff(ui.InputEvent{Kind: ui.InputPointerDown})
-	a.diff.GoToHunk(0)
-	tt.Frame()
-	r, ok := a.diff.SelectedLines()
-	if !ok || r.Start != 1 || r.End != 1 {
-		t.Fatalf("the press chose %+v, %v", r, ok)
-	}
-	wantTexts(t, tt, locales.LinesSelected(1))
-	// Held, it chooses to where the caret goes.
-	a.diff.GoToHunk(1)
-	tt.Frame()
-	if r, _ = a.diff.SelectedLines(); r.Start != 1 || r.End != 10 {
-		t.Fatalf("the drag chose %+v", r)
-	}
-	wantTexts(t, tt, locales.LinesSelected(2))
-	// Let go, the caret moving chooses nothing more.
-	a.observeDiff(ui.InputEvent{Kind: ui.InputPointerUp})
-	a.diff.GoToHunk(0)
-	tt.Frame()
-	if r, _ = a.diff.SelectedLines(); r.Start != 1 || r.End != 10 {
-		t.Fatalf("the caret alone chose %+v", r)
-	}
 
 	// The Undo of the menus, which comes to the diff, is the window's.
 	a.discardPart(inHunk(a.diff, 0))

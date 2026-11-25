@@ -1,6 +1,7 @@
 package app
 
 import (
+	"sort"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -169,27 +170,72 @@ func (a *App) discardPart(of chosen) {
 // which choose them: one line by a click, more by a drag or a click with
 // Shift, from the line the press began at.
 type linePick struct {
-	pressed, held bool // a press began since the last frame; it lasts
-	shift         bool // held as it began
-	following     bool // the press began on the text: the caret says where
-	side          editor.DiffSide
-	at            int // the caret, as last seen
-	anchorSide    editor.DiffSide
-	anchor        int
-	anchored      bool
+	width  float32 // of the diff, as last built
+	held   bool    // a press lasts
+	side   editor.DiffSide
+	anchor int
+	set    bool // the anchor is of a press on this diff
 }
 
-// observeDiff sees what comes to the diff, which has the keyboard: the
-// presses that choose lines, and the Undo and Redo of the menus, which the
-// text of the diff would take for edits of its own, and has none.
+// lineAt is the line of the diff at a place in its box, and its side: by
+// where the lines show, not by the caret, which a press on the number of
+// a line takes to the start of the next.
+func (a *App) lineAt(x, y float32, side editor.DiffSide, known bool) (editor.DiffSide, int) {
+	d := a.diff
+	if !known {
+		left := d.SplitPercent
+		if left == 0 {
+			left = 50
+		}
+		side = editor.DiffNew
+		if x < a.lines.width*left/100 {
+			side = editor.DiffOld
+		}
+	}
+	text := a.diffNew
+	if side == editor.DiffOld {
+		text = a.diffOld
+	}
+	count := strings.Count(text, "\n")
+	if text != "" && !strings.HasSuffix(text, "\n") {
+		count++
+	}
+	at := float64(y) + d.ScrollY()
+	// The last line whose top is not under the place.
+	line := sort.Search(count, func(i int) bool { return d.LineTop(side, i) > at }) - 1
+	return side, max(line, 0)
+}
+
+// dragLines chooses the lines from where a press began to where the
+// pointer is, in the box of the diff, while the press lasts: the diff is
+// not shown the moves of the pointer, and asks where it is as it builds.
+func (a *App) dragLines(x, y float32) {
+	if l := &a.lines; l.held && a.diff != nil {
+		_, line := a.lineAt(x, y, l.side, true)
+		a.diff.SetSelectedLines(editor.DiffLineRange{Side: l.side, Start: min(l.anchor, line), End: max(l.anchor, line)}, true)
+	}
+}
+
+// observeDiff sees what comes to the diff: the presses that choose its
+// lines, when they can be staged alone, and the Undo and Redo of the
+// menus, which the text of the diff, having the keyboard, would take for
+// edits of its own, and has none.
 func (a *App) observeDiff(ev ui.InputEvent) {
+	l := &a.lines
 	switch ev.Kind {
 	case ui.InputPointerDown:
-		if ev.Button == 0 {
-			a.lines.pressed, a.lines.held, a.lines.shift = true, true, ev.Mods&ui.Shift != 0
+		// But on the scroll bar, at the end.
+		if ev.Button != 0 || a.diff == nil || !a.partly() || ev.X > l.width-14 {
+			return
 		}
+		side, line := a.lineAt(ev.X, ev.Y, 0, false)
+		if !(ev.Mods&ui.Shift != 0 && l.set && l.side == side) {
+			l.side, l.anchor, l.set = side, line, true
+		}
+		l.held = true
+		a.diff.SetSelectedLines(editor.DiffLineRange{Side: side, Start: min(l.anchor, line), End: max(l.anchor, line)}, true)
 	case ui.InputPointerUp:
-		a.lines.held, a.lines.following = false, false
+		l.held = false
 	case ui.InputCommand:
 		switch ev.Text {
 		case "undo":
@@ -200,40 +246,12 @@ func (a *App) observeDiff(ev ui.InputEvent) {
 	}
 }
 
-// followCaret chooses the lines the pointer pressed, which the caret of
-// the diff went to.
-func (a *App) followCaret() {
-	d, l := a.diff, &a.lines
-	side, at := d.ActiveSide(), d.Cursor()
-	moved := side != l.side || at != l.at
-	l.side, l.at = side, at
-	line := d.CursorPos().Line
-	switch {
-	case l.pressed:
-		l.pressed, l.following = false, true
-		extend := l.shift && l.anchored && l.anchorSide == side
-		if !extend {
-			l.anchorSide, l.anchor, l.anchored = side, line, true
-		}
-		if !moved && !extend {
-			return // on what is not text, or where the caret was
-		}
-	case !(moved && l.held && l.following):
-		return
-	}
-	if side != l.anchorSide {
-		l.anchorSide, l.anchor = side, line
-	}
-	d.SetSelectedLines(editor.DiffLineRange{Side: side, Start: min(l.anchor, line), End: max(l.anchor, line)}, true)
-}
-
 // linesBar says, over the diff of an uncommitted change, that its lines
 // can be chosen, and has what to do with those chosen.
 func (a *App) linesBar(c *ui.Context) {
 	if !a.partly() {
 		return
 	}
-	a.followCaret()
 	t := c.Theme()
 	r, n := a.selectedChanges()
 	// As high with the hint as with the buttons: the lines under it stay

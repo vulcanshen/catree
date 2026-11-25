@@ -20,14 +20,21 @@ func TestAClickChoosesTheLineUnderIt(t *testing.T) {
 	click(t, tt, "list.txt")
 	tt.Frame()
 	// The lines are 20 high, the first from 163.
-	for line := 1; line < 7; line++ {
-		y := float32(173 + 20*line)
-		tt.Press(900, y)
-		tt.Frame()
-		tt.Release(900, y)
-		tt.Frame()
-		if r, ok := a.diff.SelectedLines(); !ok || r != (editor.DiffLineRange{Side: editor.DiffNew, Start: line, End: line}) {
-			t.Fatalf("the click on line %d chose %+v, %v", line+1, r, ok)
+	// On the text, then on the number of the line, which takes the caret
+	// to the line after, and on the old side.
+	for _, at := range []struct {
+		x    float32
+		side editor.DiffSide
+	}{{900, editor.DiffNew}, {668, editor.DiffNew}, {300, editor.DiffOld}, {255, editor.DiffOld}} {
+		for line := 1; line < 7; line++ {
+			y := float32(173 + 20*line)
+			tt.Press(at.x, y)
+			tt.Frame()
+			tt.Release(at.x, y)
+			tt.Frame()
+			if r, ok := a.diff.SelectedLines(); !ok || r != (editor.DiffLineRange{Side: at.side, Start: line, End: line}) {
+				t.Fatalf("the click at %v on line %d chose %+v, %v", at.x, line+1, r, ok)
+			}
 		}
 	}
 }

@@ -754,10 +754,16 @@ func (a *App) diffBody(c *ui.Context) {
 	switch {
 	case a.open == nil: // closed by the button, in this frame
 	case a.diff != nil:
-		ui.Column(c).Grow(1).FillWidth().ObserveInput(a.observeDiff).Children(func() {
+		ui.Column(c).Grow(1).FillWidth().Children(func() {
 			a.diffSides(c)
 			a.linesBar(c)
-			editor.DiffView(c, a.diff).Grow(1).FillWidth()
+			// Around the diff alone: what it observes is where the diff has it.
+			view := ui.Column(c).Grow(1).FillWidth().ObserveInput(a.observeDiff)
+			a.lines.width = view.Bounds().W
+			if x, y, _ := view.PointerPosition(); a.lines.held {
+				a.dragLines(x, y)
+			}
+			view.Children(func() { editor.DiffView(c, a.diff).Grow(1).FillWidth() })
 		})
 	default:
 		ui.Column(c).Grow(1).FillWidth().Center().Children(func() {
