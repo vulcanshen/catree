@@ -3282,13 +3282,13 @@ func (msgs Messages) HunkDiscard() string {
 	return Catalog.Format(msgs.locale, "hunkDiscard", nil)
 }
 
-// LinesHint says "Click or drag the line numbers to choose single lines"
+// LinesHint says "Click a line, or drag over several, to choose only those"
 // in the language the app shows.
 //
 // Over the diff of an uncommitted change, while no line is selected.
 func LinesHint() string { return In(i18n.Locale()).LinesHint() }
 
-// LinesHint says "Click or drag the line numbers to choose single lines"
+// LinesHint says "Click a line, or drag over several, to choose only those"
 // in the language of msgs.
 //
 // Over the diff of an uncommitted change, while no line is selected.
@@ -3628,14 +3628,14 @@ func (msgs Messages) ReworkStart() string {
 	return Catalog.Format(msgs.locale, "reworkStart", nil)
 }
 
-// ReworkPushed says "{count, plural, one {The oldest commit, tinted, is already pushed. Once changed, it takes a force push to send the br…"
+// ReworkPushed says "{count, plural, one {The commit marked as pushed is already on the remote. Once changed, it takes a force push to sen…"
 // in the language the app shows.
 //
 // Warning in the interactive rebase dialog when some of its commits are on
 // the remote.
 func ReworkPushed(count int) string { return In(i18n.Locale()).ReworkPushed(count) }
 
-// ReworkPushed says "{count, plural, one {The oldest commit, tinted, is already pushed. Once changed, it takes a force push to send the br…"
+// ReworkPushed says "{count, plural, one {The commit marked as pushed is already on the remote. Once changed, it takes a force push to sen…"
 // in the language of msgs.
 //
 // Warning in the interactive rebase dialog when some of its commits are on
@@ -3684,4 +3684,20 @@ func ReworkNothingLeft() string { return In(i18n.Locale()).ReworkNothingLeft() }
 // Error in the interactive rebase dialog when every commit is dropped.
 func (msgs Messages) ReworkNothingLeft() string {
 	return Catalog.Format(msgs.locale, "reworkNothingLeft", nil)
+}
+
+// ReworkPushedMark says "pushed"
+// in the language the app shows.
+//
+// Mark beside a commit of the interactive rebase dialog that is already on
+// the remote.
+func ReworkPushedMark() string { return In(i18n.Locale()).ReworkPushedMark() }
+
+// ReworkPushedMark says "pushed"
+// in the language of msgs.
+//
+// Mark beside a commit of the interactive rebase dialog that is already on
+// the remote.
+func (msgs Messages) ReworkPushedMark() string {
+	return Catalog.Format(msgs.locale, "reworkPushedMark", nil)
 }

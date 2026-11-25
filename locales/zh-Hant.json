@@ -225,7 +225,7 @@
   "blameAbout": "{what}：每一行是哪個 commit 寫的，最新的 commit 在上面",
   "blameLines": "{count, plural, other {# 行}}",
   "hunkDiscard": "捨棄這一段",
-  "linesHint": "點或拖曳行號，可以只選其中幾行",
+  "linesHint": "點一行，或拖曳選幾行，可以只處理那幾行",
   "linesSelected": "{count, plural, other {選了 # 行修改}}",
   "linesStage": "Stage 這幾行",
   "linesUnstage": "Unstage 這幾行",
@@ -248,8 +248,9 @@
   "reworkUp": "往上移（變成比較新）",
   "reworkDown": "往下移（變成比較舊）",
   "reworkStart": "開始整理",
-  "reworkPushed": "{count, plural, other {有底色的 # 個 commit 已經推出去了。改了之後要強制推送，才推得上去。}}",
+  "reworkPushed": "{count, plural, other {標著「已推送」的 # 個 commit 已經在遠端了。改了之後要強制推送，才推得上去。}}",
   "reworkNothingBelow": "要「併入下面那個」的 commit，下面必須有一個保留的 commit。",
   "reworkNoMessage": "要改訊息的 commit 不能沒有訊息。",
-  "reworkNothingLeft": "全部丟掉就什麼都不剩了，這種情況請改用 reset。"
+  "reworkNothingLeft": "全部丟掉就什麼都不剩了，這種情況請改用 reset。",
+  "reworkPushedMark": "已推送"
 }

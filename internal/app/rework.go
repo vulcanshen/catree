@@ -189,8 +189,9 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 	row := &d.rows[i]
 	rc := c.Key(row.Hash)
 	line := ui.Row(rc).Gap(8).Padding(3, 6).Radius(6).AlignItems(ui.Center).FillWidth()
-	if i >= len(d.rows)-d.pushed {
-		line.Background(theme.Mix(t.Background, t.Warning, 0.08)) // already pushed
+	pushed := i >= len(d.rows)-d.pushed
+	if pushed {
+		line.Background(theme.Mix(t.Background, t.Warning, 0.22))
 	}
 	line.Children(func() {
 		move := func(label, tip string, to int) {
@@ -211,6 +212,9 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 			ui.Text(rc, row.Subject).Grow(1).Shrink(1).MaxLines(1).TextColor(t.TextMuted).Strikethrough()
 		default:
 			ui.Text(rc, row.Subject).Grow(1).Shrink(1).MaxLines(1)
+		}
+		if pushed {
+			ui.Text(rc, locales.ReworkPushedMark()).FontSize(fs(11)).TextColor(t.Warning).Shrink(0)
 		}
 		ui.Text(rc, row.Hash[:7]).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted)
 	})

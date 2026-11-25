@@ -1182,7 +1182,7 @@
   "@hunkDiscard": {
     "description": "Button on a change of the diff of an unstaged file: throw that change away. It can be undone."
   },
-  "linesHint": "Click or drag the line numbers to choose single lines",
+  "linesHint": "Click a line, or drag over several, to choose only those",
   "@linesHint": {
     "description": "Over the diff of an uncommitted change, while no line is selected."
   },
@@ -1274,7 +1274,7 @@
   "@reworkStart": {
     "description": "Button that runs the interactive rebase."
   },
-  "reworkPushed": "{count, plural, one {The oldest commit, tinted, is already pushed. Once changed, it takes a force push to send the branch again.} other {The # oldest commits, tinted, are already pushed. Once changed, it takes a force push to send the branch again.}}",
+  "reworkPushed": "{count, plural, one {The commit marked as pushed is already on the remote. Once changed, it takes a force push to send the branch again.} other {The # commits marked as pushed are already on the remote. Once changed, it takes a force push to send the branch again.}}",
   "@reworkPushed": {
     "description": "Warning in the interactive rebase dialog when some of its commits are on the remote."
   },
@@ -1289,5 +1289,9 @@
   "reworkNothingLeft": "Dropping every commit leaves nothing: reset the branch instead.",
   "@reworkNothingLeft": {
     "description": "Error in the interactive rebase dialog when every commit is dropped."
+  },
+  "reworkPushedMark": "pushed",
+  "@reworkPushedMark": {
+    "description": "Mark beside a commit of the interactive rebase dialog that is already on the remote."
   }
 }

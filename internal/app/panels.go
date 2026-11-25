@@ -754,7 +754,7 @@ func (a *App) diffBody(c *ui.Context) {
 	switch {
 	case a.open == nil: // closed by the button, in this frame
 	case a.diff != nil:
-		ui.Column(c).Grow(1).FillWidth().Children(func() {
+		ui.Column(c).Grow(1).FillWidth().ObserveInput(a.observeDiff).Children(func() {
 			a.diffSides(c)
 			a.linesBar(c)
 			editor.DiffView(c, a.diff).Grow(1).FillWidth()

@@ -130,7 +130,8 @@ type App struct {
 
 	forcing   bool // asking whether to push over what the remote has
 	reworking rework
-	search    search // of the graph
+	lines     linePick // of the diff shown
+	search    search   // of the graph
 	palette   palette
 	// Commands are those of the window around the repository, for the
 	// palette, after the repository's own.
@@ -619,6 +620,7 @@ func (a *App) openChangeDiff(e git.StatusEntry, staged bool) {
 func (a *App) openDiff(of openFile, load func() (before, after string, binary bool, err error)) {
 	file := &of
 	a.openLoad = load
+	a.lines = linePick{}
 	a.open, a.diff, a.diffBinary, a.diffErr = file, nil, false, nil
 	a.Go(func() {
 		before, after, binary, err := load()
@@ -642,7 +644,7 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 				a.styleDiff()
 				a.diffOld, a.diffNew = before, after
 				if a.partly() {
-					a.diff.HunkActions, a.diff.RenderHunkActions, a.diff.LineSelection = true, a.hunkActions, true
+					a.diff.HunkActions, a.diff.RenderHunkActions = true, a.hunkActions
 				}
 			}
 		})
