@@ -52,6 +52,19 @@ type history struct {
 	loaded bool
 	list   ui.ListState
 	row    int
+	// pending: the first of revs is no commit, but what the file has that
+	// is not committed yet.
+	pending bool
+}
+
+// uncommitted reports whether a file has changes not committed.
+func (a *App) uncommitted(path string) bool {
+	for _, e := range a.status {
+		if e.Path == path || e.OldPath == path {
+			return true
+		}
+	}
+	return false
 }
 
 // showHistory shows the commits that changed a file: all those of the
@@ -70,6 +83,12 @@ func (a *App) showHistory(f fileAt) {
 		a.Post(func() {
 			if a.history != h {
 				return
+			}
+			// Seen from the branch checked out, what the file has that
+			// is not committed yet comes before its commits.
+			if from == "" && err == nil && a.uncommitted(f.path) {
+				revs = append([]git.FileRev{{FileChange: git.FileChange{Path: f.path, Status: 'M'}}}, revs...)
+				h.pending = true
 			}
 			h.revs, h.err, h.loaded = revs, err, true
 			if len(revs) > 0 {
@@ -90,6 +109,21 @@ func (a *App) openRev(i int) {
 	}
 	rev := h.revs[i]
 	a.openEntry = nil
+	if rev.Hash == "" {
+		// Not committed yet: the file against the last commit.
+		path, head := rev.Path, a.head
+		a.openDiff(openFile{path: path, at: h.file, before: locales.DiffLastCommit(), after: locales.DiffWorkFile()},
+			func() (before, after string, binary bool, err error) {
+				var binBefore, binAfter bool
+				if head != "" {
+					before, binBefore, _ = a.repo.File(head, path)
+				}
+				// Deleted, it has nothing now.
+				after, binAfter, _ = a.repo.WorkFile(path)
+				return before, after, binBefore || binAfter, nil
+			})
+		return
+	}
 	a.openDiff(openFile{path: rev.Path, oldPath: rev.OldPath, at: commitFile(rev.Hash, rev.FileChange),
 		before: locales.DiffBeforeCommit(), after: locales.DiffAtCommit(rev.Hash[:7])},
 		func() (before, after string, binary bool, err error) {
@@ -151,7 +185,11 @@ func (a *App) historyView(c *ui.Context) {
 	h := a.history
 	about := ""
 	if h.loaded && h.err == nil {
-		about = locales.HistoryCount(len(h.revs))
+		n := len(h.revs)
+		if h.pending {
+			n--
+		}
+		about = locales.HistoryCount(n)
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.viewBar(c, h.file.path, about, func() {
@@ -181,7 +219,7 @@ func (a *App) historyList(c *ui.Context) {
 	t := c.Theme()
 	h := a.history
 	h.list.Selected = &h.row
-	h.list.Key = func(i int) any { return h.revs[i].Hash }
+	h.list.Key = func(i int) any { return h.revs[i].Hash } // "" for what is not committed
 	h.list.Label = func(i int) string { return h.revs[i].Subject }
 	list := ui.List(c.Key("history"), &h.list, len(h.revs)).Fill().Padding(2, listInset).Label(locales.HistoryLabel())
 	list.Rows(func(row ui.ListRow) {
@@ -191,6 +229,13 @@ func (a *App) historyList(c *ui.Context) {
 			muted, status = t.AccentText, t.AccentText
 		}
 		line := ui.Row(rc).Height(rowH()).AlignItems(ui.Center).Gap(8).Padding(0, 12)
+		if rev.Hash == "" {
+			line.Children(func() {
+				ui.Text(rc, string(rev.Status)).Font(mono()).Bold().Width(fs(12)).TextColor(status)
+				ui.Text(rc, locales.BlameUncommitted()).Italic().Grow(1).Shrink(1).MaxLines(1)
+			})
+			return
+		}
 		line.ContextMenu(func(m *ui.Menu) {
 			if _, ok := a.rowOf[rev.Hash]; ok && m.Item(locales.MenuShowInGraph()).Chosen() {
 				a.later(func() { a.reveal(rev.Hash) })
@@ -205,9 +250,9 @@ func (a *App) historyList(c *ui.Context) {
 			if rev.OldPath != "" {
 				ui.Text(rc, locales.DiffRenamedFrom(rev.OldPath)).FontSize(fs(12)).Shrink(2).MaxLines(1).TextColor(muted)
 			}
-			ui.Text(rc, rev.Author).Width(fs(130)).MaxLines(1).TextColor(muted)
-			ui.Text(rc, rev.When.Format("2006-01-02")).Width(fs(86)).MaxLines(1).TextColor(muted)
-			ui.Text(rc, rev.Hash[:7]).Font(mono()).FontSize(fs(12)).Width(fs(64)).MaxLines(1).TextColor(muted)
+			ui.Text(rc, rev.Author).Width(fs(130)).Shrink(8).MaxLines(1).TextColor(muted)
+			ui.Text(rc, rev.When.Format("2006-01-02")).Width(fs(86)).Shrink(4).MaxLines(1).TextColor(muted)
+			ui.Text(rc, rev.Hash[:7]).Font(mono()).FontSize(fs(12)).Width(fs(64)).Shrink(0).MaxLines(1).TextColor(muted)
 		})
 	})
 	if list.Changed() {

@@ -172,7 +172,7 @@
   "tabCloseThis": "關閉這個分頁",
   "tabCloseOthers": "關閉其他分頁",
   "tabCopyPath": "複製路徑",
-  "tabFetchFailed": "上一次背景抓取失敗了，遠端可能需要密碼。按「抓取」可以看到原因。",
+  "tabFetchFailed": "上一次背景抓取失敗了：{reason}",
   "settingsFetch": "背景自動抓取",
   "settingsFetchOff": "不要",
   "settingsFetchMinutes": "每 {count} 分鐘",
@@ -252,5 +252,8 @@
   "reworkNothingBelow": "要「併入下面那個」的 commit，下面必須有一個保留的 commit。",
   "reworkNoMessage": "要改訊息的 commit 不能沒有訊息。",
   "reworkNothingLeft": "全部丟掉就什麼都不剩了，這種情況請改用 reset。",
-  "reworkPushedMark": "已推送"
+  "reworkPushedMark": "已推送",
+  "reworkDrag": "拖曳可以調整順序",
+  "conflictType": "自己改",
+  "conflictTyped": "這一處衝突最後的內容"
 }

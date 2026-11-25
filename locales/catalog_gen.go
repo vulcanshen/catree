@@ -2516,18 +2516,18 @@ func (msgs Messages) TabCopyPath() string {
 	return Catalog.Format(msgs.locale, "tabCopyPath", nil)
 }
 
-// TabFetchFailed says "The last background fetch failed: the remote may want a password. Press Fetch to see why."
+// TabFetchFailed says "The last background fetch failed: {reason}"
 // in the language the app shows.
 //
 // Tooltip of the mark on a tab whose background fetch failed.
-func TabFetchFailed() string { return In(i18n.Locale()).TabFetchFailed() }
+func TabFetchFailed(reason string) string { return In(i18n.Locale()).TabFetchFailed(reason) }
 
-// TabFetchFailed says "The last background fetch failed: the remote may want a password. Press Fetch to see why."
+// TabFetchFailed says "The last background fetch failed: {reason}"
 // in the language of msgs.
 //
 // Tooltip of the mark on a tab whose background fetch failed.
-func (msgs Messages) TabFetchFailed() string {
-	return Catalog.Format(msgs.locale, "tabFetchFailed", nil)
+func (msgs Messages) TabFetchFailed(reason string) string {
+	return Catalog.Format(msgs.locale, "tabFetchFailed", map[string]any{"reason": reason})
 }
 
 // SettingsFetch says "Fetch in the background"
@@ -3700,4 +3700,48 @@ func ReworkPushedMark() string { return In(i18n.Locale()).ReworkPushedMark() }
 // the remote.
 func (msgs Messages) ReworkPushedMark() string {
 	return Catalog.Format(msgs.locale, "reworkPushedMark", nil)
+}
+
+// ReworkDrag says "Drag to move the commit"
+// in the language the app shows.
+//
+// Tooltip of the grip of a commit in the interactive rebase dialog.
+func ReworkDrag() string { return In(i18n.Locale()).ReworkDrag() }
+
+// ReworkDrag says "Drag to move the commit"
+// in the language of msgs.
+//
+// Tooltip of the grip of a commit in the interactive rebase dialog.
+func (msgs Messages) ReworkDrag() string {
+	return Catalog.Format(msgs.locale, "reworkDrag", nil)
+}
+
+// ConflictType says "Write it myself"
+// in the language the app shows.
+//
+// Button under a conflict: open a text field to type what the conflict
+// becomes, starting from the sides.
+func ConflictType() string { return In(i18n.Locale()).ConflictType() }
+
+// ConflictType says "Write it myself"
+// in the language of msgs.
+//
+// Button under a conflict: open a text field to type what the conflict
+// becomes, starting from the sides.
+func (msgs Messages) ConflictType() string {
+	return Catalog.Format(msgs.locale, "conflictType", nil)
+}
+
+// ConflictTyped says "What this conflict becomes"
+// in the language the app shows.
+//
+// Over the text field in which a conflict is resolved by typing.
+func ConflictTyped() string { return In(i18n.Locale()).ConflictTyped() }
+
+// ConflictTyped says "What this conflict becomes"
+// in the language of msgs.
+//
+// Over the text field in which a conflict is resolved by typing.
+func (msgs Messages) ConflictTyped() string {
+	return Catalog.Format(msgs.locale, "conflictTyped", nil)
 }

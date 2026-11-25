@@ -964,7 +964,7 @@
   "@tabCopyPath": {
     "description": "Menu item of a tab: copy the directory of its repository."
   },
-  "tabFetchFailed": "The last background fetch failed: the remote may want a password. Press Fetch to see why.",
+  "tabFetchFailed": "The last background fetch failed: {reason}",
   "@tabFetchFailed": {
     "description": "Tooltip of the mark on a tab whose background fetch failed."
   },
@@ -1293,5 +1293,17 @@
   "reworkPushedMark": "pushed",
   "@reworkPushedMark": {
     "description": "Mark beside a commit of the interactive rebase dialog that is already on the remote."
+  },
+  "reworkDrag": "Drag to move the commit",
+  "@reworkDrag": {
+    "description": "Tooltip of the grip of a commit in the interactive rebase dialog."
+  },
+  "conflictType": "Write it myself",
+  "@conflictType": {
+    "description": "Button under a conflict: open a text field to type what the conflict becomes, starting from the sides."
+  },
+  "conflictTyped": "What this conflict becomes",
+  "@conflictTyped": {
+    "description": "Over the text field in which a conflict is resolved by typing."
   }
 }

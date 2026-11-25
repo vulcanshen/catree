@@ -208,9 +208,11 @@ func (a *App) graphView(c *ui.Context) {
 				a.refMenu(refBadge(rc, ref, a.refColor(ref), query, swell), ref)
 			}
 			found(rc, cm.Subject, query, false, swell).Grow(1).Shrink(1).MaxLines(1)
-			found(rc, cm.Author, query, false, swell).Width(fs(130)).MaxLines(1).TextColor(muted)
-			ui.Text(rc, cm.When.Format("2006-01-02")).Width(fs(86)).MaxLines(1).TextColor(muted)
-			found(rc, cm.Hash[:7], query, true, swell).Font(mono()).FontSize(fs(12)).Width(fs(64)).MaxLines(1).TextColor(muted)
+			// Narrow, the row gives up the author first, then the date: the
+			// hash keeps its room.
+			found(rc, cm.Author, query, false, swell).Width(fs(130)).Shrink(8).MaxLines(1).TextColor(muted)
+			ui.Text(rc, cm.When.Format("2006-01-02")).Width(fs(86)).Shrink(4).MaxLines(1).TextColor(muted)
+			found(rc, cm.Hash[:7], query, true, swell).Font(mono()).FontSize(fs(12)).Width(fs(64)).Shrink(0).MaxLines(1).TextColor(muted)
 		})
 	})
 	if list.Changed() {
