@@ -38,6 +38,12 @@ func main() {
 			for _, err := range problems {
 				log.Print("theme ", err)
 			}
+			// The language chosen, which MyGo keeps too, is shown from the
+			// first frame.
+			a.SetLocale = mygo.App.SetLocale
+			if a.Settings.Language != "" {
+				mygo.App.SetLocale(a.Settings.Language)
+			}
 			a.OnSettings = func(s settings.Settings) {
 				if err := settings.Save(file, s); err != nil {
 					log.Print(err)

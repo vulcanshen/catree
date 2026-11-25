@@ -125,3 +125,34 @@ func TestADiffTakesTheTheme(t *testing.T) {
 		t.Error("the diff kept the theme it opened with")
 	}
 }
+
+func TestLanguageAndText(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	var saved settings.Settings
+	a.OnSettings = func(s settings.Settings) { saved = s }
+	click(t, tt, locales.SettingsButton())
+	wantTexts(t, tt, locales.SettingsLanguage(), locales.SettingsFont(), locales.SettingsCodeFont(), locales.SettingsFontSize())
+
+	// The languages go by their own names, whatever the app shows.
+	wantTexts(t, tt, locales.SettingsLanguageSystem())
+
+	// A larger text is larger everywhere: in the widgets, and in what the
+	// app sizes itself.
+	a.Settings.FontSize = 18
+	a.changed()
+	tt.Frame()
+	if saved.FontSize != 18 || a.look.ui.FontSize != 18 || textScale <= 1 {
+		t.Errorf("saved %+v, theme %v, scale %v", saved, a.look.ui.FontSize, textScale)
+	}
+	a.Settings.FontSize, a.Settings.CodeFont = 0, "Menlo"
+	a.changed()
+	tt.Frame()
+	if textScale != 1 || mono() != "Menlo" {
+		t.Errorf("scale %v, code font %q", textScale, mono())
+	}
+	a.Settings.CodeFont = ""
+	tt.Frame()
+	if mono() != "monospace" {
+		t.Errorf("code font %q", mono())
+	}
+}

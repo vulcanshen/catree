@@ -34,8 +34,8 @@ var (
 func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled bool) bool {
 	return ui.Button(c, "").Label(label).Tooltip(tooltip).Disabled(!enabled).Padding(5, 10).MinWidth(58).Children(func() {
 		ui.Column(c).AlignItems(ui.Center).Gap(2).Grow(1).Children(func() {
-			ui.Icon(c, icon).FontSize(18)
-			ui.Text(c, label).FontSize(11).SingleLine()
+			ui.Icon(c, icon).FontSize(fs(18))
+			ui.Text(c, label).FontSize(fs(11)).SingleLine()
 		})
 	}).Clicked()
 }

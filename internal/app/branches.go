@@ -239,8 +239,8 @@ func (a *App) branchDialogView(c *ui.Context) {
 		case d.tag:
 			title, name = locales.TagCreateTitle(), locales.TagName()
 		}
-		ui.Column(c).Gap(12).Width(360).Children(func() {
-			ui.Text(c, title).FontSize(15).Bold()
+		ui.Column(c).Gap(12).Width(fs(360)).Children(func() {
+			ui.Text(c, title).FontSize(fs(15)).Bold()
 			if ui.TextInput(c, &d.name).Placeholder(name).Label(name).AutoFocus().FillWidth().Submitted() {
 				a.later(a.submitBranch)
 			}
@@ -251,7 +251,7 @@ func (a *App) branchDialogView(c *ui.Context) {
 				ui.Checkbox(c, &d.checkout, locales.BranchCreateCheckout())
 			}
 			if d.err != "" {
-				ui.Text(c, d.err).FontSize(12).TextColor(c.Theme().Danger)
+				ui.Text(c, d.err).FontSize(fs(12)).TextColor(c.Theme().Danger)
 			}
 			ui.Row(c).Gap(8).Justify(ui.End).FillWidth().Children(func() {
 				if ui.Button(c, locales.DialogCancel()).Clicked() {

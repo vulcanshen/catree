@@ -27,6 +27,15 @@ type Settings struct {
 	// Theme names the theme: when empty, or the name of none, the light
 	// or the dark one that comes with the app, as the system is.
 	Theme string `json:"theme,omitempty"`
+	// Language is the language the app shows, as "en" or "zh-Hant": the
+	// system's when empty.
+	Language string `json:"language,omitempty"`
+	// Font is the family of the text, and CodeFont that of code, hashes
+	// and diffs: the system's when empty.
+	Font     string `json:"font,omitempty"`
+	CodeFont string `json:"codeFont,omitempty"`
+	// FontSize is the size of the text: the system's when 0.
+	FontSize float32 `json:"fontSize,omitempty"`
 }
 
 // DotNodes reports whether commits are drawn as dots rather than as paw

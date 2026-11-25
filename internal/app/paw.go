@@ -201,13 +201,15 @@ func drawTag(p *ui.Painter, cx, cy, size float32, c ui.Color) {
 	p.FillPath(path.FillRule(ui.EvenOdd), c)
 }
 
-const (
-	nodePaw  = 14  // DIPs, the print of a commit
-	mergePaw = 20  // that of a merge
-	stepPaw  = 6   // those of the trail between commits
-	stepOut  = 2.2 // how far a step is from the middle of its lane
-	stepToe  = 0.2 // radians a step turns outward, as a cat's do
-)
+// The sizes of the prints, in DIPs at the text's own size, with which
+// they grow.
+func nodePaw() float32  { return fs(14) }  // the print of a commit
+func mergePaw() float32 { return fs(20) }  // that of a merge
+func stepPaw() float32  { return fs(6) }   // those of the trail between commits
+func stepOut() float32  { return fs(2.2) } // how far a step is from the middle of its lane
+
+// stepToe is the radians a step turns outward, as a cat's do.
+const stepToe = 0.2
 
 // stepsPerRow is how many prints a trail has in the height of a row.
 const stepsPerRow = 4
@@ -215,11 +217,11 @@ const stepsPerRow = 4
 // step draws one print of a trail going toward heading: left of the lane
 // when left, else right.
 func step(p *ui.Painter, x, y float32, heading float64, left bool, c ui.Color) {
-	side, toe := float32(stepOut), stepToe
+	side, toe := stepOut(), stepToe
 	if left {
 		side, toe = -side, -toe
 	}
 	sin, cos := math.Sincos(heading)
 	// Sideways is the heading turned a quarter to the right.
-	drawPaw(p, x+side*float32(cos), y+side*float32(sin), stepPaw, heading+toe, c)
+	drawPaw(p, x+side*float32(cos), y+side*float32(sin), stepPaw(), heading+toe, c)
 }

@@ -2319,3 +2319,101 @@ func HunkUnstage() string { return In(i18n.Locale()).HunkUnstage() }
 func (msgs Messages) HunkUnstage() string {
 	return Catalog.Format(msgs.locale, "hunkUnstage", nil)
 }
+
+// SettingsLanguage says "Language"
+// in the language the app shows.
+//
+// Label of the choice of the app's language.
+func SettingsLanguage() string { return In(i18n.Locale()).SettingsLanguage() }
+
+// SettingsLanguage says "Language"
+// in the language of msgs.
+//
+// Label of the choice of the app's language.
+func (msgs Messages) SettingsLanguage() string {
+	return Catalog.Format(msgs.locale, "settingsLanguage", nil)
+}
+
+// SettingsLanguageSystem says "Follow the system"
+// in the language the app shows.
+//
+// The first choice of language: the system's.
+func SettingsLanguageSystem() string { return In(i18n.Locale()).SettingsLanguageSystem() }
+
+// SettingsLanguageSystem says "Follow the system"
+// in the language of msgs.
+//
+// The first choice of language: the system's.
+func (msgs Messages) SettingsLanguageSystem() string {
+	return Catalog.Format(msgs.locale, "settingsLanguageSystem", nil)
+}
+
+// SettingsFont says "Font"
+// in the language the app shows.
+//
+// Label of the choice of the font of the app's text.
+func SettingsFont() string { return In(i18n.Locale()).SettingsFont() }
+
+// SettingsFont says "Font"
+// in the language of msgs.
+//
+// Label of the choice of the font of the app's text.
+func (msgs Messages) SettingsFont() string {
+	return Catalog.Format(msgs.locale, "settingsFont", nil)
+}
+
+// SettingsFontSystem says "System font"
+// in the language the app shows.
+//
+// The first choice of font: the system's.
+func SettingsFontSystem() string { return In(i18n.Locale()).SettingsFontSystem() }
+
+// SettingsFontSystem says "System font"
+// in the language of msgs.
+//
+// The first choice of font: the system's.
+func (msgs Messages) SettingsFontSystem() string {
+	return Catalog.Format(msgs.locale, "settingsFontSystem", nil)
+}
+
+// SettingsCodeFont says "Font for code"
+// in the language the app shows.
+//
+// Label of the choice of the font of diffs, hashes and code.
+func SettingsCodeFont() string { return In(i18n.Locale()).SettingsCodeFont() }
+
+// SettingsCodeFont says "Font for code"
+// in the language of msgs.
+//
+// Label of the choice of the font of diffs, hashes and code.
+func (msgs Messages) SettingsCodeFont() string {
+	return Catalog.Format(msgs.locale, "settingsCodeFont", nil)
+}
+
+// SettingsFontSize says "Text size"
+// in the language the app shows.
+//
+// Label of the choice of the size of the app's text.
+func SettingsFontSize() string { return In(i18n.Locale()).SettingsFontSize() }
+
+// SettingsFontSize says "Text size"
+// in the language of msgs.
+//
+// Label of the choice of the size of the app's text.
+func (msgs Messages) SettingsFontSize() string {
+	return Catalog.Format(msgs.locale, "settingsFontSize", nil)
+}
+
+// SettingsFontSizeSystem says "System size"
+// in the language the app shows.
+//
+// The first choice of text size: the system's.
+func SettingsFontSizeSystem() string { return In(i18n.Locale()).SettingsFontSizeSystem() }
+
+// SettingsFontSizeSystem says "System size"
+// in the language of msgs.
+//
+// The first choice of text size: the system's.
+func (msgs Messages) SettingsFontSizeSystem() string {
+	return Catalog.Format(msgs.locale, "settingsFontSizeSystem", nil)
+}

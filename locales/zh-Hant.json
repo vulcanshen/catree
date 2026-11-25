@@ -157,5 +157,12 @@
   "rebaseContinue": "繼續 rebase",
   "abortRebase": "放棄這次 rebase",
   "hunkStage": "Stage 這一段",
-  "hunkUnstage": "Unstage 這一段"
+  "hunkUnstage": "Unstage 這一段",
+  "settingsLanguage": "語言",
+  "settingsLanguageSystem": "跟隨系統",
+  "settingsFont": "字型",
+  "settingsFontSystem": "系統字型",
+  "settingsCodeFont": "程式碼的字型",
+  "settingsFontSize": "文字大小",
+  "settingsFontSizeSystem": "系統大小"
 }

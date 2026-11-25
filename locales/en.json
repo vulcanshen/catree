@@ -895,5 +895,33 @@
   "hunkUnstage": "Unstage this change",
   "@hunkUnstage": {
     "description": "Button on a change of a diff of a staged file: take that change alone out of the index."
+  },
+  "settingsLanguage": "Language",
+  "@settingsLanguage": {
+    "description": "Label of the choice of the app's language."
+  },
+  "settingsLanguageSystem": "Follow the system",
+  "@settingsLanguageSystem": {
+    "description": "The first choice of language: the system's."
+  },
+  "settingsFont": "Font",
+  "@settingsFont": {
+    "description": "Label of the choice of the font of the app's text."
+  },
+  "settingsFontSystem": "System font",
+  "@settingsFontSystem": {
+    "description": "The first choice of font: the system's."
+  },
+  "settingsCodeFont": "Font for code",
+  "@settingsCodeFont": {
+    "description": "Label of the choice of the font of diffs, hashes and code."
+  },
+  "settingsFontSize": "Text size",
+  "@settingsFontSize": {
+    "description": "Label of the choice of the size of the app's text."
+  },
+  "settingsFontSizeSystem": "System size",
+  "@settingsFontSizeSystem": {
+    "description": "The first choice of text size: the system's."
   }
 }

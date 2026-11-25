@@ -8,6 +8,7 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -36,6 +37,9 @@ type App struct {
 	Settings   settings.Settings
 	OnSettings func(settings.Settings)
 	settingsUI bool // the dialog is open
+	// SetLocale shows the app in a language, the system's for "".
+	SetLocale        func(tag string)
+	fonts, codeFonts []string // the families of the system, once asked
 	// Themes are those to choose from: the ones that come with the app,
 	// and after them the user's.
 	Themes []theme.Theme
@@ -560,7 +564,8 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 					b.SetLanguage(lang)
 					return b
 				}
-				a.diff = &editor.DiffState{Old: buffer(before), New: buffer(after), Theme: a.look.editor}
+				a.diff = &editor.DiffState{Old: buffer(before), New: buffer(after)}
+				a.styleDiff()
 				a.diffOld, a.diffNew = before, after
 				if a.partly() {
 					a.diff.HunkActions, a.diff.RenderHunkActions = true, a.hunkActions
@@ -860,7 +865,7 @@ func (a *App) settingsView(c *ui.Context) {
 		// second says whether it is the second.
 		choice := func(name string, second bool, first, other string, set func(second bool)) {
 			ui.Column(c).Gap(6).FillWidth().Children(func() {
-				ui.Text(c, name).FontSize(12).TextColor(t.TextMuted)
+				ui.Text(c, name).FontSize(fs(12)).TextColor(t.TextMuted)
 				chosen := 0
 				if second {
 					chosen = 1
@@ -873,42 +878,48 @@ func (a *App) settingsView(c *ui.Context) {
 				}
 			})
 		}
-		ui.Column(c).Gap(14).Width(380).Children(func() {
-			ui.Text(c, locales.SettingsTitle()).FontSize(15).Bold()
-			choice(locales.SettingsNodes(), a.Settings.DotNodes(), locales.SettingsNodesPaws(), locales.SettingsNodesDots(),
-				func(dots bool) {
-					a.Settings.GraphNode = settings.NodePaw
-					if dots {
-						a.Settings.GraphNode = settings.NodeDot
-					}
+		ui.Column(c).Gap(14).Width(fs(440)).Children(func() {
+			ui.Text(c, locales.SettingsTitle()).FontSize(fs(15)).Bold()
+			// The choices scroll in a window too low for them all.
+			ui.Scroll(c).MaxHeight(400).FillWidth().Children(func() {
+				ui.Column(c).Gap(14).FillWidth().Children(func() {
+					choice(locales.SettingsNodes(), a.Settings.DotNodes(), locales.SettingsNodesPaws(), locales.SettingsNodesDots(),
+						func(dots bool) {
+							a.Settings.GraphNode = settings.NodePaw
+							if dots {
+								a.Settings.GraphNode = settings.NodeDot
+							}
+						})
+					choice(locales.SettingsLines(), a.Settings.PlainLines(), locales.SettingsLinesTrail(), locales.SettingsLinesLines(),
+						func(lines bool) {
+							a.Settings.GraphLine = settings.LineTrail
+							if lines {
+								a.Settings.GraphLine = settings.LineLine
+							}
+						})
+					ui.Column(c).Gap(6).FillWidth().Children(func() {
+						ui.Text(c, locales.SettingsTheme()).FontSize(fs(12)).TextColor(t.TextMuted)
+						// The theme following the system first, then each by name.
+						options := []string{locales.SettingsThemeSystem()}
+						chosen := options[0]
+						for _, th := range a.Themes {
+							options = append(options, th.Name)
+							if th.Name == a.Settings.Theme {
+								chosen = th.Name
+							}
+						}
+						if ui.Select(c, &chosen, options).Label(locales.SettingsTheme()).FillWidth().Changed() {
+							a.Settings.Theme = chosen
+							if chosen == options[0] {
+								a.Settings.Theme = ""
+							}
+							if a.OnSettings != nil {
+								a.OnSettings(a.Settings)
+							}
+						}
+					})
+					a.textSettings(c)
 				})
-			choice(locales.SettingsLines(), a.Settings.PlainLines(), locales.SettingsLinesTrail(), locales.SettingsLinesLines(),
-				func(lines bool) {
-					a.Settings.GraphLine = settings.LineTrail
-					if lines {
-						a.Settings.GraphLine = settings.LineLine
-					}
-				})
-			ui.Column(c).Gap(6).FillWidth().Children(func() {
-				ui.Text(c, locales.SettingsTheme()).FontSize(12).TextColor(t.TextMuted)
-				// The theme following the system first, then each by name.
-				options := []string{locales.SettingsThemeSystem()}
-				chosen := options[0]
-				for _, th := range a.Themes {
-					options = append(options, th.Name)
-					if th.Name == a.Settings.Theme {
-						chosen = th.Name
-					}
-				}
-				if ui.Select(c, &chosen, options).Label(locales.SettingsTheme()).FillWidth().Changed() {
-					a.Settings.Theme = chosen
-					if chosen == options[0] {
-						a.Settings.Theme = ""
-					}
-					if a.OnSettings != nil {
-						a.OnSettings(a.Settings)
-					}
-				}
 			})
 			ui.Row(c).Justify(ui.End).FillWidth().Children(func() {
 				if ui.PrimaryButton(c, locales.SettingsDone()).Clicked() {
@@ -922,6 +933,7 @@ func (a *App) settingsView(c *ui.Context) {
 // A look is a theme as the window draws with it.
 type look struct {
 	name    string
+	text    string        // the font, the size and the font of code it was made for
 	ui      *ui.Theme     // of the widgets
 	list    *ui.Theme     // of the lists, whose chosen row is filled lightly
 	editor  *editor.Theme // of the diffs
@@ -936,14 +948,48 @@ func (a *App) useTheme(c *ui.Context) {
 	if th == nil {
 		return
 	}
-	if th.Name != a.look.name {
-		a.look = look{name: th.Name, ui: th.UI(), list: th.List(), editor: th.Editor(), sidebar: th.Sidebar()}
-		a.theme, a.lanes = th, nil
-		if a.diff != nil {
-			a.diff.Theme = a.look.editor
+	set := a.Settings
+	text := fmt.Sprint(set.Font, "|", set.FontSize, "|", set.CodeFont)
+	if th.Name != a.look.name || text != a.look.text {
+		if th.Name != a.look.name {
+			a.theme, a.lanes = th, nil
 		}
+		a.look = look{name: th.Name, text: text, ui: th.UI(), list: th.List(), editor: th.Editor(), sidebar: th.Sidebar()}
+		// The text of the settings, in the widgets and the lists; what
+		// the app sizes itself follows by the same measure.
+		base := a.look.ui.FontSize
+		if base == 0 {
+			base = c.Theme().FontSize
+		}
+		textScale, codeFamily = 1, "monospace"
+		for _, u := range []*ui.Theme{a.look.ui, a.look.list} {
+			u.Font = set.Font
+			if set.FontSize > 0 {
+				u.FontSize = set.FontSize
+			}
+		}
+		if set.FontSize > 0 && base > 0 {
+			textScale = set.FontSize / base
+		}
+		if set.CodeFont != "" {
+			codeFamily = set.CodeFont
+		}
+		a.styleDiff()
 	}
 	c.SetTheme(a.look.ui)
+}
+
+// styleDiff gives the diff shown the theme's colors and the settings'
+// font for code, at the size of the text.
+func (a *App) styleDiff() {
+	if a.diff == nil {
+		return
+	}
+	a.diff.Theme = a.look.editor
+	a.diff.Font = ui.Font{}
+	if a.Settings.CodeFont != "" || a.Settings.FontSize > 0 {
+		a.diff.Font = ui.Font{Family: mono(), Size: a.Settings.FontSize}
+	}
 }
 
 // inList is a column with the lists' theme, for a list.
@@ -960,7 +1006,7 @@ func (a *App) View(c *ui.Context) {
 	if a.err != nil && len(a.commits) == 0 {
 		t := c.Theme()
 		ui.Column(c).Fill().Center().Gap(8).Padding(24).Children(func() {
-			ui.Text(c, locales.ErrorOpen()).FontSize(16).Bold()
+			ui.Text(c, locales.ErrorOpen()).FontSize(fs(16)).Bold()
 			ui.Text(c, a.err.Error()).TextColor(t.TextMuted).Selectable()
 		})
 		return

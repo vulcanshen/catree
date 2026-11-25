@@ -100,7 +100,7 @@ func (a *App) conflictView(c *ui.Context) {
 			}
 			ui.Column(c).Grow(1).Shrink(1).Children(func() {
 				ui.Text(c, r.path).Bold().MaxLines(1)
-				ui.Text(c, locales.ConflictProgress(r.picked(), len(r.picks))).FontSize(12).TextColor(t.TextMuted).MaxLines(1)
+				ui.Text(c, locales.ConflictProgress(r.picked(), len(r.picks))).FontSize(fs(12)).TextColor(t.TextMuted).MaxLines(1)
 			})
 			if ui.PrimaryButton(c, locales.ConflictSave()).Disabled(a.busy || r.picked() < len(r.picks)).Clicked() {
 				a.later(a.saveResolved)
@@ -124,7 +124,7 @@ func (a *App) conflictView(c *ui.Context) {
 }
 
 func code(c *ui.Context, text string) ui.Element {
-	return ui.Text(c, text).Font("monospace").FontSize(12).FillWidth()
+	return ui.Text(c, text).Font(mono()).FontSize(fs(12)).FillWidth()
 }
 
 // conflictBlock shows a conflict's two sides next to each other, each
@@ -139,13 +139,13 @@ func (a *App) conflictBlock(c *ui.Context, b conflict.Block, pick *conflict.Pick
 		}
 		box.Children(func() {
 			ui.Row(c).AlignItems(ui.Center).Gap(8).FillWidth().Children(func() {
-				ui.Text(c, title).FontSize(11).Bold().TextColor(color).Grow(1).Shrink(1).MaxLines(1)
+				ui.Text(c, title).FontSize(fs(11)).Bold().TextColor(color).Grow(1).Shrink(1).MaxLines(1)
 				if ui.Button(c, use).Clicked() {
 					*pick = mine
 				}
 			})
 			if text == "" {
-				ui.Text(c, locales.ConflictNothing()).FontSize(12).Italic().TextColor(t.TextMuted)
+				ui.Text(c, locales.ConflictNothing()).FontSize(fs(12)).Italic().TextColor(t.TextMuted)
 			} else {
 				code(c, strings.TrimSuffix(text, "\n"))
 			}
