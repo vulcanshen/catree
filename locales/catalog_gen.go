@@ -3449,3 +3449,239 @@ func ForceStale() string { return In(i18n.Locale()).ForceStale() }
 func (msgs Messages) ForceStale() string {
 	return Catalog.Format(msgs.locale, "forceStale", nil)
 }
+
+// MenuRework says "Rework the commits from here on… (interactive rebase)"
+// in the language the app shows.
+//
+// Menu item of a commit: open the dialog that reorders, joins, rewords or
+// drops the commits from this one to the one checked out.
+func MenuRework() string { return In(i18n.Locale()).MenuRework() }
+
+// MenuRework says "Rework the commits from here on… (interactive rebase)"
+// in the language of msgs.
+//
+// Menu item of a commit: open the dialog that reorders, joins, rewords or
+// drops the commits from this one to the one checked out.
+func (msgs Messages) MenuRework() string {
+	return Catalog.Format(msgs.locale, "menuRework", nil)
+}
+
+// ReworkTitle says "{count, plural, one {Rework # commit} other {Rework # commits}}"
+// in the language the app shows.
+//
+// Title of the interactive rebase dialog.
+func ReworkTitle(count int) string { return In(i18n.Locale()).ReworkTitle(count) }
+
+// ReworkTitle says "{count, plural, one {Rework # commit} other {Rework # commits}}"
+// in the language of msgs.
+//
+// Title of the interactive rebase dialog.
+func (msgs Messages) ReworkTitle(count int) string {
+	return Catalog.Format(msgs.locale, "reworkTitle", map[string]any{"count": count})
+}
+
+// ReworkAbout says "The newest commit is at the top. Move the commits, and choose what becomes of each. Undo takes it all back."
+// in the language the app shows.
+//
+// Explanation under the title of the interactive rebase dialog.
+func ReworkAbout() string { return In(i18n.Locale()).ReworkAbout() }
+
+// ReworkAbout says "The newest commit is at the top. Move the commits, and choose what becomes of each. Undo takes it all back."
+// in the language of msgs.
+//
+// Explanation under the title of the interactive rebase dialog.
+func (msgs Messages) ReworkAbout() string {
+	return Catalog.Format(msgs.locale, "reworkAbout", nil)
+}
+
+// ReworkAction says "What becomes of the commit"
+// in the language the app shows.
+//
+// Name, for screen readers, of the drop-down of a commit in the interactive
+// rebase dialog.
+func ReworkAction() string { return In(i18n.Locale()).ReworkAction() }
+
+// ReworkAction says "What becomes of the commit"
+// in the language of msgs.
+//
+// Name, for screen readers, of the drop-down of a commit in the interactive
+// rebase dialog.
+func (msgs Messages) ReworkAction() string {
+	return Catalog.Format(msgs.locale, "reworkAction", nil)
+}
+
+// ReworkKeep says "Keep"
+// in the language the app shows.
+//
+// Action of a commit in the interactive rebase dialog: keep it as it is.
+func ReworkKeep() string { return In(i18n.Locale()).ReworkKeep() }
+
+// ReworkKeep says "Keep"
+// in the language of msgs.
+//
+// Action of a commit in the interactive rebase dialog: keep it as it is.
+func (msgs Messages) ReworkKeep() string {
+	return Catalog.Format(msgs.locale, "reworkKeep", nil)
+}
+
+// ReworkReword says "Change the message"
+// in the language the app shows.
+//
+// Action: keep the commit with another message.
+func ReworkReword() string { return In(i18n.Locale()).ReworkReword() }
+
+// ReworkReword says "Change the message"
+// in the language of msgs.
+//
+// Action: keep the commit with another message.
+func (msgs Messages) ReworkReword() string {
+	return Catalog.Format(msgs.locale, "reworkReword", nil)
+}
+
+// ReworkSquash says "Join to the one below"
+// in the language the app shows.
+//
+// Action: make the commit one with the commit under it in the list, the
+// older one, keeping both messages.
+func ReworkSquash() string { return In(i18n.Locale()).ReworkSquash() }
+
+// ReworkSquash says "Join to the one below"
+// in the language of msgs.
+//
+// Action: make the commit one with the commit under it in the list, the
+// older one, keeping both messages.
+func (msgs Messages) ReworkSquash() string {
+	return Catalog.Format(msgs.locale, "reworkSquash", nil)
+}
+
+// ReworkFixup says "Join to the one below, without its message"
+// in the language the app shows.
+//
+// Action: make the commit one with the commit under it in the list, keeping
+// only the message of that one.
+func ReworkFixup() string { return In(i18n.Locale()).ReworkFixup() }
+
+// ReworkFixup says "Join to the one below, without its message"
+// in the language of msgs.
+//
+// Action: make the commit one with the commit under it in the list, keeping
+// only the message of that one.
+func (msgs Messages) ReworkFixup() string {
+	return Catalog.Format(msgs.locale, "reworkFixup", nil)
+}
+
+// ReworkDrop says "Drop"
+// in the language the app shows.
+//
+// Action: leave the commit out, with its changes.
+func ReworkDrop() string { return In(i18n.Locale()).ReworkDrop() }
+
+// ReworkDrop says "Drop"
+// in the language of msgs.
+//
+// Action: leave the commit out, with its changes.
+func (msgs Messages) ReworkDrop() string {
+	return Catalog.Format(msgs.locale, "reworkDrop", nil)
+}
+
+// ReworkUp says "Move up: after the commit above"
+// in the language the app shows.
+//
+// Tooltip of the button that moves a commit up in the interactive rebase
+// dialog.
+func ReworkUp() string { return In(i18n.Locale()).ReworkUp() }
+
+// ReworkUp says "Move up: after the commit above"
+// in the language of msgs.
+//
+// Tooltip of the button that moves a commit up in the interactive rebase
+// dialog.
+func (msgs Messages) ReworkUp() string {
+	return Catalog.Format(msgs.locale, "reworkUp", nil)
+}
+
+// ReworkDown says "Move down: before the commit below"
+// in the language the app shows.
+//
+// Tooltip of the button that moves a commit down.
+func ReworkDown() string { return In(i18n.Locale()).ReworkDown() }
+
+// ReworkDown says "Move down: before the commit below"
+// in the language of msgs.
+//
+// Tooltip of the button that moves a commit down.
+func (msgs Messages) ReworkDown() string {
+	return Catalog.Format(msgs.locale, "reworkDown", nil)
+}
+
+// ReworkStart says "Rework"
+// in the language the app shows.
+//
+// Button that runs the interactive rebase.
+func ReworkStart() string { return In(i18n.Locale()).ReworkStart() }
+
+// ReworkStart says "Rework"
+// in the language of msgs.
+//
+// Button that runs the interactive rebase.
+func (msgs Messages) ReworkStart() string {
+	return Catalog.Format(msgs.locale, "reworkStart", nil)
+}
+
+// ReworkPushed says "{count, plural, one {The oldest commit, tinted, is already pushed. Once changed, it takes a force push to send the br…"
+// in the language the app shows.
+//
+// Warning in the interactive rebase dialog when some of its commits are on
+// the remote.
+func ReworkPushed(count int) string { return In(i18n.Locale()).ReworkPushed(count) }
+
+// ReworkPushed says "{count, plural, one {The oldest commit, tinted, is already pushed. Once changed, it takes a force push to send the br…"
+// in the language of msgs.
+//
+// Warning in the interactive rebase dialog when some of its commits are on
+// the remote.
+func (msgs Messages) ReworkPushed(count int) string {
+	return Catalog.Format(msgs.locale, "reworkPushed", map[string]any{"count": count})
+}
+
+// ReworkNothingBelow says "A commit joined to the one below needs a commit below it that is kept."
+// in the language the app shows.
+//
+// Error in the interactive rebase dialog.
+func ReworkNothingBelow() string { return In(i18n.Locale()).ReworkNothingBelow() }
+
+// ReworkNothingBelow says "A commit joined to the one below needs a commit below it that is kept."
+// in the language of msgs.
+//
+// Error in the interactive rebase dialog.
+func (msgs Messages) ReworkNothingBelow() string {
+	return Catalog.Format(msgs.locale, "reworkNothingBelow", nil)
+}
+
+// ReworkNoMessage says "A commit whose message changes needs a message."
+// in the language the app shows.
+//
+// Error in the interactive rebase dialog.
+func ReworkNoMessage() string { return In(i18n.Locale()).ReworkNoMessage() }
+
+// ReworkNoMessage says "A commit whose message changes needs a message."
+// in the language of msgs.
+//
+// Error in the interactive rebase dialog.
+func (msgs Messages) ReworkNoMessage() string {
+	return Catalog.Format(msgs.locale, "reworkNoMessage", nil)
+}
+
+// ReworkNothingLeft says "Dropping every commit leaves nothing: reset the branch instead."
+// in the language the app shows.
+//
+// Error in the interactive rebase dialog when every commit is dropped.
+func ReworkNothingLeft() string { return In(i18n.Locale()).ReworkNothingLeft() }
+
+// ReworkNothingLeft says "Dropping every commit leaves nothing: reset the branch instead."
+// in the language of msgs.
+//
+// Error in the interactive rebase dialog when every commit is dropped.
+func (msgs Messages) ReworkNothingLeft() string {
+	return Catalog.Format(msgs.locale, "reworkNothingLeft", nil)
+}

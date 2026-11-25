@@ -1225,5 +1225,69 @@
   "forceStale": "The remote has changed since the last fetch. Fetch first, then look at what it has before pushing over it.",
   "@forceStale": {
     "description": "Said when a force push was refused because the remote moved since the last fetch."
+  },
+  "menuRework": "Rework the commits from here on… (interactive rebase)",
+  "@menuRework": {
+    "description": "Menu item of a commit: open the dialog that reorders, joins, rewords or drops the commits from this one to the one checked out."
+  },
+  "reworkTitle": "{count, plural, one {Rework # commit} other {Rework # commits}}",
+  "@reworkTitle": {
+    "description": "Title of the interactive rebase dialog."
+  },
+  "reworkAbout": "The newest commit is at the top. Move the commits, and choose what becomes of each. Undo takes it all back.",
+  "@reworkAbout": {
+    "description": "Explanation under the title of the interactive rebase dialog."
+  },
+  "reworkAction": "What becomes of the commit",
+  "@reworkAction": {
+    "description": "Name, for screen readers, of the drop-down of a commit in the interactive rebase dialog."
+  },
+  "reworkKeep": "Keep",
+  "@reworkKeep": {
+    "description": "Action of a commit in the interactive rebase dialog: keep it as it is."
+  },
+  "reworkReword": "Change the message",
+  "@reworkReword": {
+    "description": "Action: keep the commit with another message."
+  },
+  "reworkSquash": "Join to the one below",
+  "@reworkSquash": {
+    "description": "Action: make the commit one with the commit under it in the list, the older one, keeping both messages."
+  },
+  "reworkFixup": "Join to the one below, without its message",
+  "@reworkFixup": {
+    "description": "Action: make the commit one with the commit under it in the list, keeping only the message of that one."
+  },
+  "reworkDrop": "Drop",
+  "@reworkDrop": {
+    "description": "Action: leave the commit out, with its changes."
+  },
+  "reworkUp": "Move up: after the commit above",
+  "@reworkUp": {
+    "description": "Tooltip of the button that moves a commit up in the interactive rebase dialog."
+  },
+  "reworkDown": "Move down: before the commit below",
+  "@reworkDown": {
+    "description": "Tooltip of the button that moves a commit down."
+  },
+  "reworkStart": "Rework",
+  "@reworkStart": {
+    "description": "Button that runs the interactive rebase."
+  },
+  "reworkPushed": "{count, plural, one {The oldest commit, tinted, is already pushed. Once changed, it takes a force push to send the branch again.} other {The # oldest commits, tinted, are already pushed. Once changed, it takes a force push to send the branch again.}}",
+  "@reworkPushed": {
+    "description": "Warning in the interactive rebase dialog when some of its commits are on the remote."
+  },
+  "reworkNothingBelow": "A commit joined to the one below needs a commit below it that is kept.",
+  "@reworkNothingBelow": {
+    "description": "Error in the interactive rebase dialog."
+  },
+  "reworkNoMessage": "A commit whose message changes needs a message.",
+  "@reworkNoMessage": {
+    "description": "Error in the interactive rebase dialog."
+  },
+  "reworkNothingLeft": "Dropping every commit leaves nothing: reset the branch instead.",
+  "@reworkNothingLeft": {
+    "description": "Error in the interactive rebase dialog when every commit is dropped."
   }
 }

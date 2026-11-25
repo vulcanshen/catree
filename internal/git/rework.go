@@ -1,0 +1,88 @@
+package git
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// What a Todo does with its commit.
+const (
+	Keep   = "pick"
+	Reword = "reword" // keep it, with another message
+	Squash = "squash" // make it one with the commit before it, with both messages
+	Fixup  = "fixup"  // the same, with the message of the one before alone
+	Drop   = "drop"
+)
+
+// A Todo is a commit of a Rework and what becomes of it.
+type Todo struct {
+	Action  string
+	Hash    string
+	Message string // the new message, for Reword
+}
+
+// quote writes a path for a shell, which git runs its editors and the
+// commands of a rebase with, on Windows too.
+func quote(path string) string {
+	return "'" + strings.ReplaceAll(filepath.ToSlash(path), "'", `'\''`) + "'"
+}
+
+// Rework makes again the commits after base, all of the branch when base
+// is "", as the todos say, which list them from the oldest: in that
+// order, and each kept, reworded, joined to the one before or left out.
+// Changes not committed are put aside and brought back. It stops at a
+// commit that conflicts, as Rebase does, for ContinueRebase to go on
+// from.
+func (r *Repo) Rework(base string, todos []Todo) error {
+	gitDir, err := r.Git("rev-parse", "--absolute-git-dir")
+	if err != nil {
+		return err
+	}
+	// What the rebase reads, which it may need again after it stopped:
+	// kept until the next one.
+	dir := filepath.Join(gitDir, "catree-rework")
+	os.RemoveAll(dir)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	var list strings.Builder
+	for i, todo := range todos {
+		switch todo.Action {
+		case Drop:
+		case Reword:
+			message := filepath.Join(dir, fmt.Sprintf("message-%d", i))
+			if err := os.WriteFile(message, []byte(todo.Message), 0o644); err != nil {
+				return err
+			}
+			fmt.Fprintf(&list, "pick %s\nexec git commit -q --amend --no-verify -F %s\n", todo.Hash, quote(message))
+		case Keep, Squash, Fixup:
+			fmt.Fprintf(&list, "%s %s\n", todo.Action, todo.Hash)
+		default:
+			return fmt.Errorf("git: no such action as %q", todo.Action)
+		}
+	}
+	todo := filepath.Join(dir, "todo")
+	if err := os.WriteFile(todo, []byte(list.String()), 0o644); err != nil {
+		return err
+	}
+	args := []string{"-c", "core.editor=true", "rebase", "--quiet", "--interactive", "--autostash"}
+	if base == "" {
+		args = append(args, "--root")
+	} else {
+		args = append(args, base)
+	}
+	cmd := r.command(args...)
+	// Git gives the editor of the list its file: the list made here
+	// replaces what it holds.
+	cmd.Env = append(os.Environ(), "GIT_SEQUENCE_EDITOR=cp "+quote(todo))
+	_, err = output(cmd, "rebase")
+	return r.rebaseStopped(err)
+}
+
+// Body returns the message of a commit after its first line.
+func (r *Repo) Body(hash string) string {
+	out, _ := r.Git("log", "-1", "--format=%b", hash)
+	return out
+}

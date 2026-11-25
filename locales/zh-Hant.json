@@ -235,5 +235,21 @@
   "forceAskRewritten": "已經推出去的 commit 後來在這邊被改過（amend 或 rebase）。強制推送會用你這邊的 commit 取代遠端的。",
   "forceAskBehind": "{count, plural, other {遠端有 # 個 commit 不在你這邊的歷史裡：可能是你改過（amend 或 rebase）之前的版本，也可能是別人推的。強制推送會用你這邊的取代它們。如果可能是別人的，請取消，先拉取再推送。}}",
   "forceAskConfirm": "強制推送",
-  "forceStale": "遠端在上次抓取之後又變了。請先抓取，看過遠端現在的內容再決定要不要強制推送。"
+  "forceStale": "遠端在上次抓取之後又變了。請先抓取，看過遠端現在的內容再決定要不要強制推送。",
+  "menuRework": "整理從這個開始的 commit…（互動式 rebase）",
+  "reworkTitle": "{count, plural, other {整理 # 個 commit}}",
+  "reworkAbout": "最上面是最新的 commit。可以調整順序，並決定每個 commit 要怎麼處理。做完之後可以用「復原」整個還原。",
+  "reworkAction": "這個 commit 要怎麼處理",
+  "reworkKeep": "保留",
+  "reworkReword": "改訊息",
+  "reworkSquash": "併入下面那個",
+  "reworkFixup": "併入下面那個，不留訊息",
+  "reworkDrop": "丟掉",
+  "reworkUp": "往上移（變成比較新）",
+  "reworkDown": "往下移（變成比較舊）",
+  "reworkStart": "開始整理",
+  "reworkPushed": "{count, plural, other {有底色的 # 個 commit 已經推出去了。改了之後要強制推送，才推得上去。}}",
+  "reworkNothingBelow": "要「併入下面那個」的 commit，下面必須有一個保留的 commit。",
+  "reworkNoMessage": "要改訊息的 commit 不能沒有訊息。",
+  "reworkNothingLeft": "全部丟掉就什麼都不剩了，這種情況請改用 reset。"
 }

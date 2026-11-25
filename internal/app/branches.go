@@ -356,6 +356,7 @@ func (a *App) commitMenu(c *ui.Context, m *ui.Menu, cm *git.Commit) {
 		a.later(func() { a.revert(picked) })
 	}
 	a.resetMenu(m, picked)
+	a.reworkItem(m, hash)
 	m.Separator()
 	if m.Item(locales.MenuCreateBranch()).Chosen() {
 		a.later(func() { a.askNewBranch(hash) })
