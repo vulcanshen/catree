@@ -20,6 +20,9 @@
 #	          binary file
 #	parts     a file with two changes far apart, not committed, to stage
 #	          one at a time
+#	history   a file written by two people over several commits and
+#	          renamed on the way, with a line not committed yet, and
+#	          commits to search for
 #	sync      a remote with commits not fetched yet: main is behind it,
 #	          diverged has commits on both sides, fresh was never pushed,
 #	          clash conflicts with main
@@ -30,7 +33,7 @@ ROOT="$1"
 shift
 mkdir -p "$ROOT"
 ROOT=$(cd "$ROOT" && pwd)
-ALL="basic empty branches wide spans long hooks conflict unicode sync parts"
+ALL="basic empty branches wide spans long hooks conflict unicode sync parts history"
 
 # The same commits every time, whoever runs it.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -336,6 +339,30 @@ make_parts() {
 	git commit -q -m "Add a list"
 	c notes.txt "a note" "Add notes"
 	seq 1 40 | sed -e 's/^3$/three/' -e 's/^37$/thirty-seven/' >list.txt
+}
+
+make_history() {
+	start history
+	c README.md "# history" "Start"
+	c recipe.txt "Flour" "Start the recipe"
+	c recipe.txt "Water" "Add the water"
+	as Grace grace@example.com
+	c recipe.txt "Yeast" "Add the yeast"
+	c README.md "A recipe, line by line." "Describe the recipe"
+	as Ada ada@example.com
+	tick
+	git mv recipe.txt bread.txt
+	git commit -q -m "Rename the recipe to bread"
+	as Grace grace@example.com
+	tick
+	sed -e 's/^Water$/Warm water/' bread.txt >bread.tmp && mv bread.tmp bread.txt
+	git commit -q -am "Fix the water"
+	as Ada ada@example.com
+	c bread.txt "Salt" "Add the salt"
+	git checkout -q -b oven
+	c oven.txt "220 degrees" "Note the oven"
+	git checkout -q main
+	printf '%s\n' "Olive oil" >>bread.txt
 }
 
 make_sync() {
