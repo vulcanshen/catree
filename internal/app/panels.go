@@ -185,8 +185,9 @@ func (a *App) graphView(c *ui.Context) {
 	list := ui.List(c.Key("graph"), &a.list, rows).Fill().Padding(2, listInset).Label(locales.GraphLabel())
 	// A row is as wide as the list, whatever it holds: what ends the rows
 	// is one under the other, and what has no room is cut short.
-	rowW := list.Bounds().W - 2*listInset
-	author, date, tight := columns(list.Bounds().W - graphW)
+	listW := a.widthOf(c, list, "graph")
+	rowW := listW - 2*listInset
+	author, date, tight := columns(listW - graphW)
 	list.Rows(func(row ui.ListRow) {
 		rc, i := row.Context, row.Index
 		cm := a.commitAt(i)
@@ -247,6 +248,22 @@ func (a *App) graphView(c *ui.Context) {
 	if list.Changed() {
 		a.showDetail()
 	}
+}
+
+// widthOf is how wide an element was the last time it was laid out,
+// which is what there is to go by while it is built. When that is not
+// what it was built with the last time, as while the window is resized,
+// the view is built once more, with the width it has come to.
+func (a *App) widthOf(c *ui.Context, e ui.Element, name string) float32 {
+	w := e.Bounds().W
+	if a.widths == nil {
+		a.widths = map[string]float32{}
+	}
+	if a.widths[name] != w {
+		a.widths[name] = w
+		c.AnimationFrame()
+	}
+	return w
 }
 
 // columns says which of the author and the date a row of commits has
@@ -672,7 +689,7 @@ func (a *App) stagingView(c *ui.Context) {
 		})
 	}
 	panel := ui.Column(c).Fill()
-	if w := panel.Bounds().W; w > 0 {
+	if w := a.widthOf(c, panel, "staging"); w > 0 {
 		narrow = w < fs(300)
 	}
 	panel.Children(func() {

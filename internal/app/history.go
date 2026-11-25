@@ -222,8 +222,9 @@ func (a *App) historyList(c *ui.Context) {
 	h.list.Key = func(i int) any { return h.revs[i].Hash } // "" for what is not committed
 	h.list.Label = func(i int) string { return h.revs[i].Subject }
 	list := ui.List(c.Key("history"), &h.list, len(h.revs)).Fill().Padding(2, listInset).Label(locales.HistoryLabel())
-	rowW := list.Bounds().W - 2*listInset
-	author, date, _ := columns(list.Bounds().W)
+	listW := a.widthOf(c, list, "history")
+	rowW := listW - 2*listInset
+	author, date, _ := columns(listW)
 	list.Rows(func(row ui.ListRow) {
 		rc, rev := row.Context, h.revs[row.Index]
 		muted, status := t.TextMuted, a.statusColor(t, rev.Status)

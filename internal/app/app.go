@@ -131,8 +131,9 @@ type App struct {
 
 	forcing   bool // asking whether to push over what the remote has
 	reworking rework
-	lines     linePick // of the diff shown
-	search    search   // of the graph
+	lines     linePick           // of the diff shown
+	widths    map[string]float32 // of what is built by its width, as last laid out
+	search    search             // of the graph
 	palette   palette
 	// Commands are those of the window around the repository, for the
 	// palette, after the repository's own.
@@ -882,7 +883,7 @@ func (a *App) toolbar(c *ui.Context) {
 	}
 	bar := ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).FillWidth()
 	// Ten buttons with their words, and what the bar says between them.
-	if w := bar.Bounds().W; w > 0 {
+	if w := a.widthOf(c, bar, "toolbar"); w > 0 {
 		compactTools = w < fs(10*78+160)
 	}
 	bar.Children(func() {
