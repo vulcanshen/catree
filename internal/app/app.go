@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
@@ -146,6 +147,8 @@ type App struct {
 type openFile struct {
 	path, oldPath string
 	at            fileAt
+	// What the diff has on its left and on its right, said over them.
+	before, after string
 }
 
 // New returns the window's state for a repository. Load reads it.
@@ -541,7 +544,7 @@ func (a *App) showDetail() {
 func (a *App) openCommitFile(fc git.FileChange) {
 	d := a.detail
 	a.openEntry, a.history, a.blame = nil, nil, nil
-	a.openDiff(openFile{fc.Path, fc.OldPath, commitFile(d.Hash, fc)}, func() (before, after string, binary bool, err error) {
+	a.openDiff(openFile{fc.Path, fc.OldPath, commitFile(d.Hash, fc), locales.DiffBeforeCommit(), locales.DiffAtCommit(d.Hash[:7])}, func() (before, after string, binary bool, err error) {
 		var binBefore, binAfter bool
 		if fc.Status != 'A' && len(d.Parents) > 0 {
 			path := fc.Path
@@ -571,7 +574,16 @@ func (a *App) openChangeDiff(e git.StatusEntry, staged bool) {
 	a.resolve, a.history, a.blame = nil, nil, nil
 	a.openEntry, a.openStaged = &e, staged
 	head := a.head
-	a.openDiff(openFile{e.Path, e.OldPath, changedFile(e)}, func() (before, after string, binary bool, err error) {
+	// The work tree against what is staged, which is the last commit's
+	// when nothing of the file is.
+	before, after := locales.DiffLastCommit(), locales.DiffWorkFile()
+	switch {
+	case staged:
+		after = locales.DiffStaged()
+	case e.Staged != 0:
+		before = locales.DiffStaged()
+	}
+	a.openDiff(openFile{e.Path, e.OldPath, changedFile(e), before, after}, func() (before, after string, binary bool, err error) {
 		var binBefore, binAfter bool
 		if staged {
 			if e.Staged != 'A' && head != "" {
@@ -810,43 +822,46 @@ func (a *App) step(move func(*oplog.Log) error) {
 }
 
 // describe names a step for the buttons that undo and redo it.
-func describe(s *oplog.Step) string {
+func describe(s *oplog.Step) string { return describeIn(locales.In(i18n.Locale()), s) }
+
+// describeIn names a step in a language.
+func describeIn(m locales.Messages, s *oplog.Step) string {
 	switch s.Kind {
 	case "commit", "conclude":
-		return locales.OpCommit(s.Label)
+		return m.OpCommit(s.Label)
 	case "amend":
-		return locales.OpAmend(s.Label)
+		return m.OpAmend(s.Label)
 	case "rebase":
-		return locales.OpRebase(s.Label)
+		return m.OpRebase(s.Label)
 	case "reset soft", "reset mixed", "reset hard":
-		return locales.OpReset(s.Label)
+		return m.OpReset(s.Label)
 	case "checkout":
-		return locales.OpCheckout(s.Label)
+		return m.OpCheckout(s.Label)
 	case "create branch":
-		return locales.OpCreateBranch(s.Label)
+		return m.OpCreateBranch(s.Label)
 	case "delete branch":
-		return locales.OpDeleteBranch(s.Label)
+		return m.OpDeleteBranch(s.Label)
 	case "rename branch":
-		return locales.OpRenameBranch(s.Label)
+		return m.OpRenameBranch(s.Label)
 	case "create tag":
-		return locales.OpCreateTag(s.Label)
+		return m.OpCreateTag(s.Label)
 	case "delete tag":
-		return locales.OpDeleteTag(s.Label)
+		return m.OpDeleteTag(s.Label)
 	case "pull":
-		return locales.OpPull(s.Label)
+		return m.OpPull(s.Label)
 	case "merge":
-		return locales.OpMerge(s.Label)
+		return m.OpMerge(s.Label)
 	case "cherry-pick":
-		return locales.OpCherryPick(s.Label)
+		return m.OpCherryPick(s.Label)
 	case "revert":
-		return locales.OpRevert(s.Label)
+		return m.OpRevert(s.Label)
 	case "discard":
 		if s.Label == "" {
-			return locales.OpDiscardAll()
+			return m.OpDiscardAll()
 		}
-		return locales.OpDiscard(s.Label)
+		return m.OpDiscard(s.Label)
 	case "fetch":
-		return locales.OpFetch()
+		return m.OpFetch()
 	}
 	return s.Kind
 }

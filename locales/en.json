@@ -1149,5 +1149,25 @@
   "cmdOpenRecent": "Open {name}",
   "@cmdOpenRecent": {
     "description": "Command of the palette: open a repository that was opened before."
+  },
+  "diffBeforeCommit": "Before this commit",
+  "@diffBeforeCommit": {
+    "description": "Over the left side of a diff: the file as it was before the commit."
+  },
+  "diffAtCommit": "This commit ({hash})",
+  "@diffAtCommit": {
+    "description": "Over the right side of a diff: the file as the commit left it. hash is the short hash."
+  },
+  "diffLastCommit": "Last commit",
+  "@diffLastCommit": {
+    "description": "Over the left side of a diff: the file as of the last commit."
+  },
+  "diffStaged": "Staged",
+  "@diffStaged": {
+    "description": "Over a side of a diff: the file as it is staged."
+  },
+  "diffWorkFile": "The file now",
+  "@diffWorkFile": {
+    "description": "Over the right side of a diff: the file as it is on disk."
   }
 }

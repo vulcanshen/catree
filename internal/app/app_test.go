@@ -112,6 +112,8 @@ func TestDiffOfRenameAndBinary(t *testing.T) {
 	click(t, tt, "Rename the notes")
 	click(t, tt, "NOTES.txt")
 	wantTexts(t, tt, locales.DiffRenamedFrom("notes.txt"))
+	// The sides of the diff say what they are.
+	wantTexts(t, tt, locales.DiffBeforeCommit(), locales.DiffAtCommit(a.detail.Hash[:7]))
 	if a.diff == nil {
 		t.Fatal("no diff of the renamed file")
 	}

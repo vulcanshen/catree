@@ -201,10 +201,15 @@ func (a *App) graphView(c *ui.Context) {
 			for _, ref := range a.refsAt[cm.Hash] {
 				a.refMenu(refBadge(rc, ref, a.refColor(ref)), ref)
 			}
-			ui.Text(rc, cm.Subject).Grow(1).Shrink(1).MaxLines(1)
-			ui.Text(rc, cm.Author).Width(fs(130)).MaxLines(1).TextColor(muted)
+			// What the search found shows in what it found it in.
+			query := ""
+			if a.isFound(i) {
+				query = a.search.of
+			}
+			found(rc, cm.Subject, query, false).Grow(1).Shrink(1).MaxLines(1)
+			found(rc, cm.Author, query, false).Width(fs(130)).MaxLines(1).TextColor(muted)
 			ui.Text(rc, cm.When.Format("2006-01-02")).Width(fs(86)).MaxLines(1).TextColor(muted)
-			ui.Text(rc, cm.Hash[:7]).Font(mono()).FontSize(fs(12)).Width(fs(64)).MaxLines(1).TextColor(muted)
+			found(rc, cm.Hash[:7], query, true).Font(mono()).FontSize(fs(12)).Width(fs(64)).MaxLines(1).TextColor(muted)
 		})
 	})
 	if list.Changed() {
@@ -493,7 +498,7 @@ func (a *App) detailView(c *ui.Context) {
 			ui.List(c.Key("files"), &a.files, len(d.Files)).Fill().Padding(0, listInset).Label(locales.DetailFilesLabel()).
 				Rows(func(row ui.ListRow) {
 					fc := d.Files[row.Index]
-					line := fileRow(row, fc.Status, fc.Path, nil)
+					line := a.fileLine(row, fc.Status, fc.Path, nil)
 					if line.RowClicked() {
 						a.openCommitFile(fc)
 					}
@@ -503,13 +508,13 @@ func (a *App) detailView(c *ui.Context) {
 	})
 }
 
-// fileRow is a row of a list of files: the letter of its status, its
+// fileLine is a row of a list of files: the letter of its status, its
 // path, and what more builds after them.
-func fileRow(row ui.ListRow, status byte, path string, more func()) ui.Element {
+func (a *App) fileLine(row ui.ListRow, status byte, path string, more func()) ui.Element {
 	rc := row.Context
 	t := rc.Theme()
 	return ui.Row(rc).Padding(3, 12).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-		color := statusColor(t, status)
+		color := a.statusColor(t, status)
 		if row.Selected() {
 			color = t.AccentText
 		}
@@ -521,14 +526,14 @@ func fileRow(row ui.ListRow, status byte, path string, more func()) ui.Element {
 	})
 }
 
-func statusColor(t *ui.Theme, status byte) ui.Color {
+func (a *App) statusColor(t *ui.Theme, status byte) ui.Color {
 	switch status {
 	case 'A', '?':
 		return t.Success
 	case 'D', 'U':
 		return t.Danger
 	case 'R', 'C':
-		return t.Accent
+		return a.look.ui.Accent // the lists tone theirs down
 	}
 	return t.Warning
 }
@@ -620,7 +625,7 @@ func (a *App) stagingView(c *ui.Context) {
 			ui.List(c.Key("unstaged"), &a.unstaged, len(unstaged)).Fill().Padding(0, listInset).Label(locales.StagingUnstaged(len(unstaged))).
 				Rows(func(row ui.ListRow) {
 					e := unstaged[row.Index]
-					line := fileRow(row, e.Unstaged, e.Path, func() {
+					line := a.fileLine(row, e.Unstaged, e.Path, func() {
 						if ui.Button(row.Context, "+").Label(locales.StagingStage(e.Path)).Disabled(a.busy).Clicked() {
 							a.change(func() error { return a.repo.Stage(e.Path) })
 						}
@@ -658,7 +663,7 @@ func (a *App) stagingView(c *ui.Context) {
 			ui.List(c.Key("staged"), &a.staged, len(staged)).Fill().Padding(0, listInset).Label(locales.StagingStaged(len(staged))).
 				Rows(func(row ui.ListRow) {
 					e := staged[row.Index]
-					line := fileRow(row, e.Staged, e.Path, func() {
+					line := a.fileLine(row, e.Staged, e.Path, func() {
 						if ui.Button(row.Context, "−").Label(locales.StagingUnstage(e.Path)).Disabled(a.busy).Clicked() {
 							a.change(func() error { return a.repo.Unstage(e.Path) })
 						}
@@ -717,13 +722,38 @@ func (a *App) diffView(c *ui.Context) {
 	})
 }
 
+// diffSides says, over the two sides of the diff, what each is: as wide
+// as the sides are.
+func (a *App) diffSides(c *ui.Context) {
+	of := a.open
+	if of.before == "" {
+		return
+	}
+	t := c.Theme()
+	left := a.diff.SplitPercent
+	if left == 0 {
+		left = 50
+	}
+	ui.Row(c).FillWidth().Children(func() {
+		side := func(text string, share float32, color ui.Color) {
+			ui.Text(c, text).FontSize(fs(12)).TextColor(color).Padding(3, 12).Basis(0).Grow(share).Shrink(1).MaxLines(1)
+		}
+		side("− "+of.before, left, t.Danger)
+		side("+ "+of.after, 100-left, t.Success)
+	})
+	ui.Divider(c)
+}
+
 // diffBody is the diff of the file opened, or why there is none.
 func (a *App) diffBody(c *ui.Context) {
 	t := c.Theme()
 	switch {
 	case a.open == nil: // closed by the button, in this frame
 	case a.diff != nil:
-		editor.DiffView(c, a.diff).Grow(1).FillWidth()
+		ui.Column(c).Grow(1).FillWidth().Children(func() {
+			a.diffSides(c)
+			editor.DiffView(c, a.diff).Grow(1).FillWidth()
+		})
 	default:
 		ui.Column(c).Grow(1).FillWidth().Center().Children(func() {
 			switch {

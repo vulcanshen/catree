@@ -216,5 +216,10 @@
   "cmdGoTo": "跳到 {name}",
   "cmdTheme": "主題：{name}",
   "cmdSwitchTab": "切換到分頁 {name}",
-  "cmdOpenRecent": "開啟 {name}"
+  "cmdOpenRecent": "開啟 {name}",
+  "diffBeforeCommit": "這個 commit 之前",
+  "diffAtCommit": "這個 commit（{hash}）",
+  "diffLastCommit": "上一個 commit",
+  "diffStaged": "已經 stage 的",
+  "diffWorkFile": "現在的檔案"
 }

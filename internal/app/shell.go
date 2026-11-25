@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
@@ -211,21 +212,25 @@ func (s *Shell) later(fn func()) { s.pending = append(s.pending, fn) }
 // commands are those of the window, for the palette of its repositories:
 // to open a repository, one opened before too, and to go to another tab.
 func (s *Shell) commands() []Command {
+	return inEnglish(s.commandsIn(locales.In(i18n.Locale())), s.commandsIn(locales.In("")))
+}
+
+func (s *Shell) commandsIn(m locales.Messages) []Command {
 	cmds := []Command{
-		{locales.OpenRepository(), "⌘O", func() { s.later(s.pick) }},
-		{locales.MenuCloseTab(), "⌘W", func() { s.later(func() { s.Close(s.active) }) }},
+		{Name: m.OpenRepository(), Detail: "⌘O", Do: func() { s.later(s.pick) }},
+		{Name: m.MenuCloseTab(), Detail: "⌘W", Do: func() { s.later(func() { s.Close(s.active) }) }},
 	}
 	open := map[string]bool{}
 	for i, tab := range s.tabs {
 		dir := tab.repo.Dir
 		open[dir] = true
 		if i != s.active {
-			cmds = append(cmds, Command{locales.CmdSwitchTab(filepath.Base(dir)), tilde(dir), func() { s.later(func() { s.show(i) }) }})
+			cmds = append(cmds, Command{Name: m.CmdSwitchTab(filepath.Base(dir)), Detail: tilde(dir), Do: func() { s.later(func() { s.show(i) }) }})
 		}
 	}
 	for _, dir := range s.Settings.Recent {
 		if !open[dir] {
-			cmds = append(cmds, Command{locales.CmdOpenRecent(filepath.Base(dir)), tilde(dir), func() { s.later(func() { s.open(dir) }) }})
+			cmds = append(cmds, Command{Name: m.CmdOpenRecent(filepath.Base(dir)), Detail: tilde(dir), Do: func() { s.later(func() { s.open(dir) }) }})
 		}
 	}
 	return cmds

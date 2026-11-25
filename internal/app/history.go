@@ -90,7 +90,8 @@ func (a *App) openRev(i int) {
 	}
 	rev := h.revs[i]
 	a.openEntry = nil
-	a.openDiff(openFile{path: rev.Path, oldPath: rev.OldPath, at: commitFile(rev.Hash, rev.FileChange)},
+	a.openDiff(openFile{path: rev.Path, oldPath: rev.OldPath, at: commitFile(rev.Hash, rev.FileChange),
+		before: locales.DiffBeforeCommit(), after: locales.DiffAtCommit(rev.Hash[:7])},
 		func() (before, after string, binary bool, err error) {
 			var binBefore, binAfter bool
 			if rev.Status != 'A' && len(rev.Parents) > 0 {
@@ -185,7 +186,7 @@ func (a *App) historyList(c *ui.Context) {
 	list := ui.List(c.Key("history"), &h.list, len(h.revs)).Fill().Padding(2, listInset).Label(locales.HistoryLabel())
 	list.Rows(func(row ui.ListRow) {
 		rc, rev := row.Context, h.revs[row.Index]
-		muted, status := t.TextMuted, statusColor(t, rev.Status)
+		muted, status := t.TextMuted, a.statusColor(t, rev.Status)
 		if row.Selected() {
 			muted, status = t.AccentText, t.AccentText
 		}

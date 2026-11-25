@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
@@ -17,6 +18,20 @@ type Command struct {
 	Name   string
 	Detail string // what it does, or its shortcut, said after its name
 	Do     func()
+	// English is its name in English, when Name is in another language:
+	// it shows beside it, and is found by it too.
+	English string
+}
+
+// inEnglish gives commands their names in English: those of same, which
+// are the same commands, built in English.
+func inEnglish(cmds, same []Command) []Command {
+	for i := range cmds {
+		if en := same[i].Name; en != cmds[i].Name {
+			cmds[i].English = en
+		}
+	}
+	return cmds
 }
 
 // A palette lists the commands that have what is typed, to run one
@@ -36,49 +51,58 @@ func (a *App) openPalette() { a.palette = palette{open: true} }
 // commands are those of the repository as it is, then those of the
 // window around it.
 func (a *App) commands() []Command {
+	cmds := inEnglish(a.commandsIn(locales.In(i18n.Locale())), a.commandsIn(locales.In("")))
+	if a.Commands != nil {
+		cmds = append(cmds, a.Commands()...)
+	}
+	return cmds
+}
+
+// commandsIn are the commands of the repository, said in a language.
+func (a *App) commandsIn(m locales.Messages) []Command {
 	var cmds []Command
-	add := func(name, detail string, do func()) { cmds = append(cmds, Command{name, detail, do}) }
+	add := func(name, detail string, do func()) { cmds = append(cmds, Command{Name: name, Detail: detail, Do: do}) }
 	free := !a.busy && a.doing.Kind == ""
 	if !a.busy {
-		add(locales.FetchButton(), locales.FetchTooltip(), a.fetch)
-		add(locales.PullButton(), locales.PullTooltip(), a.pull)
-		add(locales.PushButton(), locales.PushTooltip(), a.push)
+		add(m.FetchButton(), m.FetchTooltip(), a.fetch)
+		add(m.PullButton(), m.PullTooltip(), a.pull)
+		add(m.PushButton(), m.PushTooltip(), a.push)
 	}
 	if a.wip {
-		add(locales.CmdShowChanges(), "", func() {
+		add(m.CmdShowChanges(), "", func() {
 			a.closeDiff()
 			a.choose(0)
 			a.list.ScrollTo(0, ui.Start)
 			a.showDetail()
 		})
 		if free {
-			add(locales.StashButton(), locales.StashTooltip(), a.stash)
+			add(m.StashButton(), m.StashTooltip(), a.stash)
 		}
 	}
 	if last := a.lastStash(); last != "" && !a.busy {
-		add(locales.PopButton(), locales.PopTooltip(), func() { a.popStash(last) })
+		add(m.PopButton(), m.PopTooltip(), func() { a.popStash(last) })
 	}
 	if a.ops != nil && free {
 		if last := a.ops.Last(); last != nil {
-			add(locales.UndoTooltip(describe(last)), "⌘Z", a.Undo)
+			add(m.UndoTooltip(describeIn(m, last)), "⌘Z", a.Undo)
 		}
 		if next := a.ops.Next(); next != nil {
-			add(locales.RedoTooltip(describe(next)), "⇧⌘Z", a.Redo)
+			add(m.RedoTooltip(describeIn(m, next)), "⇧⌘Z", a.Redo)
 		}
 	}
-	add(locales.SearchPlaceholder(), "⌘F", func() {
+	add(m.SearchPlaceholder(), "⌘F", func() {
 		a.closeDiff()
 		a.search.focus = true
 	})
 	if head := a.head; head != "" && free {
-		add(locales.CmdNewBranch(), "", func() { a.askNewBranch(head) })
+		add(m.CmdNewBranch(), "", func() { a.askNewBranch(head) })
 	}
 	if a.all {
-		add(locales.CmdGraphCurrent(), "", func() { a.setAll(false) })
+		add(m.CmdGraphCurrent(), "", func() { a.setAll(false) })
 	} else {
-		add(locales.CmdGraphAll(), "", func() { a.setAll(true) })
+		add(m.CmdGraphAll(), "", func() { a.setAll(true) })
 	}
-	add(locales.SettingsButton(), "⌘,", func() { a.settingsUI = true })
+	add(m.SettingsButton(), "⌘,", func() { a.settingsUI = true })
 
 	for _, ref := range a.refs {
 		if !free || ref.Head {
@@ -86,17 +110,17 @@ func (a *App) commands() []Command {
 		}
 		switch name := ref.Name; ref.Kind {
 		case git.Branch:
-			add(locales.MenuCheckout(name), "", func() { a.checkout(name) })
+			add(m.MenuCheckout(name), "", func() { a.checkout(name) })
 		case git.Remote:
-			add(locales.MenuCheckout(name), "", func() { a.checkoutRemote(name) })
+			add(m.MenuCheckout(name), "", func() { a.checkoutRemote(name) })
 		}
 	}
 	for _, ref := range a.refs {
 		if ref.Kind != git.Stash {
-			add(locales.CmdGoTo(ref.Name), "", func() { a.reveal(ref.Hash) })
+			add(m.CmdGoTo(ref.Name), "", func() { a.reveal(ref.Hash) })
 		}
 	}
-	system := locales.SettingsThemeSystem()
+	system := m.SettingsThemeSystem()
 	for _, name := range append([]string{""}, themeNames(a.Themes)...) {
 		if name == a.Settings.Theme {
 			continue
@@ -105,15 +129,12 @@ func (a *App) commands() []Command {
 		if name == "" {
 			shown = system
 		}
-		add(locales.CmdTheme(shown), "", func() {
+		add(m.CmdTheme(shown), "", func() {
 			a.Settings.Theme = name
 			if a.OnSettings != nil {
 				a.OnSettings(a.Settings)
 			}
 		})
-	}
-	if a.Commands != nil {
-		cmds = append(cmds, a.Commands()...)
 	}
 	return cmds
 }
@@ -129,13 +150,13 @@ func themeNames(themes []theme.Theme) []string {
 // commitCommands are the commits whose hash starts with what is typed,
 // when it can be the start of one: a few, to go to.
 func (a *App) commitCommands(query string) []Command {
-	if len(query) < 4 || strings.Trim(query, "0123456789abcdef") != "" {
+	if len(query) < 2 || strings.Trim(query, "0123456789abcdef") != "" {
 		return nil
 	}
 	var cmds []Command
 	for i := range a.commits {
 		if cm := &a.commits[i]; strings.HasPrefix(cm.Hash, query) {
-			cmds = append(cmds, Command{locales.CmdGoTo(cm.Hash[:max(7, len(query))]), cm.Subject, func() { a.reveal(cm.Hash) }})
+			cmds = append(cmds, Command{Name: locales.CmdGoTo(cm.Hash[:max(7, len(query))]), Detail: cm.Subject, Do: func() { a.reveal(cm.Hash) }})
 			if len(cmds) == 5 {
 				break
 			}
@@ -147,8 +168,9 @@ func (a *App) commitCommands(query string) []Command {
 // rank returns the commands that have the words, the nearest first: the
 // words whole in the name, at the start of a word, then inside one, the
 // sooner the better, then their letters in order, then the words in the
-// detail; as near, in the order they came. The words are in lower case;
-// without any, all the commands as they are.
+// detail; as near, in the order they came. The name in English counts as
+// the name does. The words are in lower case; without any, all the
+// commands as they are.
 func rank(cmds []Command, query string) []Command {
 	if query == "" {
 		return cmds
@@ -159,16 +181,8 @@ func rank(cmds []Command, query string) []Command {
 	}
 	var found []scored
 	for _, cmd := range cmds {
-		name := strings.ToLower(cmd.Name)
-		score := -1
-		if at := strings.Index(name, query); at >= 0 {
-			score = 3000 - at
-			if at == 0 || name[at-1] == ' ' || name[at-1] == '/' {
-				score = 3500
-			}
-		} else if span, ok := scattered(name, query); ok {
-			score = 2000 - span
-		} else if strings.Contains(strings.ToLower(cmd.Detail), query) {
+		score := max(nearness(cmd.Name, query), nearness(cmd.English, query))
+		if score < 0 && strings.Contains(strings.ToLower(cmd.Detail), query) {
 			score = 1000
 		}
 		if score >= 0 {
@@ -181,6 +195,21 @@ func rank(cmds []Command, query string) []Command {
 		out[i] = f.cmd
 	}
 	return out
+}
+
+// nearness is how near a name is to the words, or -1 without them.
+func nearness(name, query string) int {
+	name = strings.ToLower(name)
+	if at := strings.Index(name, query); at >= 0 {
+		if at == 0 || name[at-1] == ' ' || name[at-1] == '/' {
+			return 3500
+		}
+		return 3000 - at
+	}
+	if span, ok := scattered(name, query); ok {
+		return 2000 - span
+	}
+	return -1
 }
 
 // scattered reports whether text has the letters of query in order, and
@@ -209,7 +238,14 @@ func (a *App) paletteView(c *ui.Context) {
 	ui.Modal(c, &p.open, func() {
 		t := c.Theme()
 		query := strings.ToLower(strings.TrimSpace(p.query))
-		cmds := append(a.commitCommands(query), rank(a.commands(), query)...)
+		// The commits of a hash come first once it is long enough to
+		// be meant as one, and last while it may as well be a word.
+		cmds, commits := rank(a.commands(), query), a.commitCommands(query)
+		if len(query) >= 4 {
+			cmds = append(commits, cmds...)
+		} else {
+			cmds = append(cmds, commits...)
+		}
 		cmds = cmds[:min(len(cmds), maxCommands)]
 		run := func(cmd Command) {
 			p.open = false
@@ -251,6 +287,9 @@ func (a *App) paletteView(c *ui.Context) {
 						}
 						row.Children(func() {
 							ui.Text(c, cmd.Name).Shrink(0).MaxLines(1)
+							if cmd.English != "" {
+								ui.Text(c, cmd.English).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0).MaxLines(1)
+							}
 							ui.Text(c, cmd.Detail).FontSize(fs(12)).TextColor(t.TextMuted).Grow(1).Shrink(1).MaxLines(1).
 								TextAlign(ui.End)
 						})

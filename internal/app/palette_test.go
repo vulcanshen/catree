@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git/gittest"
@@ -11,7 +12,8 @@ import (
 )
 
 func TestRankCommands(t *testing.T) {
-	cmds := []Command{{Name: "Fetch", Detail: "Get what the remotes have"}, {Name: "Check out feature"}, {Name: "Go to feature"}, {Name: "Push"}}
+	cmds := []Command{{Name: "Fetch", Detail: "Get what the remotes have"}, {Name: "Check out feature"}, {Name: "Go to feature"},
+		{Name: "推送", English: "Push"}}
 	names := func(query string) (out []string) {
 		for _, cmd := range rank(cmds, query) {
 			out = append(out, cmd.Name)
@@ -19,7 +21,8 @@ func TestRankCommands(t *testing.T) {
 		return out
 	}
 	for query, want := range map[string][]string{
-		"":        {"Fetch", "Check out feature", "Go to feature", "Push"},
+		"":        {"Fetch", "Check out feature", "Go to feature", "推送"},
+		"pu":      {"推送"},                                          // by its name in English
 		"fe":      {"Fetch", "Check out feature", "Go to feature"}, // at the start of a word, as they came
 		"gtf":     {"Go to feature"},                               // its letters in order
 		"remotes": {"Fetch"},                                       // in what it does
@@ -85,6 +88,11 @@ func TestCommandPalette(t *testing.T) {
 		t.Error("Esc left the palette open")
 	}
 
+	// Two letters of a hash are enough to find its commit.
+	if cmds := a.commitCommands(hash[:2]); len(cmds) == 0 || a.commitCommands(hash[:1]) != nil {
+		t.Errorf("%d commits for two letters of a hash, %d for one", len(cmds), len(a.commitCommands(hash[:1])))
+	}
+
 	// The start of a hash goes to its commit; a click runs a command too.
 	a.openPalette()
 	tt.Frame()
@@ -94,6 +102,20 @@ func TestCommandPalette(t *testing.T) {
 	tt.Frame()
 	if a.palette.open || subject(a) != "Describe the project" {
 		t.Errorf("after the hash: open %v, %q selected", a.palette.open, subject(a))
+	}
+}
+
+func TestPaletteNamesInEnglish(t *testing.T) {
+	i18n.SetLocaleFunc(func() string { return "zh-Hant" })
+	defer i18n.SetLocaleFunc(nil)
+	a, tt := open(t, gittest.Sample(t))
+	a.openPalette()
+	tt.Frame()
+	tt.Type("check out feat")
+	tt.Frame()
+	wantTexts(t, tt, locales.MenuCheckout("feature"), locales.In("").MenuCheckout("feature"))
+	if locales.MenuCheckout("feature") == locales.In("").MenuCheckout("feature") {
+		t.Fatal("the names are not in another language")
 	}
 }
 

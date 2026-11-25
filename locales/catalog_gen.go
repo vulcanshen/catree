@@ -3161,3 +3161,75 @@ func CmdOpenRecent(name string) string { return In(i18n.Locale()).CmdOpenRecent(
 func (msgs Messages) CmdOpenRecent(name string) string {
 	return Catalog.Format(msgs.locale, "cmdOpenRecent", map[string]any{"name": name})
 }
+
+// DiffBeforeCommit says "Before this commit"
+// in the language the app shows.
+//
+// Over the left side of a diff: the file as it was before the commit.
+func DiffBeforeCommit() string { return In(i18n.Locale()).DiffBeforeCommit() }
+
+// DiffBeforeCommit says "Before this commit"
+// in the language of msgs.
+//
+// Over the left side of a diff: the file as it was before the commit.
+func (msgs Messages) DiffBeforeCommit() string {
+	return Catalog.Format(msgs.locale, "diffBeforeCommit", nil)
+}
+
+// DiffAtCommit says "This commit ({hash})"
+// in the language the app shows.
+//
+// Over the right side of a diff: the file as the commit left it. hash is
+// the short hash.
+func DiffAtCommit(hash string) string { return In(i18n.Locale()).DiffAtCommit(hash) }
+
+// DiffAtCommit says "This commit ({hash})"
+// in the language of msgs.
+//
+// Over the right side of a diff: the file as the commit left it. hash is
+// the short hash.
+func (msgs Messages) DiffAtCommit(hash string) string {
+	return Catalog.Format(msgs.locale, "diffAtCommit", map[string]any{"hash": hash})
+}
+
+// DiffLastCommit says "Last commit"
+// in the language the app shows.
+//
+// Over the left side of a diff: the file as of the last commit.
+func DiffLastCommit() string { return In(i18n.Locale()).DiffLastCommit() }
+
+// DiffLastCommit says "Last commit"
+// in the language of msgs.
+//
+// Over the left side of a diff: the file as of the last commit.
+func (msgs Messages) DiffLastCommit() string {
+	return Catalog.Format(msgs.locale, "diffLastCommit", nil)
+}
+
+// DiffStaged says "Staged"
+// in the language the app shows.
+//
+// Over a side of a diff: the file as it is staged.
+func DiffStaged() string { return In(i18n.Locale()).DiffStaged() }
+
+// DiffStaged says "Staged"
+// in the language of msgs.
+//
+// Over a side of a diff: the file as it is staged.
+func (msgs Messages) DiffStaged() string {
+	return Catalog.Format(msgs.locale, "diffStaged", nil)
+}
+
+// DiffWorkFile says "The file now"
+// in the language the app shows.
+//
+// Over the right side of a diff: the file as it is on disk.
+func DiffWorkFile() string { return In(i18n.Locale()).DiffWorkFile() }
+
+// DiffWorkFile says "The file now"
+// in the language of msgs.
+//
+// Over the right side of a diff: the file as it is on disk.
+func (msgs Messages) DiffWorkFile() string {
+	return Catalog.Format(msgs.locale, "diffWorkFile", nil)
+}
