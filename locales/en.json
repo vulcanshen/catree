@@ -1169,5 +1169,13 @@
   "diffWorkFile": "The file now",
   "@diffWorkFile": {
     "description": "Over the right side of a diff: the file as it is on disk."
+  },
+  "blameAbout": "{what}: the commit that wrote each of its lines, the newest first",
+  "@blameAbout": {
+    "description": "Under the file name, over a blame. what says which version of the file it is, as in: As it is now."
+  },
+  "blameLines": "{count, plural, one {# line} other {# lines}}",
+  "@blameLines": {
+    "description": "In a blame, beside a commit: how many lines of the file as it is are that commit's."
   }
 }

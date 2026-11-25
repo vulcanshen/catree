@@ -82,15 +82,20 @@ func TestBlame(t *testing.T) {
 		t.Fatalf("the blame is %+v", b)
 	}
 	wantTexts(t, tt, "one", "four", "Ada", locales.BlameAt(b.rev[:7]))
-	if a.open != nil {
-		t.Error("the diff is still open")
+	// Under their commits, the newest first, over what it did to the file.
+	if len(b.groups) != 2 || b.groups[0].Subject != "Add a fourth" || len(b.groups[1].lines) != 3 {
+		t.Fatalf("the commits of the blame are %+v", b.groups)
+	}
+	wantTexts(t, tt, locales.BlameLines(1), locales.BlameLines(3), locales.DiffAtCommit(b.groups[0].Hash[:7]))
+	if added, deleted := a.diff.Stats(); added != 1 || deleted != 0 {
+		t.Errorf("the diff of the newest adds %d and deletes %d lines", added, deleted)
 	}
 
 	// A line selects its commit, for the right panel.
 	click(t, tt, "two")
 	tt.Frame()
-	if subject(a) != "Describe the project" {
-		t.Errorf("the line selected %q", subject(a))
+	if subject(a) != "Describe the project" || a.open.path != "notes.txt" {
+		t.Errorf("the line selected %q, and shows %q", subject(a), a.open.path)
 	}
 
 	// And from there the history of the file.
@@ -111,7 +116,10 @@ func TestBlame(t *testing.T) {
 	if b = a.blame; b == nil || len(b.lines) != 5 || b.lines[4].Hash != "" {
 		t.Fatalf("the blame of the work tree is %+v", b)
 	}
-	wantTexts(t, tt, locales.BlameNow(), locales.BlameUncommitted(), "five")
+	wantTexts(t, tt, locales.BlameNow(), locales.BlameUncommitted(), "five", locales.DiffWorkFile())
+	if b.groups[0].Hash != "" {
+		t.Errorf("what is not committed comes after %q", b.groups[0].Subject)
+	}
 
 	// A file not committed yet has neither.
 	s.Write("new.txt", "new\n")

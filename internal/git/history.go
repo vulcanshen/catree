@@ -65,6 +65,11 @@ type BlameLine struct {
 	When    time.Time
 	Subject string
 	Text    string
+	// Path is the name the file had at the commit, and Prev and PrevPath
+	// the commit the line was read from before and the name it had there:
+	// what the commit changed the file from. Prev is "" for a line of the
+	// commit that added the file, or not committed yet.
+	Path, Prev, PrevPath string
 }
 
 // Blame reads who wrote each line of a file as it is at a commit, or in
@@ -102,6 +107,10 @@ func (r *Repo) Blame(rev, path string) ([]BlameLine, error) {
 			of.When = time.Unix(at, 0)
 		case "summary":
 			of.Subject = value
+		case "filename":
+			of.Path = value
+		case "previous":
+			of.Prev, of.PrevPath, _ = strings.Cut(value, " ")
 		default:
 			if len(key) == 40 && strings.Trim(key, "0123456789abcdef") == "" {
 				if of = known[key]; of == nil {

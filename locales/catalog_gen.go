@@ -3233,3 +3233,35 @@ func DiffWorkFile() string { return In(i18n.Locale()).DiffWorkFile() }
 func (msgs Messages) DiffWorkFile() string {
 	return Catalog.Format(msgs.locale, "diffWorkFile", nil)
 }
+
+// BlameAbout says "{what}: the commit that wrote each of its lines, the newest first"
+// in the language the app shows.
+//
+// Under the file name, over a blame. what says which version of the file it
+// is, as in: As it is now.
+func BlameAbout(what string) string { return In(i18n.Locale()).BlameAbout(what) }
+
+// BlameAbout says "{what}: the commit that wrote each of its lines, the newest first"
+// in the language of msgs.
+//
+// Under the file name, over a blame. what says which version of the file it
+// is, as in: As it is now.
+func (msgs Messages) BlameAbout(what string) string {
+	return Catalog.Format(msgs.locale, "blameAbout", map[string]any{"what": what})
+}
+
+// BlameLines says "{count, plural, one {# line} other {# lines}}"
+// in the language the app shows.
+//
+// In a blame, beside a commit: how many lines of the file as it is are that
+// commit's.
+func BlameLines(count int) string { return In(i18n.Locale()).BlameLines(count) }
+
+// BlameLines says "{count, plural, one {# line} other {# lines}}"
+// in the language of msgs.
+//
+// In a blame, beside a commit: how many lines of the file as it is are that
+// commit's.
+func (msgs Messages) BlameLines(count int) string {
+	return Catalog.Format(msgs.locale, "blameLines", map[string]any{"count": count})
+}

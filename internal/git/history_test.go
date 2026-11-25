@@ -54,8 +54,11 @@ func TestBlame(t *testing.T) {
 	if l := lines[0]; l.Text != "one" || l.Subject != "Describe the project" || l.Author != "Ada" || l.When.IsZero() {
 		t.Errorf("the first line is %+v", l)
 	}
-	if l := lines[3]; l.Text != "four" || l.Hash != added {
+	if l := lines[3]; l.Text != "four" || l.Hash != added || l.Path != "NOTES.txt" || l.PrevPath != "NOTES.txt" || len(l.Prev) != 40 {
 		t.Errorf("the last line is %+v", l)
+	}
+	if l := lines[0]; l.Path != "notes.txt" || l.Prev != "" {
+		t.Errorf("the first line comes from %q, after %q", l.Path, l.Prev)
 	}
 
 	// A line of the work tree has no commit yet.

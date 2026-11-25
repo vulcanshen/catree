@@ -221,5 +221,7 @@
   "diffAtCommit": "這個 commit（{hash}）",
   "diffLastCommit": "上一個 commit",
   "diffStaged": "已經 stage 的",
-  "diffWorkFile": "現在的檔案"
+  "diffWorkFile": "現在的檔案",
+  "blameAbout": "{what}：每一行是哪個 commit 寫的，最新的 commit 在上面",
+  "blameLines": "{count, plural, other {# 行}}"
 }
