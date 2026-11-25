@@ -206,10 +206,11 @@ func (a *App) graphView(c *ui.Context) {
 			if a.isFound(i) {
 				query = a.search.of
 			}
-			found(rc, cm.Subject, query, false).Grow(1).Shrink(1).MaxLines(1)
-			found(rc, cm.Author, query, false).Width(fs(130)).MaxLines(1).TextColor(muted)
+			swell := a.swell(rc, i)
+			found(rc, cm.Subject, query, false, swell).Grow(1).Shrink(1).MaxLines(1)
+			found(rc, cm.Author, query, false, swell).Width(fs(130)).MaxLines(1).TextColor(muted)
 			ui.Text(rc, cm.When.Format("2006-01-02")).Width(fs(86)).MaxLines(1).TextColor(muted)
-			found(rc, cm.Hash[:7], query, true).Font(mono()).FontSize(fs(12)).Width(fs(64)).MaxLines(1).TextColor(muted)
+			found(rc, cm.Hash[:7], query, true, swell).Font(mono()).FontSize(fs(12)).Width(fs(64)).MaxLines(1).TextColor(muted)
 		})
 	})
 	if list.Changed() {

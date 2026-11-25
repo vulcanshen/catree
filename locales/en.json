@@ -1134,7 +1134,7 @@
   "@cmdGraphAll": {
     "description": "Command of the palette: lay the graph out around the main branch."
   },
-  "cmdGoTo": "Go to {name}",
+  "cmdGoTo": "Show {name} in the graph",
   "@cmdGoTo": {
     "description": "Command of the palette: select the commit of a branch or tag, or a commit by its hash, in the graph."
   },

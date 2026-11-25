@@ -213,7 +213,7 @@
   "cmdNewBranch": "開新分支…",
   "cmdGraphCurrent": "線圖：把目前的分支固定在最左邊",
   "cmdGraphAll": "線圖：把主分支固定在最左邊",
-  "cmdGoTo": "跳到 {name}",
+  "cmdGoTo": "在線圖上顯示 {name}",
   "cmdTheme": "主題：{name}",
   "cmdSwitchTab": "切換到分頁 {name}",
   "cmdOpenRecent": "開啟 {name}",

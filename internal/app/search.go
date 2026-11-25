@@ -1,14 +1,15 @@
 package app
 
 import (
+	"math"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
-	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -17,7 +18,10 @@ import (
 type search struct {
 	query string
 	focus bool // the field takes the focus, in the frame to come
-	back  bool // Shift+Enter was pressed in the field: to the one before
+	// The commit the search went to shows it: what it found there swells
+	// for a moment, from popAt, which the frame after pop sets.
+	pop   bool
+	popAt time.Time
 	// The commits found, in the graph's order, and whether each commit
 	// is one, for what was typed over so many commits.
 	hits  []int
@@ -85,18 +89,40 @@ func (a *App) findFrom(forward, stay bool) {
 	}
 	k = (k + len(hits)) % len(hits)
 	a.reveal(a.commits[hits[k]].Hash)
+	a.search.pop = true
+}
+
+// popTime is how long what the search went to swells for.
+const popTime = 320 * time.Millisecond
+
+// swell is how much what was found in a row swells now, from 0 to 1 and
+// back: in the row the search went to, for a moment.
+func (a *App) swell(c *ui.Context, row int) float32 {
+	s := &a.search
+	if row != a.chosen || !a.isFound(row) {
+		return 0
+	}
+	if s.pop {
+		s.pop, s.popAt = false, c.Now()
+	}
+	at := float64(c.Now().Sub(s.popAt)) / float64(popTime)
+	if at < 0 || at >= 1 {
+		return 0
+	}
+	c.AnimationFrame()
+	return float32(math.Sin(math.Pi * at))
 }
 
 // found is a text of a commit the search found, with the words marked
 // wherever it has them: only at its start, for a hash. The words are in
-// lower case; without any it is the text as it is.
-func found(c *ui.Context, text, query string, start bool) ui.Element {
+// lower case; without any it is the text as it is. The marks are black on
+// yellow in every theme, as what is found is, and swell by so much.
+func found(c *ui.Context, text, query string, start bool, swell float32) ui.Element {
 	lower := strings.ToLower(text)
 	if query == "" || len(lower) != len(text) || !strings.Contains(lower, query) || start && !strings.HasPrefix(lower, query) {
 		return ui.Text(c, text)
 	}
-	t := c.Theme()
-	mark := theme.Mix(t.Background, t.Warning, 0.55)
+	mark := ui.Span{Background: ui.Hex("#ffd60a"), Color: ui.Hex("#000000"), Radius: 4, PaddingX: 2 + 4*swell, PaddingY: 1 + 3*swell}
 	var spans []ui.Span
 	for at := 0; at < len(text); {
 		i := strings.Index(lower[at:], query)
@@ -108,7 +134,8 @@ func found(c *ui.Context, text, query string, start bool) ui.Element {
 			spans = append(spans, ui.Span{Text: text[at : at+i]})
 		}
 		at += i + len(query)
-		spans = append(spans, ui.Span{Text: text[at-len(query) : at], Background: mark, Color: t.Text})
+		mark.Text = text[at-len(query) : at]
+		spans = append(spans, mark)
 	}
 	return ui.RichText(c, spans...)
 }
@@ -148,19 +175,9 @@ func (a *App) searchField(c *ui.Context) {
 		s.focus = false
 		field.Focus()
 	}
-	// Shift+Enter comes to the field as an Enter of its own, which goes
-	// forward: it is taken before the field has it.
-	field.OnTextKey(func(k ui.TextKey) bool {
-		s.back = k.Key == ui.KeyEnter && k.Mods == ui.Shift
-		return s.back
-	})
-	back := s.back || field.Shortcut(ui.Shift, ui.KeyEnter)
-	s.back = false
 	switch {
 	case field.Changed():
 		a.later(func() { a.findFrom(true, true) })
-	case back:
-		a.later(func() { a.findFrom(false, false) })
 	case field.Submitted():
 		a.later(func() { a.findFrom(true, false) })
 	}

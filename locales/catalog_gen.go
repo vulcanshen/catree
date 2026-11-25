@@ -3104,14 +3104,14 @@ func (msgs Messages) CmdGraphAll() string {
 	return Catalog.Format(msgs.locale, "cmdGraphAll", nil)
 }
 
-// CmdGoTo says "Go to {name}"
+// CmdGoTo says "Show {name} in the graph"
 // in the language the app shows.
 //
 // Command of the palette: select the commit of a branch or tag, or a commit
 // by its hash, in the graph.
 func CmdGoTo(name string) string { return In(i18n.Locale()).CmdGoTo(name) }
 
-// CmdGoTo says "Go to {name}"
+// CmdGoTo says "Show {name} in the graph"
 // in the language of msgs.
 //
 // Command of the palette: select the commit of a branch or tag, or a commit

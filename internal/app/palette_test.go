@@ -69,7 +69,7 @@ func TestCommandPalette(t *testing.T) {
 	// The arrows choose among the commands found.
 	a.openPalette()
 	tt.Frame()
-	tt.Type("go to")
+	tt.Type("show")
 	tt.Frame()
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
