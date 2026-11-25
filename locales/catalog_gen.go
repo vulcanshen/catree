@@ -3355,3 +3355,97 @@ func LinesDiscard() string { return In(i18n.Locale()).LinesDiscard() }
 func (msgs Messages) LinesDiscard() string {
 	return Catalog.Format(msgs.locale, "linesDiscard", nil)
 }
+
+// AmendPushed says "This commit is already pushed. Once changed, it takes a force push to send it again."
+// in the language the app shows.
+//
+// Warning under the amend checkbox, and in the dialog that changes the last
+// message, when the last commit is already on the remote.
+func AmendPushed() string { return In(i18n.Locale()).AmendPushed() }
+
+// AmendPushed says "This commit is already pushed. Once changed, it takes a force push to send it again."
+// in the language of msgs.
+//
+// Warning under the amend checkbox, and in the dialog that changes the last
+// message, when the last commit is already on the remote.
+func (msgs Messages) AmendPushed() string {
+	return Catalog.Format(msgs.locale, "amendPushed", nil)
+}
+
+// ForceAskTitle says "The remote refused the push of {branch}"
+// in the language the app shows.
+//
+// Title of the dialog shown after a push was refused. branch is the branch
+// pushed.
+func ForceAskTitle(branch string) string { return In(i18n.Locale()).ForceAskTitle(branch) }
+
+// ForceAskTitle says "The remote refused the push of {branch}"
+// in the language of msgs.
+//
+// Title of the dialog shown after a push was refused. branch is the branch
+// pushed.
+func (msgs Messages) ForceAskTitle(branch string) string {
+	return Catalog.Format(msgs.locale, "forceAskTitle", map[string]any{"branch": branch})
+}
+
+// ForceAskRewritten says "Commits already pushed were changed here since, by an amend or a rebase. A force push replaces the remote's commits w…"
+// in the language the app shows.
+//
+// Body of the dialog after a refused push, when the branch is not behind
+// its upstream.
+func ForceAskRewritten() string { return In(i18n.Locale()).ForceAskRewritten() }
+
+// ForceAskRewritten says "Commits already pushed were changed here since, by an amend or a rebase. A force push replaces the remote's commits w…"
+// in the language of msgs.
+//
+// Body of the dialog after a refused push, when the branch is not behind
+// its upstream.
+func (msgs Messages) ForceAskRewritten() string {
+	return Catalog.Format(msgs.locale, "forceAskRewritten", nil)
+}
+
+// ForceAskBehind says "{count, plural, one {The remote has # commit that is not in your history: the one you changed since (amend or rebase)…"
+// in the language the app shows.
+//
+// Body of the dialog after a refused push, when the remote has commits the
+// branch has not.
+func ForceAskBehind(count int) string { return In(i18n.Locale()).ForceAskBehind(count) }
+
+// ForceAskBehind says "{count, plural, one {The remote has # commit that is not in your history: the one you changed since (amend or rebase)…"
+// in the language of msgs.
+//
+// Body of the dialog after a refused push, when the remote has commits the
+// branch has not.
+func (msgs Messages) ForceAskBehind(count int) string {
+	return Catalog.Format(msgs.locale, "forceAskBehind", map[string]any{"count": count})
+}
+
+// ForceAskConfirm says "Force push"
+// in the language the app shows.
+//
+// Button of the dialog after a refused push: push over what the remote has.
+func ForceAskConfirm() string { return In(i18n.Locale()).ForceAskConfirm() }
+
+// ForceAskConfirm says "Force push"
+// in the language of msgs.
+//
+// Button of the dialog after a refused push: push over what the remote has.
+func (msgs Messages) ForceAskConfirm() string {
+	return Catalog.Format(msgs.locale, "forceAskConfirm", nil)
+}
+
+// ForceStale says "The remote has changed since the last fetch. Fetch first, then look at what it has before pushing over it."
+// in the language the app shows.
+//
+// Said when a force push was refused because the remote moved since the
+// last fetch.
+func ForceStale() string { return In(i18n.Locale()).ForceStale() }
+
+// ForceStale says "The remote has changed since the last fetch. Fetch first, then look at what it has before pushing over it."
+// in the language of msgs.
+//
+// Said when a force push was refused because the remote moved since the
+// last fetch.
+func (msgs Messages) ForceStale() string {
+	return Catalog.Format(msgs.locale, "forceStale", nil)
+}

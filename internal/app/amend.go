@@ -50,6 +50,9 @@ func (a *App) rewordView(c *ui.Context) {
 	ui.Modal(c, &d.open, func() {
 		ui.Column(c).Gap(12).Width(fs(420)).Children(func() {
 			ui.Text(c, locales.RewordTitle()).FontSize(fs(15)).Bold()
+			if a.pushed() {
+				ui.Text(c, locales.AmendPushed()).FontSize(fs(12)).TextColor(c.Theme().Warning)
+			}
 			ui.TextArea(c, &d.message).Placeholder(locales.CommitMessage()).Label(locales.CommitMessage()).
 				AutoFocus().Height(120).FillWidth()
 			ui.Row(c).Gap(8).Justify(ui.End).FillWidth().Children(func() {

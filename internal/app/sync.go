@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/egoist/mygo/ui"
+
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -52,7 +54,47 @@ func (a *App) pull() {
 // so there is no step: a push is not taken back.
 func (a *App) push() {
 	a.working = locales.Pushing()
-	a.operate("", "", a.chosenHash(), a.repo.Push)
+	a.operate("", "", a.chosenHash(), func() error {
+		err := a.repo.Push()
+		if errors.Is(err, git.ErrRejected) {
+			// Asked rather than said: it can be pushed over what is there.
+			a.Post(func() { a.forcing = true })
+			return nil
+		}
+		return err
+	})
+}
+
+// forcePush pushes the branch checked out over what its upstream has.
+func (a *App) forcePush() {
+	a.working = locales.Pushing()
+	a.operate("", "", a.chosenHash(), a.repo.ForcePush)
+}
+
+// forceView asks, after the remote refused a push, whether to push over
+// what it has: with how many commits of others would be lost, when the
+// branch is behind, or none, when it only made its own again.
+func (a *App) forceView(c *ui.Context) {
+	message := locales.ForceAskRewritten()
+	if n := a.behind(); n > 0 {
+		message = locales.ForceAskBehind(n)
+	}
+	answer := ui.AlertDialog(c, &a.forcing, locales.ForceAskTitle(a.current()), message,
+		locales.DialogCancel(), locales.ForceAskConfirm())
+	if answer == 1 {
+		a.later(a.forcePush)
+	}
+}
+
+// pushed reports whether the commit checked out is on the upstream of its
+// branch, as of the last fetch: changing it there takes a push over it.
+func (a *App) pushed() bool {
+	for _, ref := range a.refs {
+		if ref.Kind == git.Branch && ref.Head {
+			return ref.Upstream != "" && ref.Ahead == 0
+		}
+	}
+	return false
 }
 
 // explain says in the user's words why an operation did not start, or
@@ -65,6 +107,8 @@ func (a *App) explain(err error) string {
 		return locales.SyncDetached()
 	case errors.Is(err, git.ErrNoUpstream):
 		return locales.SyncNoUpstream()
+	case errors.Is(err, git.ErrRejected):
+		return locales.ForceStale()
 	}
 	// Git's own words for the commonest refusal of all.
 	if strings.Contains(err.Error(), "would be overwritten") {

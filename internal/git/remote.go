@@ -57,16 +57,44 @@ func (r *Repo) Pull() error {
 	return r.attempt("MERGE_HEAD", "merge", "--no-edit", "--quiet", "@{upstream}")
 }
 
+// ErrRejected is a push the remote refused: its branch has commits the
+// one pushed has not, or had them, as after an amend or a rebase.
+var ErrRejected = errors.New("the remote has commits this branch has not")
+
+// rejected tells a push the remote refused for its commits from one that
+// failed otherwise.
+func rejected(err error) error {
+	if err != nil {
+		for _, sign := range []string{"non-fast-forward", "fetch first", "stale info", "[rejected]"} {
+			if strings.Contains(err.Error(), sign) {
+				return ErrRejected
+			}
+		}
+	}
+	return err
+}
+
+// ForcePush pushes the branch checked out over what its upstream has,
+// whose commits that the branch has not are lost: unless the remote has
+// moved since the last fetch, which fails as ErrRejected.
+func (r *Repo) ForcePush() error {
+	if r.Branch() == "" {
+		return ErrDetached
+	}
+	return rejected(r.network("push", "--quiet", "--force-with-lease"))
+}
+
 // Push pushes the branch checked out to its upstream. A branch without
 // one goes to origin, or to the only remote, under its own name, and that
-// becomes its upstream.
+// becomes its upstream. The remote refusing it for commits of its own is
+// ErrRejected.
 func (r *Repo) Push() error {
 	branch := r.Branch()
 	if branch == "" {
 		return ErrDetached
 	}
 	if _, err := r.run("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"); err == nil {
-		return r.network("push", "--quiet")
+		return rejected(r.network("push", "--quiet"))
 	}
 	out, err := r.run("remote")
 	if err != nil {
@@ -80,5 +108,5 @@ func (r *Repo) Push() error {
 	if slices.Contains(remotes, "origin") {
 		remote = "origin"
 	}
-	return r.network("push", "--quiet", "--set-upstream", remote, branch)
+	return rejected(r.network("push", "--quiet", "--set-upstream", remote, branch))
 }

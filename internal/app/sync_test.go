@@ -117,3 +117,43 @@ func TestPullWithoutAnUpstream(t *testing.T) {
 		t.Errorf("notice %q", a.notice)
 	}
 }
+
+func TestForcePushAfterAnAmend(t *testing.T) {
+	s := gittest.WithRemote(t)
+	s.Commit("Mine", "mine.txt", "m\n")
+	a, tt := open(t, s)
+	click(t, tt, locales.PushButton())
+	if !a.pushed() {
+		t.Fatal("the commit pushed is not said to be")
+	}
+
+	// Amending it is warned of.
+	s.Write("more.txt", "more\n")
+	a.Refresh()
+	tt.Frame()
+	a.amend = true
+	click(t, tt, locales.WipTitle())
+	tt.Frame()
+	wantTexts(t, tt, locales.AmendPushed())
+	a.amend = false
+
+	// Changed, the remote refuses it: the push over it is asked for.
+	s.Git("commit", "-q", "--amend", "-m", "Mine, again")
+	amended := s.Git("rev-parse", "HEAD")
+	a.Refresh()
+	tt.Frame()
+	if a.pushed() {
+		t.Error("the commit amended is said to be pushed")
+	}
+	click(t, tt, locales.PushButton())
+	tt.Frame()
+	if !a.forcing || a.notice != "" {
+		t.Fatalf("after the push refused: asking %v, notice %q", a.forcing, a.notice)
+	}
+	wantTexts(t, tt, locales.ForceAskTitle("main"), locales.ForceAskBehind(1))
+	click(t, tt, locales.ForceAskConfirm())
+	tt.Frame()
+	if got := s.Git("ls-remote", "origin", "refs/heads/main"); got[:40] != amended || a.notice != "" {
+		t.Errorf("the remote has %q, want %s; notice %q", got, amended, a.notice)
+	}
+}

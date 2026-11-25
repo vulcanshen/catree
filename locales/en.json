@@ -1201,5 +1201,29 @@
   "linesDiscard": "Discard these lines",
   "@linesDiscard": {
     "description": "Button: throw away only the selected lines of the unstaged changes. It can be undone."
+  },
+  "amendPushed": "This commit is already pushed. Once changed, it takes a force push to send it again.",
+  "@amendPushed": {
+    "description": "Warning under the amend checkbox, and in the dialog that changes the last message, when the last commit is already on the remote."
+  },
+  "forceAskTitle": "The remote refused the push of {branch}",
+  "@forceAskTitle": {
+    "description": "Title of the dialog shown after a push was refused. branch is the branch pushed."
+  },
+  "forceAskRewritten": "Commits already pushed were changed here since, by an amend or a rebase. A force push replaces the remote's commits with yours.",
+  "@forceAskRewritten": {
+    "description": "Body of the dialog after a refused push, when the branch is not behind its upstream."
+  },
+  "forceAskBehind": "{count, plural, one {The remote has # commit that is not in your history: the one you changed since (amend or rebase), or one somebody else pushed. A force push replaces it with yours. If it may be somebody else’s, cancel and pull first.} other {The remote has # commits that are not in your history: those you changed since (amend or rebase), or some somebody else pushed. A force push replaces them with yours. If they may be somebody else’s, cancel and pull first.}}",
+  "@forceAskBehind": {
+    "description": "Body of the dialog after a refused push, when the remote has commits the branch has not."
+  },
+  "forceAskConfirm": "Force push",
+  "@forceAskConfirm": {
+    "description": "Button of the dialog after a refused push: push over what the remote has."
+  },
+  "forceStale": "The remote has changed since the last fetch. Fetch first, then look at what it has before pushing over it.",
+  "@forceStale": {
+    "description": "Said when a force push was refused because the remote moved since the last fetch."
   }
 }

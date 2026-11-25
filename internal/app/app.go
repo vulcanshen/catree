@@ -128,6 +128,7 @@ type App struct {
 	openLoad         func() (before, after string, binary bool, err error)
 	diffErr          error
 
+	forcing bool   // asking whether to push over what the remote has
 	search  search // of the graph
 	palette palette
 	// Commands are those of the window around the repository, for the
@@ -1103,6 +1104,7 @@ func (a *App) body(c *ui.Context) {
 	})
 	a.branchDialogView(c)
 	a.deletionView(c)
+	a.forceView(c)
 	a.rewordView(c)
 	a.hardResetView(c)
 	a.droppingView(c)

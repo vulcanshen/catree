@@ -692,6 +692,9 @@ func (a *App) stagingView(c *ui.Context) {
 			// is offered when none is being written.
 			if a.doing.Kind == "" && a.head != "" {
 				ui.Checkbox(c, &a.amend, locales.CommitAmend())
+				if a.amend && a.pushed() {
+					ui.Text(c, locales.AmendPushed()).FontSize(fs(12)).TextColor(t.Warning)
+				}
 				if a.amend && !a.amendWas && strings.TrimSpace(a.message) == "" {
 					a.later(a.offerLastMessage)
 				}
