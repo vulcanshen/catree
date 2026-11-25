@@ -148,5 +148,12 @@
   "resetAskTitle": "要重設並丟掉還沒 commit 的修改嗎？",
   "resetAskMessage": "有 {count} 個檔案的修改還沒 commit。Hard reset 會把它們丟掉，復原只能把分支放回原位，救不回這些修改。",
   "resetAskConfirm": "重設",
-  "opReset": "：重設到 {hash}"
+  "opReset": "：重設到 {hash}",
+  "menuRebase": "把 {name} rebase 到 {onto} 上",
+  "opRebase": "：rebase {names}",
+  "progressRebase": "Rebase 進行到一半",
+  "progressRebaseConflicts": "有 {count} 個檔案衝突，在下面標成 U。點檔案可以一處一處選要哪一邊，按右鍵可以整個檔案選一邊。處理完按繼續；後面的 commit 可能還會再停下來。",
+  "progressRebaseResolved": "衝突都處理完了，可以繼續 rebase。",
+  "rebaseContinue": "繼續 rebase",
+  "abortRebase": "放棄這次 rebase"
 }

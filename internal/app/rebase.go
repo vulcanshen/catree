@@ -1,0 +1,79 @@
+package app
+
+import (
+	"errors"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/oplog"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// A rebase is one step however often it stops at conflicts: where the
+// refs were before it began is kept until it ends.
+type rebaseStep struct {
+	label  string
+	before oplog.Snapshot
+}
+
+// rebase moves the commits of the branch checked out onto another.
+func (a *App) rebase(onto string) {
+	label := a.current() + " → " + onto
+	a.rebaseRun(func() (*rebaseStep, error) {
+		before, err := oplog.Take(a.repo)
+		if err != nil {
+			return nil, err
+		}
+		return &rebaseStep{label, before}, a.repo.Rebase(onto)
+	})
+}
+
+// continueRebase goes on once the conflicts are resolved.
+func (a *App) continueRebase() {
+	if a.conflicts() > 0 {
+		return
+	}
+	step := a.rebasing
+	a.rebaseRun(func() (*rebaseStep, error) { return step, a.repo.ContinueRebase() })
+}
+
+// rebaseRun runs a part of a rebase, and records the step when it ends.
+func (a *App) rebaseRun(do func() (*rebaseStep, error)) {
+	if a.busy {
+		return
+	}
+	a.busy = true
+	a.Go(func() {
+		step, err := do()
+		stopped := errors.Is(err, git.ErrConflicts)
+		if err == nil && step != nil && a.ops != nil {
+			if after, snapErr := oplog.Take(a.repo); snapErr == nil {
+				a.ops.Record("rebase", step.label, step.before, after)
+			}
+		}
+		a.Post(func() {
+			a.busy = false
+			a.rebasing = nil
+			if stopped {
+				a.rebasing = step
+			}
+			a.reload("")
+			if err != nil && !stopped {
+				a.notice = a.explain(err)
+			}
+		})
+	})
+}
+
+// rebaseItem is the menu item that rebases the branch checked out onto
+// another.
+func (a *App) rebaseItem(m *ui.Menu, name string) {
+	branch := a.current()
+	if branch == "" || branch == name || a.doing.Kind != "" {
+		return
+	}
+	if m.Item(locales.MenuRebase(branch, name)).Chosen() {
+		a.later(func() { a.rebase(name) })
+	}
+}

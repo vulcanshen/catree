@@ -13,7 +13,7 @@ var ErrConflicts = errors.New("the changes conflict")
 // A Progress is an operation stopped halfway, which a commit concludes
 // and Abort gives up.
 type Progress struct {
-	Kind    string // "merge", "cherry-pick" or "revert"; "" when nothing is under way
+	Kind    string // "merge", "cherry-pick", "revert" or "rebase"; "" when nothing is under way
 	Message string // the message git prepared for the commit that concludes it
 }
 
@@ -42,7 +42,59 @@ func (r *Repo) Progress() Progress {
 		}
 		return p
 	}
+	if r.rebasing() {
+		return Progress{Kind: "rebase"}
+	}
 	return Progress{}
+}
+
+// rebasing reports whether a rebase is stopped halfway.
+func (r *Repo) rebasing() bool {
+	for _, dir := range []string{"rebase-merge", "rebase-apply"} {
+		if path, err := r.Git("rev-parse", "--path-format=absolute", "--git-path", dir); err == nil && exists(path) {
+			return true
+		}
+	}
+	return false
+}
+
+func exists(path string) bool { _, err := os.Stat(path); return err == nil }
+
+// Rebase moves the commits of the branch checked out onto another
+// branch, or any commit: they are made again there, one by one. It stops
+// at a commit that conflicts, for ContinueRebase to go on from.
+func (r *Repo) Rebase(onto string) error {
+	_, err := r.run("rebase", "--quiet", onto)
+	return r.rebaseStopped(err)
+}
+
+// ContinueRebase goes on with a rebase whose conflicts are resolved and
+// staged, keeping the message of the commit it stopped at. It may stop
+// again at the next.
+func (r *Repo) ContinueRebase() error {
+	_, err := r.run("-c", "core.editor=true", "rebase", "--continue")
+	if err != nil && r.rebasing() && !r.unmerged() {
+		// Resolved to what is already there: the commit is empty, and
+		// left out.
+		if _, clean := r.run("diff", "--cached", "--quiet"); clean == nil {
+			_, err = r.run("rebase", "--skip")
+		}
+	}
+	return r.rebaseStopped(err)
+}
+
+// rebaseStopped tells a rebase that waits at conflicts from one that
+// failed.
+func (r *Repo) rebaseStopped(err error) error {
+	if err != nil && r.rebasing() {
+		if r.unmerged() {
+			return ErrConflicts
+		}
+		if _, abortErr := r.run("rebase", "--abort"); abortErr != nil {
+			return abortErr
+		}
+	}
+	return err
 }
 
 // Abort gives up the operation stopped halfway: the repository is as it

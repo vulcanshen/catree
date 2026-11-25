@@ -145,12 +145,13 @@ func (a *App) current() string {
 // out, when there is one, and it is another.
 func (a *App) mergeItem(m *ui.Menu, name string) {
 	into := a.current()
-	if into == "" || into == name {
+	if into == "" || into == name || a.doing.Kind != "" {
 		return
 	}
 	if m.Item(locales.MenuMerge(name, into)).Chosen() {
 		a.later(func() { a.merge(name) })
 	}
+	a.rebaseItem(m, name)
 }
 
 func (a *App) deleteTag(name string) {

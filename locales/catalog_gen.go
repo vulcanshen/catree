@@ -2183,3 +2183,107 @@ func OpReset(hash string) string { return In(i18n.Locale()).OpReset(hash) }
 func (msgs Messages) OpReset(hash string) string {
 	return Catalog.Format(msgs.locale, "opReset", map[string]any{"hash": hash})
 }
+
+// MenuRebase says "Rebase {name} onto {onto}"
+// in the language the app shows.
+//
+// Menu item of a branch: rebase the branch checked out, {name}, onto it.
+func MenuRebase(name string, onto string) string { return In(i18n.Locale()).MenuRebase(name, onto) }
+
+// MenuRebase says "Rebase {name} onto {onto}"
+// in the language of msgs.
+//
+// Menu item of a branch: rebase the branch checked out, {name}, onto it.
+func (msgs Messages) MenuRebase(name string, onto string) string {
+	return Catalog.Format(msgs.locale, "menuRebase", map[string]any{"name": name, "onto": onto})
+}
+
+// OpRebase says "the rebase {names}"
+// in the language the app shows.
+//
+// Names a rebase, after Undo or Redo. {names} is: branch → onto.
+func OpRebase(names string) string { return In(i18n.Locale()).OpRebase(names) }
+
+// OpRebase says "the rebase {names}"
+// in the language of msgs.
+//
+// Names a rebase, after Undo or Redo. {names} is: branch → onto.
+func (msgs Messages) OpRebase(names string) string {
+	return Catalog.Format(msgs.locale, "opRebase", map[string]any{"names": names})
+}
+
+// ProgressRebase says "A rebase is under way"
+// in the language the app shows.
+//
+// Heading over the uncommitted changes while a rebase is stopped at
+// conflicts.
+func ProgressRebase() string { return In(i18n.Locale()).ProgressRebase() }
+
+// ProgressRebase says "A rebase is under way"
+// in the language of msgs.
+//
+// Heading over the uncommitted changes while a rebase is stopped at
+// conflicts.
+func (msgs Messages) ProgressRebase() string {
+	return Catalog.Format(msgs.locale, "progressRebase", nil)
+}
+
+// ProgressRebaseConflicts says "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. Click one to pick a side for each c…"
+// in the language the app shows.
+//
+// Under that heading. In a rebase, the side of the branch checked out is
+// the one being rebased onto.
+func ProgressRebaseConflicts(count int) string {
+	return In(i18n.Locale()).ProgressRebaseConflicts(count)
+}
+
+// ProgressRebaseConflicts says "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. Click one to pick a side for each c…"
+// in the language of msgs.
+//
+// Under that heading. In a rebase, the side of the branch checked out is
+// the one being rebased onto.
+func (msgs Messages) ProgressRebaseConflicts(count int) string {
+	return Catalog.Format(msgs.locale, "progressRebaseConflicts", map[string]any{"count": count})
+}
+
+// ProgressRebaseResolved says "No conflict is left. Continue the rebase."
+// in the language the app shows.
+//
+// Under that heading once every conflict is resolved.
+func ProgressRebaseResolved() string { return In(i18n.Locale()).ProgressRebaseResolved() }
+
+// ProgressRebaseResolved says "No conflict is left. Continue the rebase."
+// in the language of msgs.
+//
+// Under that heading once every conflict is resolved.
+func (msgs Messages) ProgressRebaseResolved() string {
+	return Catalog.Format(msgs.locale, "progressRebaseResolved", nil)
+}
+
+// RebaseContinue says "Continue the rebase"
+// in the language the app shows.
+//
+// Button: go on with the rebase, now that its conflicts are resolved.
+func RebaseContinue() string { return In(i18n.Locale()).RebaseContinue() }
+
+// RebaseContinue says "Continue the rebase"
+// in the language of msgs.
+//
+// Button: go on with the rebase, now that its conflicts are resolved.
+func (msgs Messages) RebaseContinue() string {
+	return Catalog.Format(msgs.locale, "rebaseContinue", nil)
+}
+
+// AbortRebase says "Abort the rebase"
+// in the language the app shows.
+//
+// Button: give the rebase up; the branch goes back to where it was.
+func AbortRebase() string { return In(i18n.Locale()).AbortRebase() }
+
+// AbortRebase says "Abort the rebase"
+// in the language of msgs.
+//
+// Button: give the rebase up; the branch goes back to where it was.
+func (msgs Messages) AbortRebase() string {
+	return Catalog.Format(msgs.locale, "abortRebase", nil)
+}

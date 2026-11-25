@@ -536,10 +536,19 @@ func (a *App) progressBanner(c *ui.Context) {
 		title, abort = locales.ProgressCherryPick(), locales.AbortCherryPick()
 	case "revert":
 		title, abort = locales.ProgressRevert(), locales.AbortRevert()
+	case "rebase":
+		title, abort = locales.ProgressRebase(), locales.AbortRebase()
 	}
 	how := locales.ProgressResolved()
 	if n := a.conflicts(); n > 0 {
 		how = locales.ProgressConflicts(n)
+	}
+	if a.doing.Kind == "rebase" {
+		// Each commit keeps its message: there is none to write.
+		how = locales.ProgressRebaseResolved()
+		if n := a.conflicts(); n > 0 {
+			how = locales.ProgressRebaseConflicts(n)
+		}
 	}
 	ui.Column(c).Padding(10, 12).Gap(6).FillWidth().Children(func() {
 		ui.Text(c, title).Bold().TextColor(t.Warning)
@@ -641,6 +650,12 @@ func (a *App) stagingView(c *ui.Context) {
 		})
 		ui.Divider(c)
 		ui.Column(c).Padding(10, 12, 12, 12).Gap(8).FillWidth().Children(func() {
+			if a.doing.Kind == "rebase" {
+				if ui.PrimaryButton(c, locales.RebaseContinue()).Disabled(!a.canCommit()).FillWidth().Clicked() {
+					a.later(a.continueRebase)
+				}
+				return
+			}
 			ui.TextArea(c, &a.message).Placeholder(locales.CommitMessage()).Label(locales.CommitMessage()).
 				Height(96).FillWidth()
 			if a.commitErr != "" {

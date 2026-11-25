@@ -837,5 +837,55 @@
         "example": "1a2b3c4"
       }
     }
+  },
+  "menuRebase": "Rebase {name} onto {onto}",
+  "@menuRebase": {
+    "description": "Menu item of a branch: rebase the branch checked out, {name}, onto it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "topic"
+      },
+      "onto": {
+        "type": "String",
+        "example": "main"
+      }
+    }
+  },
+  "opRebase": "the rebase {names}",
+  "@opRebase": {
+    "description": "Names a rebase, after Undo or Redo. {names} is: branch → onto.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "topic → main"
+      }
+    }
+  },
+  "progressRebase": "A rebase is under way",
+  "@progressRebase": {
+    "description": "Heading over the uncommitted changes while a rebase is stopped at conflicts."
+  },
+  "progressRebaseConflicts": "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. Click one to pick a side for each conflict in it, or right-click it to take one side whole. Then continue: the rebase may stop again at a later commit.",
+  "@progressRebaseConflicts": {
+    "description": "Under that heading. In a rebase, the side of the branch checked out is the one being rebased onto.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "progressRebaseResolved": "No conflict is left. Continue the rebase.",
+  "@progressRebaseResolved": {
+    "description": "Under that heading once every conflict is resolved."
+  },
+  "rebaseContinue": "Continue the rebase",
+  "@rebaseContinue": {
+    "description": "Button: go on with the rebase, now that its conflicts are resolved."
+  },
+  "abortRebase": "Abort the rebase",
+  "@abortRebase": {
+    "description": "Button: give the rebase up; the branch goes back to where it was."
   }
 }

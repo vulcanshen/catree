@@ -96,6 +96,7 @@ type App struct {
 	amend, amendWas        bool   // the next commit replaces the last; as of the frame before
 	rewording              reword
 	resetting              hardReset
+	rebasing               *rebaseStep // of the rebase stopped at conflicts
 
 	dialog   branchDialog
 	deleting deletion
@@ -593,6 +594,9 @@ func (a *App) change(do func() error) {
 // canCommit reports whether something is staged and the message says
 // something.
 func (a *App) canCommit() bool {
+	if a.doing.Kind == "rebase" {
+		return !a.busy && a.conflicts() == 0
+	}
 	if a.busy || strings.TrimSpace(a.message) == "" || a.conflicts() > 0 {
 		return false
 	}
@@ -628,7 +632,7 @@ func (a *App) setDoing(doing git.Progress) {
 
 // abort gives up what is stopped halfway.
 func (a *App) abort() {
-	a.message, a.commitErr = "", ""
+	a.message, a.commitErr, a.rebasing = "", "", nil
 	a.operate("", "", "", a.repo.Abort)
 }
 
@@ -735,6 +739,8 @@ func describe(s *oplog.Step) string {
 		return locales.OpCommit(s.Label)
 	case "amend":
 		return locales.OpAmend(s.Label)
+	case "rebase":
+		return locales.OpRebase(s.Label)
 	case "reset soft", "reset mixed", "reset hard":
 		return locales.OpReset(s.Label)
 	case "checkout":
