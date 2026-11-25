@@ -47,6 +47,12 @@ type Shell struct {
 	problem string // why the last repository could not be opened
 	pending []func()
 	ticks   int
+	// The tab the pointer drags along the bar, how far since it last
+	// changed places, and how wide the tabs were, to tell when it passed
+	// the middle of the next.
+	dragged *App
+	dragX   float32
+	widths  map[*App]float32
 	// Now is the time, which tests set.
 	Now    func() time.Time
 	title  string
@@ -363,6 +369,53 @@ func closeButton(c *ui.Context, label string, color ui.Color) bool {
 	return btn.Clicked()
 }
 
+// dragTab moves a tab along the bar with the pointer that presses it:
+// past the middle of the tab beside it, the two change places.
+func (s *Shell) dragTab(pill ui.Element, i int) {
+	tab := s.tabs[i]
+	if s.widths == nil {
+		s.widths = map[*App]float32{}
+	}
+	s.widths[tab] = pill.Bounds().W
+	dx, _, ok := pill.Dragged()
+	if !ok {
+		if s.dragged == tab && !pill.Pressed() {
+			s.dragged = nil
+		}
+		return
+	}
+	if s.dragged != tab {
+		s.dragged, s.dragX = tab, 0
+	}
+	s.dragX += dx
+	to := i + 1
+	if s.dragX < 0 {
+		to = i - 1
+	}
+	if to < 0 || to >= len(s.tabs) {
+		return
+	}
+	if w := s.widths[s.tabs[to]]; w > 0 && max(s.dragX, -s.dragX) > w/2 {
+		if s.dragX > 0 {
+			s.dragX -= w
+		} else {
+			s.dragX += w
+		}
+		s.later(func() { s.Move(i, to) })
+	}
+}
+
+// Move puts the tab at i where the one at to is, which takes its place.
+func (s *Shell) Move(i, to int) {
+	if i < 0 || to < 0 || i >= len(s.tabs) || to >= len(s.tabs) || i == to {
+		return
+	}
+	shown := s.tabs[s.active]
+	s.tabs[i], s.tabs[to] = s.tabs[to], s.tabs[i]
+	s.active = slices.Index(s.tabs, shown)
+	s.remember()
+}
+
 // tabBar is the row of the repositories open, which is the window's
 // title bar too: the window is dragged by it, and it keeps clear of the
 // window's own buttons.
@@ -390,6 +443,7 @@ func (s *Shell) tabBar(c *ui.Context, themed *App) {
 			case pill.Hovered():
 				pill.Background(theme.Mix(bar, t.Text, 0.1))
 			}
+			s.dragTab(pill, i)
 			pill.Children(func() {
 				// A paw print where changes are not committed.
 				ui.Box(c).Size(fs(10), fs(10)).Draw(func(p *ui.Painter, b ui.Rect) {
@@ -404,7 +458,18 @@ func (s *Shell) tabBar(c *ui.Context, themed *App) {
 				// What the last fetch found on the remote, or that it failed.
 				switch n := tab.behind(); {
 				case tab.fetchFailed:
-					ui.Text(c, "!").FontSize(fs(11)).Bold().TextColor(t.Danger).Tooltip(locales.TabFetchFailed())
+					// Why, under the pointer; a click says it in the tab.
+					mark := ui.Text(c, "!").FontSize(fs(11)).Bold().TextColor(t.Danger).Padding(0, 3).Radius(3).
+						Role(ui.RoleButton).Label(locales.TabFetchFailed(tab.fetchErr)).Tooltip(locales.TabFetchFailed(tab.fetchErr))
+					if mark.Hovered() {
+						mark.Background(theme.Mix(bar, t.Danger, 0.3))
+					}
+					if mark.Clicked() {
+						s.later(func() {
+							s.show(slices.Index(s.tabs, tab))
+							tab.notice = locales.TabFetchFailed(tab.fetchErr)
+						})
+					}
 				case n > 0:
 					ui.Text(c, "↓"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(tab.pullColor(t))
 				}

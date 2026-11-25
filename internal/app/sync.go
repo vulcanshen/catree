@@ -27,7 +27,10 @@ func (a *App) fetchQuietly() {
 	a.Go(func() {
 		err := a.repo.Fetch()
 		a.Post(func() {
-			a.fetchFailed = err != nil
+			a.fetchFailed, a.fetchErr = err != nil, ""
+			if err != nil {
+				a.fetchErr = a.explain(err)
+			}
 			a.Refresh()
 		})
 	})

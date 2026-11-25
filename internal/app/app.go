@@ -82,7 +82,8 @@ type App struct {
 	// it failed, as for want of a password, which it does not ask for.
 	fetched     time.Time
 	fetchFailed bool
-	refreshing  bool // Refresh is reading the repository
+	fetchErr    string // why, as explain says it
+	refreshing  bool   // Refresh is reading the repository
 	// doing is the merge, or the like, stopped at conflicts; it has the
 	// row of the changes too, where it is concluded or given up.
 	doing git.Progress
