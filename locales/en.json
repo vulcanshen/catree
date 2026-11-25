@@ -1313,5 +1313,37 @@
   "terminalFailed": "The terminal could not start: {reason}",
   "@terminalFailed": {
     "description": "Shown in the terminal pane when the terminal could not be started, with the reason."
+  },
+  "settingsTerminal": "Terminal",
+  "@settingsTerminal": {
+    "description": "Heading of the settings of the built-in terminal."
+  },
+  "settingsTerminalFont": "Font",
+  "@settingsTerminalFont": {
+    "description": "Setting under the Terminal heading: the font of the built-in terminal."
+  },
+  "settingsTerminalFontCode": "Same as code",
+  "@settingsTerminalFontCode": {
+    "description": "First choice of the terminal's font: the font chosen for code."
+  },
+  "settingsTerminalSize": "Text size",
+  "@settingsTerminalSize": {
+    "description": "Setting under the Terminal heading: the size of the terminal's text."
+  },
+  "settingsTerminalSizeText": "Same as the app",
+  "@settingsTerminalSizeText": {
+    "description": "First choice of the terminal's text size: it follows the size of the app's text."
+  },
+  "settingsTerminalShell": "Shell",
+  "@settingsTerminalShell": {
+    "description": "Setting under the Terminal heading: the program the terminal runs."
+  },
+  "settingsTerminalShellDefault": "Your login shell ({shell})",
+  "@settingsTerminalShellDefault": {
+    "description": "Placeholder of the Shell setting while it is empty, with the shell that then runs, such as /bin/zsh."
+  },
+  "settingsTerminalShellHint": "A program and its arguments, such as /bin/bash -l. It applies to the next terminal you open.",
+  "@settingsTerminalShellHint": {
+    "description": "Under the Shell setting: what to type, and when it applies."
   }
 }

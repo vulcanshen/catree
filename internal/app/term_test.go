@@ -98,6 +98,27 @@ func TestClosingATabEndsItsTerminal(t *testing.T) {
 	}
 }
 
+func TestTheTerminalOfTheSettings(t *testing.T) {
+	needTerminal(t)
+	a, tt := open(t, gittest.Sample(t))
+	// Its own font and size, before a Nerd Font for the icons.
+	a.Settings.TerminalFont, a.Settings.TerminalFontSize = "Menlo", 16
+	if f := a.terminalFont(); !strings.HasPrefix(f.Family, "Menlo") || f.Size != 16 {
+		t.Errorf("the font is %+v", f)
+	}
+	if got := nerdFont([]string{"Menlo", "Hack Nerd Font", "Hack Nerd Font Mono"}); got != "Hack Nerd Font Mono" {
+		t.Errorf("for the icons, %q", got)
+	}
+	// Its own program, with arguments.
+	a.Settings.TerminalShell = "/bin/sh -c 'echo from-the-settings; sleep 5'"
+	click(t, tt, locales.TerminalButton())
+	defer a.Close()
+	if a.terminal.term == nil {
+		t.Fatal("no terminal:", a.terminal.err)
+	}
+	until(t, tt, "runs the program", func() bool { return strings.Contains(a.terminal.term.Text(), "from-the-settings") })
+}
+
 // real is a path without its symbolic links, as a shell says it.
 func real(t *testing.T, dir string) string {
 	t.Helper()

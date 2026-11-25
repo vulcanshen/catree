@@ -2,6 +2,9 @@ package app
 
 import (
 	"fmt"
+	"os"
+	"runtime"
+	"strings"
 
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
@@ -37,7 +40,8 @@ func (a *App) toggleTerminal() {
 	}
 	var t *terminal.Terminal
 	t, p.err = terminal.New(terminal.Options{
-		Dir: a.repo.Dir,
+		Command: words(a.Settings.TerminalShell),
+		Dir:     a.repo.Dir,
 		// Its end closes the pane, which says nothing of it.
 		NoExitMessage: true,
 		OnExit: func(int) {
@@ -85,6 +89,56 @@ func terminalTheme(t *theme.Theme) *terminal.Theme {
 	return th
 }
 
+// terminalFont is the font of the settings for the terminal: its own, or
+// that of code, at its own size or that of the text. After a font chosen
+// comes a Nerd Font, if the system has one, for the icons prompts and
+// programs draw with one, which other fonts lack.
+func (a *App) terminalFont() terminal.Font {
+	set := a.Settings
+	family, size := mono(), fs(13)
+	if set.TerminalFont != "" {
+		family = set.TerminalFont
+	}
+	if set.TerminalFontSize > 0 {
+		size = set.TerminalFontSize
+	}
+	_, code := a.families()
+	// After a font by its name: the system's own has the system's
+	// stand-ins for the characters it lacks, before any font after it.
+	if icons := nerdFont(code); icons != "" && icons != family && family != "monospace" {
+		family += ", " + icons
+	}
+	return terminal.Font{Family: family, Size: size}
+}
+
+// nerdFont is the family among those to draw a terminal's icons with:
+// the one of icons alone, else the first patched with them, of one width
+// before any other.
+func nerdFont(families []string) string {
+	for _, want := range []string{"Symbols Nerd Font Mono", "Nerd Font Mono", "Nerd Font"} {
+		for _, f := range families {
+			if strings.Contains(f, want) {
+				return f
+			}
+		}
+	}
+	return ""
+}
+
+// defaultShell is the shell a terminal runs when the settings name none.
+func defaultShell() string {
+	if runtime.GOOS == "windows" {
+		return "PowerShell"
+	}
+	if sh := os.Getenv("SHELL"); sh != "" {
+		return sh
+	}
+	if runtime.GOOS == "darwin" {
+		return "/bin/zsh"
+	}
+	return "/bin/sh"
+}
+
 // terminalView is the pane: a line of its own, and the terminal.
 func (a *App) terminalView(c *ui.Context) {
 	p := &a.terminal
@@ -111,11 +165,12 @@ func (a *App) terminalView(c *ui.Context) {
 			return
 		}
 		// In the theme's colors and the font of code, as they change.
-		if look := a.look.name + "|" + a.look.text; look != p.look && a.theme != nil {
+		set := a.Settings
+		if look := fmt.Sprint(a.look.name, "|", a.look.text, "|", set.TerminalFont, "|", set.TerminalFontSize); look != p.look && a.theme != nil {
 			p.look = look
 			th := terminalTheme(a.theme)
 			p.term.SetTheme(th, th)
-			p.term.SetFont(terminal.Font{Family: mono(), Size: fs(13)})
+			p.term.SetFont(a.terminalFont())
 		}
 		view := terminal.View(c, p.term).Grow(1).FillWidth().Label(locales.TerminalButton())
 		if p.focus {
@@ -124,4 +179,38 @@ func (a *App) terminalView(c *ui.Context) {
 		}
 		p.focused = view.Focused()
 	})
+}
+
+// words splits a command into its program and arguments at spaces, but
+// for those in single or double quotes, which hold an argument together.
+func words(line string) []string {
+	var out []string
+	var word strings.Builder
+	var quote rune
+	had := false // a word is begun, if only by quotes around nothing
+	for _, r := range line {
+		switch {
+		case quote != 0:
+			if r == quote {
+				quote = 0
+			} else {
+				word.WriteRune(r)
+			}
+		case r == 39 || r == 34:
+			quote, had = r, true
+		case r == 32 || r == 9:
+			if had {
+				out = append(out, word.String())
+				word.Reset()
+				had = false
+			}
+		default:
+			word.WriteRune(r)
+			had = true
+		}
+	}
+	if had {
+		out = append(out, word.String())
+	}
+	return out
 }

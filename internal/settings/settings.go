@@ -47,6 +47,13 @@ type Settings struct {
 	// fetched in the background: every 5 minutes when 0, never when
 	// negative.
 	FetchMinutes int `json:"fetchMinutes,omitempty"`
+	// TerminalFont is the family of the terminal's text, CodeFont when
+	// empty, and TerminalFontSize its size, that of the text when 0.
+	TerminalFont     string  `json:"terminalFont,omitempty"`
+	TerminalFontSize float32 `json:"terminalFontSize,omitempty"`
+	// TerminalShell is the program the terminal runs, with its
+	// arguments: the user's login shell when empty.
+	TerminalShell string `json:"terminalShell,omitempty"`
 }
 
 // FetchEvery is the time between two fetches in the background, 0 for

@@ -3779,3 +3779,121 @@ func TerminalFailed(reason string) string { return In(i18n.Locale()).TerminalFai
 func (msgs Messages) TerminalFailed(reason string) string {
 	return Catalog.Format(msgs.locale, "terminalFailed", map[string]any{"reason": reason})
 }
+
+// SettingsTerminal says "Terminal"
+// in the language the app shows.
+//
+// Heading of the settings of the built-in terminal.
+func SettingsTerminal() string { return In(i18n.Locale()).SettingsTerminal() }
+
+// SettingsTerminal says "Terminal"
+// in the language of msgs.
+//
+// Heading of the settings of the built-in terminal.
+func (msgs Messages) SettingsTerminal() string {
+	return Catalog.Format(msgs.locale, "settingsTerminal", nil)
+}
+
+// SettingsTerminalFont says "Font"
+// in the language the app shows.
+//
+// Setting under the Terminal heading: the font of the built-in terminal.
+func SettingsTerminalFont() string { return In(i18n.Locale()).SettingsTerminalFont() }
+
+// SettingsTerminalFont says "Font"
+// in the language of msgs.
+//
+// Setting under the Terminal heading: the font of the built-in terminal.
+func (msgs Messages) SettingsTerminalFont() string {
+	return Catalog.Format(msgs.locale, "settingsTerminalFont", nil)
+}
+
+// SettingsTerminalFontCode says "Same as code"
+// in the language the app shows.
+//
+// First choice of the terminal's font: the font chosen for code.
+func SettingsTerminalFontCode() string { return In(i18n.Locale()).SettingsTerminalFontCode() }
+
+// SettingsTerminalFontCode says "Same as code"
+// in the language of msgs.
+//
+// First choice of the terminal's font: the font chosen for code.
+func (msgs Messages) SettingsTerminalFontCode() string {
+	return Catalog.Format(msgs.locale, "settingsTerminalFontCode", nil)
+}
+
+// SettingsTerminalSize says "Text size"
+// in the language the app shows.
+//
+// Setting under the Terminal heading: the size of the terminal's text.
+func SettingsTerminalSize() string { return In(i18n.Locale()).SettingsTerminalSize() }
+
+// SettingsTerminalSize says "Text size"
+// in the language of msgs.
+//
+// Setting under the Terminal heading: the size of the terminal's text.
+func (msgs Messages) SettingsTerminalSize() string {
+	return Catalog.Format(msgs.locale, "settingsTerminalSize", nil)
+}
+
+// SettingsTerminalSizeText says "Same as the app"
+// in the language the app shows.
+//
+// First choice of the terminal's text size: it follows the size of the
+// app's text.
+func SettingsTerminalSizeText() string { return In(i18n.Locale()).SettingsTerminalSizeText() }
+
+// SettingsTerminalSizeText says "Same as the app"
+// in the language of msgs.
+//
+// First choice of the terminal's text size: it follows the size of the
+// app's text.
+func (msgs Messages) SettingsTerminalSizeText() string {
+	return Catalog.Format(msgs.locale, "settingsTerminalSizeText", nil)
+}
+
+// SettingsTerminalShell says "Shell"
+// in the language the app shows.
+//
+// Setting under the Terminal heading: the program the terminal runs.
+func SettingsTerminalShell() string { return In(i18n.Locale()).SettingsTerminalShell() }
+
+// SettingsTerminalShell says "Shell"
+// in the language of msgs.
+//
+// Setting under the Terminal heading: the program the terminal runs.
+func (msgs Messages) SettingsTerminalShell() string {
+	return Catalog.Format(msgs.locale, "settingsTerminalShell", nil)
+}
+
+// SettingsTerminalShellDefault says "Your login shell ({shell})"
+// in the language the app shows.
+//
+// Placeholder of the Shell setting while it is empty, with the shell that
+// then runs, such as /bin/zsh.
+func SettingsTerminalShellDefault(shell string) string {
+	return In(i18n.Locale()).SettingsTerminalShellDefault(shell)
+}
+
+// SettingsTerminalShellDefault says "Your login shell ({shell})"
+// in the language of msgs.
+//
+// Placeholder of the Shell setting while it is empty, with the shell that
+// then runs, such as /bin/zsh.
+func (msgs Messages) SettingsTerminalShellDefault(shell string) string {
+	return Catalog.Format(msgs.locale, "settingsTerminalShellDefault", map[string]any{"shell": shell})
+}
+
+// SettingsTerminalShellHint says "A program and its arguments, such as /bin/bash -l. It applies to the next terminal you open."
+// in the language the app shows.
+//
+// Under the Shell setting: what to type, and when it applies.
+func SettingsTerminalShellHint() string { return In(i18n.Locale()).SettingsTerminalShellHint() }
+
+// SettingsTerminalShellHint says "A program and its arguments, such as /bin/bash -l. It applies to the next terminal you open."
+// in the language of msgs.
+//
+// Under the Shell setting: what to type, and when it applies.
+func (msgs Messages) SettingsTerminalShellHint() string {
+	return Catalog.Format(msgs.locale, "settingsTerminalShellHint", nil)
+}

@@ -152,4 +152,34 @@ func (a *App) textSettings(c *ui.Context) {
 		pick(locales.SettingsFont(), locales.SettingsFontSystem(), all, &a.Settings.Font, true)
 		pick(locales.SettingsCodeFont(), locales.SettingsFontSystem(), code, &a.Settings.CodeFont, true)
 	})
+
+	// The terminal's.
+	ui.Text(c, locales.SettingsTerminal()).Bold().Padding(6, 0, 0, 0)
+	pair(func() {
+		pick(locales.SettingsTerminalFont(), locales.SettingsTerminalFontCode(), code, &a.Settings.TerminalFont, true)
+		row(locales.SettingsTerminalSize(), func() {
+			options, chosen := []string{locales.SettingsTerminalSizeText()}, locales.SettingsTerminalSizeText()
+			for _, size := range fontSizes {
+				name := strconv.Itoa(int(size))
+				options = append(options, name)
+				if size == a.Settings.TerminalFontSize {
+					chosen = name
+				}
+			}
+			if ui.Select(c, &chosen, options).Label(locales.SettingsTerminalSize()).FillWidth().Changed() {
+				size, _ := strconv.Atoi(chosen) // 0 for the text's
+				a.Settings.TerminalFontSize = float32(size)
+				a.changed()
+			}
+		})
+	})
+	pair(func() {
+		row(locales.SettingsTerminalShell(), func() {
+			if ui.TextInput(c, &a.Settings.TerminalShell).Label(locales.SettingsTerminalShell()).
+				Placeholder(locales.SettingsTerminalShellDefault(defaultShell())).Font(mono()).FillWidth().Changed() {
+				a.changed()
+			}
+			ui.Text(c, locales.SettingsTerminalShellHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+		})
+	})
 }

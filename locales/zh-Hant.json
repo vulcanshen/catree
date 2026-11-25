@@ -257,5 +257,13 @@
   "conflictTyped": "這一處衝突最後的內容",
   "terminalTooltip": "在這個 repo 的目錄開終端機，再按一次收起來（⌃`）",
   "terminalHide": "收起終端機",
-  "terminalFailed": "終端機開不起來：{reason}"
+  "terminalFailed": "終端機開不起來：{reason}",
+  "settingsTerminal": "終端機",
+  "settingsTerminalFont": "字型",
+  "settingsTerminalFontCode": "跟程式碼一樣",
+  "settingsTerminalSize": "文字大小",
+  "settingsTerminalSizeText": "跟介面一樣",
+  "settingsTerminalShell": "Shell",
+  "settingsTerminalShellDefault": "你的登入 shell（{shell}）",
+  "settingsTerminalShellHint": "程式和它的參數，例如 /bin/bash -l。下次開啟終端機時生效。"
 }
