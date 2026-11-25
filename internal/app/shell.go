@@ -401,13 +401,14 @@ func (s *Shell) slideTab(tab *App, from float32, now time.Time) {
 
 // dragTab moves a tab along the bar with the pointer that presses it:
 // past the middle of the tab beside it, the two change places. It reports
-// whether the tab is being dragged, by dragX from its place.
-func (s *Shell) dragTab(pill ui.Element, i int) bool {
+// whether the tab is being dragged, by dragX from its place. The pill is
+// what the pointer holds, in a frame that keeps its place.
+func (s *Shell) dragTab(frame, pill ui.Element, i int) bool {
 	tab := s.tabs[i]
 	if s.widths == nil {
 		s.widths = map[*App]float32{}
 	}
-	s.widths[tab] = pill.Bounds().W
+	s.widths[tab] = frame.Bounds().W
 	dx, _, ok := pill.Dragged()
 	if !ok {
 		if s.dragged == tab && !pill.Pressed() {
@@ -466,73 +467,93 @@ func (s *Shell) tabBar(c *ui.Context, themed *App) {
 		bar = themed.theme.Color("crust")
 	}
 	room := c.TitleBar()
+	// A line under the tabs, which the frame of the one shown opens: it is
+	// of a piece with what is under it.
+	edge := theme.Mix(bar, t.Text, 0.22)
 	ui.Row(c).FillWidth().MinHeight(max(room.Height, fs(36))).AlignItems(ui.End).
-		Padding(6, room.Right+8, 0, room.Left+8).Gap(2).Background(bar).DragWindow().Children(func() {
+		Padding(6, room.Right+8, 0, room.Left+8).Gap(2).Background(bar).DragWindow().
+		Draw(func(p *ui.Painter, b ui.Rect) {
+			p.Line(b.X, b.Y+b.H-0.5, b.X+b.W, b.Y+b.H-0.5, 1, edge)
+		}).Children(func() {
 		for i, tab := range s.tabs {
 			active := i == s.active
 			name := filepath.Base(tab.repo.Dir)
-			pill := ui.Row(c.Key(tab.repo.Dir)).AlignItems(ui.Center).Gap(6).Padding(6, 6, 6, 10).
-				Radius(8, 8, 0, 0).Shrink(1).Tooltip(tilde(tab.repo.Dir)).Cursor(ui.CursorPointer)
-			text := t.TextMuted
-			switch {
-			case active:
-				pill.Background(t.Background)
-				text = t.Text
-			case pill.Hovered():
-				pill.Background(theme.Mix(bar, t.Text, 0.1))
+			// The frame keeps its place in the bar; the pill in it, with
+			// the name, is what the pointer drags.
+			frame := ui.Row(c.Key(tab.repo.Dir)).Padding(4, 4, 5, 4).Radius(8, 8, 0, 0).Shrink(1).
+				BorderWidth(1, 1, 0, 1).BorderColor(ui.RGBA(0, 0, 0, 0))
+			if active {
+				frame.Background(t.Background).BorderColor(edge)
 			}
-			s.now = c.Now()
-			if sl, ok := s.slides[tab]; ok {
-				if x, moving := sl.at(s.now); moving {
-					pill.Translate(x, 0)
-					c.AnimationFrame()
-				} else {
-					delete(s.slides, tab)
+			var pill ui.Element
+			frame.Children(func() {
+				pill = ui.Row(c).AlignItems(ui.Center).Gap(6).Padding(3, 4, 3, 8).
+					Radius(6).Shrink(1).Tooltip(tilde(tab.repo.Dir)).Cursor(ui.CursorPointer)
+				text := t.TextMuted
+				if active {
+					text = t.Text
 				}
-			}
-			if s.dragTab(pill, i) {
-				// Held by the pointer: it goes where the pointer does,
-				// over the others.
-				pill.Translate(s.dragX, 0).ZIndex(1).Background(theme.Mix(t.Background, t.Text, 0.1)).
-					Shadow(0, fs(2), fs(10), 0, ui.RGBA(0, 0, 0, 110))
-			}
-			pill.Children(func() {
-				// A paw print where changes are not committed.
-				ui.Box(c).Size(fs(10), fs(10)).Draw(func(p *ui.Painter, b ui.Rect) {
-					if tab.wip {
-						drawPaw(p, b.X+b.W/2, b.Y+b.H/2, b.W, 0, t.Warning)
+				if pill.Hovered() {
+					if active {
+						pill.Background(theme.Mix(t.Background, t.Text, 0.08))
+					} else {
+						pill.Background(theme.Mix(bar, t.Text, 0.1))
+					}
+				}
+				s.now = c.Now()
+				if sl, ok := s.slides[tab]; ok {
+					if x, moving := sl.at(s.now); moving {
+						pill.Translate(x, 0)
+						c.AnimationFrame()
+					} else {
+						delete(s.slides, tab)
+					}
+				}
+				if s.dragTab(frame, pill, i) {
+					frame.ZIndex(1)
+					// Held by the pointer: it goes where the pointer does,
+					// over the others.
+					pill.Translate(s.dragX, 0).ZIndex(1).Background(theme.Mix(t.Background, t.Text, 0.1)).
+						Shadow(0, fs(2), fs(10), 0, ui.RGBA(0, 0, 0, 110))
+				}
+				pill.Children(func() {
+					// A paw print where changes are not committed.
+					ui.Box(c).Size(fs(10), fs(10)).Draw(func(p *ui.Painter, b ui.Rect) {
+						if tab.wip {
+							drawPaw(p, b.X+b.W/2, b.Y+b.H/2, b.W, 0, t.Warning)
+						}
+					})
+					label := ui.Text(c, name).MaxLines(1).Shrink(1).TextColor(text)
+					if active {
+						label.Bold()
+					}
+					// What the last fetch found on the remote, or that it failed.
+					switch n := tab.behind(); {
+					case tab.fetchFailed:
+						// Why, under the pointer; a click says it in the tab.
+						mark := ui.Text(c, "!").FontSize(fs(11)).Bold().TextColor(t.Danger).Padding(0, 3).Radius(3).
+							Role(ui.RoleButton).Label(locales.TabFetchFailed(tab.fetchErr)).Tooltip(locales.TabFetchFailed(tab.fetchErr))
+						if mark.Hovered() {
+							mark.Background(theme.Mix(bar, t.Danger, 0.3))
+						}
+						if mark.Clicked() {
+							s.later(func() {
+								s.show(slices.Index(s.tabs, tab))
+								tab.notice = locales.TabFetchFailed(tab.fetchErr)
+							})
+						}
+					case n > 0:
+						ui.Text(c, "↓"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(tab.pullColor(t))
+					}
+					if closeButton(c, locales.TabClose(name), text) {
+						s.later(func() { s.Close(i) })
 					}
 				})
-				label := ui.Text(c, name).MaxLines(1).Shrink(1).TextColor(text)
-				if active {
-					label.Bold()
-				}
-				// What the last fetch found on the remote, or that it failed.
-				switch n := tab.behind(); {
-				case tab.fetchFailed:
-					// Why, under the pointer; a click says it in the tab.
-					mark := ui.Text(c, "!").FontSize(fs(11)).Bold().TextColor(t.Danger).Padding(0, 3).Radius(3).
-						Role(ui.RoleButton).Label(locales.TabFetchFailed(tab.fetchErr)).Tooltip(locales.TabFetchFailed(tab.fetchErr))
-					if mark.Hovered() {
-						mark.Background(theme.Mix(bar, t.Danger, 0.3))
-					}
-					if mark.Clicked() {
-						s.later(func() {
-							s.show(slices.Index(s.tabs, tab))
-							tab.notice = locales.TabFetchFailed(tab.fetchErr)
-						})
-					}
-				case n > 0:
-					ui.Text(c, "↓"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(tab.pullColor(t))
-				}
-				if closeButton(c, locales.TabClose(name), text) {
-					s.later(func() { s.Close(i) })
-				}
 			})
-			if pill.Clicked() && !active {
+			if (pill.Clicked() || frame.Clicked()) && !active {
 				s.later(func() { s.show(i) })
 			}
-			pill.ContextMenu(func(m *ui.Menu) { s.tabMenu(m, c, i) })
+			frame.ContextMenu(func(m *ui.Menu) { s.tabMenu(m, c, i) })
 		}
 		// Without a repository the window itself says how to open one.
 		// The + is as high as a tab, its mark in the middle.
