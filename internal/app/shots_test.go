@@ -44,6 +44,23 @@ func TestShots(t *testing.T) {
 	narrower.Frame()
 	shot(narrower, "narrower")
 
+	// A small window with the largest text, and changes not committed.
+	ds := dirty(t)
+	drepo, err := git.Open(ds.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	big := New(drepo)
+	big.Settings.FontSize = 20
+	big.Load()
+	small := ui.NewTester(big.View, 800, 900)
+	small.Frame()
+	small.Frame()
+	click(t, small, locales.WipTitle())
+	shot(small, "small")
+	big.Settings.FontSize = 0
+	small.Frame()
+
 	// A tab held by the pointer.
 	one, two := gittest.Sample(t), gittest.Sample(t)
 	s, tt := shell(t)

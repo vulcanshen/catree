@@ -53,6 +53,10 @@ type Shell struct {
 	dragged *App
 	dragX   float32
 	widths  map[*App]float32
+	// The tabs on their way to their places: one let go, and those that
+	// made room for the one dragged.
+	slides map[*App]slide
+	now    time.Time // of the frame being built
 	// Now is the time, which tests set.
 	Now    func() time.Time
 	title  string
@@ -369,6 +373,32 @@ func closeButton(c *ui.Context, label string, color ui.Color) bool {
 	return btn.Clicked()
 }
 
+// A slide is something on its way to its place, from so far off it.
+type slide struct {
+	from  float32
+	since time.Time
+}
+
+const slideTime = 180 * time.Millisecond
+
+// at is how far off its place it is now, and whether it is still moving.
+func (sl slide) at(now time.Time) (float32, bool) {
+	k := float32(now.Sub(sl.since)) / float32(slideTime)
+	if k >= 1 || k < 0 {
+		return 0, false
+	}
+	k = 1 - k
+	return sl.from * k * k * k, true // fast, then gently
+}
+
+// slideTab starts a tab from so far off its place.
+func (s *Shell) slideTab(tab *App, from float32, now time.Time) {
+	if s.slides == nil {
+		s.slides = map[*App]slide{}
+	}
+	s.slides[tab] = slide{from, now}
+}
+
 // dragTab moves a tab along the bar with the pointer that presses it:
 // past the middle of the tab beside it, the two change places. It reports
 // whether the tab is being dragged, by dragX from its place.
@@ -381,7 +411,9 @@ func (s *Shell) dragTab(pill ui.Element, i int) bool {
 	dx, _, ok := pill.Dragged()
 	if !ok {
 		if s.dragged == tab && !pill.Pressed() {
+			// Let go: it slides to its place from where it was held.
 			s.dragged = nil
+			s.slideTab(tab, s.dragX, s.now)
 		}
 		return s.dragged == tab
 	}
@@ -397,10 +429,14 @@ func (s *Shell) dragTab(pill ui.Element, i int) bool {
 		return true
 	}
 	if w := s.widths[s.tabs[to]]; w > 0 && max(s.dragX, -s.dragX) > w/2 {
+		// The other makes room, sliding by the width of this one.
+		own := s.widths[tab] + 2
 		if s.dragX > 0 {
-			s.dragX -= w
+			s.dragX -= w + 2
+			s.slideTab(s.tabs[to], own, s.now)
 		} else {
-			s.dragX += w
+			s.dragX += w + 2
+			s.slideTab(s.tabs[to], -own, s.now)
 		}
 		s.later(func() { s.Move(i, to) })
 	}
@@ -444,6 +480,15 @@ func (s *Shell) tabBar(c *ui.Context, themed *App) {
 				text = t.Text
 			case pill.Hovered():
 				pill.Background(theme.Mix(bar, t.Text, 0.1))
+			}
+			s.now = c.Now()
+			if sl, ok := s.slides[tab]; ok {
+				if x, moving := sl.at(s.now); moving {
+					pill.Translate(x, 0)
+					c.AnimationFrame()
+				} else {
+					delete(s.slides, tab)
+				}
 			}
 			if s.dragTab(pill, i) {
 				// Held by the pointer: it goes where the pointer does,

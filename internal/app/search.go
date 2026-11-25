@@ -176,7 +176,7 @@ func (a *App) searchField(c *ui.Context) {
 	}
 	// With a key: what shows before it comes and goes, and it keeps the focus.
 	field := ui.SearchField(c.Key("search"), &s.query).Placeholder(locales.SearchPlaceholder()).Label(locales.SearchLabel()).
-		Tooltip(locales.SearchLabel()).Width(fs(240))
+		Tooltip(locales.SearchLabel()).Width(fs(240)).Shrink(1).MinWidth(fs(80))
 	if s.focus {
 		s.focus = false
 		field.Focus()

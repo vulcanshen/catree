@@ -2806,13 +2806,13 @@ func (msgs Messages) MenuShowInGraph() string {
 	return Catalog.Format(msgs.locale, "menuShowInGraph", nil)
 }
 
-// HistoryButton says "History"
+// HistoryButton says "File History"
 // in the language the app shows.
 //
 // Button over a diff or a blame: list the commits that changed this file.
 func HistoryButton() string { return In(i18n.Locale()).HistoryButton() }
 
-// HistoryButton says "History"
+// HistoryButton says "File History"
 // in the language of msgs.
 //
 // Button over a diff or a blame: list the commits that changed this file.
@@ -3716,14 +3716,14 @@ func (msgs Messages) ReworkDrag() string {
 	return Catalog.Format(msgs.locale, "reworkDrag", nil)
 }
 
-// ConflictType says "Write it myself"
+// ConflictType says "Edit manually"
 // in the language the app shows.
 //
 // Button under a conflict: open a text field to type what the conflict
 // becomes, starting from the sides.
 func ConflictType() string { return In(i18n.Locale()).ConflictType() }
 
-// ConflictType says "Write it myself"
+// ConflictType says "Edit manually"
 // in the language of msgs.
 //
 // Button under a conflict: open a text field to type what the conflict

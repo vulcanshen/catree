@@ -17,9 +17,21 @@ import (
 
 // A sideRow is a row of the sidebar: a section's title, or a ref.
 type sideRow struct {
-	title string
-	kind  git.RefKind // of a section's refs
-	ref   *git.Ref
+	kind git.RefKind // of a section's refs
+	ref  *git.Ref
+}
+
+// title is that of a section, in the language shown.
+func (r sideRow) title() string {
+	switch r.kind {
+	case git.Branch:
+		return locales.SidebarBranches()
+	case git.Remote:
+		return locales.SidebarRemotes()
+	case git.Tag:
+		return locales.SidebarTags()
+	}
+	return locales.SidebarStashes()
 }
 
 func (a *App) sidebar(c *ui.Context) {
@@ -30,7 +42,7 @@ func (a *App) sidebar(c *ui.Context) {
 		if r := a.side[i].ref; r != nil {
 			return r.Name
 		}
-		return a.side[i].title
+		return a.side[i].title()
 	}
 	ui.List(c.Key("sidebar"), &a.sideUI, len(a.side)).Fill().Padding(0, listInset).Label(locales.SidebarLabel()).Background(a.look.sidebar).
 		Rows(func(row ui.ListRow) {
@@ -50,7 +62,7 @@ func (a *App) sidebar(c *ui.Context) {
 							drawTag(p, b.X+b.W/2, b.Y+b.H/2, b.W, t.TextMuted)
 						})
 					}
-					ui.Text(rc, r.title).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
+					ui.Text(rc, r.title()).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
 				})
 				return
 			}
@@ -537,8 +549,10 @@ func (a *App) fileLine(row ui.ListRow, status byte, path string, more func()) ui
 		if row.Selected() {
 			color = t.AccentText
 		}
-		ui.Text(rc, string(status)).Font(mono()).Bold().Width(fs(12)).TextColor(color)
-		ui.Text(rc, path).MaxLines(1).Grow(1).Shrink(1)
+		// The path alone gives way where the row has no room for all: cut
+		// short, which a path, one word, is not by MaxLines.
+		ui.Text(rc, string(status)).Font(mono()).Bold().Width(fs(12)).Shrink(0).TextColor(color)
+		ui.Text(rc, path).Grow(1).Shrink(1).SingleLine()
 		if more != nil {
 			more()
 		}
@@ -619,15 +633,28 @@ func (a *App) stagingView(c *ui.Context) {
 	if c.Shortcut(ui.Cmd, ui.KeyEnter) {
 		a.commit()
 	}
-	section := func(title, all string, enabled bool, do func()) ui.Element {
-		return ui.Row(c).AlignItems(ui.Center).Padding(6, 8, 6, 12).FillWidth().Children(func() {
-			ui.Text(c, title).FontSize(fs(11)).Bold().TextColor(t.TextMuted).Grow(1)
-			if ui.Button(c, all).Disabled(!enabled || a.busy).Clicked() {
+	// Narrow, the buttons of the headings are a sign, as those of the
+	// files: their words would leave the panel.
+	narrow := false
+	section := func(title, all, sign string, enabled bool, do func()) ui.Element {
+		return ui.Row(c).AlignItems(ui.Center).Padding(6, 8, 6, 12).Gap(6).FillWidth().Children(func() {
+			ui.Text(c, title).FontSize(fs(11)).Bold().TextColor(t.TextMuted).Grow(1).Shrink(1).MaxLines(1)
+			var button ui.Element
+			if narrow {
+				button = ui.Button(c, sign).Label(all).Tooltip(all)
+			} else {
+				button = ui.Button(c, all)
+			}
+			if button.Shrink(0).Disabled(!enabled || a.busy).Clicked() {
 				do()
 			}
 		})
 	}
-	ui.Column(c).Fill().Children(func() {
+	panel := ui.Column(c).Fill()
+	if w := panel.Bounds().W; w > 0 {
+		narrow = w < fs(300)
+	}
+	panel.Children(func() {
 		a.progressBanner(c)
 		// The menu of the panel, on its heading and where it has no file.
 		discardAll := func(m *ui.Menu) {
@@ -635,7 +662,7 @@ func (a *App) stagingView(c *ui.Context) {
 				a.later(func() { a.discard("", nil) })
 			}
 		}
-		section(locales.StagingUnstaged(len(unstaged)), locales.StagingStageAll(), len(unstaged) > 0,
+		section(locales.StagingUnstaged(len(unstaged)), locales.StagingStageAll(), "+", len(unstaged) > 0,
 			func() { a.change(a.repo.StageAll) }).ContextMenu(discardAll)
 		a.unstaged.Selected = &a.unstagedRow
 		a.unstaged.Key = func(i int) any { return unstaged[i].Path }
@@ -645,7 +672,7 @@ func (a *App) stagingView(c *ui.Context) {
 				Rows(func(row ui.ListRow) {
 					e := unstaged[row.Index]
 					line := a.fileLine(row, e.Unstaged, e.Path, func() {
-						if ui.Button(row.Context, "+").Label(locales.StagingStage(e.Path)).Disabled(a.busy).Clicked() {
+						if ui.Button(row.Context, "+").Shrink(0).Label(locales.StagingStage(e.Path)).Disabled(a.busy).Clicked() {
 							a.change(func() error { return a.repo.Stage(e.Path) })
 						}
 					})
@@ -673,7 +700,7 @@ func (a *App) stagingView(c *ui.Context) {
 				})
 		})
 		ui.Divider(c)
-		section(locales.StagingStaged(len(staged)), locales.StagingUnstageAll(), len(staged) > 0,
+		section(locales.StagingStaged(len(staged)), locales.StagingUnstageAll(), "−", len(staged) > 0,
 			func() { a.change(a.repo.UnstageAll) })
 		a.staged.Selected = &a.stagedRow
 		a.staged.Key = func(i int) any { return staged[i].Path }
@@ -683,7 +710,7 @@ func (a *App) stagingView(c *ui.Context) {
 				Rows(func(row ui.ListRow) {
 					e := staged[row.Index]
 					line := a.fileLine(row, e.Staged, e.Path, func() {
-						if ui.Button(row.Context, "−").Label(locales.StagingUnstage(e.Path)).Disabled(a.busy).Clicked() {
+						if ui.Button(row.Context, "−").Shrink(0).Label(locales.StagingUnstage(e.Path)).Disabled(a.busy).Clicked() {
 							a.change(func() error { return a.repo.Unstage(e.Path) })
 						}
 					})

@@ -192,7 +192,7 @@
   "menuFileHistory": "檔案歷史",
   "menuBlame": "Blame（每一行是誰改的）",
   "menuShowInGraph": "在線圖上顯示",
-  "historyButton": "歷史",
+  "historyButton": "檔案歷史",
   "blameButton": "Blame",
   "historyCount": "{count, plural, other {有 # 個 commit 改過這個檔案}}",
   "historyLoading": "正在讀取歷史…",
@@ -254,6 +254,6 @@
   "reworkNothingLeft": "全部丟掉就什麼都不剩了，這種情況請改用 reset。",
   "reworkPushedMark": "已推送",
   "reworkDrag": "拖曳可以調整順序",
-  "conflictType": "自己改",
+  "conflictType": "手動編輯",
   "conflictTyped": "這一處衝突最後的內容"
 }

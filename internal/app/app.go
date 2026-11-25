@@ -407,10 +407,6 @@ func (a *App) setRefs(refs []git.Ref) {
 	a.refs = refs
 	clear(a.refsAt)
 	a.side = a.side[:0]
-	titles := map[git.RefKind]string{
-		git.Branch: locales.SidebarBranches(), git.Remote: locales.SidebarRemotes(),
-		git.Tag: locales.SidebarTags(), git.Stash: locales.SidebarStashes(),
-	}
 	last := git.RefKind(255)
 	for i := range refs {
 		ref := &refs[i]
@@ -419,7 +415,7 @@ func (a *App) setRefs(refs []git.Ref) {
 		}
 		if ref.Kind != last {
 			last = ref.Kind
-			a.side = append(a.side, sideRow{title: titles[ref.Kind], kind: ref.Kind})
+			a.side = append(a.side, sideRow{kind: ref.Kind})
 		}
 		a.side = append(a.side, sideRow{ref: ref})
 	}
@@ -884,7 +880,12 @@ func (a *App) toolbar(c *ui.Context) {
 	if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyZ) {
 		a.Redo()
 	}
-	ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+	bar := ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).FillWidth()
+	// Ten buttons with their words, and what the bar says between them.
+	if w := bar.Bounds().W; w > 0 {
+		compactTools = w < fs(10*78+160)
+	}
+	bar.Children(func() {
 		undo, redo := locales.UndoNothing(), locales.RedoNothing()
 		if last != nil {
 			undo = locales.UndoTooltip(describe(last))

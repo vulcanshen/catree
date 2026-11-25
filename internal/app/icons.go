@@ -34,10 +34,25 @@ var (
 // toolButton is a button of the toolbar: its icon over its label. It
 // reports a click.
 func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled bool) bool {
-	return ui.Button(c, "").Label(label).Tooltip(tooltip).Disabled(!enabled).Padding(5, 10).MinWidth(58).Children(func() {
+	if compactTools {
+		// The icon alone: its word is said under the pointer.
+		if tooltip == "" {
+			tooltip = label
+		} else {
+			tooltip = label + ": " + tooltip
+		}
+		return ui.Button(c, "").Label(label).Tooltip(tooltip).Disabled(!enabled).Padding(7, 9).Shrink(0).Children(func() {
+			ui.Icon(c, icon).FontSize(fs(18))
+		}).Clicked()
+	}
+	return ui.Button(c, "").Label(label).Tooltip(tooltip).Disabled(!enabled).Padding(5, 10).MinWidth(58).Shrink(0).Children(func() {
 		ui.Column(c).AlignItems(ui.Center).Gap(2).Grow(1).Children(func() {
 			ui.Icon(c, icon).FontSize(fs(18))
 			ui.Text(c, label).FontSize(fs(11)).SingleLine()
 		})
 	}).Clicked()
 }
+
+// compactTools: the window is too narrow for the words of the toolbar's
+// buttons, as the toolbar last found.
+var compactTools bool

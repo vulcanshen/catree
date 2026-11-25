@@ -1050,7 +1050,7 @@
   "@menuShowInGraph": {
     "description": "Item of the menu of a commit listed outside the graph: go back to the graph with this commit selected."
   },
-  "historyButton": "History",
+  "historyButton": "File History",
   "@historyButton": {
     "description": "Button over a diff or a blame: list the commits that changed this file."
   },
@@ -1298,7 +1298,7 @@
   "@reworkDrag": {
     "description": "Tooltip of the grip of a commit in the interactive rebase dialog."
   },
-  "conflictType": "Write it myself",
+  "conflictType": "Edit manually",
   "@conflictType": {
     "description": "Button under a conflict: open a text field to type what the conflict becomes, starting from the sides."
   },
