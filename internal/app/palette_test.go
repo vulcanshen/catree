@@ -20,7 +20,7 @@ func TestRankCommands(t *testing.T) {
 	}
 	for query, want := range map[string][]string{
 		"":        {"Fetch", "Check out feature", "Go to feature", "Push"},
-		"fe":      {"Fetch", "Go to feature", "Check out feature"}, // at the start, then the sooner
+		"fe":      {"Fetch", "Check out feature", "Go to feature"}, // at the start of a word, as they came
 		"gtf":     {"Go to feature"},                               // its letters in order
 		"remotes": {"Fetch"},                                       // in what it does
 		"zzz":     nil,

@@ -145,9 +145,10 @@ func (a *App) commitCommands(query string) []Command {
 }
 
 // rank returns the commands that have the words, the nearest first: the
-// words whole in the name, sooner the better and best at the start of a
-// word, then their letters in order, then the words in the detail. The
-// words are in lower case; without any, all the commands as they are.
+// words whole in the name, at the start of a word, then inside one, the
+// sooner the better, then their letters in order, then the words in the
+// detail; as near, in the order they came. The words are in lower case;
+// without any, all the commands as they are.
 func rank(cmds []Command, query string) []Command {
 	if query == "" {
 		return cmds
@@ -163,7 +164,7 @@ func rank(cmds []Command, query string) []Command {
 		if at := strings.Index(name, query); at >= 0 {
 			score = 3000 - at
 			if at == 0 || name[at-1] == ' ' || name[at-1] == '/' {
-				score += 500
+				score = 3500
 			}
 		} else if span, ok := scattered(name, query); ok {
 			score = 2000 - span
@@ -227,11 +228,14 @@ func (a *App) paletteView(c *ui.Context) {
 			case field.Submitted() && p.row < len(cmds):
 				run(cmds[p.row])
 			}
+			// As high with few commands as with many: it stays in its place.
 			if len(cmds) == 0 {
-				ui.Text(c, locales.PaletteNone()).TextColor(t.TextMuted).Padding(8, 4)
+				ui.Column(c).Height(fs(340)).FillWidth().Children(func() {
+					ui.Text(c, locales.PaletteNone()).TextColor(t.TextMuted).Padding(8, 4)
+				})
 				return
 			}
-			ui.Scroll(c).MaxHeight(fs(340)).FillWidth().Children(func() {
+			ui.Scroll(c).Height(fs(340)).FillWidth().Children(func() {
 				ui.Column(c).FillWidth().Children(func() {
 					for i, cmd := range cmds {
 						row := ui.Row(c.Key(i)).Role(ui.RoleButton).Label(cmd.Name).Padding(6, 10).Gap(12).Radius(6).
