@@ -1410,20 +1410,6 @@ func (msgs Messages) SyncNoUpstream() string {
 	return Catalog.Format(msgs.locale, "syncNoUpstream", nil)
 }
 
-// SyncDiverged says "Can't pull: this branch and the remote one each have commits the other doesn't. They need a merge or a rebase, which …"
-// in the language the app shows.
-//
-// Shown in the toolbar when Pull finds commits on both sides.
-func SyncDiverged() string { return In(i18n.Locale()).SyncDiverged() }
-
-// SyncDiverged says "Can't pull: this branch and the remote one each have commits the other doesn't. They need a merge or a rebase, which …"
-// in the language of msgs.
-//
-// Shown in the toolbar when Pull finds commits on both sides.
-func (msgs Messages) SyncDiverged() string {
-	return Catalog.Format(msgs.locale, "syncDiverged", nil)
-}
-
 // MenuMerge says "Merge {name} into {into}"
 // in the language the app shows.
 //

@@ -15,10 +15,10 @@ func (a *App) fetch() {
 	a.operate("fetch", "", a.chosenHash(), a.repo.Fetch)
 }
 
-// pull moves the branch checked out forward to its upstream.
+// pull brings the upstream's commits into the branch checked out.
 func (a *App) pull() {
 	a.working = locales.Pulling()
-	a.operate("pull", a.repo.Branch(), "", a.repo.Pull)
+	a.operate("pull", a.repo.Branch(), "", func() error { return stopped(a.repo.Pull()) })
 }
 
 // push sends the branch checked out to its remote. Nothing here moves,
@@ -38,8 +38,6 @@ func (a *App) explain(err error) string {
 		return locales.SyncDetached()
 	case errors.Is(err, git.ErrNoUpstream):
 		return locales.SyncNoUpstream()
-	case errors.Is(err, git.ErrDiverged):
-		return locales.SyncDiverged()
 	}
 	// Git's own words for the commonest refusal of all.
 	if strings.Contains(err.Error(), "would be overwritten") {

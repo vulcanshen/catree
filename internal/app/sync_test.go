@@ -52,15 +52,22 @@ func TestFetchThenPull(t *testing.T) {
 	}
 }
 
-func TestPullRefusesWhatIsNotForward(t *testing.T) {
+// With commits on both sides, a pull merges the upstream in.
+func TestPullMergesWhenBothSidesHaveCommits(t *testing.T) {
 	s := gittest.WithRemote(t)
-	ahead(t, s)
+	theirs := ahead(t, s)
 	mine := s.Commit("Mine", "mine.txt", "m\n")
 	a, tt := open(t, s)
 	click(t, tt, locales.PullButton())
-	wantTexts(t, tt, "↓1", "↑1")
-	if got := s.Git("rev-parse", "main"); got != mine || a.notice != locales.SyncDiverged() {
-		t.Errorf("main at %s, want %s; notice %q", got, mine, a.notice)
+	if a.notice != "" {
+		t.Fatal(a.notice)
+	}
+	if got := s.Git("rev-parse", "main^1", "main^2"); got != mine+"\n"+theirs {
+		t.Errorf("the parents of main are %q", got)
+	}
+	click(t, tt, locales.UndoButton())
+	if got := s.Git("rev-parse", "main"); got != mine {
+		t.Errorf("after undo: main at %s, want %s", got, mine)
 	}
 }
 

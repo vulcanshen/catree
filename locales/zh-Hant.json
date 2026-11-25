@@ -96,7 +96,6 @@
   "opFetch": "：抓取",
   "opPull": "：拉取 {name}",
   "syncNoUpstream": "這個分支還沒有對應的遠端分支，沒有東西可以拉。請先推送。",
-  "syncDiverged": "沒辦法拉取：你這邊和遠端各有對方沒有的 commit，要用 merge 或 rebase 才能合在一起，Catree 還沒有這個功能。",
   "menuMerge": "把 {name} 合併進 {into}",
   "opMerge": "：合併 {name}",
   "stashButton": "暫存",
