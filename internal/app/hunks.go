@@ -23,9 +23,10 @@ func (a *App) partly() bool {
 	return e.Unstaged == 'M'
 }
 
-// hunkActions is the button on the change under the pointer, in the
-// diff of an uncommitted change: it stages that change alone, or takes
-// it alone out of what is staged.
+// hunkActions are the buttons on the change under the pointer, in the
+// diff of an uncommitted change: one stages that change alone, or takes
+// it alone out of what is staged, and one throws it away, of what is not
+// staged.
 func (a *App) hunkActions(c *ui.Context, bar ui.Element, h *editor.DiffHunkActions) {
 	t := c.Theme()
 	label := locales.HunkStage()
@@ -33,47 +34,164 @@ func (a *App) hunkActions(c *ui.Context, bar ui.Element, h *editor.DiffHunkActio
 		label = locales.HunkUnstage()
 	}
 	index := h.Index
-	bar.Row().Children(func() {
-		btn := ui.ButtonBase(c).Key("hunk").Padding(1, t.Space(2)).Radius(t.Radius-2).
+	button := func(key, label string) bool {
+		btn := ui.ButtonBase(c).Key(key).Padding(1, t.Space(2)).Radius(t.Radius-2).
 			Background(t.Surface).Border(1, t.Border).Label(label)
 		btn.Children(func() { ui.Text(c, label).FontSize(max(11, t.FontSize-2)) })
-		if btn.Clicked() {
-			a.later(func() { a.applyHunk(index) })
+		return btn.Clicked()
+	}
+	bar.Row().Gap(4).Children(func() {
+		if button("hunk", label) {
+			a.later(func() { a.applyPart(inHunk(a.diff, index)) })
+		}
+		if !a.openStaged && button("discard", locales.HunkDiscard()) {
+			a.later(func() { a.discardPart(inHunk(a.diff, index)) })
 		}
 	})
 }
 
-// applyHunk stages the change of the diff with that number, or unstages
-// it: the index gets the file with that change in, or out.
-func (a *App) applyHunk(i int) {
-	if a.diff == nil || !a.partly() {
-		return
+// A chosen says of a line of a side of the diff whether it is among those
+// an action is for.
+type chosen func(side editor.DiffSide, line int) bool
+
+// inHunk chooses the lines of the change with that number.
+func inHunk(d *editor.DiffState, i int) chosen {
+	if d == nil {
+		return nil
 	}
-	hunks := a.diff.Hunks()
+	hunks := d.Hunks()
 	if i < 0 || i >= len(hunks) {
-		return
+		return nil
 	}
-	h, e, staged := hunks[i], *a.openEntry, a.openStaged
-	oldLines, newLines := strings.SplitAfter(a.diffOld, "\n"), strings.SplitAfter(a.diffNew, "\n")
-	var text string
-	if staged {
-		// Old is HEAD and new the index, which loses the change.
-		text = join(newLines[:h.NewStart], oldLines[h.OldStart:h.OldEnd], newLines[h.NewEnd:])
-	} else {
-		// Old is the index, which gains the change, and new the file.
-		text = join(oldLines[:h.OldStart], newLines[h.NewStart:h.NewEnd], oldLines[h.OldEnd:])
+	h := hunks[i]
+	return func(side editor.DiffSide, line int) bool {
+		if side == editor.DiffOld {
+			return line >= h.OldStart && line < h.OldEnd
+		}
+		return line >= h.NewStart && line < h.NewEnd
 	}
-	a.changeKeeping(e.Path, staged, func() error { return a.repo.StageText(e.Path, text) })
 }
 
-func join(parts ...[]string) string {
+// inLines chooses the lines selected by their numbers, which are of one
+// side.
+func inLines(r editor.DiffLineRange) chosen {
+	return func(side editor.DiffSide, line int) bool { return side == r.Side && line >= r.Start && line <= r.End }
+}
+
+// selectedChanges is how many of the lines selected by their numbers are
+// changes: lines the old side loses or the new side gains.
+func (a *App) selectedChanges() (r editor.DiffLineRange, n int) {
+	if a.diff == nil || !a.partly() {
+		return r, 0
+	}
+	r, ok := a.diff.SelectedLines()
+	if !ok {
+		return r, 0
+	}
+	for _, h := range a.diff.Hunks() {
+		from, to := h.NewStart, h.NewEnd
+		if r.Side == editor.DiffOld {
+			from, to = h.OldStart, h.OldEnd
+		}
+		n += max(0, min(to, r.End+1)-max(from, r.Start))
+	}
+	return r, n
+}
+
+// part is the text between the two of a diff: the old one with the
+// changes chosen, when with is set, or the new one without them. A line
+// chosen on the old side is one the change deletes, and on the new side
+// one it adds.
+func part(oldText, newText string, hunks []editor.DiffHunk, of chosen, with bool) string {
+	oldLines, newLines := strings.SplitAfter(oldText, "\n"), strings.SplitAfter(newText, "\n")
 	var b strings.Builder
-	for _, part := range parts {
-		for _, line := range part {
+	write := func(lines []string) {
+		for _, line := range lines {
 			b.WriteString(line)
 		}
 	}
+	oldAt, newAt := 0, 0
+	for _, h := range hunks {
+		if with {
+			write(oldLines[oldAt:h.OldStart])
+		} else {
+			write(newLines[newAt:h.NewStart])
+		}
+		// What is left of the old lines, then what there is of the new.
+		for i := h.OldStart; i < h.OldEnd; i++ {
+			if of(editor.DiffOld, i) != with {
+				b.WriteString(oldLines[i])
+			}
+		}
+		for i := h.NewStart; i < h.NewEnd; i++ {
+			if of(editor.DiffNew, i) == with {
+				b.WriteString(newLines[i])
+			}
+		}
+		oldAt, newAt = h.OldEnd, h.NewEnd
+	}
+	if with {
+		write(oldLines[oldAt:])
+	} else {
+		write(newLines[newAt:])
+	}
 	return b.String()
+}
+
+// applyHunk stages the change of the diff with that number, or unstages
+// it.
+func (a *App) applyHunk(i int) { a.applyPart(inHunk(a.diff, i)) }
+
+// applyPart stages the changes chosen of the diff, or unstages them: the
+// index gets the file with them in, or out.
+func (a *App) applyPart(of chosen) {
+	if a.diff == nil || !a.partly() || of == nil {
+		return
+	}
+	e, staged := *a.openEntry, a.openStaged
+	// Staged, old is HEAD and new the index, which loses the changes;
+	// else old is the index, which gains them, and new the file.
+	text := part(a.diffOld, a.diffNew, a.diff.Hunks(), of, !staged)
+	a.changeKeeping(e.Path, staged, func() error { return a.repo.StageText(e.Path, text) })
+}
+
+// discardPart throws away the changes chosen of the diff of what is not
+// staged: the file loses them. It is a step, as the discard of a file.
+func (a *App) discardPart(of chosen) {
+	if a.diff == nil || !a.partly() || a.openStaged || a.ops == nil || of == nil {
+		return
+	}
+	e := *a.openEntry
+	text := part(a.diffOld, a.diffNew, a.diff.Hunks(), of, false)
+	a.changeKeeping(e.Path, false, func() error { return a.ops.DiscardText(e.Path, e.Path, text) })
+}
+
+// linesBar says, over the diff of an uncommitted change, that its lines
+// can be chosen by their numbers, and has what to do with those chosen.
+func (a *App) linesBar(c *ui.Context) {
+	if !a.partly() {
+		return
+	}
+	t := c.Theme()
+	r, n := a.selectedChanges()
+	ui.Row(c).Padding(4, 12).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+		if n == 0 {
+			ui.Text(c, locales.LinesHint()).FontSize(fs(12)).TextColor(t.TextMuted).Grow(1).Shrink(1).MaxLines(1)
+			return
+		}
+		ui.Text(c, locales.LinesSelected(n)).FontSize(fs(12)).Grow(1).Shrink(1).MaxLines(1)
+		label := locales.LinesStage()
+		if a.openStaged {
+			label = locales.LinesUnstage()
+		}
+		if ui.Button(c, label).Clicked() {
+			a.later(func() { a.applyPart(inLines(r)) })
+		}
+		if !a.openStaged && ui.Button(c, locales.LinesDiscard()).Clicked() {
+			a.later(func() { a.discardPart(inLines(r)) })
+		}
+	})
+	ui.Divider(c)
 }
 
 // changeKeeping changes the index as change does, then shows the same

@@ -753,6 +753,7 @@ func (a *App) diffBody(c *ui.Context) {
 	case a.diff != nil:
 		ui.Column(c).Grow(1).FillWidth().Children(func() {
 			a.diffSides(c)
+			a.linesBar(c)
 			editor.DiffView(c, a.diff).Grow(1).FillWidth()
 		})
 	default:

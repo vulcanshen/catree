@@ -21,6 +21,10 @@ type File struct {
 	Mode os.FileMode `json:"mode,omitempty"`
 	// Untracked: git did not know the file, so the discard deleted it.
 	Untracked bool `json:"untracked,omitempty"`
+	// After is the name of the copy of what the discard left, when it
+	// threw away a part of the changes only; "" when it left what the
+	// index has.
+	After string `json:"after,omitempty"`
 }
 
 func (l *Log) backups() string { return filepath.Join(filepath.Dir(l.path), "backup") }
@@ -93,9 +97,53 @@ func (l *Log) Discard(label string, paths []string) error {
 	return l.discard(files)
 }
 
+// DiscardText throws away a part of the changes of a file that are not
+// staged: the file is left with text. It is a step as Discard is.
+func (l *Log) DiscardText(label, path, text string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	snap, err := Take(l.repo)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(l.backups(), 0o755); err != nil {
+		return err
+	}
+	data, mode, hash, err := content(l.abs(path))
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256([]byte(text))
+	f := File{Path: path, Blob: hash, Mode: mode, After: hex.EncodeToString(sum[:])}
+	for name, data := range map[string][]byte{f.Blob: data, f.After: []byte(text)} {
+		if blob := filepath.Join(l.backups(), name); !exists(blob) {
+			if err := os.WriteFile(blob, data, 0o644); err != nil {
+				return err
+			}
+		}
+	}
+	l.Steps = append(l.Steps[:l.Done], Step{Kind: "discard", Label: label, When: time.Now(), Before: snap, After: snap, Files: []File{f}})
+	l.Done = len(l.Steps)
+	l.prune(time.Now())
+	if err := l.save(); err != nil {
+		return err
+	}
+	return l.discard(l.Steps[l.Done-1].Files)
+}
+
 func (l *Log) discard(files []File) error {
 	var tracked []string
 	for _, f := range files {
+		if f.After != "" {
+			data, err := os.ReadFile(filepath.Join(l.backups(), f.After))
+			if err != nil {
+				return err
+			}
+			if err := os.WriteFile(l.abs(f.Path), data, f.Mode.Perm()); err != nil {
+				return err
+			}
+			continue
+		}
 		if !f.Untracked {
 			tracked = append(tracked, f.Path)
 			continue
@@ -122,7 +170,11 @@ func (l *Log) undiscard(step *Step) error {
 		return err
 	}
 	for _, f := range step.Files {
-		if f.Untracked {
+		if f.After != "" {
+			if _, _, hash, err := content(l.abs(f.Path)); err != nil || hash != f.After {
+				return ErrLocalChanges
+			}
+		} else if f.Untracked {
 			if exists(l.abs(f.Path)) {
 				return ErrLocalChanges
 			}
@@ -203,7 +255,7 @@ func (l *Log) sweep() {
 	used := map[string]bool{}
 	for _, step := range l.Steps {
 		for _, f := range step.Files {
-			used[f.Blob] = true
+			used[f.Blob], used[f.After] = true, true
 		}
 	}
 	for _, e := range entries {

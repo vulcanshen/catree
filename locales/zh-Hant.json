@@ -223,5 +223,11 @@
   "diffStaged": "已經 stage 的",
   "diffWorkFile": "現在的檔案",
   "blameAbout": "{what}：每一行是哪個 commit 寫的，最新的 commit 在上面",
-  "blameLines": "{count, plural, other {# 行}}"
+  "blameLines": "{count, plural, other {# 行}}",
+  "hunkDiscard": "捨棄這一段",
+  "linesHint": "點或拖曳行號，可以只選其中幾行",
+  "linesSelected": "{count, plural, other {選了 # 行修改}}",
+  "linesStage": "Stage 這幾行",
+  "linesUnstage": "Unstage 這幾行",
+  "linesDiscard": "捨棄這幾行"
 }

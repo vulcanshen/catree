@@ -1177,5 +1177,29 @@
   "blameLines": "{count, plural, one {# line} other {# lines}}",
   "@blameLines": {
     "description": "In a blame, beside a commit: how many lines of the file as it is are that commit's."
+  },
+  "hunkDiscard": "Discard this change",
+  "@hunkDiscard": {
+    "description": "Button on a change of the diff of an unstaged file: throw that change away. It can be undone."
+  },
+  "linesHint": "Click or drag the line numbers to choose single lines",
+  "@linesHint": {
+    "description": "Over the diff of an uncommitted change, while no line is selected."
+  },
+  "linesSelected": "{count, plural, one {# changed line selected} other {# changed lines selected}}",
+  "@linesSelected": {
+    "description": "Over the diff of an uncommitted change: how many changed lines are selected by their numbers."
+  },
+  "linesStage": "Stage these lines",
+  "@linesStage": {
+    "description": "Button: stage only the selected lines."
+  },
+  "linesUnstage": "Unstage these lines",
+  "@linesUnstage": {
+    "description": "Button: take only the selected lines out of what is staged."
+  },
+  "linesDiscard": "Discard these lines",
+  "@linesDiscard": {
+    "description": "Button: throw away only the selected lines of the unstaged changes. It can be undone."
   }
 }

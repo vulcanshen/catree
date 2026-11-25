@@ -640,7 +640,7 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 				a.styleDiff()
 				a.diffOld, a.diffNew = before, after
 				if a.partly() {
-					a.diff.HunkActions, a.diff.RenderHunkActions = true, a.hunkActions
+					a.diff.HunkActions, a.diff.RenderHunkActions, a.diff.LineSelection = true, a.hunkActions, true
 				}
 			}
 		})

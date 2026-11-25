@@ -3265,3 +3265,93 @@ func BlameLines(count int) string { return In(i18n.Locale()).BlameLines(count) }
 func (msgs Messages) BlameLines(count int) string {
 	return Catalog.Format(msgs.locale, "blameLines", map[string]any{"count": count})
 }
+
+// HunkDiscard says "Discard this change"
+// in the language the app shows.
+//
+// Button on a change of the diff of an unstaged file: throw that change
+// away. It can be undone.
+func HunkDiscard() string { return In(i18n.Locale()).HunkDiscard() }
+
+// HunkDiscard says "Discard this change"
+// in the language of msgs.
+//
+// Button on a change of the diff of an unstaged file: throw that change
+// away. It can be undone.
+func (msgs Messages) HunkDiscard() string {
+	return Catalog.Format(msgs.locale, "hunkDiscard", nil)
+}
+
+// LinesHint says "Click or drag the line numbers to choose single lines"
+// in the language the app shows.
+//
+// Over the diff of an uncommitted change, while no line is selected.
+func LinesHint() string { return In(i18n.Locale()).LinesHint() }
+
+// LinesHint says "Click or drag the line numbers to choose single lines"
+// in the language of msgs.
+//
+// Over the diff of an uncommitted change, while no line is selected.
+func (msgs Messages) LinesHint() string {
+	return Catalog.Format(msgs.locale, "linesHint", nil)
+}
+
+// LinesSelected says "{count, plural, one {# changed line selected} other {# changed lines selected}}"
+// in the language the app shows.
+//
+// Over the diff of an uncommitted change: how many changed lines are
+// selected by their numbers.
+func LinesSelected(count int) string { return In(i18n.Locale()).LinesSelected(count) }
+
+// LinesSelected says "{count, plural, one {# changed line selected} other {# changed lines selected}}"
+// in the language of msgs.
+//
+// Over the diff of an uncommitted change: how many changed lines are
+// selected by their numbers.
+func (msgs Messages) LinesSelected(count int) string {
+	return Catalog.Format(msgs.locale, "linesSelected", map[string]any{"count": count})
+}
+
+// LinesStage says "Stage these lines"
+// in the language the app shows.
+//
+// Button: stage only the selected lines.
+func LinesStage() string { return In(i18n.Locale()).LinesStage() }
+
+// LinesStage says "Stage these lines"
+// in the language of msgs.
+//
+// Button: stage only the selected lines.
+func (msgs Messages) LinesStage() string {
+	return Catalog.Format(msgs.locale, "linesStage", nil)
+}
+
+// LinesUnstage says "Unstage these lines"
+// in the language the app shows.
+//
+// Button: take only the selected lines out of what is staged.
+func LinesUnstage() string { return In(i18n.Locale()).LinesUnstage() }
+
+// LinesUnstage says "Unstage these lines"
+// in the language of msgs.
+//
+// Button: take only the selected lines out of what is staged.
+func (msgs Messages) LinesUnstage() string {
+	return Catalog.Format(msgs.locale, "linesUnstage", nil)
+}
+
+// LinesDiscard says "Discard these lines"
+// in the language the app shows.
+//
+// Button: throw away only the selected lines of the unstaged changes. It
+// can be undone.
+func LinesDiscard() string { return In(i18n.Locale()).LinesDiscard() }
+
+// LinesDiscard says "Discard these lines"
+// in the language of msgs.
+//
+// Button: throw away only the selected lines of the unstaged changes. It
+// can be undone.
+func (msgs Messages) LinesDiscard() string {
+	return Catalog.Format(msgs.locale, "linesDiscard", nil)
+}
