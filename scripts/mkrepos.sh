@@ -23,6 +23,9 @@
 #	history   a file written by two people over several commits and
 #	          renamed on the way, with a line not committed yet, and
 #	          commits to search for
+#	rework    commits to reorder, join, reword and drop: two pushed to a
+#	          remote and four not, and a file with several lines changed
+#	          and not committed, to stage or discard line by line
 #	sync      a remote with commits not fetched yet: main is behind it,
 #	          diverged has commits on both sides, fresh was never pushed,
 #	          clash conflicts with main
@@ -33,7 +36,7 @@ ROOT="$1"
 shift
 mkdir -p "$ROOT"
 ROOT=$(cd "$ROOT" && pwd)
-ALL="basic empty branches wide spans long hooks conflict unicode sync parts history"
+ALL="basic empty branches wide spans long hooks conflict unicode sync parts history rework"
 
 # The same commits every time, whoever runs it.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -363,6 +366,23 @@ make_history() {
 	c oven.txt "220 degrees" "Note the oven"
 	git checkout -q main
 	printf '%s\n' "Olive oil" >>bread.txt
+}
+
+make_rework() {
+	start rework
+	c README.md "# rework" "Start"
+	seq 1 12 >list.txt
+	tick
+	git add -A
+	git commit -q -m "Add a list"
+	git init -q --bare "$D.remote"
+	git remote add origin "$D.remote"
+	git push -q -u origin main
+	c soup.txt "Onion" "Start the soup"
+	c soup.txt "Carot" "Add the carrot, misspelled"
+	c notes.txt "Buy salt" "Note the salt"
+	c soup.txt "Stock" "Add the stock"
+	seq 1 12 | sed -e "s/^2\$/two/" -e "s/^5\$/five/" -e "s/^6\$/six/" -e "s/^7\$/seven/" -e "s/^11\$/eleven/" >list.txt
 }
 
 make_sync() {
