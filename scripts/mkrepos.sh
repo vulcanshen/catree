@@ -18,6 +18,8 @@
 #	conflict  a merge stopped by conflicts
 #	unicode   Chinese and spaces in file names, messages and branches, a
 #	          binary file
+#	parts     a file with two changes far apart, not committed, to stage
+#	          one at a time
 #	sync      a remote with commits not fetched yet: main is behind it,
 #	          diverged has commits on both sides, fresh was never pushed,
 #	          clash conflicts with main
@@ -28,7 +30,7 @@ ROOT="$1"
 shift
 mkdir -p "$ROOT"
 ROOT=$(cd "$ROOT" && pwd)
-ALL="basic empty branches wide spans long hooks conflict unicode sync"
+ALL="basic empty branches wide spans long hooks conflict unicode sync parts"
 
 # The same commits every time, whoever runs it.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -324,6 +326,16 @@ behind() {
 	git push -q origin "$1"
 	git reset -q --hard "$old"
 	git update-ref "refs/remotes/origin/$1" "$old"
+}
+
+make_parts() {
+	start parts
+	seq 1 40 >list.txt
+	tick
+	git add -A
+	git commit -q -m "Add a list"
+	c notes.txt "a note" "Add notes"
+	seq 1 40 | sed -e 's/^3$/three/' -e 's/^37$/thirty-seven/' >list.txt
 }
 
 make_sync() {

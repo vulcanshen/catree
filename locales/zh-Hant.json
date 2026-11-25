@@ -155,5 +155,7 @@
   "progressRebaseConflicts": "有 {count} 個檔案衝突，在下面標成 U。點檔案可以一處一處選要哪一邊，按右鍵可以整個檔案選一邊。處理完按繼續；後面的 commit 可能還會再停下來。",
   "progressRebaseResolved": "衝突都處理完了，可以繼續 rebase。",
   "rebaseContinue": "繼續 rebase",
-  "abortRebase": "放棄這次 rebase"
+  "abortRebase": "放棄這次 rebase",
+  "hunkStage": "Stage 這一段",
+  "hunkUnstage": "Unstage 這一段"
 }

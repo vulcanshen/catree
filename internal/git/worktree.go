@@ -165,3 +165,21 @@ func (r *Repo) Amend(message string, messageOnly bool) error {
 	}
 	return nil
 }
+
+// StageText puts a text in the index as the file's content, leaving the
+// work tree alone: what is staged of a file is then any part of its
+// changes. The file's filters apply, as when it is added.
+func (r *Repo) StageText(path, text string) error {
+	mode := "100644"
+	if out, err := r.Git("ls-files", "-s", "--", path); err == nil && out != "" {
+		mode, _, _ = strings.Cut(out, " ")
+	}
+	cmd := r.command("hash-object", "-w", "--path="+path, "--stdin")
+	cmd.Stdin = strings.NewReader(text)
+	out, err := output(cmd, "hash-object")
+	if err != nil {
+		return err
+	}
+	_, err = r.run("update-index", "--cacheinfo", mode+","+strings.TrimSpace(string(out))+","+path)
+	return err
+}

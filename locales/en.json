@@ -887,5 +887,13 @@
   "abortRebase": "Abort the rebase",
   "@abortRebase": {
     "description": "Button: give the rebase up; the branch goes back to where it was."
+  },
+  "hunkStage": "Stage this change",
+  "@hunkStage": {
+    "description": "Button on a change of a diff of an unstaged file: stage that change alone."
+  },
+  "hunkUnstage": "Unstage this change",
+  "@hunkUnstage": {
+    "description": "Button on a change of a diff of a staged file: take that change alone out of the index."
   }
 }

@@ -108,7 +108,12 @@ type App struct {
 	open        *openFile // the file whose diff replaces the graph
 	diff        *editor.DiffState
 	diffBinary  bool
-	diffErr     error
+	// The uncommitted change the diff shows, and its two texts: a part
+	// of it can be staged, or unstaged.
+	openEntry        *git.StatusEntry
+	openStaged       bool
+	diffOld, diffNew string
+	diffErr          error
 
 	sidebarW  float32
 	centerPct float32
@@ -472,6 +477,7 @@ func (a *App) showDetail() {
 // openCommitFile shows the diff of a file of the selected commit.
 func (a *App) openCommitFile(fc git.FileChange) {
 	d := a.detail
+	a.openEntry = nil
 	a.openDiff(openFile{fc.Path, fc.OldPath}, func() (before, after string, binary bool, err error) {
 		var binBefore, binAfter bool
 		if fc.Status != 'A' && len(d.Parents) > 0 {
@@ -500,6 +506,7 @@ func (a *App) openChange(e git.StatusEntry, staged bool) {
 
 func (a *App) openChangeDiff(e git.StatusEntry, staged bool) {
 	a.resolve = nil
+	a.openEntry, a.openStaged = &e, staged
 	head := a.head
 	a.openDiff(openFile{e.Path, e.OldPath}, func() (before, after string, binary bool, err error) {
 		var binBefore, binAfter bool
@@ -554,6 +561,10 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 					return b
 				}
 				a.diff = &editor.DiffState{Old: buffer(before), New: buffer(after), Theme: a.look.editor}
+				a.diffOld, a.diffNew = before, after
+				if a.partly() {
+					a.diff.HunkActions, a.diff.RenderHunkActions = true, a.hunkActions
+				}
 			}
 		})
 	})
@@ -561,6 +572,7 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 
 func (a *App) closeDiff() {
 	a.open, a.diff, a.diffBinary, a.diffErr = nil, nil, false, nil
+	a.openEntry = nil
 	a.resolve = nil
 	a.resolveLoad++
 	a.fileRow, a.unstagedRow, a.stagedRow = -1, -1, -1

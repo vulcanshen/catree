@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"image/png"
 	"os"
 	"strings"
@@ -156,6 +157,14 @@ func TestSnapshotRepo(t *testing.T) {
 		if text != "" {
 			click(t, tt, text)
 		}
+	}
+	// CATREE_SNAPSHOT_POINTER is where the pointer rests, as "700,300".
+	if at := os.Getenv("CATREE_SNAPSHOT_POINTER"); at != "" {
+		var x, y float32
+		fmt.Sscanf(at, "%f,%f", &x, &y)
+		tt.Move(x, y)
+		tt.Frame()
+		tt.Frame()
 	}
 	f, err := os.Create(out)
 	if err != nil {

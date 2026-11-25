@@ -2287,3 +2287,35 @@ func AbortRebase() string { return In(i18n.Locale()).AbortRebase() }
 func (msgs Messages) AbortRebase() string {
 	return Catalog.Format(msgs.locale, "abortRebase", nil)
 }
+
+// HunkStage says "Stage this change"
+// in the language the app shows.
+//
+// Button on a change of a diff of an unstaged file: stage that change
+// alone.
+func HunkStage() string { return In(i18n.Locale()).HunkStage() }
+
+// HunkStage says "Stage this change"
+// in the language of msgs.
+//
+// Button on a change of a diff of an unstaged file: stage that change
+// alone.
+func (msgs Messages) HunkStage() string {
+	return Catalog.Format(msgs.locale, "hunkStage", nil)
+}
+
+// HunkUnstage says "Unstage this change"
+// in the language the app shows.
+//
+// Button on a change of a diff of a staged file: take that change alone out
+// of the index.
+func HunkUnstage() string { return In(i18n.Locale()).HunkUnstage() }
+
+// HunkUnstage says "Unstage this change"
+// in the language of msgs.
+//
+// Button on a change of a diff of a staged file: take that change alone out
+// of the index.
+func (msgs Messages) HunkUnstage() string {
+	return Catalog.Format(msgs.locale, "hunkUnstage", nil)
+}
