@@ -17,16 +17,44 @@ type resolving struct {
 	path   string
 	blocks []conflict.Block
 	picks  []conflict.Pick // one for each conflict, in order
+	// What is typed for a conflict in place of its sides, when typing is
+	// set for it.
+	typed  []string
+	typing []bool
 }
 
 func (r *resolving) picked() int {
 	n := 0
-	for _, p := range r.picks {
-		if p != conflict.None {
+	for i, p := range r.picks {
+		if p != conflict.None || r.typing[i] {
 			n++
 		}
 	}
 	return n
+}
+
+// text is the file with each conflict as it is resolved.
+func (r *resolving) text() string {
+	var b strings.Builder
+	n := 0
+	for _, blk := range r.blocks {
+		switch {
+		case !blk.Conflict:
+			b.WriteString(blk.Text)
+		case r.typing[n]:
+			b.WriteString(r.typed[n])
+			// Lines whole, as the sides are.
+			if r.typed[n] != "" && !strings.HasSuffix(r.typed[n], "\n") {
+				b.WriteString("\n")
+			}
+		default:
+			b.WriteString(conflict.Resolve([]conflict.Block{blk}, []conflict.Pick{r.picks[n]}))
+		}
+		if blk.Conflict {
+			n++
+		}
+	}
+	return b.String()
 }
 
 // openConflict shows a file in conflict to resolve, or its diff when it
@@ -52,7 +80,7 @@ func (a *App) openConflict(e git.StatusEntry) {
 					n++
 				}
 			}
-			a.resolve = &resolving{path: e.Path, blocks: blocks, picks: make([]conflict.Pick, n)}
+			a.resolve = &resolving{path: e.Path, blocks: blocks, picks: make([]conflict.Pick, n), typed: make([]string, n), typing: make([]bool, n)}
 		})
 	})
 }
@@ -64,7 +92,7 @@ func (a *App) saveResolved() {
 	if r == nil || r.picked() < len(r.picks) {
 		return
 	}
-	text := conflict.Resolve(r.blocks, r.picks)
+	text := r.text()
 	a.change(func() error {
 		if err := a.repo.WriteWorkFile(r.path, text); err != nil {
 			return err
@@ -115,7 +143,7 @@ func (a *App) conflictView(c *ui.Context) {
 						code(c, edges(b.Text, i > 0, i < len(r.blocks)-1)).TextColor(t.TextMuted).Padding(0, 10)
 						continue
 					}
-					a.conflictBlock(c.Key(i), b, &r.picks[n])
+					a.conflictBlock(c.Key(i), b, r, n)
 					n++
 				}
 			})
@@ -128,11 +156,13 @@ func code(c *ui.Context, text string) ui.Element {
 }
 
 // conflictBlock shows a conflict's two sides next to each other, each
-// with the button that picks it, and one that keeps both.
-func (a *App) conflictBlock(c *ui.Context, b conflict.Block, pick *conflict.Pick) {
+// with the button that picks it, one that keeps both, and one to type
+// what the conflict becomes, starting from both.
+func (a *App) conflictBlock(c *ui.Context, b conflict.Block, r *resolving, n int) {
 	t := c.Theme()
+	pick, typing := &r.picks[n], r.typing[n]
 	side := func(title, text, use string, mine conflict.Pick, color ui.Color) {
-		on := *pick == mine || *pick == conflict.Both
+		on := !typing && (*pick == mine || *pick == conflict.Both)
 		box := ui.Column(c).Grow(1).Basis(0).Shrink(1).Gap(6).Padding(8, 10).Radius(6).Border(1, t.Border)
 		if on {
 			box.Border(1, color).Background(theme.Mix(t.Background, color, 0.14))
@@ -141,7 +171,7 @@ func (a *App) conflictBlock(c *ui.Context, b conflict.Block, pick *conflict.Pick
 			ui.Row(c).AlignItems(ui.Center).Gap(8).FillWidth().Children(func() {
 				ui.Text(c, title).FontSize(fs(11)).Bold().TextColor(color).Grow(1).Shrink(1).MaxLines(1)
 				if ui.Button(c, use).Clicked() {
-					*pick = mine
+					*pick, r.typing[n] = mine, false
 				}
 			})
 			if text == "" {
@@ -156,12 +186,27 @@ func (a *App) conflictBlock(c *ui.Context, b conflict.Block, pick *conflict.Pick
 			side(locales.ConflictOurs(), b.Ours, locales.ConflictUseOurs(), conflict.Ours, t.Accent)
 			side(locales.ConflictTheirs(b.TheirsName), b.Theirs, locales.ConflictUseTheirs(), conflict.Theirs, t.Success)
 		})
-		ui.Row(c).FillWidth().Children(func() {
+		ui.Row(c).Gap(8).FillWidth().Children(func() {
 			ui.Spacer(c)
 			if ui.Button(c, locales.ConflictUseBoth()).Clicked() {
-				*pick = conflict.Both
+				*pick, r.typing[n] = conflict.Both, false
+			}
+			if ui.Button(c, locales.ConflictType()).Disabled(typing).Clicked() {
+				// From what is picked, or both: less to type.
+				from := *pick
+				if from == conflict.None {
+					from = conflict.Both
+				}
+				r.typed[n] = strings.TrimSuffix(conflict.Resolve([]conflict.Block{b}, []conflict.Pick{from}), "\n")
+				r.typing[n] = true
 			}
 			ui.Spacer(c)
 		})
+		if typing {
+			ui.Text(c, locales.ConflictTyped()).FontSize(fs(11)).Bold().TextColor(t.Warning)
+			lines := strings.Count(r.typed[n], "\n") + 1
+			ui.TextArea(c, &r.typed[n]).Label(locales.ConflictTyped()).Font(mono()).FontSize(fs(12)).
+				Height(fs(float32(min(max(lines, 3), 16))*18 + 16)).FillWidth()
+		}
 	})
 }
