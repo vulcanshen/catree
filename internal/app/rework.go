@@ -21,6 +21,10 @@ type rework struct {
 	// pushed is how many of the rows, the oldest, are on the upstream of
 	// the branch.
 	pushed int
+	// The row the pointer drags by its grip, and how far since it last
+	// changed places.
+	dragged string
+	dragY   float32
 }
 
 // A reworkRow is a commit of a rework, the newest first as in the graph.
@@ -193,7 +197,35 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 	if pushed {
 		line.Background(theme.Mix(t.Background, t.Warning, 0.22))
 	}
+	height := line.Bounds().H + 2 // with the room between two rows
 	line.Children(func() {
+		// The grip: dragged up or down, the row changes places with the
+		// one it passes the middle of.
+		grip := ui.Text(rc.Key("grip"), "⠿").Role(ui.RoleButton).Label(locales.ReworkDrag()).Tooltip(locales.ReworkDrag()).
+			TextColor(t.TextMuted).Padding(2, 4).Radius(4).Cursor(ui.CursorGrab)
+		if grip.Hovered() || d.dragged == row.Hash {
+			grip.Background(theme.Mix(t.Background, t.Text, 0.12))
+		}
+		if _, dy, ok := grip.Dragged(); ok {
+			if d.dragged != row.Hash {
+				d.dragged, d.dragY = row.Hash, 0
+			}
+			d.dragY += dy
+			to := i + 1
+			if d.dragY < 0 {
+				to = i - 1
+			}
+			if to >= 0 && to < len(d.rows) && height > 2 && max(d.dragY, -d.dragY) > height/2 {
+				if d.dragY > 0 {
+					d.dragY -= height
+				} else {
+					d.dragY += height
+				}
+				a.later(func() { d.rows[i], d.rows[to] = d.rows[to], d.rows[i] })
+			}
+		} else if d.dragged == row.Hash && !grip.Pressed() {
+			d.dragged = ""
+		}
 		move := func(label, tip string, to int) {
 			if ui.Button(rc.Key(label), label).Label(tip).Tooltip(tip).Disabled(to < 0 || to >= len(d.rows)).Clicked() {
 				a.later(func() { d.rows[i], d.rows[to] = d.rows[to], d.rows[i] })
