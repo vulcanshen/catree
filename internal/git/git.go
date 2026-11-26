@@ -87,9 +87,9 @@ func parseCommit(line string) (Commit, bool) {
 // Log reads the commits of every branch and tag and of HEAD, children
 // before their parents, and passes them to emit in batches as git prints
 // them. It stops when emit returns false. The commits a stash is kept in
-// are left out.
+// are left out, and those the app keeps for itself under refs/catree.
 func (r *Repo) Log(emit func([]Commit) bool) error {
-	args := []string{"log", "--exclude=refs/stash", "--all", "--topo-order", "--format=" + logFormat}
+	args := []string{"log", "--exclude=refs/stash", "--exclude=refs/catree/*", "--all", "--topo-order", "--format=" + logFormat}
 	if _, err := r.run("rev-parse", "--verify", "--quiet", "HEAD"); err == nil {
 		args = append(args, "HEAD")
 	}

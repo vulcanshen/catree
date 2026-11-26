@@ -37,7 +37,7 @@ func (r *Repo) DeleteBranch(name string) error {
 // Deleting the branch takes them off the graph.
 func (r *Repo) OnlyOn(branch string) (int, error) {
 	args := []string{"rev-list", "--count", "refs/heads/" + branch, "--not",
-		"--exclude=refs/heads/" + branch, "--exclude=refs/stash", "--all"}
+		"--exclude=refs/heads/" + branch, "--exclude=refs/stash", "--exclude=refs/catree/*", "--all"}
 	if r.Head() != "" {
 		args = append(args, "HEAD")
 	}

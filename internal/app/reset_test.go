@@ -72,6 +72,12 @@ func TestAHardResetOverChangesAsksFirst(t *testing.T) {
 	if got := s.Git("rev-parse", "main"); got != base || s.Git("status", "--porcelain") != "" {
 		t.Errorf("main at %s, want %s; status %q", got, base, s.Git("status", "--porcelain"))
 	}
+	// The commit that keeps the changes is no part of the graph.
+	for _, text := range tt.Texts() {
+		if strings.Contains(text, "WIP on") || strings.Contains(text, "index on") {
+			t.Errorf("the graph shows %q", text)
+		}
+	}
 
 	// Undone, the changes are back with the branch, staged as they were.
 	const status = "M  NOTES.txt\n M README.md"
