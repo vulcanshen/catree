@@ -4420,24 +4420,6 @@ func (msgs Messages) SidebarPulls(kind string) string {
 	return Catalog.Format(msgs.locale, "sidebarPulls", map[string]any{"kind": kind})
 }
 
-// RequestTooltip says "{title}\nby {author}: {branch} → {base}"
-// in the language the app shows.
-//
-// Tooltip of a pull or merge request: its title, who opened it, the branch
-// to merge and the branch it goes into.
-func RequestTooltip(title string, author string, branch string, base string) string {
-	return In(i18n.Locale()).RequestTooltip(title, author, branch, base)
-}
-
-// RequestTooltip says "{title}\nby {author}: {branch} → {base}"
-// in the language of msgs.
-//
-// Tooltip of a pull or merge request: its title, who opened it, the branch
-// to merge and the branch it goes into.
-func (msgs Messages) RequestTooltip(title string, author string, branch string, base string) string {
-	return Catalog.Format(msgs.locale, "requestTooltip", map[string]any{"title": title, "author": author, "branch": branch, "base": base})
-}
-
 // MenuPullBrowse says "Open {kind} #{number} in the browser"
 // in the language the app shows.
 //
@@ -5404,24 +5386,6 @@ func ReviewCheckBrowse() string { return In(i18n.Locale()).ReviewCheckBrowse() }
 // Tooltip of a CI check of a pull or merge request.
 func (msgs Messages) ReviewCheckBrowse() string {
 	return Catalog.Format(msgs.locale, "reviewCheckBrowse", nil)
-}
-
-// MenuPullShow says "Show {kind} #{number}"
-// in the language the app shows.
-//
-// Menu item of a branch that has a pull or merge request: show it in the
-// right panel. {kind} is PR or MR.
-func MenuPullShow(kind string, number string) string {
-	return In(i18n.Locale()).MenuPullShow(kind, number)
-}
-
-// MenuPullShow says "Show {kind} #{number}"
-// in the language of msgs.
-//
-// Menu item of a branch that has a pull or merge request: show it in the
-// right panel. {kind} is PR or MR.
-func (msgs Messages) MenuPullShow(kind string, number string) string {
-	return Catalog.Format(msgs.locale, "menuPullShow", map[string]any{"kind": kind, "number": number})
 }
 
 // DraftTitle says "Open a {kind} for {branch}"

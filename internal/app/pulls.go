@@ -181,21 +181,11 @@ func (a *App) pullRow(row ui.ListRow, p *forge.Pull, width float32) {
 	})
 }
 
-// pullItems are the items of a branch's menu about its request: to see
-// the one there is, or to open one for a branch the remote has.
+// pullItems are the items of a branch's menu about its request: to open
+// one, for a branch that has none. Those there are show in their list,
+// and nowhere on the branches.
 func (a *App) pullItems(m *ui.Menu, ref git.Ref) {
-	if a.forge.Host == "" || a.OpenURL == nil {
-		return
-	}
-	if p := a.pullOf(ref); p != nil {
-		if a.Accounts != nil && a.Accounts.Detail != nil {
-			if m.Item(locales.MenuPullShow(a.pullKind(), strconv.Itoa(p.Number))).Chosen() {
-				a.later(func() { a.showPull(p) })
-			}
-		}
-		if m.Item(locales.MenuPullBrowse(a.pullKind(), strconv.Itoa(p.Number))).Chosen() {
-			a.browse(p.URL)
-		}
+	if a.forge.Host == "" || a.OpenURL == nil || a.pullOf(ref) != nil {
 		return
 	}
 	name, unpushed, ok := a.canOpenPull(ref)

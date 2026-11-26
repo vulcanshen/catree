@@ -242,8 +242,9 @@ func TestTheRequestsToMerge(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	wantTexts(t, tt, locales.SidebarPulls("PR"), "Parse it all")
-	if n := strings.Count(strings.Join(tt.Texts(), "\n"), "#12"); n < 2 {
-		t.Errorf("#12 shows %d times: on the request and on its branch", n)
+	// It is in the list alone: its branch does not tell of it.
+	if n := strings.Count(strings.Join(tt.Texts(), "\n"), "#12"); n != 1 {
+		t.Errorf("#12 shows %d times", n)
 	}
 	// Read again right after, the host is not asked again.
 	a.Load()
@@ -260,13 +261,15 @@ func TestTheRequestsToMerge(t *testing.T) {
 		t.Errorf("chosen %s", got)
 	}
 	choose(t, tt, "Parse it all", locales.MenuPullBrowse("PR", "12"))
-	// The branch has the same item; one without a request, on the remote,
-	// has the page that opens one; one not there has neither.
+	// The branch has nothing of it in its menu; one without a request, on
+	// the remote, has the page that opens one; one not there has neither.
 	if err := tt.RightClick("feature"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem(locales.MenuPullBrowse("PR", "12")); err != nil {
-		t.Fatal(err, tt.Menu())
+	for _, item := range tt.Menu() {
+		if strings.Contains(item, "PR") {
+			t.Errorf("feature, which has a request, has %q", item)
+		}
 	}
 	tt.Frame()
 	if err := tt.RightClick("pushed"); err != nil {
@@ -276,7 +279,7 @@ func TestTheRequestsToMerge(t *testing.T) {
 		t.Fatal(err, tt.Menu())
 	}
 	tt.Frame()
-	want := []string{"https://github.com/ada/engine/pull/12", "https://github.com/ada/engine/pull/12", "https://github.com/ada/engine/compare/pushed?expand=1"}
+	want := []string{"https://github.com/ada/engine/pull/12", "https://github.com/ada/engine/compare/pushed?expand=1"}
 	if !slices.Equal(opened, want) {
 		t.Errorf("opened %q", opened)
 	}

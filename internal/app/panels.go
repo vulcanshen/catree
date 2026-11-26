@@ -83,11 +83,6 @@ func (a *App) sidebar(c *ui.Context) {
 				if r.ref.Head {
 					name.Bold()
 				}
-				// The request that would merge it, by its number.
-				if p := a.pullOf(*r.ref); p != nil {
-					ui.Text(rc, "#"+strconv.Itoa(p.Number)).Font(mono()).FontSize(fs(11)).TextColor(t.Accent).Shrink(0).
-						Tooltip(locales.RequestTooltip(p.Title, p.Author, p.Branch, p.Base))
-				}
 				// How far the branch is from its upstream: commits to pull,
 				// commits to push: in the orange and the green of the theme.
 				if r.ref.Ahead > 0 || r.ref.Behind > 0 {

@@ -1478,10 +1478,6 @@
   "@sidebarPulls": {
     "description": "Title of the screen that lists the pull requests (GitHub) or merge requests (GitLab) that are open, and label of that list. {kind} is PR or MR."
   },
-  "requestTooltip": "{title}\nby {author}: {branch} → {base}",
-  "@requestTooltip": {
-    "description": "Tooltip of a pull or merge request: its title, who opened it, the branch to merge and the branch it goes into."
-  },
   "menuPullBrowse": "Open {kind} #{number} in the browser",
   "@menuPullBrowse": {
     "description": "Menu item of a pull or merge request, or of its branch: open its page in the web browser. {kind} is PR or MR, {number} its number."
@@ -1729,10 +1725,6 @@
   "reviewCheckBrowse": "Open this check in the browser",
   "@reviewCheckBrowse": {
     "description": "Tooltip of a CI check of a pull or merge request."
-  },
-  "menuPullShow": "Show {kind} #{number}",
-  "@menuPullShow": {
-    "description": "Menu item of a branch that has a pull or merge request: show it in the right panel. {kind} is PR or MR."
   },
   "draftTitle": "Open a {kind} for {branch}",
   "@draftTitle": {
