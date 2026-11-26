@@ -96,10 +96,7 @@ func (s *Shell) Open(dir string) error {
 	a := New(repo)
 	a.Go, a.Post, a.Themes, a.SetLocale = s.Go, s.Post, s.Themes, s.SetLocale
 	a.Settings = s.Settings
-	a.OnSettings = func(set settings.Settings) {
-		s.Settings = set
-		s.keep()
-	}
+	a.OnSettings = s.set
 	a.Commands = s.commands
 	a.fetched = s.Now() // the first fetch comes after the time between two
 	if s.Watch != nil {
@@ -172,6 +169,12 @@ func (s *Shell) remember() {
 		set.Recent = slices.Insert(set.Recent, 0, dir)
 		set.Recent = set.Recent[:min(len(set.Recent), maxRecent)]
 	}
+	s.keep()
+}
+
+// set takes the settings as a dialog changed them.
+func (s *Shell) set(set settings.Settings) {
+	s.Settings = set
 	s.keep()
 }
 
@@ -320,6 +323,9 @@ func (s *Shell) View(c *ui.Context) {
 		}
 		if tab == nil {
 			s.welcome(c)
+			// The settings are there without a repository too.
+			s.home.OnSettings, s.home.SetLocale = s.set, s.SetLocale
+			s.home.settingsView(c)
 			return
 		}
 		ui.Column(c.Key(tab.repo.Dir)).Grow(1).FillWidth().Children(func() { tab.body(c) })
@@ -601,6 +607,22 @@ func (s *Shell) tabBar(c *ui.Context, themed *App) {
 				plus.PopoverMenuButton(s.openMenu)
 			})
 		}
+		// The settings are the window's: at the end of its bar.
+		ui.Spacer(c)
+		ui.Row(c).AlignItems(ui.Center).Padding(4, 0, 5, 4).Children(func() {
+			size := fs(24)
+			btn := ui.Row(c).Role(ui.RoleButton).Label(locales.SettingsButton()).Tooltip(locales.SettingsTooltip()).
+				Size(size, size).Shrink(0).Radius(6).Center().Cursor(ui.CursorPointer)
+			color := t.TextMuted
+			if btn.Hovered() {
+				btn.Background(theme.Mix(bar, t.Text, 0.16))
+				color = t.Text
+			}
+			btn.Children(func() { ui.Icon(c, iconSettings).FontSize(fs(15)).TextColor(color) })
+			if btn.Clicked() {
+				themed.OpenSettings()
+			}
+		})
 	})
 }
 

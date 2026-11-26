@@ -72,7 +72,9 @@ func TestShots(t *testing.T) {
 	click(t, thin, "Merge feature")
 	thin.Frame()
 	shot(thin, "detail")
-	_ = dt
+	dt.Frame()
+	dt.Frame()
+	shot(dt, "detail-wide")
 
 	// The pages of the settings.
 	sa, st := open(t, gittest.Sample(t))

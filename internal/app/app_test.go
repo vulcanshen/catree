@@ -280,4 +280,12 @@ func TestCopyTheHashOfTheCommitShown(t *testing.T) {
 	if got := tt.Clipboard(); got != hash || a.copied != hash {
 		t.Errorf("copied %q, marked %q, want %s", got, a.copied, hash)
 	}
+	// A parent, clicked, is the commit shown.
+	parent := s.Git("rev-parse", "HEAD^2")
+	click(t, tt, locales.DetailParentShow(parent[:7]))
+	tt.Frame()
+	if a.chosenHash() != parent {
+		t.Errorf("chosen %s, want the parent %s", a.chosenHash(), parent)
+	}
+	wantTexts(t, tt, parent)
 }

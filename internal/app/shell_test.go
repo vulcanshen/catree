@@ -203,6 +203,31 @@ func TestSnapshotShell(t *testing.T) {
 	}
 }
 
+// The settings are the window's: their button is in the bar of the tabs,
+// with a repository open or none, and what they change is kept.
+func TestTheSettingsAreTheWindows(t *testing.T) {
+	s, tt := shell(t)
+	var saved settings.Settings
+	s.OnSettings = func(set settings.Settings) { saved = set }
+	click(t, tt, locales.SettingsButton())
+	wantTexts(t, tt, locales.SettingsGeneral(), locales.SettingsLanguage())
+	click(t, tt, locales.SettingsAppearance())
+	click(t, tt, locales.SettingsNodesDots())
+	if !saved.DotNodes() || !s.Settings.DotNodes() {
+		t.Fatalf("saved %+v", saved)
+	}
+	click(t, tt, locales.SettingsDone())
+
+	s.Open(gittest.Sample(t).Dir)
+	tt.Frame()
+	click(t, tt, locales.SettingsButton())
+	click(t, tt, locales.SettingsAppearance())
+	click(t, tt, locales.SettingsNodesPaws())
+	if saved.DotNodes() {
+		t.Errorf("saved %+v", saved)
+	}
+}
+
 // A repository whose files are watched is read when they change, not at
 // every tick; one whose watch ended is read at the ticks again.
 func TestTheWindowWatchesTheFiles(t *testing.T) {

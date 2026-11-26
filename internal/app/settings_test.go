@@ -32,7 +32,8 @@ func TestGraphSettings(t *testing.T) {
 	}
 	look("paws and trails")
 
-	click(t, tt, locales.SettingsButton())
+	a.OpenSettings()
+	tt.Frame()
 	// The page of how things look stays the one shown.
 	wantTexts(t, tt, locales.SettingsGeneral(), locales.SettingsAppearance(), locales.SettingsLanguage())
 	click(t, tt, locales.SettingsAppearance())
@@ -55,7 +56,8 @@ func TestGraphSettings(t *testing.T) {
 	click(t, tt, locales.SettingsDone())
 	look("dots and lines")
 
-	click(t, tt, locales.SettingsButton())
+	a.OpenSettings()
+	tt.Frame()
 	click(t, tt, locales.SettingsLinesTrail())
 	click(t, tt, locales.SettingsDone())
 	look("dots and trails")
@@ -93,7 +95,8 @@ func TestThemeFollowsTheSystemOrTheSetting(t *testing.T) {
 	// Chosen in the settings, it stays whatever the desktop is, and is kept.
 	var saved []settings.Settings
 	a.OnSettings = func(s settings.Settings) { saved = append(saved, s) }
-	click(t, tt, locales.SettingsButton())
+	a.OpenSettings()
+	tt.Frame()
 	click(t, tt, locales.SettingsAppearance())
 	wantTexts(t, tt, locales.SettingsTheme(), locales.SettingsThemeSystem())
 	click(t, tt, locales.SettingsThemeSystem()) // opens the choices
@@ -109,7 +112,8 @@ func TestThemeFollowsTheSystemOrTheSetting(t *testing.T) {
 	}
 
 	// Back to following it.
-	click(t, tt, locales.SettingsButton())
+	a.OpenSettings()
+	tt.Frame()
 	click(t, tt, "Frappé")
 	click(t, tt, locales.SettingsThemeSystem())
 	if a.Settings.Theme != "" || a.look.name != "Latte" {
@@ -135,7 +139,8 @@ func TestLanguageAndText(t *testing.T) {
 	a, tt := open(t, gittest.Sample(t))
 	var saved settings.Settings
 	a.OnSettings = func(s settings.Settings) { saved = s }
-	click(t, tt, locales.SettingsButton())
+	a.OpenSettings()
+	tt.Frame()
 	// The languages go by their own names, whatever the app shows.
 	wantTexts(t, tt, locales.SettingsLanguage(), locales.SettingsLanguageSystem())
 	click(t, tt, locales.SettingsAppearance())

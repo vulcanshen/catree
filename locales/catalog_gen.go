@@ -4075,3 +4075,63 @@ func UndoStashed() string { return In(i18n.Locale()).UndoStashed() }
 func (msgs Messages) UndoStashed() string {
 	return Catalog.Format(msgs.locale, "undoStashed", nil)
 }
+
+// SettingsTooltip says "Settings (⌘,)"
+// in the language the app shows.
+//
+// Tooltip of the settings button at the end of the tab bar, with its
+// shortcut Command+comma.
+func SettingsTooltip() string { return In(i18n.Locale()).SettingsTooltip() }
+
+// SettingsTooltip says "Settings (⌘,)"
+// in the language of msgs.
+//
+// Tooltip of the settings button at the end of the tab bar, with its
+// shortcut Command+comma.
+func (msgs Messages) SettingsTooltip() string {
+	return Catalog.Format(msgs.locale, "settingsTooltip", nil)
+}
+
+// DetailDate says "Date"
+// in the language the app shows.
+//
+// Label before the date of the commit shown in the right panel. Short.
+func DetailDate() string { return In(i18n.Locale()).DetailDate() }
+
+// DetailDate says "Date"
+// in the language of msgs.
+//
+// Label before the date of the commit shown in the right panel. Short.
+func (msgs Messages) DetailDate() string {
+	return Catalog.Format(msgs.locale, "detailDate", nil)
+}
+
+// DetailCommit says "Commit"
+// in the language the app shows.
+//
+// Label before the full hash of the commit shown in the right panel. Short.
+func DetailCommit() string { return In(i18n.Locale()).DetailCommit() }
+
+// DetailCommit says "Commit"
+// in the language of msgs.
+//
+// Label before the full hash of the commit shown in the right panel. Short.
+func (msgs Messages) DetailCommit() string {
+	return Catalog.Format(msgs.locale, "detailCommit", nil)
+}
+
+// DetailParentShow says "Show {hash} in the graph"
+// in the language the app shows.
+//
+// Tooltip of a parent's short hash in the right panel: a click selects that
+// commit in the graph. {hash} is the short hash.
+func DetailParentShow(hash string) string { return In(i18n.Locale()).DetailParentShow(hash) }
+
+// DetailParentShow says "Show {hash} in the graph"
+// in the language of msgs.
+//
+// Tooltip of a parent's short hash in the right panel: a click selects that
+// commit in the graph. {hash} is the short hash.
+func (msgs Messages) DetailParentShow(hash string) string {
+	return Catalog.Format(msgs.locale, "detailParentShow", map[string]any{"hash": hash})
+}

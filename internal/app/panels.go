@@ -1,10 +1,12 @@
 package app
 
 import (
+	"hash/fnv"
 	"math"
 	"math/bits"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
@@ -527,6 +529,37 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color 
 	}
 }
 
+// avatar is the mark of an author where there is no picture of them: the
+// first letters of their name on a disc of a color that is theirs, the
+// same wherever they show.
+func (a *App) avatar(c *ui.Context, name, email string, size float32) {
+	t := c.Theme()
+	color := t.Accent
+	if a.theme != nil {
+		h := fnv.New32a()
+		h.Write([]byte(strings.ToLower(email)))
+		lanes := a.theme.Lanes(8)
+		color = lanes[int(h.Sum32()%uint32(len(lanes)))]
+	}
+	ui.Row(c).Size(size, size).Shrink(0).Radius(size / 2).Center().Background(theme.Mix(t.Background, color, 0.85)).Children(func() {
+		ui.Text(c, initials(name)).FontSize(size * 0.4).Bold().TextColor(t.Background).SingleLine()
+	})
+}
+
+// initials are the first letters of the first two words of a name.
+func initials(name string) string {
+	var out []rune
+	for _, word := range strings.Fields(name) {
+		if len(out) < 2 {
+			out = append(out, unicode.ToUpper([]rune(word)[0]))
+		}
+	}
+	if len(out) == 0 {
+		return "?"
+	}
+	return string(out)
+}
+
 func (a *App) detailView(c *ui.Context) {
 	t := c.Theme()
 	d := a.detail
@@ -547,37 +580,71 @@ func (a *App) detailView(c *ui.Context) {
 			if d.Body != "" {
 				ui.Text(c, d.Body).Selectable()
 			}
-			// Each on a line of its own, cut short where the panel is
-			// narrow rather than broken over several: an address or a hash
-			// is one word.
-			ui.Row(c).Gap(8).FillWidth().Children(func() {
-				ui.Text(c, d.Author).Grow(1).Shrink(1).Basis(0).SingleLine().Selectable()
-				ui.Text(c, d.When.Format("2006-01-02 15:04")).Shrink(0).TextColor(t.TextMuted)
-			})
-			ui.Text(c, d.Email).TextColor(t.TextMuted).SingleLine().FillWidth().Selectable()
-			// The hash is copied whole by its button, however much shows.
-			ui.Row(c).Gap(6).FillWidth().AlignItems(ui.Center).Children(func() {
-				ui.Text(c, d.Hash).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine().Selectable()
-				mark, color := iconCopy, t.TextMuted
-				if a.copied == d.Hash {
-					mark, color = iconCheck, t.Success
-				}
-				if paneButton(c, mark, locales.MenuCopySHA(), color) {
-					c.WriteClipboard(d.Hash)
-					a.copied = d.Hash
-				}
-			})
-			if len(d.Parents) > 0 {
-				ui.Row(c).Gap(8).FillWidth().AlignItems(ui.Center).Children(func() {
-					ui.Text(c, locales.DetailParents(len(d.Parents))).Shrink(0).TextColor(t.TextMuted)
-					short := make([]string, len(d.Parents))
-					for i, p := range d.Parents {
-						short[i] = p[:7]
-					}
-					ui.Text(c, strings.Join(short, " ")).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).
-						Grow(1).Shrink(1).Basis(0).SingleLine()
+			// Who and when, on a card: the author's mark, name and address,
+			// each cut short where the panel is narrow rather than broken
+			// over several lines.
+			card := theme.Mix(t.Background, t.Text, 0.06)
+			box := ui.Column(c).FillWidth().Gap(8).Padding(10).Margin(4, 0, 0, 0).Radius(8).Background(card)
+			// Beside its name where there is room for both, under it where
+			// the panel is narrow.
+			wide := a.widthOf(c, box, "detail") >= fs(280)
+			box.Children(func() {
+				ui.Row(c).Gap(10).FillWidth().AlignItems(ui.Center).Children(func() {
+					a.avatar(c, d.Author, d.Email, fs(34))
+					ui.Column(c).Gap(1).Grow(1).Shrink(1).Basis(0).Children(func() {
+						ui.Text(c, d.Author).Bold().SingleLine().FillWidth().Selectable()
+						ui.Text(c, d.Email).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine().FillWidth().Selectable()
+					})
 				})
-			}
+				ui.Divider(c)
+				field := func(name string, value func()) {
+					label := func() ui.Element {
+						return ui.Text(c, name).FontSize(fs(11)).TextColor(t.TextMuted).SingleLine()
+					}
+					if !wide {
+						ui.Column(c).Gap(2).FillWidth().Children(func() {
+							label()
+							ui.Row(c).Gap(8).FillWidth().AlignItems(ui.Center).Children(value)
+						})
+						return
+					}
+					ui.Row(c).Gap(8).FillWidth().AlignItems(ui.Center).Children(func() {
+						label().Width(fs(54)).Shrink(0)
+						value()
+					})
+				}
+				field(locales.DetailDate(), func() {
+					ui.Text(c, d.When.Format("2006-01-02 15:04")).Grow(1).Shrink(1).Basis(0).SingleLine()
+				})
+				// The hash is copied whole by its button, however much shows.
+				field(locales.DetailCommit(), func() {
+					ui.Text(c, d.Hash).Font(mono()).FontSize(fs(12)).TextColor(t.Warning).Shrink(1).SingleLine().Selectable()
+					mark, color := iconCopy, t.TextMuted
+					if a.copied == d.Hash {
+						mark, color = iconCheck, t.Success
+					}
+					if paneButton(c, mark, locales.MenuCopySHA(), color) {
+						c.WriteClipboard(d.Hash)
+						a.copied = d.Hash
+					}
+				})
+				if len(d.Parents) > 0 {
+					// Each goes to its commit in the graph.
+					field(locales.DetailParents(len(d.Parents)), func() {
+						for _, p := range d.Parents {
+							link := ui.Text(c.Key(p), p[:7]).Font(mono()).FontSize(fs(12)).TextColor(t.Accent).Shrink(0).
+								Role(ui.RoleButton).Label(locales.DetailParentShow(p[:7])).Tooltip(locales.DetailParentShow(p[:7])).
+								Padding(1, 4).Radius(4).Cursor(ui.CursorPointer)
+							if link.Hovered() {
+								link.Background(theme.Mix(card, t.Accent, 0.22))
+							}
+							if link.Clicked() {
+								a.later(func() { a.reveal(p) })
+							}
+						}
+					})
+				}
+			})
 		})
 		ui.Divider(c)
 		sectionTitle(c, locales.DetailFiles(len(d.Files)))

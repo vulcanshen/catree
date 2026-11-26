@@ -170,7 +170,7 @@ func New(repo *git.Repo) *App {
 		Go: func(f func()) { f() }, Post: func(f func()) { f() },
 		repo: repo, rowOf: map[string]int{}, refsAt: map[string][]git.Ref{},
 		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1,
-		sidebarW: 220, centerPct: 70, historyPct: 38, terminal: termPane{pct: 62},
+		sidebarW: defaultSidebarW, centerPct: defaultCenterPct, historyPct: defaultHistoryPct, terminal: termPane{pct: defaultTerminalPct},
 	}
 }
 
@@ -949,15 +949,26 @@ func (a *App) toolbar(c *ui.Context) {
 		if toolButton(c, iconCommands, locales.PaletteButton(), locales.PaletteTooltip(), true) {
 			a.openPalette()
 		}
-		if toolButton(c, iconSettings, locales.SettingsButton(), "", true) {
-			a.settingsUI = true
-		}
 		if toolButton(c, iconTerminal, locales.TerminalButton(), locales.TerminalTooltip(), true) {
 			a.later(a.toggleTerminal)
 		}
 	})
 	ui.Divider(c)
 }
+
+// Where the dividers between the panes are until they are dragged, and
+// after a double click on them: the width of the sidebar, and what the
+// graph, a file's commits and the panels above the terminal have of the
+// room they share, in hundredths.
+const (
+	defaultSidebarW    = 220
+	defaultCenterPct   = 70
+	defaultHistoryPct  = 38
+	defaultTerminalPct = 62
+)
+
+// OpenSettings opens the dialog of the settings.
+func (a *App) OpenSettings() { a.settingsUI = true }
 
 // A look is a theme as the window draws with it.
 type look struct {
@@ -1057,7 +1068,7 @@ func (a *App) body(c *ui.Context) {
 			ui.SplitVerticalPercent(c, &a.terminal.pct,
 				func() { a.panels(c).Fill() },
 				func() { a.terminalView(c) },
-			).Grow(1).FillWidth()
+			).SplitReset(defaultTerminalPct).Grow(1).FillWidth()
 		} else {
 			a.panels(c).Grow(1).FillWidth()
 		}
@@ -1105,7 +1116,7 @@ func (a *App) panels(c *ui.Context) ui.Element {
 						a.detailView(c)
 					}
 				},
-			).Fill()
+			).SplitReset(defaultCenterPct).Fill()
 		},
-	).SplitReset(220)
+	).SplitReset(defaultSidebarW)
 }

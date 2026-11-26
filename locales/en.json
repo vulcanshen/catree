@@ -1389,5 +1389,21 @@
   "undoStashed": "The branch is back where it was. The changes the reset threw away could not be put back over the ones you made since, so they are kept as a stash: pop it when you are ready.",
   "@undoStashed": {
     "description": "Shown in the toolbar after undoing a hard reset, when the uncommitted changes it had thrown away could not be restored because the work tree has other changes now; they were saved as a stash instead."
+  },
+  "settingsTooltip": "Settings (⌘,)",
+  "@settingsTooltip": {
+    "description": "Tooltip of the settings button at the end of the tab bar, with its shortcut Command+comma."
+  },
+  "detailDate": "Date",
+  "@detailDate": {
+    "description": "Label before the date of the commit shown in the right panel. Short."
+  },
+  "detailCommit": "Commit",
+  "@detailCommit": {
+    "description": "Label before the full hash of the commit shown in the right panel. Short."
+  },
+  "detailParentShow": "Show {hash} in the graph",
+  "@detailParentShow": {
+    "description": "Tooltip of a parent's short hash in the right panel: a click selects that commit in the graph. {hash} is the short hash."
   }
 }

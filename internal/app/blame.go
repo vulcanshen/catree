@@ -174,7 +174,7 @@ func (a *App) blameView(c *ui.Context) {
 			ui.SplitVerticalPercent(c, &a.historyPct,
 				func() { a.inList(c).Fill().Children(func() { a.blameList(c) }) },
 				func() { a.diffBody(c) },
-			).Grow(1).FillWidth()
+			).SplitReset(defaultHistoryPct).Grow(1).FillWidth()
 		}
 	})
 }
