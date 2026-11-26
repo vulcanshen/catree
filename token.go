@@ -17,7 +17,7 @@ import (
 // is empty, nobody signs in on its host.
 var clientIDs = map[string]string{
 	"github.com": "Ov23liMXSZ3KWnCe7rYD",
-	"gitlab.com": "",
+	"gitlab.com": "517f1cd2c46c76fd425d10be184f6e37641334a4e93a630bd0491ac018dc6a3f",
 }
 
 // kept is what the system keeps of a sign-in on a host, with its
