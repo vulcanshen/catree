@@ -15,6 +15,18 @@ MERGE  := spikes/merge
 DUGITE := spikes/dugite
 SPIKES := $(GRAPH) $(MERGE) $(DUGITE)
 
+# What this computer alone has to say, which git ignores: SIGN, most of all.
+-include .local/dev.mk
+
+# SIGN is the identity that signs the app run here, on macOS: the SHA-1 of
+# a certificate for development (`security find-identity -v -p codesigning`).
+# Signed so, the app is the same app to the system each time it is built,
+# and the keychain asks once whether it may read what it keeps there, not
+# at every start. Without it the app is not signed, and is asked each time.
+SIGN    ?=
+DEV_BIN := .local/bin/catree
+DEV_ID  := io.github.vulcanshen.catree.dev
+
 # REPO is one of the repositories of .local/repos, by its name, or a path.
 REPOS    := .local/repos
 REPO_DIR := $(abspath $(if $(wildcard $(REPOS)/$(REPO)/.git),$(REPOS)/$(REPO),$(REPO)))
@@ -28,7 +40,10 @@ help: ## 列出所有指令
 .PHONY: run
 run: generate ## 開 Catree：make run [REPO=<測試用 repo 的名字，或任何 git repo 的路徑>]，預設開 basic
 	@test -e "$(REPO_DIR)/.git" || { echo "沒有 $(REPO_DIR)：先跑 make repos，或把 REPO 設成一個 git repo 的路徑" >&2; exit 1; }
-	go run . "$(REPO_DIR)"
+	@mkdir -p $(dir $(DEV_BIN))
+	go build -o $(DEV_BIN) .
+	@test -z "$(SIGN)" || codesign --force --sign "$(SIGN)" --identifier $(DEV_ID) $(DEV_BIN)
+	$(DEV_BIN) "$(REPO_DIR)"
 
 .PHONY: dev
 dev: ## 開 Catree，改程式碼或語言檔會自動重新載入（開的是 catree 自己這個 repo，別在上面測會改 repo 的功能）
