@@ -20,6 +20,9 @@ type Repo struct {
 	// Auth, when set, returns what lets git in at the hosts the user is
 	// signed in on, for the commands that talk to a remote.
 	Auth func() []Cred
+	// Told, when set, is told how far those commands are, a line of
+	// git's at a time.
+	Told func(line string)
 }
 
 // Open finds the repository dir is in.

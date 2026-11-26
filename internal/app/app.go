@@ -55,6 +55,7 @@ type App struct {
 	pulls       []forge.Pull
 	pullsAt     time.Time
 	pullsAsking bool
+	progress    string // how far git says what is under way is
 	// SetLocale shows the app in a language, the system's for "".
 	SetLocale        func(tag string)
 	fonts, codeFonts []string // the families of the system, once asked
@@ -179,13 +180,22 @@ type openFile struct {
 // New returns the window's state for a repository. Load reads it.
 func New(repo *git.Repo) *App {
 	ops, _ := oplog.Open(repo)
-	return &App{
+	a := &App{
 		ops: ops, Themes: theme.Builtin(),
 		Go: func(f func()) { f() }, Post: func(f func()) { f() },
 		repo: repo, rowOf: map[string]int{}, refsAt: map[string][]git.Ref{},
 		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1,
 		sidebarW: defaultSidebarW, centerPct: defaultCenterPct, historyPct: defaultHistoryPct, terminal: termPane{pct: defaultTerminalPct},
 	}
+	// How far a fetch, a pull or a push is shows beside what it is.
+	repo.Told = func(line string) {
+		a.Post(func() {
+			if a.working != "" {
+				a.progress = line
+			}
+		})
+	}
+	return a
 }
 
 // Load reads the refs and the uncommitted changes, then the commits,
@@ -954,13 +964,13 @@ func (a *App) toolbar(c *ui.Context) {
 			a.Redo()
 		}
 		ui.Divider(c).Vertical()
-		if toolButton(c, iconFetch, locales.FetchButton(), locales.FetchTooltip(), !a.busy) {
+		if toolButton(c, iconFetch, locales.FetchButton(), locales.FetchTooltip(), !a.busy, a.working == locales.Fetching()) {
 			a.fetch()
 		}
-		if toolButton(c, iconPull, locales.PullButton(), locales.PullTooltip(), !a.busy) {
+		if toolButton(c, iconPull, locales.PullButton(), locales.PullTooltip(), !a.busy, a.working == locales.Pulling()) {
 			a.pull()
 		}
-		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), !a.busy) {
+		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), !a.busy, a.working == locales.Pushing()) {
 			a.push()
 		}
 		ui.Divider(c).Vertical()
@@ -974,7 +984,14 @@ func (a *App) toolbar(c *ui.Context) {
 		if a.notice != "" {
 			ui.Text(c, a.notice).TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(2)
 		} else if a.working != "" {
-			ui.Text(c, a.working).TextColor(t.TextMuted).Grow(1).Shrink(1).SingleLine()
+			// What is under way, and how far git says it is.
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).Shrink(1).Basis(0).Children(func() {
+				ui.Spinner(c).FontSize(fs(14)).Shrink(0)
+				ui.Text(c, a.working).TextColor(t.TextMuted).Shrink(0).SingleLine()
+				if a.progress != "" {
+					ui.Text(c, a.progress).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).SingleLine()
+				}
+			})
 		} else {
 			ui.Spacer(c)
 		}

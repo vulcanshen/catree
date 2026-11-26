@@ -71,16 +71,41 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 	}
 	cmd := exec.CommandContext(ctx, "git", "clone", "--progress", "--", address, dir)
 	cmd.Env = withCreds(os.Environ(), creds)
+	all, err := follow(cmd, progress)
+	if err == nil {
+		return nil
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	switch low := strings.ToLower(all); {
+	case strings.Contains(low, "authentication failed"), strings.Contains(low, "could not read username"),
+		strings.Contains(low, "could not read password"), strings.Contains(low, "permission denied"),
+		strings.Contains(low, "terminal prompts disabled"), strings.Contains(low, "http basic: access denied"):
+		return ErrAuth
+	case strings.Contains(low, "not found"), strings.Contains(low, "does not appear to be a git repository"),
+		strings.Contains(low, "does not exist"):
+		return ErrNoRepo
+	case all != "":
+		return errors.New(all)
+	}
+	return err
+}
+
+// follow runs a git command that tells how far it is, as those that talk
+// to a remote do with --progress, and tells progress each line of that.
+// It returns the rest of what git said, which is why it failed when it
+// did. Git writes over its line of progress with a carriage return: each
+// is a line here.
+func follow(cmd *exec.Cmd, progress func(string)) (said string, err error) {
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
-		return err
+		return "", err
 	}
 	if err := cmd.Start(); err != nil {
-		return err
+		return "", err
 	}
-	// Git writes over its line of progress with a carriage return: each
-	// is a line here. What is no progress is kept, to say what went wrong.
-	var said []string
+	var lines []string
 	scan := bufio.NewScanner(stderr)
 	scan.Split(func(data []byte, atEOF bool) (int, []byte, error) {
 		if i := bytes.IndexAny(data, "\r\n"); i >= 0 {
@@ -102,27 +127,8 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 			}
 			continue
 		}
-		said = append(said, line)
+		lines = append(lines, line)
 	}
 	io.Copy(io.Discard, stderr)
-	err = cmd.Wait()
-	if err == nil {
-		return nil
-	}
-	if ctx.Err() != nil {
-		return ctx.Err()
-	}
-	all := strings.Join(said, "\n")
-	switch low := strings.ToLower(all); {
-	case strings.Contains(low, "authentication failed"), strings.Contains(low, "could not read username"),
-		strings.Contains(low, "could not read password"), strings.Contains(low, "permission denied"),
-		strings.Contains(low, "terminal prompts disabled"), strings.Contains(low, "http basic: access denied"):
-		return ErrAuth
-	case strings.Contains(low, "not found"), strings.Contains(low, "does not appear to be a git repository"),
-		strings.Contains(low, "does not exist"):
-		return ErrNoRepo
-	case all != "":
-		return errors.New(all)
-	}
-	return err
+	return strings.Join(lines, "\n"), cmd.Wait()
 }

@@ -2,6 +2,7 @@ package git
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -26,8 +27,23 @@ func (r *Repo) network(args ...string) error {
 	if r.Auth != nil {
 		creds = r.Auth()
 	}
+	if r.Told == nil {
+		cmd.Env = withCreds(os.Environ(), creds)
+		_, err := output(cmd, args[0])
+		return err
+	}
+	// Told how far it is, in the place of told nothing.
+	for i, arg := range args {
+		if arg == "--quiet" {
+			args[i] = "--progress"
+		}
+	}
+	cmd = r.command(args...)
 	cmd.Env = withCreds(os.Environ(), creds)
-	_, err := output(cmd, args[0])
+	said, err := follow(cmd, r.Told)
+	if err != nil && said != "" {
+		return fmt.Errorf("git %s: %s", args[0], said)
+	}
 	return err
 }
 

@@ -59,7 +59,7 @@ func (a *App) pullOf(ref git.Ref) *forge.Pull {
 		return nil
 	}
 	for i := range a.pulls {
-		if a.pulls[i].Branch == name {
+		if a.pulls[i].Branch == name && !a.pulls[i].Fork {
 			return &a.pulls[i]
 		}
 	}

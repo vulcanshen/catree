@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strings"
 )
 
 // A Pull is a request to merge a branch into another: a pull request of
@@ -16,6 +17,9 @@ type Pull struct {
 	Base   string // the one to merge it into
 	URL    string // its page
 	Draft  bool
+	// Fork says the branch is of another repository, a copy of this one:
+	// it is not the branch of that name here.
+	Fork bool
 }
 
 // Pulls returns the requests of a repository that are open, the newest
@@ -33,7 +37,10 @@ func Pulls(ctx context.Context, client *http.Client, repo Repo, token string) ([
 				Login string `json:"login"`
 			} `json:"user"`
 			Head struct {
-				Ref string `json:"ref"`
+				Ref  string `json:"ref"`
+				Repo *struct {
+					FullName string `json:"full_name"`
+				} `json:"repo"`
 			} `json:"head"`
 			Base struct {
 				Ref string `json:"ref"`
@@ -43,7 +50,8 @@ func Pulls(ctx context.Context, client *http.Client, repo Repo, token string) ([
 			return nil, err
 		}
 		for _, p := range found {
-			pulls = append(pulls, Pull{p.Number, p.Title, p.User.Login, p.Head.Ref, p.Base.Ref, p.URL, p.Draft})
+			fork := p.Head.Repo == nil || !strings.EqualFold(p.Head.Repo.FullName, repo.Path())
+			pulls = append(pulls, Pull{p.Number, p.Title, p.User.Login, p.Head.Ref, p.Base.Ref, p.URL, p.Draft, fork})
 		}
 	case GitLab:
 		var found []struct {
@@ -56,13 +64,15 @@ func Pulls(ctx context.Context, client *http.Client, repo Repo, token string) ([
 			} `json:"author"`
 			Branch string `json:"source_branch"`
 			Base   string `json:"target_branch"`
+			From   int    `json:"source_project_id"`
+			Into   int    `json:"target_project_id"`
 		}
 		address := repo.api() + "/projects/" + url.PathEscape(repo.Path()) + "/merge_requests?state=opened&per_page=100"
 		if err := request(ctx, client, address, token, &found); err != nil {
 			return nil, err
 		}
 		for _, p := range found {
-			pulls = append(pulls, Pull{p.Number, p.Title, p.Author.Username, p.Branch, p.Base, p.URL, p.Draft})
+			pulls = append(pulls, Pull{p.Number, p.Title, p.Author.Username, p.Branch, p.Base, p.URL, p.Draft, p.From != p.Into})
 		}
 	}
 	return pulls, nil

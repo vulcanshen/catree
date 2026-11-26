@@ -176,7 +176,14 @@ func (s *Shell) cloneView(c *ui.Context, themed *App) {
 						d.open = false
 					}
 				}
-				if ui.PrimaryButton(c, locales.CloneStart()).Disabled(!ready || d.busy).Clicked() {
+				if d.busy {
+					ui.PrimaryButton(c.Key("cloning"), "").Label(locales.CloneCloning()).Disabled(true).Children(func() {
+						ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+							ui.Spinner(c).FontSize(fs(13)).TextColor(t.AccentText)
+							ui.Text(c, locales.CloneCloning()).SingleLine()
+						})
+					})
+				} else if ui.PrimaryButton(c, locales.CloneStart()).Disabled(!ready).Clicked() {
 					s.later(s.clone)
 				}
 			})

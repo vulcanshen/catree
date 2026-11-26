@@ -4969,3 +4969,19 @@ func CloneExists(path string) string { return In(i18n.Locale()).CloneExists(path
 func (msgs Messages) CloneExists(path string) string {
 	return Catalog.Format(msgs.locale, "cloneExists", map[string]any{"path": path})
 }
+
+// CloneCloning says "Cloning…"
+// in the language the app shows.
+//
+// Label of the button of the clone dialog while a clone runs, beside a
+// spinner.
+func CloneCloning() string { return In(i18n.Locale()).CloneCloning() }
+
+// CloneCloning says "Cloning…"
+// in the language of msgs.
+//
+// Label of the button of the clone dialog while a clone runs, beside a
+// spinner.
+func (msgs Messages) CloneCloning() string {
+	return Catalog.Format(msgs.locale, "cloneCloning", nil)
+}

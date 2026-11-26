@@ -333,5 +333,6 @@
   "cloneNeedsSignIn": "這個 repo 要先登入才能 clone，或是你的帳號沒有存取它的權限。",
   "cloneOpenAccounts": "開啟設定的帳號頁",
   "cloneNotFound": "這個網址找不到 repo。請檢查有沒有打錯；私有的 repo 在還沒登入時也會是這個結果。",
-  "cloneExists": "{path} 已經存在，而且裡面有東西。請換一個資料夾名稱。"
+  "cloneExists": "{path} 已經存在，而且裡面有東西。請換一個資料夾名稱。",
+  "cloneCloning": "Clone 中…"
 }

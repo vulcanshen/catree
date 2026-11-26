@@ -632,7 +632,10 @@ func (a *App) detailView(c *ui.Context) {
 		ui.Column(c).Padding(12).Gap(6).FillWidth().Children(func() {
 			ui.Text(c, d.Subject).FontSize(fs(15)).Bold().Selectable()
 			if d.Body != "" {
-				ui.Text(c, d.Body).Selectable()
+				// However long, it leaves room for the files under it.
+				ui.Scroll(c).MaxHeight(fs(170)).FillWidth().Children(func() {
+					ui.Text(c, d.Body).Selectable().FillWidth()
+				})
 			}
 			// Who and when, on a card: the author's mark, name and address,
 			// each cut short where the panel is narrow rather than broken

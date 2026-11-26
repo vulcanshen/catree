@@ -202,3 +202,29 @@ func TestForcePushAfterAnAmend(t *testing.T) {
 		t.Errorf("the remote has %q, want %s; notice %q", got, amended, a.notice)
 	}
 }
+
+// What talks to a remote says how far git is while it does, and no more
+// once it is done.
+func TestAFetchSaysHowFarItIs(t *testing.T) {
+	s := gittest.WithRemote(t)
+	ahead(t, s)
+	a, tt := open(t, s)
+	// Nothing is under way: what git says is not shown.
+	a.repo.Told("Receiving objects:  10% (1/10)")
+	tt.Frame()
+	if a.progress != "" {
+		t.Errorf("idle, it shows %q", a.progress)
+	}
+	a.working = locales.Fetching()
+	a.repo.Told("Receiving objects:  50% (5/10)")
+	tt.Frame()
+	wantTexts(t, tt, locales.Fetching(), "Receiving objects:  50% (5/10)")
+	a.working, a.progress = "", ""
+
+	click(t, tt, locales.FetchButton())
+	tt.Frame()
+	if a.working != "" || a.progress != "" || a.notice != "" {
+		t.Errorf("done: working %q, progress %q, notice %q", a.working, a.progress, a.notice)
+	}
+	wantTexts(t, tt, "Fix it elsewhere")
+}
