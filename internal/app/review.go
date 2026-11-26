@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -380,11 +381,12 @@ func (a *App) addressOf(login string) string {
 }
 
 // busyButton stands for a button while what it started is under way: it
-// turns, and says what is being done.
+// turns as the icon of Fetch does, and says what is being done.
 func busyButton(c *ui.Context, key, doing string) {
 	ui.PrimaryButton(c.Key(key), "").Label(doing).Disabled(true).Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			ui.Spinner(c).FontSize(fs(13)).TextColor(c.Theme().AccentText)
+			e := ui.Icon(c, iconFetch).FontSize(fs(14)).TextColor(c.Theme().AccentText)
+			e.Rotate(e.Loop("turn", time.Second, ui.Linear) * 360)
 			ui.Text(c, doing).SingleLine()
 		})
 	})
