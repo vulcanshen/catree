@@ -17,11 +17,16 @@ var (
 	ErrNoUpstream = errors.New("the branch has no upstream")
 )
 
-// network runs a git command that talks to a remote. It never waits at a
-// terminal for a name or a password: git fails instead, and says so.
+// network runs a git command that talks to a remote, with what lets it
+// in at the hosts the user is signed in on. It never waits at a terminal
+// for a name or a password: git fails instead, and says so.
 func (r *Repo) network(args ...string) error {
 	cmd := r.command(args...)
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	var creds []Cred
+	if r.Auth != nil {
+		creds = r.Auth()
+	}
+	cmd.Env = withCreds(os.Environ(), creds)
 	_, err := output(cmd, args[0])
 	return err
 }

@@ -1565,5 +1565,57 @@
   "accountPlain": "This host is reached over plain http, not https: your token and your code travel unencrypted, readable by anyone on the network between. Use it only on a network you trust.",
   "@accountPlain": {
     "description": "Warning on the Accounts page under a self-hosted host whose address starts with http:// rather than https://."
+  },
+  "cloneRepository": "Clone a repository…",
+  "@cloneRepository": {
+    "description": "Menu item, button and command: open the dialog that clones a repository from an address."
+  },
+  "cloneTitle": "Clone a repository",
+  "@cloneTitle": {
+    "description": "Title of the dialog that clones a repository."
+  },
+  "cloneAddress": "Address",
+  "@cloneAddress": {
+    "description": "Label of the field for the URL of the repository to clone."
+  },
+  "cloneInto": "Put it in",
+  "@cloneInto": {
+    "description": "Label of the field for the directory in which the directory of the repository is created."
+  },
+  "cloneBrowse": "Choose…",
+  "@cloneBrowse": {
+    "description": "Button beside the directory field of the clone dialog: pick a directory with the system dialog."
+  },
+  "cloneName": "Folder name",
+  "@cloneName": {
+    "description": "Label of the field for the name of the directory the clone creates."
+  },
+  "cloneMakes": "Creates {path}",
+  "@cloneMakes": {
+    "description": "Under the folder name in the clone dialog: the full path of the directory that will be created. {path} is the path."
+  },
+  "cloneStart": "Clone",
+  "@cloneStart": {
+    "description": "Button of the clone dialog that starts cloning. Verb, short."
+  },
+  "cloneStarting": "Connecting…",
+  "@cloneStarting": {
+    "description": "Shown in the clone dialog before git reports any progress."
+  },
+  "cloneNeedsSignIn": "The host wants you to sign in before it lets this repository be cloned, or your account has no access to it.",
+  "@cloneNeedsSignIn": {
+    "description": "Shown in the clone dialog when the host refused for lack of valid credentials."
+  },
+  "cloneOpenAccounts": "Open Accounts in the settings",
+  "@cloneOpenAccounts": {
+    "description": "Button under the sign-in error of the clone dialog: open the Accounts page of the settings."
+  },
+  "cloneNotFound": "There is no repository at this address. Check it for typos; a private repository also looks like this until you are signed in.",
+  "@cloneNotFound": {
+    "description": "Shown in the clone dialog when nothing was found at the address."
+  },
+  "cloneExists": "{path} already exists and is not empty. Choose another folder name.",
+  "@cloneExists": {
+    "description": "Shown in the clone dialog when the destination directory exists and is not empty. {path} is the path."
   }
 }

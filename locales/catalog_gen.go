@@ -4773,3 +4773,199 @@ func AccountPlain() string { return In(i18n.Locale()).AccountPlain() }
 func (msgs Messages) AccountPlain() string {
 	return Catalog.Format(msgs.locale, "accountPlain", nil)
 }
+
+// CloneRepository says "Clone a repository…"
+// in the language the app shows.
+//
+// Menu item, button and command: open the dialog that clones a repository
+// from an address.
+func CloneRepository() string { return In(i18n.Locale()).CloneRepository() }
+
+// CloneRepository says "Clone a repository…"
+// in the language of msgs.
+//
+// Menu item, button and command: open the dialog that clones a repository
+// from an address.
+func (msgs Messages) CloneRepository() string {
+	return Catalog.Format(msgs.locale, "cloneRepository", nil)
+}
+
+// CloneTitle says "Clone a repository"
+// in the language the app shows.
+//
+// Title of the dialog that clones a repository.
+func CloneTitle() string { return In(i18n.Locale()).CloneTitle() }
+
+// CloneTitle says "Clone a repository"
+// in the language of msgs.
+//
+// Title of the dialog that clones a repository.
+func (msgs Messages) CloneTitle() string {
+	return Catalog.Format(msgs.locale, "cloneTitle", nil)
+}
+
+// CloneAddress says "Address"
+// in the language the app shows.
+//
+// Label of the field for the URL of the repository to clone.
+func CloneAddress() string { return In(i18n.Locale()).CloneAddress() }
+
+// CloneAddress says "Address"
+// in the language of msgs.
+//
+// Label of the field for the URL of the repository to clone.
+func (msgs Messages) CloneAddress() string {
+	return Catalog.Format(msgs.locale, "cloneAddress", nil)
+}
+
+// CloneInto says "Put it in"
+// in the language the app shows.
+//
+// Label of the field for the directory in which the directory of the
+// repository is created.
+func CloneInto() string { return In(i18n.Locale()).CloneInto() }
+
+// CloneInto says "Put it in"
+// in the language of msgs.
+//
+// Label of the field for the directory in which the directory of the
+// repository is created.
+func (msgs Messages) CloneInto() string {
+	return Catalog.Format(msgs.locale, "cloneInto", nil)
+}
+
+// CloneBrowse says "Choose…"
+// in the language the app shows.
+//
+// Button beside the directory field of the clone dialog: pick a directory
+// with the system dialog.
+func CloneBrowse() string { return In(i18n.Locale()).CloneBrowse() }
+
+// CloneBrowse says "Choose…"
+// in the language of msgs.
+//
+// Button beside the directory field of the clone dialog: pick a directory
+// with the system dialog.
+func (msgs Messages) CloneBrowse() string {
+	return Catalog.Format(msgs.locale, "cloneBrowse", nil)
+}
+
+// CloneName says "Folder name"
+// in the language the app shows.
+//
+// Label of the field for the name of the directory the clone creates.
+func CloneName() string { return In(i18n.Locale()).CloneName() }
+
+// CloneName says "Folder name"
+// in the language of msgs.
+//
+// Label of the field for the name of the directory the clone creates.
+func (msgs Messages) CloneName() string {
+	return Catalog.Format(msgs.locale, "cloneName", nil)
+}
+
+// CloneMakes says "Creates {path}"
+// in the language the app shows.
+//
+// Under the folder name in the clone dialog: the full path of the directory
+// that will be created. {path} is the path.
+func CloneMakes(path string) string { return In(i18n.Locale()).CloneMakes(path) }
+
+// CloneMakes says "Creates {path}"
+// in the language of msgs.
+//
+// Under the folder name in the clone dialog: the full path of the directory
+// that will be created. {path} is the path.
+func (msgs Messages) CloneMakes(path string) string {
+	return Catalog.Format(msgs.locale, "cloneMakes", map[string]any{"path": path})
+}
+
+// CloneStart says "Clone"
+// in the language the app shows.
+//
+// Button of the clone dialog that starts cloning. Verb, short.
+func CloneStart() string { return In(i18n.Locale()).CloneStart() }
+
+// CloneStart says "Clone"
+// in the language of msgs.
+//
+// Button of the clone dialog that starts cloning. Verb, short.
+func (msgs Messages) CloneStart() string {
+	return Catalog.Format(msgs.locale, "cloneStart", nil)
+}
+
+// CloneStarting says "Connecting…"
+// in the language the app shows.
+//
+// Shown in the clone dialog before git reports any progress.
+func CloneStarting() string { return In(i18n.Locale()).CloneStarting() }
+
+// CloneStarting says "Connecting…"
+// in the language of msgs.
+//
+// Shown in the clone dialog before git reports any progress.
+func (msgs Messages) CloneStarting() string {
+	return Catalog.Format(msgs.locale, "cloneStarting", nil)
+}
+
+// CloneNeedsSignIn says "The host wants you to sign in before it lets this repository be cloned, or your account has no access to it."
+// in the language the app shows.
+//
+// Shown in the clone dialog when the host refused for lack of valid
+// credentials.
+func CloneNeedsSignIn() string { return In(i18n.Locale()).CloneNeedsSignIn() }
+
+// CloneNeedsSignIn says "The host wants you to sign in before it lets this repository be cloned, or your account has no access to it."
+// in the language of msgs.
+//
+// Shown in the clone dialog when the host refused for lack of valid
+// credentials.
+func (msgs Messages) CloneNeedsSignIn() string {
+	return Catalog.Format(msgs.locale, "cloneNeedsSignIn", nil)
+}
+
+// CloneOpenAccounts says "Open Accounts in the settings"
+// in the language the app shows.
+//
+// Button under the sign-in error of the clone dialog: open the Accounts
+// page of the settings.
+func CloneOpenAccounts() string { return In(i18n.Locale()).CloneOpenAccounts() }
+
+// CloneOpenAccounts says "Open Accounts in the settings"
+// in the language of msgs.
+//
+// Button under the sign-in error of the clone dialog: open the Accounts
+// page of the settings.
+func (msgs Messages) CloneOpenAccounts() string {
+	return Catalog.Format(msgs.locale, "cloneOpenAccounts", nil)
+}
+
+// CloneNotFound says "There is no repository at this address. Check it for typos; a private repository also looks like this until you are s…"
+// in the language the app shows.
+//
+// Shown in the clone dialog when nothing was found at the address.
+func CloneNotFound() string { return In(i18n.Locale()).CloneNotFound() }
+
+// CloneNotFound says "There is no repository at this address. Check it for typos; a private repository also looks like this until you are s…"
+// in the language of msgs.
+//
+// Shown in the clone dialog when nothing was found at the address.
+func (msgs Messages) CloneNotFound() string {
+	return Catalog.Format(msgs.locale, "cloneNotFound", nil)
+}
+
+// CloneExists says "{path} already exists and is not empty. Choose another folder name."
+// in the language the app shows.
+//
+// Shown in the clone dialog when the destination directory exists and is
+// not empty. {path} is the path.
+func CloneExists(path string) string { return In(i18n.Locale()).CloneExists(path) }
+
+// CloneExists says "{path} already exists and is not empty. Choose another folder name."
+// in the language of msgs.
+//
+// Shown in the clone dialog when the destination directory exists and is
+// not empty. {path} is the path.
+func (msgs Messages) CloneExists(path string) string {
+	return Catalog.Format(msgs.locale, "cloneExists", map[string]any{"path": path})
+}

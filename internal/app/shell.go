@@ -55,6 +55,7 @@ type Shell struct {
 	active  int
 	home    *App   // themes the window while it has no repository
 	problem string // why the last repository could not be opened
+	cloning cloning
 	pending []func()
 	ticks   int
 	// The tab the pointer drags along the bar, how far since it last
@@ -99,6 +100,7 @@ func (s *Shell) Open(dir string) error {
 			return nil
 		}
 	}
+	repo.Auth = s.creds
 	a := New(repo)
 	a.Go, a.Post, a.Themes, a.SetLocale = s.Go, s.Post, s.Themes, s.SetLocale
 	a.Settings = s.Settings
@@ -266,6 +268,7 @@ func (s *Shell) commands() []Command {
 func (s *Shell) commandsIn(m locales.Messages) []Command {
 	cmds := []Command{
 		{Name: m.OpenRepository(), Detail: "⌘O", Do: func() { s.later(s.pick) }},
+		{Name: m.CloneRepository(), Detail: "⇧⌘O", Do: func() { s.later(s.AskClone) }},
 		{Name: m.MenuCloseTab(), Detail: "⌘W", Do: func() { s.later(func() { s.Close(s.active) }) }},
 	}
 	open := map[string]bool{}
@@ -343,6 +346,8 @@ func (s *Shell) View(c *ui.Context) {
 		ui.Column(c.Key(tab.repo.Dir)).Grow(1).FillWidth().Children(func() { tab.body(c) })
 	})
 
+	s.cloneView(c, themed)
+
 	name := ""
 	if tab != nil {
 		name = filepath.Base(tab.repo.Dir)
@@ -375,6 +380,9 @@ func (s *Shell) problemBar(c *ui.Context) {
 func (s *Shell) openMenu(m *ui.Menu) {
 	if m.Item(locales.OpenRepository()).Chosen() {
 		s.later(s.pick)
+	}
+	if m.Item(locales.CloneRepository()).Chosen() {
+		s.later(s.AskClone)
 	}
 	open := map[string]bool{}
 	for _, tab := range s.tabs {
@@ -646,9 +654,14 @@ func (s *Shell) welcome(c *ui.Context) {
 			drawPaw(p, b.X+b.W/2, b.Y+b.H/2, b.W, 0, t.Accent)
 		})
 		ui.Text(c, "Catree").FontSize(fs(22)).Bold()
-		if ui.PrimaryButton(c, locales.WelcomeOpen()).Clicked() {
-			s.later(s.pick)
-		}
+		ui.Row(c).Gap(10).Children(func() {
+			if ui.PrimaryButton(c, locales.WelcomeOpen()).Clicked() {
+				s.later(s.pick)
+			}
+			if ui.Button(c, locales.CloneRepository()).Clicked() {
+				s.later(s.AskClone)
+			}
+		})
 		if len(s.Settings.Recent) > 0 {
 			ui.Column(c).Gap(2).Width(fs(520)).Padding(10, 0, 0, 0).Children(func() {
 				ui.Text(c, locales.OpenRecent()).FontSize(fs(11)).Bold().TextColor(t.TextMuted).Padding(0, 8, 4, 8)

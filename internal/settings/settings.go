@@ -65,6 +65,9 @@ type Settings struct {
 	// Clients are what those hosts know the app by: the ID of the
 	// application somebody registered there for it, by host.
 	Clients map[string]string `json:"clients,omitempty"`
+	// CloneDir is the directory the last repository cloned was put in,
+	// where the next one goes unless the user says otherwise.
+	CloneDir string `json:"cloneDir,omitempty"`
 }
 
 // Who is asked for the pictures of authors, beside the default: the host

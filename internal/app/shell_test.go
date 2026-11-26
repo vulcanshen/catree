@@ -203,6 +203,77 @@ func TestSnapshotShell(t *testing.T) {
 	}
 }
 
+// A repository is cloned from an address into a directory, and opens in
+// a tab; what goes wrong is said in the dialog, which stays.
+func TestCloneARepository(t *testing.T) {
+	from := gittest.WithRemote(t)
+	remote := strings.TrimSpace(from.Git("remote", "get-url", "origin"))
+	s, tt := shell(t)
+	var saved settings.Settings
+	s.OnSettings = func(set settings.Settings) { saved = set }
+	parent := t.TempDir()
+
+	click(t, tt, locales.CloneRepository())
+	wantTexts(t, tt, locales.CloneTitle(), locales.CloneAddress(), locales.CloneInto())
+	// The directory is named after the repository until the user names it.
+	d := &s.cloning
+	d.address, d.parent = remote, parent
+	tt.Frame()
+	if d.name != "origin" {
+		t.Fatalf("named %q", d.name)
+	}
+	wantTexts(t, tt, locales.CloneMakes(tilde(filepath.Join(parent, "origin"))))
+
+	// Nothing there: said, and the dialog stays.
+	d.address = filepath.Join(parent, "nothing.git")
+	tt.Frame()
+	click(t, tt, locales.CloneStart())
+	tt.Frame()
+	if !d.open || d.busy {
+		t.Fatalf("after a clone that failed: %+v", d)
+	}
+	wantTexts(t, tt, locales.CloneNotFound())
+
+	d.address, d.name, d.named = remote, "mine", true
+	tt.Frame()
+	click(t, tt, locales.CloneStart())
+	tt.Frame()
+	tabs, _ := s.Tabs()
+	if d.open || len(tabs) != 1 || filepath.Base(tabs[0].Dir()) != "mine" {
+		t.Fatalf("after the clone: open %v, err %q, tabs %d", d.open, d.err, len(tabs))
+	}
+	if saved.CloneDir != parent || s.problem != "" {
+		t.Errorf("kept %q, problem %q", saved.CloneDir, s.problem)
+	}
+	wantTexts(t, tt, "mine", "Merge feature")
+
+	// The next one goes to the same place, and not over what is there.
+	s.AskClone()
+	d = &s.cloning
+	d.address, d.name, d.named = remote, "mine", true
+	tt.Frame()
+	if d.parent != parent {
+		t.Errorf("the next clone goes to %q", d.parent)
+	}
+	click(t, tt, locales.CloneStart())
+	tt.Frame()
+	wantTexts(t, tt, locales.CloneExists(tilde(filepath.Join(parent, "mine"))))
+}
+
+func TestTheNameOfAClone(t *testing.T) {
+	for address, want := range map[string]string{
+		"https://github.com/ada/engine.git":  "engine",
+		"git@github.com:ada/engine.git":      "engine",
+		"git@host:engine":                    "engine",
+		" https://gitlab.com/g/sub/engine/ ": "engine",
+		"":                                   "",
+	} {
+		if got := repoName(address); got != want {
+			t.Errorf("%q: %q, want %q", address, got, want)
+		}
+	}
+}
+
 // The settings are the window's: their button is in the bar of the tabs,
 // with a repository open or none, and what they change is kept.
 func TestTheSettingsAreTheWindows(t *testing.T) {

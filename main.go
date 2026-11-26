@@ -97,6 +97,7 @@ func main() {
 				{Role: mygo.RoleAppMenu},
 				{Label: locales.MenuFile(), Submenu: []*mygo.MenuItem{
 					{Label: locales.OpenRepository(), Accelerator: "CmdOrCtrl+O", Click: do(s.Pick)},
+					{Label: locales.CloneRepository(), Accelerator: "CmdOrCtrl+Shift+O", Click: do(s.AskClone)},
 					mygo.Separator(),
 					{Label: locales.MenuCloseTab(), Accelerator: "CmdOrCtrl+W", Click: do(func() {
 						if !s.CloseActive() {

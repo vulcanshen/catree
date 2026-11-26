@@ -119,6 +119,15 @@ func TestShots(t *testing.T) {
 	shot(tt, "tab")
 	tt.Release(r.X+r.W/2+40, r.Y+r.H/2)
 
+	// The dialog that clones a repository.
+	s.AskClone()
+	s.cloning.address, s.cloning.parent = "https://github.com/ada/engine.git", "/Users/ada/code"
+	tt.Frame()
+	tt.Frame()
+	shot(tt, "clone")
+	s.cloning.open = false
+	tt.Frame()
+
 	// A commit of a rework held by the pointer.
 	rs := gittest.Sample(t)
 	rs.Commit("One", "one.txt", "1\n")

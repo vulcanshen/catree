@@ -320,5 +320,18 @@
   "accountClientOptional": "應用程式 ID（可不填）",
   "sidebarSignIn": "登入 {host}…",
   "sidebarSignInTooltip": "登入後就能看到這個 repo 的 {kind} 和作者頭像，私有的 repo 也可以。會開啟設定。",
-  "accountPlain": "這台主機走的是沒有加密的 http，不是 https：token 和程式碼在網路上是明文，中間經過的人都看得到。只適合在信得過的內部網路使用。"
+  "accountPlain": "這台主機走的是沒有加密的 http，不是 https：token 和程式碼在網路上是明文，中間經過的人都看得到。只適合在信得過的內部網路使用。",
+  "cloneRepository": "Clone repo…",
+  "cloneTitle": "Clone repo",
+  "cloneAddress": "網址",
+  "cloneInto": "放在",
+  "cloneBrowse": "選擇…",
+  "cloneName": "資料夾名稱",
+  "cloneMakes": "會建立 {path}",
+  "cloneStart": "Clone",
+  "cloneStarting": "連線中…",
+  "cloneNeedsSignIn": "這個 repo 要先登入才能 clone，或是你的帳號沒有存取它的權限。",
+  "cloneOpenAccounts": "開啟設定的帳號頁",
+  "cloneNotFound": "這個網址找不到 repo。請檢查有沒有打錯；私有的 repo 在還沒登入時也會是這個結果。",
+  "cloneExists": "{path} 已經存在，而且裡面有東西。請換一個資料夾名稱。"
 }

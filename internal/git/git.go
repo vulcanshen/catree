@@ -17,6 +17,9 @@ import (
 type Repo struct {
 	Dir string // the top of the work tree, or the git directory of a bare one
 	Bin string // the git to run
+	// Auth, when set, returns what lets git in at the hosts the user is
+	// signed in on, for the commands that talk to a remote.
+	Auth func() []Cred
 }
 
 // Open finds the repository dir is in.
