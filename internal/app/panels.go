@@ -51,20 +51,28 @@ func (a *App) sidebar(c *ui.Context) {
 			rc, r := row.Context, a.side[row.Index]
 			if r.ref == nil {
 				// The title of a section, after its mark: a trail of paw
-				// prints for the branches, the tag of the graph for tags.
+				// prints for the branches, the tag of the graph for tags,
+				// a cloud for what the remotes have, the tray of the Stash
+				// button for stashes. All in the blue of the theme: they
+				// are the kinds, not things of the repository.
+				color := a.kindColor(t)
 				ui.Row(rc).Padding(10, 12, 4, 10).Gap(5).AlignItems(ui.Center).FillWidth().
 					Background(a.look.sidebar).Children(func() {
-					switch {
-					case r.kind == git.Branch:
+					switch r.kind {
+					case git.Branch:
 						ui.Box(rc).Size(fs(14), fs(14)).Draw(func(p *ui.Painter, b ui.Rect) {
-							drawTrail(p, b.X+b.W/2, b.Y+b.H/2, b.W, t.TextMuted)
+							drawTrail(p, b.X+b.W/2, b.Y+b.H/2, b.W, color)
 						})
-					case r.kind == git.Tag:
-						ui.Box(rc).Size(fs(13), fs(13)).Draw(func(p *ui.Painter, b ui.Rect) {
-							drawTag(p, b.X+b.W/2, b.Y+b.H/2, b.W, t.TextMuted)
+					case git.Tag:
+						ui.Box(rc).Size(fs(14), fs(14)).Draw(func(p *ui.Painter, b ui.Rect) {
+							drawTag(p, b.X+b.W/2, b.Y+b.H/2, fs(13), color)
 						})
+					case git.Remote:
+						ui.Icon(rc, iconCloud).FontSize(fs(14)).TextColor(color)
+					default:
+						ui.Icon(rc, iconStash).FontSize(fs(14)).TextColor(color)
 					}
-					ui.Text(rc, r.title()).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
+					ui.Text(rc, r.title()).FontSize(fs(11)).Bold().TextColor(color)
 				})
 				return
 			}
@@ -116,6 +124,15 @@ func (a *App) sidebar(c *ui.Context) {
 			}
 			a.refMenu(line, *r.ref)
 		})
+}
+
+// kindColor is the color of the titles of the sidebar's sections: the
+// blue of the theme.
+func (a *App) kindColor(t *ui.Theme) ui.Color {
+	if a.theme != nil {
+		return a.theme.Color("blue")
+	}
+	return t.Accent
 }
 
 // pullColor is the color of what there is to pull: the orange of the
