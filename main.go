@@ -39,10 +39,7 @@ func main() {
 				mygo.App.SetLocale(s.Settings.Language)
 			}
 			// The pictures of authors are kept there too.
-			avatars := &forge.Avatars{Dir: filepath.Join(dir, "avatars"), Token: func(host string) string {
-				t, _ := token(host)
-				return t
-			}}
+			avatars := &forge.Avatars{Dir: filepath.Join(dir, "avatars"), Token: token}
 			anywhere := *avatars
 			anywhere.Gravatar = true
 			s.Pictures.Lookup = func(repo forge.Repo, email, commit string, any bool) ([]byte, error) {
@@ -70,8 +67,7 @@ func main() {
 		s.Accounts.Pulls = func(repo forge.Repo) ([]forge.Pull, error) {
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 			defer cancel()
-			t, _ := token(repo.Host)
-			return forge.Pulls(ctx, nil, repo, t)
+			return forge.Pulls(ctx, nil, repo, token(repo.Host))
 		}
 		s.OpenURL = func(address string) {
 			if err := mygo.Shell.OpenExternal(address); err != nil {

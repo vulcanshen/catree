@@ -4232,13 +4232,13 @@ func (msgs Messages) SettingsAccounts() string {
 	return Catalog.Format(msgs.locale, "settingsAccounts", nil)
 }
 
-// AccountsAbout says "One account per host, shared by every repository on it. If you are already signed in with gh or glab, Catree uses tha…"
+// AccountsAbout says "One account per host, shared by every repository on it. Paste a personal access token made on the host: it is kept in…"
 // in the language the app shows.
 //
 // Explanation at the top of the Accounts page of the settings.
 func AccountsAbout() string { return In(i18n.Locale()).AccountsAbout() }
 
-// AccountsAbout says "One account per host, shared by every repository on it. If you are already signed in with gh or glab, Catree uses tha…"
+// AccountsAbout says "One account per host, shared by every repository on it. Paste a personal access token made on the host: it is kept in…"
 // in the language of msgs.
 //
 // Explanation at the top of the Accounts page of the settings.
@@ -4290,24 +4290,6 @@ func AccountSignedIn(login string) string { return In(i18n.Locale()).AccountSign
 // name.
 func (msgs Messages) AccountSignedIn(login string) string {
 	return Catalog.Format(msgs.locale, "accountSignedIn", map[string]any{"login": login})
-}
-
-// AccountSignedInVia says "Signed in as {login} (from {tool})"
-// in the language the app shows.
-//
-// Status of a host on the Accounts page when the token comes from a command
-// line program. {login} is the user name, {tool} is gh or glab.
-func AccountSignedInVia(login string, tool string) string {
-	return In(i18n.Locale()).AccountSignedInVia(login, tool)
-}
-
-// AccountSignedInVia says "Signed in as {login} (from {tool})"
-// in the language of msgs.
-//
-// Status of a host on the Accounts page when the token comes from a command
-// line program. {login} is the user name, {tool} is gh or glab.
-func (msgs Messages) AccountSignedInVia(login string, tool string) string {
-	return Catalog.Format(msgs.locale, "accountSignedInVia", map[string]any{"login": login, "tool": tool})
 }
 
 // AccountRefused says "The host does not accept this token. It may have expired, or been mistyped."
@@ -4548,4 +4530,54 @@ func MenuPullNew(kind string, name string) string { return In(i18n.Locale()).Men
 // {name} the branch.
 func (msgs Messages) MenuPullNew(kind string, name string) string {
 	return Catalog.Format(msgs.locale, "menuPullNew", map[string]any{"kind": kind, "name": name})
+}
+
+// AccountMake says "Get a token"
+// in the language the app shows.
+//
+// Button on the Accounts page, shown while a host has no token: open the
+// host's page that creates a personal access token, in the web browser.
+// Short.
+func AccountMake() string { return In(i18n.Locale()).AccountMake() }
+
+// AccountMake says "Get a token"
+// in the language of msgs.
+//
+// Button on the Accounts page, shown while a host has no token: open the
+// host's page that creates a personal access token, in the web browser.
+// Short.
+func (msgs Messages) AccountMake() string {
+	return Catalog.Format(msgs.locale, "accountMake", nil)
+}
+
+// AccountMakeTooltip says "Open the page of {host} that creates a token, in your browser"
+// in the language the app shows.
+//
+// Tooltip of the Get a token button. {host} is the host, such as
+// github.com.
+func AccountMakeTooltip(host string) string { return In(i18n.Locale()).AccountMakeTooltip(host) }
+
+// AccountMakeTooltip says "Open the page of {host} that creates a token, in your browser"
+// in the language of msgs.
+//
+// Tooltip of the Get a token button. {host} is the host, such as
+// github.com.
+func (msgs Messages) AccountMakeTooltip(host string) string {
+	return Catalog.Format(msgs.locale, "accountMakeTooltip", map[string]any{"host": host})
+}
+
+// AccountScopes says "The token needs these scopes: {scopes}. “Get a token” opens the page with them already chosen."
+// in the language the app shows.
+//
+// Under a host that has no token on the Accounts page. {scopes} lists the
+// scope names as the host spells them, such as repo, read:user.
+func AccountScopes(scopes string) string { return In(i18n.Locale()).AccountScopes(scopes) }
+
+// AccountScopes says "The token needs these scopes: {scopes}. “Get a token” opens the page with them already chosen."
+// in the language of msgs.
+//
+// Under a host that has no token on the Accounts page. {scopes} lists the
+// scope names as the host spells them, such as repo, read:user.
+func (msgs Messages) AccountScopes(scopes string) string {
+	return Catalog.Format(msgs.locale, "accountScopes", map[string]any{"scopes": scopes})
 }

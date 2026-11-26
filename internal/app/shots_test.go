@@ -80,13 +80,9 @@ func TestShots(t *testing.T) {
 	// The pages of the settings.
 	sa, st := open(t, gittest.Sample(t))
 	sa.settingsUI = true
+	sa.OpenURL = func(string) {}
 	sa.Accounts = &Accounts{
-		Token: func(host string) (string, string) {
-			if host == "github.com" {
-				return "token", TokenGH
-			}
-			return "", ""
-		},
+		Token: func(host string) string { return map[string]string{"github.com": "token"}[host] },
 		Login: func(forge.Kind, string, string) (string, error) { return "ada", nil },
 	}
 	for i, name := range []string{"settings-general", "settings-appearance", "settings-terminal", "settings-accounts"} {

@@ -92,7 +92,7 @@
 ### GitHub、GitLab
 
 - [ ] 支援 GitHub，以及 GitLab（含自架）；畫面上 GitHub 寫 PR、GitLab 寫 MR，app 內部當成同一種東西
-- [ ] 登入：GitHub 用 device flow；GitLab 貼 Personal Access Token；已經登入過 `gh`／`glab` 就直接沿用它們的 token；token 存在系統鑰匙圈
+- [ ] 登入：GitHub 用 device flow；GitLab 貼 Personal Access Token；不讀使用者機器上 `gh`／`glab` 的登入（Catree 自帶一切，不依賴使用者自己裝的工具與設定）；token 存在系統鑰匙圈
 - [ ] Issue：左邊列出指派給你的 issue；從 issue 一鍵開分支（例如 `42-fix-login`）；開新 issue、改 issue 交給瀏覽器
 - [ ] PR／MR 在 app 裡完整 review
   - 列表、開 PR／MR（含拖拉）、說明、CI 結果、誰核准了、改了哪些檔案、merge

@@ -1430,7 +1430,7 @@
   "@settingsAccounts": {
     "description": "Tab of the settings dialog: the user's accounts on GitHub, GitLab and hosts of their own."
   },
-  "accountsAbout": "One account per host, shared by every repository on it. If you are already signed in with gh or glab, Catree uses that. A token you paste here is kept in your system’s password store, not in a file.",
+  "accountsAbout": "One account per host, shared by every repository on it. Paste a personal access token made on the host: it is kept in your system’s password store, not in a file.",
   "@accountsAbout": {
     "description": "Explanation at the top of the Accounts page of the settings."
   },
@@ -1445,10 +1445,6 @@
   "accountSignedIn": "Signed in as {login}",
   "@accountSignedIn": {
     "description": "Status of a host on the Accounts page. {login} is the account's user name."
-  },
-  "accountSignedInVia": "Signed in as {login} (from {tool})",
-  "@accountSignedInVia": {
-    "description": "Status of a host on the Accounts page when the token comes from a command line program. {login} is the user name, {tool} is gh or glab."
   },
   "accountRefused": "The host does not accept this token. It may have expired, or been mistyped.",
   "@accountRefused": {
@@ -1509,5 +1505,17 @@
   "menuPullNew": "Open a {kind} for {name}…",
   "@menuPullNew": {
     "description": "Menu item of a branch that has no pull or merge request yet: open the host's page that creates one, in the web browser. {kind} is PR or MR, {name} the branch."
+  },
+  "accountMake": "Get a token",
+  "@accountMake": {
+    "description": "Button on the Accounts page, shown while a host has no token: open the host's page that creates a personal access token, in the web browser. Short."
+  },
+  "accountMakeTooltip": "Open the page of {host} that creates a token, in your browser",
+  "@accountMakeTooltip": {
+    "description": "Tooltip of the Get a token button. {host} is the host, such as github.com."
+  },
+  "accountScopes": "The token needs these scopes: {scopes}. “Get a token” opens the page with them already chosen.",
+  "@accountScopes": {
+    "description": "Under a host that has no token on the Accounts page. {scopes} lists the scope names as the host spells them, such as repo, read:user."
   }
 }

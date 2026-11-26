@@ -13,21 +13,14 @@ import (
 	"github.com/vulcanshen/catree/locales"
 )
 
-// Where a token comes from.
-const (
-	TokenSaved = "saved" // typed here, and kept by the system
-	TokenGH    = "gh"    // GitHub's command line program
-	TokenGLab  = "glab"  // GitLab's
-)
-
 // Accounts are the user's on the hosts of repositories, one a host,
 // which the repositories of a window share. The window sets what talks
 // to the system and to the hosts; all of it may be slow, and is called
 // off the UI thread.
 type Accounts struct {
-	// Token returns what a host lets the user in with, and where it comes
-	// from, "" for none.
-	Token func(host string) (token, source string)
+	// Token returns what a host lets the user in with, "" for none: the
+	// app's own, which the user gave it, and no other program's.
+	Token func(host string) string
 	// Save keeps a token for a host, with the system's passwords, or
 	// forgets the one kept when token is "".
 	Save func(host, token string) error
@@ -45,7 +38,7 @@ type Accounts struct {
 // An account is what the settings show of a host.
 type account struct {
 	asked  bool
-	source string // where the token comes from, "" for none
+	has    bool // a token is kept for the host
 	login  string
 	err    string
 	input  string // the token being typed
@@ -115,13 +108,13 @@ func (a *App) account(host string) *account {
 func (a *App) check(host string, row *account) {
 	acc, kind := a.Accounts, a.kindOf(host)
 	a.Go(func() {
-		token, source := acc.Token(host)
+		token := acc.Token(host)
 		login, err := "", error(nil)
 		if token != "" && acc.Login != nil {
 			login, err = acc.Login(kind, host, token)
 		}
 		a.Post(func() {
-			row.source, row.login, row.err, row.saving = source, login, "", false
+			row.has, row.login, row.err, row.saving = token != "", login, "", false
 			switch {
 			case errors.Is(err, forge.ErrRefused):
 				row.err = locales.AccountRefused()
@@ -177,8 +170,8 @@ func (a *App) accountSettings(c *ui.Context) {
 				case row.err != "":
 					ui.Text(hc, row.err).FontSize(fs(12)).TextColor(t.Danger).Shrink(1).MaxLines(2)
 				case row.login != "":
-					ui.Text(hc, a.signedIn(row)).FontSize(fs(12)).TextColor(t.Success).Shrink(1).SingleLine()
-				case row.source != "":
+					ui.Text(hc, locales.AccountSignedIn(row.login)).FontSize(fs(12)).TextColor(t.Success).Shrink(1).SingleLine()
+				case row.has:
 					ui.Text(hc, locales.AccountHasToken()).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
 				default:
 					ui.Text(hc, locales.AccountNone()).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
@@ -188,7 +181,7 @@ func (a *App) accountSettings(c *ui.Context) {
 						a.later(func() {
 							delete(a.Settings.Hosts, host)
 							a.changed()
-							if row.source == TokenSaved {
+							if row.has {
 								a.saveToken(host, "")
 							}
 						})
@@ -198,15 +191,27 @@ func (a *App) accountSettings(c *ui.Context) {
 			ui.Row(hc).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
 				ui.TextInput(hc, &row.input).Password().Label(locales.AccountToken(host)).Placeholder(locales.AccountTokenPlaceholder()).
 					Font(mono()).Grow(1).Shrink(1).Basis(0)
-				if ui.Button(hc.Key("save"), locales.AccountSave()).Disabled(strings.TrimSpace(row.input) == "" || row.saving).Clicked() {
+				if ui.PrimaryButton(hc.Key("save"), locales.AccountSave()).Disabled(strings.TrimSpace(row.input) == "" || row.saving).Clicked() {
 					a.later(func() { a.saveToken(host, row.input) })
 				}
-				if row.source == TokenSaved {
+				if !row.has && a.OpenURL != nil {
+					if ui.Button(hc.Key("make"), locales.AccountMake()).Tooltip(locales.AccountMakeTooltip(host)).Clicked() {
+						a.browse(newToken(a.kindOf(host), host))
+					}
+				}
+				if row.has {
 					if ui.Button(hc.Key("forget"), locales.AccountForget()).Disabled(row.saving).Clicked() {
 						a.later(func() { a.saveToken(host, "") })
 					}
 				}
 			})
+			if !row.has {
+				scopes := "repo, read:user"
+				if a.kindOf(host) == forge.GitLab {
+					scopes = "api"
+				}
+				ui.Text(hc, locales.AccountScopes(scopes)).FontSize(fs(11)).TextColor(t.TextMuted)
+			}
 		})
 	}
 	// A host of one's own, whose name does not say what it is.
@@ -236,14 +241,11 @@ func (a *App) accountSettings(c *ui.Context) {
 	})
 }
 
-// signedIn says whose the token is, and where it comes from when not
-// from here.
-func (a *App) signedIn(row *account) string {
-	switch row.source {
-	case TokenGH:
-		return locales.AccountSignedInVia(row.login, "gh")
-	case TokenGLab:
-		return locales.AccountSignedInVia(row.login, "glab")
+// newToken is the page of a host where the user makes a token, with
+// what the app needs of it already chosen.
+func newToken(kind forge.Kind, host string) string {
+	if kind == forge.GitLab {
+		return "https://" + host + "/-/user_settings/personal_access_tokens?name=Catree&scopes=api"
 	}
-	return locales.AccountSignedIn(row.login)
+	return "https://" + host + "/settings/tokens/new?description=Catree&scopes=repo,read:user"
 }

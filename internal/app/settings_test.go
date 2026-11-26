@@ -174,19 +174,11 @@ func TestTheAccountsOfTheHosts(t *testing.T) {
 	s := gittest.Sample(t)
 	s.Git("remote", "add", "origin", "git@code.example.org:team/engine.git")
 	a, tt := open(t, s)
-	tokens := map[string]string{"github.com": "from gh"}
+	tokens := map[string]string{"github.com": "kept"}
 	var saved settings.Settings
 	a.OnSettings = func(set settings.Settings) { saved = set }
 	a.Accounts = &Accounts{
-		Token: func(host string) (string, string) {
-			if host == "github.com" && tokens[host] == "from gh" {
-				return tokens[host], TokenGH
-			}
-			if tokens[host] != "" {
-				return tokens[host], TokenSaved
-			}
-			return "", ""
-		},
+		Token: func(host string) string { return tokens[host] },
 		Save: func(host, token string) error {
 			tokens[host] = token
 			return nil
@@ -198,11 +190,18 @@ func TestTheAccountsOfTheHosts(t *testing.T) {
 			return "ada-on-" + string(kind), nil
 		},
 	}
+	var opened []string
+	a.OpenURL = func(address string) { opened = append(opened, address) }
 	a.OpenSettings()
 	tt.Frame()
 	click(t, tt, locales.SettingsAccounts())
 	tt.Frame()
-	wantTexts(t, tt, "github.com", "gitlab.com", locales.AccountSignedInVia("ada-on-github", "gh"), locales.AccountNone())
+	// Where there is no token, a button opens the page that makes one.
+	click(t, tt, locales.AccountMake())
+	if len(opened) != 1 || opened[0] != "https://gitlab.com/-/user_settings/personal_access_tokens?name=Catree&scopes=api" {
+		t.Errorf("opened %q", opened)
+	}
+	wantTexts(t, tt, "github.com", "gitlab.com", locales.AccountSignedIn("ada-on-github"), locales.AccountNone(), locales.AccountMake(), locales.AccountScopes("api"))
 	if tt.HasText("code.example.org") {
 		t.Fatal("a host nobody said the kind of is listed")
 	}
@@ -244,7 +243,7 @@ func TestTheAccountsOfTheHosts(t *testing.T) {
 	// Forgotten, there is none again.
 	click(t, tt, locales.AccountForget())
 	tt.Frame()
-	if tokens["code.example.org"] != "" || row.login != "" || row.source != "" {
+	if tokens["code.example.org"] != "" || row.login != "" || row.has {
 		t.Errorf("forgotten: tokens %q, row %+v", tokens, row)
 	}
 }
