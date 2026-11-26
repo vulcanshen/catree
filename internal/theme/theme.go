@@ -206,6 +206,8 @@ func (t *Theme) List() *ui.Theme {
 	u := *t.UI()
 	u.Accent = Mix(t.Color("base"), t.Color("overlay2"), 0.3)
 	u.AccentHover, u.AccentPressed = u.Accent, u.Accent
+	// Under the pointer a row fills less: it is not the one chosen.
+	u.SurfaceHover = Mix(t.Color("base"), t.Color("overlay2"), 0.12)
 	u.AccentText = t.Color("text")
 	u.InactiveAccent = t.Color("surface0")
 	return &u
