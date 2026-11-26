@@ -143,7 +143,7 @@ func (a *App) pullView(c *ui.Context) {
 			})
 			ui.Text(c, p.Title).FontSize(fs(15)).Bold().Selectable()
 			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-				a.avatar(c, p.Author, "", "", fs(20))
+				a.avatar(c, p.Author, a.addressOf(p.Author), "", fs(20))
 				ui.Text(c, locales.ReviewWants(p.Author, p.Branch, p.Base)).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).MaxLines(2)
 			})
 			if v.err != "" {
@@ -202,12 +202,15 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 	open := d.State == "open"
 	if open {
 		text, color := "", t.TextMuted
-		switch d.Merge {
-		case forge.MergeReady:
+		switch {
+		case d.Draft:
+			// Whatever the host would do with it once it is ready.
+			text = locales.ReviewIsDraft(a.forge.Host, a.pullKind())
+		case d.Merge == forge.MergeReady:
 			text, color = locales.ReviewCanMerge(), t.Success
-		case forge.MergeConflict:
+		case d.Merge == forge.MergeConflict:
 			text, color = locales.ReviewConflicts(d.Base), t.Danger
-		case forge.MergeBlocked:
+		case d.Merge == forge.MergeBlocked:
 			text, color = locales.ReviewBlocked(), t.Warning
 		}
 		if text != "" {
@@ -338,6 +341,16 @@ func (a *App) mergePull(v *viewing) {
 			a.fetch()
 		})
 	})
+}
+
+// addressOf is an address that tells the pictures whose an account of
+// the host is, which a request names its author by: GitHub's own for an
+// account, "" where there is none such.
+func (a *App) addressOf(login string) string {
+	if a.forge.Host != "github.com" || login == "" {
+		return ""
+	}
+	return login + "@users.noreply.github.com"
 }
 
 // busyButton stands for a button while what it started is under way: it

@@ -1817,5 +1817,9 @@
   "reviewMerging": "Merging…",
   "@reviewMerging": {
     "description": "On the Merge button of a PR or MR, beside a spinner, while the host merges it."
+  },
+  "reviewIsDraft": "This {kind} is still a draft: mark it ready for review on {host} before it can be merged.",
+  "@reviewIsDraft": {
+    "description": "Under the description of a PR or MR that is a draft, over a Merge button that is disabled, in place of whether it can be merged. {host} is the host, such as github.com; {kind} is PR or MR."
   }
 }

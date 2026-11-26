@@ -121,7 +121,11 @@ func (a *App) pullRow(row ui.ListRow, p *forge.Pull, width float32) {
 			ui.Text(rc, p.Branch+" → "+p.Base).FontSize(fs(12)).TextColor(muted).Width(fs(190)).Shrink(1).SingleLine()
 		}
 		if author {
-			ui.Text(rc, p.Author).TextColor(muted).Width(fs(110)).Shrink(0).SingleLine()
+			// Who, with their picture before their name, as a commit's.
+			ui.Row(rc).Width(fs(130)).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
+				a.avatar(rc, p.Author, a.addressOf(p.Author), "", fs(16))
+				ui.Text(rc, p.Author).Grow(1).Shrink(1).Basis(0).SingleLine().TextColor(muted)
+			})
 		}
 	})
 	ref := a.pullRef(p)

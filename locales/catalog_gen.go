@@ -5743,3 +5743,23 @@ func ReviewMerging() string { return In(i18n.Locale()).ReviewMerging() }
 func (msgs Messages) ReviewMerging() string {
 	return Catalog.Format(msgs.locale, "reviewMerging", nil)
 }
+
+// ReviewIsDraft says "This {kind} is still a draft: mark it ready for review on {host} before it can be merged."
+// in the language the app shows.
+//
+// Under the description of a PR or MR that is a draft, over a Merge button
+// that is disabled, in place of whether it can be merged. {host} is the
+// host, such as github.com; {kind} is PR or MR.
+func ReviewIsDraft(kind string, host string) string {
+	return In(i18n.Locale()).ReviewIsDraft(kind, host)
+}
+
+// ReviewIsDraft says "This {kind} is still a draft: mark it ready for review on {host} before it can be merged."
+// in the language of msgs.
+//
+// Under the description of a PR or MR that is a draft, over a Merge button
+// that is disabled, in place of whether it can be merged. {host} is the
+// host, such as github.com; {kind} is PR or MR.
+func (msgs Messages) ReviewIsDraft(kind string, host string) string {
+	return Catalog.Format(msgs.locale, "reviewIsDraft", map[string]any{"kind": kind, "host": host})
+}
