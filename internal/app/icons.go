@@ -62,18 +62,18 @@ const (
 )
 
 func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled bool, moving ...string) bool {
-	return tool(c, icon, label, tooltip, enabled, false, false, moving...)
+	return tool(c, icon, label, tooltip, enabled, false, "", moving...)
 }
 
 // screenButton is a button of the toolbar that shows a screen in place
 // of the graph, and the graph again: it is filled while its screen shows.
-// While what it shows is being read, the icon of Fetch turns beside its
-// label: the count there may not be the last.
-func screenButton(c *ui.Context, icon *ui.SVG, label, tooltip string, on, reading bool) bool {
+// While what it counts is being read, reading is its name alone, and the
+// icon of Fetch turns where the count will be.
+func screenButton(c *ui.Context, icon *ui.SVG, label, tooltip string, on bool, reading string) bool {
 	return tool(c, icon, label, tooltip, true, on, reading)
 }
 
-func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on, reading bool, moving ...string) bool {
+func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, reading string, moving ...string) bool {
 	t := c.Theme()
 	fill := func(b ui.Element) ui.Element {
 		if on {
@@ -115,14 +115,15 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on, readi
 	return fill(ui.Button(c, "").Label(label).Tooltip(tooltip).Disabled(!enabled).Padding(5, 10).MinWidth(58).Shrink(0)).Children(func() {
 		ui.Column(c).AlignItems(ui.Center).Gap(2).Grow(1).Children(func() {
 			mark()
-			if !reading {
+			if reading == "" {
 				ui.Text(c, label).FontSize(fs(11)).SingleLine()
 				return
 			}
-			ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, label).FontSize(fs(11)).SingleLine()
-				e := ui.Icon(c, iconFetch).FontSize(fs(10)).TextColor(t.TextMuted)
+			ui.Row(c).Gap(1).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, reading+" (").FontSize(fs(11)).SingleLine()
+				e := ui.Icon(c, iconFetch).FontSize(fs(10))
 				e.Rotate(-e.Loop("turn", time.Second, ui.Linear) * 360)
+				ui.Text(c, ")").FontSize(fs(11)).SingleLine()
 			})
 		})
 	}).Clicked()
