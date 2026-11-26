@@ -73,6 +73,12 @@ func (a *App) sidebar(c *ui.Context) {
 						ui.Icon(rc, iconStash).FontSize(fs(14)).TextColor(color)
 					}
 					ui.Text(rc, r.title()).FontSize(fs(11)).Bold().TextColor(color)
+					// Where the remotes are: the sign of their host.
+					if r.kind == git.Remote {
+						if sign, name := hostMark(a.forge.Kind, a.remote); sign != nil {
+							ui.Icon(rc, sign).FontSize(fs(12)).TextColor(t.TextMuted).Label(name).Tooltip(name)
+						}
+					}
 				})
 				return
 			}

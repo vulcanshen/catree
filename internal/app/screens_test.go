@@ -100,3 +100,22 @@ func TestTheLinesOfWhatIsWritten(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+// The sign beside the remotes is that of their host: of the kind the app
+// knows it as, whatever its name, else told from its address.
+func TestTheSignOfAHost(t *testing.T) {
+	for _, c := range []struct {
+		kind          forge.Kind
+		address, want string
+	}{
+		{forge.GitHub, "git@github.com:ada/engine.git", "GitHub"},
+		{forge.GitLab, "https://code.example.com/ada/engine.git", "GitLab"},
+		{"", "https://bitbucket.org/ada/engine.git", "Bitbucket"},
+		{"", "git@Gitee.com:ada/engine.git", "Gitee"},
+		{"", "/srv/git/engine.git", ""},
+	} {
+		if sign, name := hostMark(c.kind, c.address); name != c.want || (sign == nil) != (name == "") {
+			t.Errorf("%s: %q", c.address, name)
+		}
+	}
+}

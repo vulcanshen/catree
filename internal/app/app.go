@@ -48,6 +48,7 @@ type App struct {
 	// and forge is where the repository is hosted, which is asked first.
 	Pictures *Pictures
 	forge    forge.Repo
+	remote   string // the address of the remote the forge is told from
 	// Accounts are the user's on the hosts, nil for none to set.
 	Accounts *Accounts
 	// OpenURL opens a page in the user's browser.
@@ -231,11 +232,13 @@ func (a *App) Load(then ...func()) {
 		refs, err := a.repo.Refs()
 		status, statusErr := a.repo.Status()
 		head, doing := a.repo.Head(), a.repo.Progress()
-		hosted, _ := forge.Parse(a.repo.RemoteURL(), kinds)
+		remote := a.repo.RemoteURL()
+		hosted, _ := forge.Parse(remote, kinds)
 		a.Post(func() {
 			if load != a.loading {
 				return
 			}
+			a.remote = remote
 			if a.forge != hosted {
 				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
 			}
