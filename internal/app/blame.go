@@ -227,7 +227,10 @@ func (a *App) blameList(c *ui.Context) {
 				ui.Text(rc, locales.BlameUncommitted()).Bold().Italic().Grow(1).Shrink(1).MaxLines(1)
 			} else {
 				ui.Text(rc, g.Subject).Bold().Grow(1).Shrink(1).MaxLines(1)
-				ui.Text(rc, g.Author).Width(fs(130)).MaxLines(1).TextColor(muted)
+				ui.Row(rc).Width(fs(130)).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
+					a.avatar(rc, g.Author, g.Email, g.Hash, fs(16))
+					ui.Text(rc, g.Author).Grow(1).Shrink(1).Basis(0).SingleLine().TextColor(muted)
+				})
 				ui.Text(rc, g.When.Format("2006-01-02")).Width(fs(86)).MaxLines(1).TextColor(muted)
 				ui.Text(rc, g.Hash[:7]).Font(mono()).FontSize(fs(12)).Width(fs(64)).MaxLines(1).TextColor(muted)
 			}

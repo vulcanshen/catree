@@ -322,6 +322,11 @@ func TestThePictureOfTheAuthor(t *testing.T) {
 	if a.picture("ada@example.com", "") == nil {
 		t.Error("no picture kept")
 	}
+	// In a row, the picture is as small as the mark it stands for.
+	tt.Frame()
+	if r, ok := tt.Find("Ada"); !ok || r.W != 16 || r.H != 16 {
+		t.Errorf("the first picture of Ada is %v by %v, want 16 by 16", r.W, r.H)
+	}
 	// Others asked too, the answers start over; nobody asked, there is none.
 	a.Settings.Avatars = settings.AvatarsAnywhere
 	tt.Frame()

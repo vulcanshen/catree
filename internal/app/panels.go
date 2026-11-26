@@ -560,7 +560,10 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color 
 func (a *App) avatar(c *ui.Context, name, email, commit string, size float32) {
 	t := c.Theme()
 	if bmp := a.picture(email, commit); bmp != nil {
-		ui.Avatar(c, name, bmp).FontSize(size / 2).Shrink(0)
+		// As large as their mark would be, whatever the size of the text.
+		ui.Box(c).Size(size, size).Radius(size / 2).Clip().Shrink(0).Role(ui.RoleImage).Label(name).Children(func() {
+			ui.Image(c, bmp).Fit(ui.Cover).Size(size, size)
+		})
 		return
 	}
 	color := t.Accent

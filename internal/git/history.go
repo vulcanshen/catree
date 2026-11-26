@@ -62,6 +62,7 @@ func (r *Repo) Has(rev, path string) bool {
 type BlameLine struct {
 	Hash    string // "" for a line not committed yet
 	Author  string
+	Email   string
 	When    time.Time
 	Subject string
 	Text    string
@@ -102,6 +103,8 @@ func (r *Repo) Blame(rev, path string) ([]BlameLine, error) {
 		switch key {
 		case "author":
 			of.Author = value
+		case "author-mail":
+			of.Email = strings.Trim(value, "<>")
 		case "author-time":
 			at, _ := strconv.ParseInt(value, 10, 64)
 			of.When = time.Unix(at, 0)
