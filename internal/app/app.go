@@ -68,6 +68,7 @@ type App struct {
 	messageWas  string
 	messageRead bool
 	writing     bool     // a field the user writes in has the keys, as the frame found so far
+	openPull    int      // the request the file shown is of, 0 for none
 	pullsOf     int      // counts the times they changed on the host, as far as the app knows
 	progress    string   // how far git says what is under way is
 	viewing     *viewing // the request shown in the right panel, nil for none
@@ -742,6 +743,7 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 	a.openLoad = load
 	a.lines = linePick{}
 	a.open, a.diff, a.diffBinary, a.diffErr = file, nil, false, nil
+	a.openPull = 0
 	a.Go(func() {
 		before, after, binary, err := load()
 		a.Post(func() {

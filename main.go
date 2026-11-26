@@ -117,6 +117,16 @@ func main() {
 			defer cancel()
 			return forge.Say(ctx, nil, repo, token(repo.Host), number, what, body)
 		}
+		s.Accounts.LineComments = func(repo forge.Repo, number int) ([]forge.LineComment, error) {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.LineComments(ctx, nil, repo, token(repo.Host), number)
+		}
+		s.Accounts.SayOnLine = func(repo forge.Repo, d *forge.PullDetail, at forge.Place, thread, body string) error {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.SayOnLine(ctx, nil, repo, token(repo.Host), d, at, thread, body)
+		}
 		s.Accounts.SetDraft = func(repo forge.Repo, d *forge.PullDetail, draft bool) error {
 			ctx, cancel := within()
 			defer cancel()

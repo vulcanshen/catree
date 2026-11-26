@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/egoist/mygo/ui/editor"
 	"slices"
 	"testing"
 
@@ -150,5 +151,23 @@ func TestTheRemotesOfTheSidebar(t *testing.T) {
 	wantTexts(t, tt, "origin", "GitHub", "mirror", "GitLab", "topic/one", "origin/topic/one")
 	if tt.HasText("Bitbucket") {
 		t.Error("a host nobody named shows")
+	}
+}
+
+// A line that did not change stands for one of the other side, which the
+// hosts want told with it; one of a change stands for none.
+func TestTheLineAcrossADiff(t *testing.T) {
+	// Lines 2 and 3 became three lines, 2 to 4; line 7 of the old was
+	// taken away.
+	hunks := []editor.DiffHunk{{OldStart: 2, OldEnd: 4, NewStart: 2, NewEnd: 5}, {OldStart: 7, OldEnd: 8, NewStart: 8, NewEnd: 8}}
+	for _, c := range []struct {
+		line      int
+		old       bool
+		want      int
+		unchanged bool
+	}{{0, false, 0, true}, {3, false, 0, false}, {5, false, 4, true}, {9, false, 9, true}, {7, true, 0, false}, {4, true, 5, true}, {8, true, 8, true}} {
+		if got, same := across(hunks, c.line, c.old); same != c.unchanged || same && got != c.want {
+			t.Errorf("line %d, old %v: %d, %v", c.line, c.old, got, same)
+		}
 	}
 }

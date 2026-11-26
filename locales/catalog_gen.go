@@ -6247,3 +6247,35 @@ func AccountMarks() string { return In(i18n.Locale()).AccountMarks() }
 func (msgs Messages) AccountMarks() string {
 	return Catalog.Format(msgs.locale, "accountMarks", nil)
 }
+
+// ReviewReply says "Reply"
+// in the language the app shows.
+//
+// Button under the comments written on a line of a pull request's diff, to
+// answer them.
+func ReviewReply() string { return In(i18n.Locale()).ReviewReply() }
+
+// ReviewReply says "Reply"
+// in the language of msgs.
+//
+// Button under the comments written on a line of a pull request's diff, to
+// answer them.
+func (msgs Messages) ReviewReply() string {
+	return Catalog.Format(msgs.locale, "reviewReply", nil)
+}
+
+// ReviewLinesSaid says "{count} comments on its lines"
+// in the language the app shows.
+//
+// Accessible label of the small count beside a file of a pull request: how
+// many comments were written on its lines.
+func ReviewLinesSaid(count string) string { return In(i18n.Locale()).ReviewLinesSaid(count) }
+
+// ReviewLinesSaid says "{count} comments on its lines"
+// in the language of msgs.
+//
+// Accessible label of the small count beside a file of a pull request: how
+// many comments were written on its lines.
+func (msgs Messages) ReviewLinesSaid(count string) string {
+	return Catalog.Format(msgs.locale, "reviewLinesSaid", map[string]any{"count": count})
+}

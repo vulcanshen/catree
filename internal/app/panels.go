@@ -1052,6 +1052,7 @@ func (a *App) diffBody(c *ui.Context) {
 			if x, y, _ := view.PointerPosition(); a.lines.held {
 				a.dragLines(x, y)
 			}
+			a.annotate()
 			view.Children(func() { editor.DiffView(c, a.diff).Grow(1).FillWidth() })
 		})
 	default:

@@ -47,6 +47,14 @@ type viewing struct {
 	reading bool // it shows as it will read, where it is written
 	sending string
 	sayErr  string
+	// What was written on the lines of what it changes; where the user
+	// writes on one, nil for nowhere, what they write, and how it goes.
+	lines    []forge.LineComment
+	at       *lineAt
+	lineIn   *writer
+	lineRead bool
+	lineBusy bool
+	lineErr  string
 }
 
 // The tabs under a request.
@@ -57,6 +65,7 @@ const (
 
 // loadTalk reads what was written on the request shown.
 func (a *App) loadTalk(v *viewing) {
+	a.loadLines(v)
 	acc := a.Accounts
 	if acc == nil || acc.Comments == nil {
 		return
@@ -219,6 +228,7 @@ func (a *App) showPull(p *forge.Pull) {
 		// The same one, read anew: where the user was, and what they
 		// were writing, stay.
 		v.tab, v.saying, v.talk, v.talkOf = was.tab, was.saying, was.talk, was.talkOf
+		v.lines, v.at, v.lineIn = was.lines, was.at, was.lineIn
 	}
 	a.viewing = v
 	a.loadTalk(v)
@@ -312,6 +322,7 @@ func (a *App) openPullFile(v *viewing, fc git.FileChange) {
 		}
 		return before, after, binBefore || binAfter, err
 	})
+	a.openPull = v.pull.Number // what was written on its lines shows under them
 }
 
 // chip is a word on a color: the state of something.
@@ -424,7 +435,8 @@ func (a *App) pullView(c *ui.Context) {
 				ui.List(c.Key("pull-files"), &v.list, len(v.files)).Fill().Padding(0, listInset).Label(locales.DetailFilesLabel()).
 					Rows(func(row ui.ListRow) {
 						fc := v.files[row.Index]
-						if a.fileLine(row, fc.Status, fc.Path, nil).RowClicked() {
+						said := func() { a.linesMark(row.Context, v.linesOn(fc.Path)) }
+						if a.fileLine(row, fc.Status, fc.Path, said).RowClicked() {
 							a.openPullFile(v, fc)
 						}
 					})

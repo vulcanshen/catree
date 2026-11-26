@@ -50,6 +50,11 @@ type Accounts struct {
 	// and Say writes on it: a comment, or a review, one of forge.Say*.
 	Comments func(repo forge.Repo, number int) ([]forge.Comment, error)
 	Say      func(repo forge.Repo, number int, what, body string) error
+	// LineComments returns what was written on the lines of what a
+	// request changes, and SayOnLine writes there: at a place, or in
+	// answer to a thread of them.
+	LineComments func(repo forge.Repo, number int) ([]forge.LineComment, error)
+	SayOnLine    func(repo forge.Repo, d *forge.PullDetail, at forge.Place, thread, body string) error
 	// Repos returns the repositories the account signed in on a host can
 	// reach, none when nobody is signed in there. Those read so far are
 	// given to sofar before each further page.

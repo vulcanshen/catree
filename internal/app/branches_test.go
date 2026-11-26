@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/egoist/mygo/ui/editor"
 	"slices"
 	"strconv"
 	"strings"
@@ -329,7 +330,22 @@ func TestARequestInTheApp(t *testing.T) {
 	pull.Avatar = "https://avatars.example/grace"
 	talk := []forge.Comment{{Author: "ada", Body: "Does it read **empty** files?"}, {Author: "bob", State: forge.ReviewChanges, Body: "Not yet."}}
 	var sent []string
+	onLines := []forge.LineComment{{Thread: "7", Path: "remote.txt", Line: 1, Author: "bob", Body: "Why this line?"},
+		{Thread: "9", Path: "elsewhere.txt", Line: 3, Author: "bob", Body: "Not here."}}
+	var wrote []string
 	a.Accounts = &Accounts{
+		LineComments: func(forge.Repo, int) ([]forge.LineComment, error) { return slices.Clone(onLines), nil },
+		SayOnLine: func(repo forge.Repo, d *forge.PullDetail, at forge.Place, thread, body string) error {
+			wrote = append(wrote, fmt.Sprintf("#%d %+v in %q: %s", d.Number, at, thread, body))
+			to := forge.LineComment{Thread: thread, Path: at.Path, Line: at.Line, Author: "me", Body: body}
+			if thread == "" {
+				to.Thread = "new"
+			} else {
+				to.Line = 1
+			}
+			onLines = append(onLines, to)
+			return nil
+		},
 		Comments: func(forge.Repo, int) ([]forge.Comment, error) { return slices.Clone(talk), nil },
 		Say: func(repo forge.Repo, number int, what, body string) error {
 			sent = append(sent, what+" #"+strconv.Itoa(number)+": "+body)
@@ -510,6 +526,44 @@ func TestARequestInTheApp(t *testing.T) {
 	click(t, tt, locales.ReviewTabFiles())
 	tt.Frame()
 	wantTexts(t, tt, "remote.txt")
+
+	// What was written on the lines of a file shows under them, in the
+	// diff of the file, and is answered there; a line nobody wrote on is
+	// written on from its gutter.
+	wantTexts(t, tt, locales.ReviewLinesSaid("1"))
+	click(t, tt, "remote.txt")
+	tt.Frame()
+	tt.Frame()
+	if a.diff == nil || len(a.diff.Annotations) != 1 || a.diff.Annotations[0].Line != 0 || a.diff.OnGutterButton == nil {
+		t.Fatalf("under the lines: %+v", a.diff)
+	}
+	wantTexts(t, tt, "Why this line?", locales.ReviewReply())
+	if tt.HasText("Not here.") {
+		t.Error("what was written on another file shows")
+	}
+	click(t, tt, locales.ReviewReply())
+	tt.Frame()
+	v = a.viewing
+	if v.at == nil || v.at.thread != "7" {
+		t.Fatalf("answering: %+v", v.at)
+	}
+	v.lineIn.set("Because.")
+	tt.Frame()
+	click(t, tt, locales.ReviewComment())
+	tt.Frame()
+	tt.Frame()
+	if want := []string{`#12 {Path:remote.txt OldPath: Line:0 OldLine:0} in "7": Because.`}; !slices.Equal(wrote, want) || v.at != nil || len(v.lines) != 3 {
+		t.Errorf("answered: %q, %+v, %d on the lines", wrote, v.at, len(v.lines))
+	}
+	wantTexts(t, tt, "Because.")
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 0})
+	tt.Frame()
+	if v.at == nil || v.at.thread != "7" {
+		t.Errorf("on a line with a talk: %+v", v.at)
+	}
+	v.at = nil
+	a.closeDiff()
+	tt.Frame()
 
 	// Merged, asked first: on the host, then what is shown is read again.
 	click(t, tt, locales.ReviewMerge())

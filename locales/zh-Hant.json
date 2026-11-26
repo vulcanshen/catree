@@ -415,5 +415,7 @@
   "gripResize": "拖曳可調整高度，按兩下恢復原本大小。",
   "previewTitle": "預覽",
   "previewEdit": "編輯",
-  "accountMarks": "GITHUB 是 GitHub, Inc. 的商標。GITLAB 是 GitLab Inc. 在美國及其他國家與地區的商標。Catree 與這兩家公司沒有隸屬關係，也未獲其背書、贊助或認可。"
+  "accountMarks": "GITHUB 是 GitHub, Inc. 的商標。GITLAB 是 GitLab Inc. 在美國及其他國家與地區的商標。Catree 與這兩家公司沒有隸屬關係，也未獲其背書、贊助或認可。",
+  "reviewReply": "回覆",
+  "reviewLinesSaid": "有 {count} 則行內留言"
 }
