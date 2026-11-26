@@ -38,6 +38,10 @@ type Shell struct {
 	// PickFolder asks the user for a directory, "" when none is chosen.
 	// It is called on the UI thread.
 	PickFolder func() string
+	// Watch, when set, watches the files of a directory: it calls changed
+	// after some did, with true, and once with false if the watch ends by
+	// itself. It returns what stops the watch, nil if it could not start.
+	Watch func(dir string, changed func(still bool)) (stop func())
 	// OnTitle is called with the name of the repository shown, "" for none.
 	OnTitle func(name string)
 
@@ -98,6 +102,15 @@ func (s *Shell) Open(dir string) error {
 	}
 	a.Commands = s.commands
 	a.fetched = s.Now() // the first fetch comes after the time between two
+	if s.Watch != nil {
+		a.unwatch = s.Watch(repo.Dir, func(still bool) {
+			if !still {
+				a.unwatch = nil // the ticks look instead
+				return
+			}
+			a.Refresh()
+		})
+	}
 	a.Load()
 	s.tabs = append(s.tabs, a)
 	s.show(len(s.tabs) - 1)
@@ -180,10 +193,12 @@ func (s *Shell) Restore() {
 	}
 }
 
-// Tick looks for what changed outside the app: often in the repository
-// shown, now and then in the others, whose tabs tell of changes not
-// committed. The window calls it every couple of seconds while it has
-// the focus, and when it gets it.
+// Tick looks for what changed outside the app, and the window calls it
+// every couple of seconds. A repository whose files are watched is read
+// when they change, so a tick reads it only if a change came while it
+// was busy, and once in a long while lest the watch missed one. The
+// others it reads often if shown, now and then if not: their tabs tell
+// of changes not committed.
 func (s *Shell) Tick() {
 	s.ticks++
 	now, every := s.Now(), s.Settings.FetchEvery()
@@ -194,7 +209,14 @@ func (s *Shell) Tick() {
 			tab.fetchQuietly()
 			continue
 		}
-		if i == s.active || s.ticks%10 == 0 {
+		every := 10
+		switch {
+		case tab.stale || (tab.unwatch == nil && i == s.active):
+			every = 1
+		case tab.unwatch != nil:
+			every = 30
+		}
+		if s.ticks%every == 0 {
 			tab.Refresh()
 		}
 	}

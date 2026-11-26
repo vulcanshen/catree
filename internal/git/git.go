@@ -37,8 +37,11 @@ func Open(dir string) (*Repo, error) {
 	return r, nil
 }
 
+// command is git in the repository. It takes no lock it can do without:
+// a look at the status that wrote the index would be a change in the
+// repository, for whoever watches its files, this app first.
 func (r *Repo) command(args ...string) *exec.Cmd {
-	return exec.Command(r.Bin, append([]string{"-C", r.Dir, "-c", "core.quotepath=false"}, args...)...)
+	return exec.Command(r.Bin, append([]string{"-C", r.Dir, "--no-optional-locks", "-c", "core.quotepath=false"}, args...)...)
 }
 
 // run returns what git printed, or an error with what it complained of.

@@ -93,7 +93,13 @@ func (a *App) closeTerminal() {
 }
 
 // Close ends what the repository's tab runs.
-func (a *App) Close() { a.closeTerminal() }
+func (a *App) Close() {
+	a.closeTerminal()
+	if a.unwatch != nil {
+		a.unwatch()
+		a.unwatch = nil
+	}
+}
 
 // terminalTheme is the theme's colors for the terminal, as Catppuccin's
 // style guide gives them to terminals.

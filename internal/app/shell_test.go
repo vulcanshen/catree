@@ -203,6 +203,68 @@ func TestSnapshotShell(t *testing.T) {
 	}
 }
 
+// A repository whose files are watched is read when they change, not at
+// every tick; one whose watch ended is read at the ticks again.
+func TestTheWindowWatchesTheFiles(t *testing.T) {
+	r := gittest.Sample(t)
+	s, tt := shell(t)
+	var changed func(still bool)
+	stopped := false
+	s.Watch = func(dir string, fn func(still bool)) func() {
+		if filepath.Base(dir) != filepath.Base(r.Dir) {
+			t.Errorf("watching %s, not %s", dir, r.Dir)
+		}
+		changed = fn
+		return func() { stopped = true }
+	}
+	s.Open(r.Dir)
+	tt.Frame()
+
+	r.Write("README.md", "# Changed outside\n")
+	s.Tick()
+	tt.Frame()
+	if tt.HasText(locales.WipTitle()) {
+		t.Error("a tick read a repository that is watched")
+	}
+	changed(true)
+	tt.Frame()
+	wantTexts(t, tt, locales.WipTitle())
+
+	// A change that comes while the app is busy is read at the next tick.
+	tabs, _ := s.Tabs()
+	a := tabs[0]
+	r.Git("branch", "made-outside", "v1")
+	a.busy = true
+	changed(true)
+	a.busy = false
+	tt.Frame()
+	if tt.HasText("made-outside") {
+		t.Fatal("read while busy")
+	}
+	s.Tick()
+	tt.Frame()
+	wantTexts(t, tt, "made-outside")
+
+	// The watch over, the ticks read as without one.
+	changed(false)
+	r.Git("branch", "made-later", "v1")
+	s.Tick()
+	tt.Frame()
+	wantTexts(t, tt, "made-later")
+
+	// A tab closed is watched no more.
+	s.Open(r.Dir)
+	s.Close(0)
+	if stopped {
+		t.Error("stopped a watch that had ended")
+	}
+	s.Open(r.Dir)
+	s.Close(0)
+	if !stopped {
+		t.Error("the watch of a tab closed goes on")
+	}
+}
+
 // The remotes are fetched now and then, without a word: the tab tells
 // what they have that the branch has not.
 func TestFetchInTheBackground(t *testing.T) {

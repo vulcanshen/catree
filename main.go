@@ -102,6 +102,9 @@ func main() {
 			}
 			return paths[0]
 		}
+		s.Watch = func(dir string, changed func(still bool)) func() {
+			return watch(dir, func(still bool) { win.Update(func() { changed(still) }) })
+		}
 		// The repositories open the last time, then those named, the last
 		// of which is shown.
 		s.Restore()
@@ -112,13 +115,11 @@ func main() {
 		}
 		// Files change while the user is in an editor or a terminal: the
 		// window looks again when it gets the focus, and every couple of
-		// seconds while it has it.
+		// seconds, for what the watches of the repositories do not tell.
 		win.OnFocus(s.Tick)
 		go func() {
 			for range time.Tick(2 * time.Second) {
-				if win.IsFocused() {
-					win.Update(s.Tick)
-				}
+				win.Update(s.Tick)
 			}
 		}()
 	})

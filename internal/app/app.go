@@ -85,6 +85,8 @@ type App struct {
 	fetchFailed bool
 	fetchErr    string // why, as explain says it
 	refreshing  bool   // Refresh is reading the repository
+	stale       bool   // files changed while it could not read it
+	unwatch     func() // stops the watch of its files, nil without one
 	// doing is the merge, or the like, stopped at conflicts; it has the
 	// row of the changes too, where it is concluded or given up.
 	doing git.Progress
@@ -428,9 +430,11 @@ func (a *App) setRefs(refs []git.Ref) {
 // to the front after files changed outside it.
 func (a *App) Refresh() {
 	if a.refreshing || a.busy {
+		// What changed meanwhile is read at the next tick.
+		a.stale = true
 		return
 	}
-	a.refreshing = true
+	a.refreshing, a.stale = true, false
 	a.Go(func() {
 		status, err := a.repo.Status()
 		head, doing := a.repo.Head(), a.repo.Progress()
