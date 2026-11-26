@@ -1405,5 +1405,25 @@
   "detailParentShow": "Show {hash} in the graph",
   "@detailParentShow": {
     "description": "Tooltip of a parent's short hash in the right panel: a click selects that commit in the graph. {hash} is the short hash."
+  },
+  "settingsAvatars": "Author pictures",
+  "@settingsAvatars": {
+    "description": "Label of the setting that chooses where the pictures (avatars) of commit authors are looked up."
+  },
+  "settingsAvatarsHost": "From GitHub or GitLab",
+  "@settingsAvatarsHost": {
+    "description": "A choice of the Author pictures setting: ask only the host the repository's remote is on."
+  },
+  "settingsAvatarsAnywhere": "Also from Gravatar",
+  "@settingsAvatarsAnywhere": {
+    "description": "A choice of the Author pictures setting: after the repository's host, ask Gravatar too."
+  },
+  "settingsAvatarsOff": "Initials only",
+  "@settingsAvatarsOff": {
+    "description": "A choice of the Author pictures setting: look nothing up; show the author's initials."
+  },
+  "settingsAvatarsHint": "Looking up a picture sends the author’s email address to the host the repository is on. Gravatar receives a hash of the address instead. Pictures are kept on this computer once found.",
+  "@settingsAvatarsHint": {
+    "description": "Under the Author pictures setting: what is sent, and to whom, when pictures are looked up."
   }
 }

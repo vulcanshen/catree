@@ -1,7 +1,9 @@
 package app
 
 import (
+	"bytes"
 	"fmt"
+	"image"
 	"image/png"
 	"os"
 	"strings"
@@ -10,8 +12,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -288,4 +292,45 @@ func TestCopyTheHashOfTheCommitShown(t *testing.T) {
 		t.Errorf("chosen %s, want the parent %s", a.chosenHash(), parent)
 	}
 	wantTexts(t, tt, parent)
+}
+
+// The author of the commit shown has their picture, once it is found:
+// asked for once, of the host the repository is on, and not at all when
+// the settings say so.
+func TestThePictureOfTheAuthor(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "git@github.com:ada/engine.git")
+	a, tt := open(t, s)
+	var asked []string
+	img := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	var file bytes.Buffer
+	png.Encode(&file, img)
+	a.Pictures = &Pictures{Lookup: func(repo forge.Repo, email, commit string, anywhere bool) ([]byte, error) {
+		asked = append(asked, fmt.Sprint(repo.Path(), " ", email, " ", commit[:7], " ", anywhere))
+		return file.Bytes(), nil
+	}}
+	a.Load()
+	tt.Frame()
+	click(t, tt, "Merge feature")
+	tt.Frame()
+	click(t, tt, "Add the parser")
+	tt.Frame()
+	head := s.Git("rev-parse", "--short=7", "HEAD")
+	if len(asked) != 1 || asked[0] != "ada/engine ada@example.com "+head+" false" {
+		t.Fatalf("asked %q", asked)
+	}
+	if a.picture("ada@example.com", "") == nil {
+		t.Error("no picture kept")
+	}
+	// Others asked too, the answers start over; nobody asked, there is none.
+	a.Settings.Avatars = settings.AvatarsAnywhere
+	tt.Frame()
+	if len(asked) != 2 || !strings.HasSuffix(asked[1], " true") {
+		t.Errorf("asked %q", asked)
+	}
+	a.Settings.Avatars = settings.AvatarsOff
+	tt.Frame()
+	if len(asked) != 2 || a.picture("ada@example.com", "") != nil {
+		t.Errorf("turned off: asked %q", asked)
+	}
 }

@@ -132,3 +132,22 @@ func (r *Repo) Push() error {
 	}
 	return rejected(r.network("push", "--quiet", "--set-upstream", remote, branch))
 }
+
+// RemoteURL is where the repository's remote is: origin's address, or the
+// only remote's, "" without one.
+func (r *Repo) RemoteURL() string {
+	out, err := r.run("remote")
+	if err != nil {
+		return ""
+	}
+	remotes := strings.Fields(string(out))
+	if len(remotes) == 0 {
+		return ""
+	}
+	remote := remotes[0]
+	if slices.Contains(remotes, "origin") {
+		remote = "origin"
+	}
+	address, _ := r.Git("remote", "get-url", remote)
+	return address
+}

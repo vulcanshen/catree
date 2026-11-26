@@ -54,7 +54,18 @@ type Settings struct {
 	// TerminalShell is the program the terminal runs, with its
 	// arguments: the user's login shell when empty.
 	TerminalShell string `json:"terminalShell,omitempty"`
+	// Avatars is who is asked for the pictures of the authors of
+	// commits: the host of the repository when empty, Gravatar too for
+	// AvatarsAnywhere, nobody for AvatarsOff.
+	Avatars string `json:"avatars,omitempty"`
 }
+
+// Who is asked for the pictures of authors, beside the default: the host
+// of the repository alone.
+const (
+	AvatarsAnywhere = "gravatar"
+	AvatarsOff      = "off"
+)
 
 // FetchEvery is the time between two fetches in the background, 0 for
 // none.

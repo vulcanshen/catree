@@ -17,6 +17,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/graph"
 	"github.com/vulcanshen/catree/internal/oplog"
@@ -41,6 +42,10 @@ type App struct {
 	OnSettings  func(settings.Settings)
 	settingsUI  bool // the dialog is open
 	settingsTab int  // the page of the dialog shown
+	// Pictures are those of the authors, nil for none but their letters,
+	// and forge is where the repository is hosted, which is asked first.
+	Pictures *Pictures
+	forge    forge.Repo
 	// SetLocale shows the app in a language, the system's for "".
 	SetLocale        func(tag string)
 	fonts, codeFonts []string // the families of the system, once asked
@@ -185,10 +190,12 @@ func (a *App) Load(then ...func()) {
 		refs, err := a.repo.Refs()
 		status, statusErr := a.repo.Status()
 		head, doing := a.repo.Head(), a.repo.Progress()
+		hosted, _ := forge.Parse(a.repo.RemoteURL(), nil)
 		a.Post(func() {
 			if load != a.loading {
 				return
 			}
+			a.forge = hosted
 			if err = firstError(err, statusErr); err != nil {
 				a.err = err
 				return

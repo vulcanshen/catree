@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/app"
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
@@ -35,6 +37,18 @@ func main() {
 			// first frame.
 			if s.Settings.Language != "" {
 				mygo.App.SetLocale(s.Settings.Language)
+			}
+			// The pictures of authors are kept there too.
+			avatars := &forge.Avatars{Dir: filepath.Join(dir, "avatars"), Token: token}
+			anywhere := *avatars
+			anywhere.Gravatar = true
+			s.Pictures.Lookup = func(repo forge.Repo, email, commit string, any bool) ([]byte, error) {
+				ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+				defer cancel()
+				if any {
+					return anywhere.Lookup(ctx, repo, email, commit)
+				}
+				return avatars.Lookup(ctx, repo, email, commit)
 			}
 			s.OnSettings = func(set settings.Settings) {
 				if err := settings.Save(file, set); err != nil {

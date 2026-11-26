@@ -280,5 +280,10 @@
   "settingsTooltip": "設定（⌘,）",
   "detailDate": "日期",
   "detailCommit": "Commit",
-  "detailParentShow": "在線圖上顯示 {hash}"
+  "detailParentShow": "在線圖上顯示 {hash}",
+  "settingsAvatars": "作者頭像",
+  "settingsAvatarsHost": "向 GitHub 或 GitLab 查",
+  "settingsAvatarsAnywhere": "也向 Gravatar 查",
+  "settingsAvatarsOff": "只顯示名字縮寫",
+  "settingsAvatarsHint": "查頭像時，作者的 email 會送到這個 repo 所在的平台；Gravatar 收到的則是 email 的雜湊值。查到的頭像會存在這台電腦上，不會重複查。"
 }

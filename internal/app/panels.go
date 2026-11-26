@@ -529,11 +529,15 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color 
 	}
 }
 
-// avatar is the mark of an author where there is no picture of them: the
-// first letters of their name on a disc of a color that is theirs, the
-// same wherever they show.
-func (a *App) avatar(c *ui.Context, name, email string, size float32) {
+// avatar is the picture of an author, of a commit of theirs, or their
+// mark where there is none: the first letters of their name on a disc of
+// a color that is theirs, the same wherever they show.
+func (a *App) avatar(c *ui.Context, name, email, commit string, size float32) {
 	t := c.Theme()
+	if bmp := a.picture(email, commit); bmp != nil {
+		ui.Avatar(c, name, bmp).FontSize(size / 2).Shrink(0)
+		return
+	}
 	color := t.Accent
 	if a.theme != nil {
 		h := fnv.New32a()
@@ -590,7 +594,7 @@ func (a *App) detailView(c *ui.Context) {
 			wide := a.widthOf(c, box, "detail") >= fs(280)
 			box.Children(func() {
 				ui.Row(c).Gap(10).FillWidth().AlignItems(ui.Center).Children(func() {
-					a.avatar(c, d.Author, d.Email, fs(34))
+					a.avatar(c, d.Author, d.Email, d.Hash, fs(34))
 					ui.Column(c).Gap(1).Grow(1).Shrink(1).Basis(0).Children(func() {
 						ui.Text(c, d.Author).Bold().SingleLine().FillWidth().Selectable()
 						ui.Text(c, d.Email).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine().FillWidth().Selectable()

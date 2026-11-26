@@ -4135,3 +4135,83 @@ func DetailParentShow(hash string) string { return In(i18n.Locale()).DetailParen
 func (msgs Messages) DetailParentShow(hash string) string {
 	return Catalog.Format(msgs.locale, "detailParentShow", map[string]any{"hash": hash})
 }
+
+// SettingsAvatars says "Author pictures"
+// in the language the app shows.
+//
+// Label of the setting that chooses where the pictures (avatars) of commit
+// authors are looked up.
+func SettingsAvatars() string { return In(i18n.Locale()).SettingsAvatars() }
+
+// SettingsAvatars says "Author pictures"
+// in the language of msgs.
+//
+// Label of the setting that chooses where the pictures (avatars) of commit
+// authors are looked up.
+func (msgs Messages) SettingsAvatars() string {
+	return Catalog.Format(msgs.locale, "settingsAvatars", nil)
+}
+
+// SettingsAvatarsHost says "From GitHub or GitLab"
+// in the language the app shows.
+//
+// A choice of the Author pictures setting: ask only the host the
+// repository's remote is on.
+func SettingsAvatarsHost() string { return In(i18n.Locale()).SettingsAvatarsHost() }
+
+// SettingsAvatarsHost says "From GitHub or GitLab"
+// in the language of msgs.
+//
+// A choice of the Author pictures setting: ask only the host the
+// repository's remote is on.
+func (msgs Messages) SettingsAvatarsHost() string {
+	return Catalog.Format(msgs.locale, "settingsAvatarsHost", nil)
+}
+
+// SettingsAvatarsAnywhere says "Also from Gravatar"
+// in the language the app shows.
+//
+// A choice of the Author pictures setting: after the repository's host, ask
+// Gravatar too.
+func SettingsAvatarsAnywhere() string { return In(i18n.Locale()).SettingsAvatarsAnywhere() }
+
+// SettingsAvatarsAnywhere says "Also from Gravatar"
+// in the language of msgs.
+//
+// A choice of the Author pictures setting: after the repository's host, ask
+// Gravatar too.
+func (msgs Messages) SettingsAvatarsAnywhere() string {
+	return Catalog.Format(msgs.locale, "settingsAvatarsAnywhere", nil)
+}
+
+// SettingsAvatarsOff says "Initials only"
+// in the language the app shows.
+//
+// A choice of the Author pictures setting: look nothing up; show the
+// author's initials.
+func SettingsAvatarsOff() string { return In(i18n.Locale()).SettingsAvatarsOff() }
+
+// SettingsAvatarsOff says "Initials only"
+// in the language of msgs.
+//
+// A choice of the Author pictures setting: look nothing up; show the
+// author's initials.
+func (msgs Messages) SettingsAvatarsOff() string {
+	return Catalog.Format(msgs.locale, "settingsAvatarsOff", nil)
+}
+
+// SettingsAvatarsHint says "Looking up a picture sends the author’s email address to the host the repository is on. Gravatar receives a hash of…"
+// in the language the app shows.
+//
+// Under the Author pictures setting: what is sent, and to whom, when
+// pictures are looked up.
+func SettingsAvatarsHint() string { return In(i18n.Locale()).SettingsAvatarsHint() }
+
+// SettingsAvatarsHint says "Looking up a picture sends the author’s email address to the host the repository is on. Gravatar receives a hash of…"
+// in the language of msgs.
+//
+// Under the Author pictures setting: what is sent, and to whom, when
+// pictures are looked up.
+func (msgs Messages) SettingsAvatarsHint() string {
+	return Catalog.Format(msgs.locale, "settingsAvatarsHint", nil)
+}
