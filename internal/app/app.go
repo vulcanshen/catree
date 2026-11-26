@@ -132,8 +132,9 @@ type App struct {
 	openLoad         func() (before, after string, binary bool, err error)
 	diffErr          error
 
-	forcing   bool // asking whether to push over what the remote has
-	diverged  bool // asking how to pull, with commits on both sides
+	copied    string // the commit whose hash the detail's button copied last
+	forcing   bool   // asking whether to push over what the remote has
+	diverged  bool   // asking how to pull, with commits on both sides
 	reworking rework
 	lines     linePick           // of the diff shown
 	widths    map[string]float32 // of what is built by its width, as last laid out

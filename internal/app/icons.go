@@ -30,6 +30,9 @@ var (
 	// A window with a prompt.
 	// A disc, half of it dark.
 	iconAppearance = icon(`<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>`)
+	// A sheet over another, and a tick.
+	iconCopy  = icon(`<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>`)
+	iconCheck = icon(`<path d="M20 6 9 17l-5-5"/>`)
 	// Arrows to the corners, and from them.
 	iconMaximize = icon(`<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="M9 21H3v-6"/><path d="m3 21 7-7"/>`)
 	iconRestore  = icon(`<path d="M14 4v6h6"/><path d="m14 10 7-7"/><path d="M10 20v-6H4"/><path d="m10 14-7 7"/>`)

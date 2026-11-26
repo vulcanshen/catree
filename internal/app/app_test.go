@@ -65,7 +65,7 @@ func TestGraphAndSidebar(t *testing.T) {
 	if a.chosen < 0 || a.commits[a.chosen].Subject != "Add the parser" {
 		t.Fatalf("row %d chosen after clicking the branch", a.chosen)
 	}
-	wantTexts(t, tt, locales.DetailFiles(1), "parser.go", "Ada <ada@example.com>")
+	wantTexts(t, tt, locales.DetailFiles(1), "parser.go", "ada@example.com")
 }
 
 func TestCommitDetailAndDiff(t *testing.T) {
@@ -266,5 +266,18 @@ func TestSnapshot(t *testing.T) {
 	defer f.Close()
 	if err := png.Encode(f, tt.Image()); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The hash of the commit shown is copied whole by its button.
+func TestCopyTheHashOfTheCommitShown(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	click(t, tt, "Merge feature")
+	hash := s.Git("rev-parse", "HEAD")
+	wantTexts(t, tt, hash, "ada@example.com")
+	click(t, tt, locales.MenuCopySHA())
+	if got := tt.Clipboard(); got != hash || a.copied != hash {
+		t.Errorf("copied %q, marked %q, want %s", got, a.copied, hash)
 	}
 }

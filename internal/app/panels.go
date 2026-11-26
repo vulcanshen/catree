@@ -547,15 +547,35 @@ func (a *App) detailView(c *ui.Context) {
 			if d.Body != "" {
 				ui.Text(c, d.Body).Selectable()
 			}
-			ui.Text(c, d.Author+" <"+d.Email+">").TextColor(t.TextMuted).Selectable()
-			ui.Text(c, d.When.Format("2006-01-02 15:04")).TextColor(t.TextMuted)
-			ui.Text(c, d.Hash).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).Selectable()
+			// Each on a line of its own, cut short where the panel is
+			// narrow rather than broken over several: an address or a hash
+			// is one word.
+			ui.Row(c).Gap(8).FillWidth().Children(func() {
+				ui.Text(c, d.Author).Grow(1).Shrink(1).Basis(0).SingleLine().Selectable()
+				ui.Text(c, d.When.Format("2006-01-02 15:04")).Shrink(0).TextColor(t.TextMuted)
+			})
+			ui.Text(c, d.Email).TextColor(t.TextMuted).SingleLine().FillWidth().Selectable()
+			// The hash is copied whole by its button, however much shows.
+			ui.Row(c).Gap(6).FillWidth().AlignItems(ui.Center).Children(func() {
+				ui.Text(c, d.Hash).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine().Selectable()
+				mark, color := iconCopy, t.TextMuted
+				if a.copied == d.Hash {
+					mark, color = iconCheck, t.Success
+				}
+				if paneButton(c, mark, locales.MenuCopySHA(), color) {
+					c.WriteClipboard(d.Hash)
+					a.copied = d.Hash
+				}
+			})
 			if len(d.Parents) > 0 {
-				ui.Row(c).Gap(8).Children(func() {
-					ui.Text(c, locales.DetailParents(len(d.Parents))).TextColor(t.TextMuted)
-					for _, p := range d.Parents {
-						ui.Text(c, p[:7]).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted)
+				ui.Row(c).Gap(8).FillWidth().AlignItems(ui.Center).Children(func() {
+					ui.Text(c, locales.DetailParents(len(d.Parents))).Shrink(0).TextColor(t.TextMuted)
+					short := make([]string, len(d.Parents))
+					for i, p := range d.Parents {
+						short[i] = p[:7]
 					}
+					ui.Text(c, strings.Join(short, " ")).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).
+						Grow(1).Shrink(1).Basis(0).SingleLine()
 				})
 			}
 		})

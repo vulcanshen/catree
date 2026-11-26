@@ -65,6 +65,15 @@ func TestShots(t *testing.T) {
 	big.Settings.FontSize = 0
 	small.Frame()
 
+	// What a commit is, in a panel that is narrow.
+	da, dt := open(t, gittest.Sample(t))
+	thin := ui.NewTester(da.View, 800, 600)
+	thin.Frame()
+	click(t, thin, "Merge feature")
+	thin.Frame()
+	shot(thin, "detail")
+	_ = dt
+
 	// The pages of the settings.
 	sa, st := open(t, gittest.Sample(t))
 	sa.settingsUI = true
