@@ -3,6 +3,7 @@ package forge
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -213,5 +214,100 @@ func TestPulls(t *testing.T) {
 	}
 	if got := lab.NewPull("fix/a"); got != "https://gitlab.com/group/sub/engine/-/merge_requests/new?merge_request%5Bsource_branch%5D=fix%2Fa" {
 		t.Error(got)
+	}
+}
+
+func TestSignInByDevice(t *testing.T) {
+	asked := 0
+	said := "authorization_pending"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		at := r.Header.Get("X-Host") + r.URL.Path
+		if r.Form.Get("client_id") != "app" {
+			w.Write([]byte(`{"error": "invalid_client"}`))
+			return
+		}
+		switch at {
+		case "github.com/login/device/code":
+			if r.Form.Get("scope") != "repo read:user" {
+				t.Errorf("scope %q", r.Form.Get("scope"))
+			}
+			w.Write([]byte(`{"device_code": "dev", "user_code": "WDJB-MJHT", "verification_uri": "https://github.com/login/device", "interval": 5, "expires_in": 900}`))
+		case "gitlab.example.org/oauth/authorize_device":
+			w.Write([]byte(`{"device_code": "dev", "user_code": "ABCD1234", "verification_uri": "https://gitlab.example.org/oauth/device",
+				"verification_uri_complete": "https://gitlab.example.org/oauth/device?user_code=ABCD1234", "interval": 5, "expires_in": 300}`))
+		case "github.com/login/oauth/access_token", "gitlab.example.org/oauth/token":
+			if r.Form.Get("grant_type") == "refresh_token" {
+				if r.Form.Get("refresh_token") != "again" {
+					w.Write([]byte(`{"error": "invalid_grant"}`))
+					return
+				}
+				w.Write([]byte(`{"access_token": "second", "refresh_token": "again2", "expires_in": 7200}`))
+				return
+			}
+			asked++
+			switch {
+			case r.Form.Get("device_code") != "dev":
+				w.Write([]byte(`{"error": "bad_verification_code"}`))
+			case asked < 3:
+				w.Write([]byte(`{"error": "` + said + `"}`))
+			case strings.HasPrefix(at, "gitlab"):
+				w.Write([]byte(`{"access_token": "first", "refresh_token": "again", "expires_in": 7200}`))
+			default:
+				w.Write([]byte(`{"access_token": "lasting", "token_type": "bearer"}`))
+			}
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	client := &http.Client{Transport: elsewhere{to}}
+	ctx := context.Background()
+	var slept []time.Duration
+	sleep := func(d time.Duration) { slept = append(slept, d) }
+
+	// GitHub: the code goes in the address of the page; the token lasts.
+	d, err := StartDevice(ctx, client, GitHub, "github.com", "app")
+	if err != nil || d.UserCode != "WDJB-MJHT" || d.URL != "https://github.com/login/device?user_code=WDJB-MJHT" {
+		t.Fatalf("%+v, %v", d, err)
+	}
+	said = "slow_down"
+	tok, err := AwaitDevice(ctx, client, GitHub, "github.com", "app", d, sleep)
+	if err != nil || tok.Access != "lasting" || tok.Refresh != "" || !tok.Expires.IsZero() {
+		t.Errorf("%+v, %v", tok, err)
+	}
+	// Told to slow down twice, it waits longer each time.
+	if want := []time.Duration{5 * time.Second, 10 * time.Second, 15 * time.Second}; fmt.Sprint(slept) != fmt.Sprint(want) {
+		t.Errorf("slept %v", slept)
+	}
+
+	// GitLab gives the page with the code, and a token to get another with.
+	asked, said = 0, "authorization_pending"
+	d, err = StartDevice(ctx, client, GitLab, "gitlab.example.org", "app")
+	if err != nil || d.URL != "https://gitlab.example.org/oauth/device?user_code=ABCD1234" {
+		t.Fatalf("%+v, %v", d, err)
+	}
+	tok, err = AwaitDevice(ctx, client, GitLab, "gitlab.example.org", "app", d, sleep)
+	if err != nil || tok.Access != "first" || tok.Refresh != "again" || time.Until(tok.Expires) < time.Hour {
+		t.Errorf("%+v, %v", tok, err)
+	}
+	tok, err = Refresh(ctx, client, GitLab, "gitlab.example.org", "app", tok.Refresh)
+	if err != nil || tok.Access != "second" || tok.Refresh != "again2" {
+		t.Errorf("refreshed: %+v, %v", tok, err)
+	}
+	if _, err := Refresh(ctx, client, GitLab, "gitlab.example.org", "app", "stale"); !errors.Is(err, ErrRefused) {
+		t.Errorf("a stale one: %v", err)
+	}
+
+	// A host that does not know the application says so.
+	if _, err := StartDevice(ctx, client, GitHub, "github.com", "other"); !errors.Is(err, ErrNoDevice) {
+		t.Errorf("unknown: %v", err)
+	}
+	// Given up, the wait ends.
+	gone, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := AwaitDevice(gone, client, GitHub, "github.com", "app", d, sleep); !errors.Is(err, context.Canceled) {
+		t.Errorf("canceled: %v", err)
 	}
 }

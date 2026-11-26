@@ -4232,13 +4232,13 @@ func (msgs Messages) SettingsAccounts() string {
 	return Catalog.Format(msgs.locale, "settingsAccounts", nil)
 }
 
-// AccountsAbout says "One account per host, shared by every repository on it. Paste a personal access token made on the host: it is kept in…"
+// AccountsAbout says "One account per host, shared by every repository on it. You sign in on the host’s own page, in your browser; what t…"
 // in the language the app shows.
 //
 // Explanation at the top of the Accounts page of the settings.
 func AccountsAbout() string { return In(i18n.Locale()).AccountsAbout() }
 
-// AccountsAbout says "One account per host, shared by every repository on it. Paste a personal access token made on the host: it is kept in…"
+// AccountsAbout says "One account per host, shared by every repository on it. You sign in on the host’s own page, in your browser; what t…"
 // in the language of msgs.
 //
 // Explanation at the top of the Accounts page of the settings.
@@ -4292,14 +4292,14 @@ func (msgs Messages) AccountSignedIn(login string) string {
 	return Catalog.Format(msgs.locale, "accountSignedIn", map[string]any{"login": login})
 }
 
-// AccountRefused says "The host does not accept this token. It may have expired, or been mistyped."
+// AccountRefused says "The host no longer accepts this sign-in. Sign in again."
 // in the language the app shows.
 //
 // Status of a host on the Accounts page when the host answered that the
 // token is not valid.
 func AccountRefused() string { return In(i18n.Locale()).AccountRefused() }
 
-// AccountRefused says "The host does not accept this token. It may have expired, or been mistyped."
+// AccountRefused says "The host no longer accepts this sign-in. Sign in again."
 // in the language of msgs.
 //
 // Status of a host on the Accounts page when the host answered that the
@@ -4322,66 +4322,6 @@ func AccountUnreachable(reason string) string { return In(i18n.Locale()).Account
 // reason. {reason} is the error.
 func (msgs Messages) AccountUnreachable(reason string) string {
 	return Catalog.Format(msgs.locale, "accountUnreachable", map[string]any{"reason": reason})
-}
-
-// AccountToken says "Token for {host}"
-// in the language the app shows.
-//
-// Accessible label of the field where a personal access token is pasted.
-// {host} is the host, such as github.com.
-func AccountToken(host string) string { return In(i18n.Locale()).AccountToken(host) }
-
-// AccountToken says "Token for {host}"
-// in the language of msgs.
-//
-// Accessible label of the field where a personal access token is pasted.
-// {host} is the host, such as github.com.
-func (msgs Messages) AccountToken(host string) string {
-	return Catalog.Format(msgs.locale, "accountToken", map[string]any{"host": host})
-}
-
-// AccountTokenPlaceholder says "Paste a personal access token"
-// in the language the app shows.
-//
-// Placeholder of the field where a personal access token is pasted.
-func AccountTokenPlaceholder() string { return In(i18n.Locale()).AccountTokenPlaceholder() }
-
-// AccountTokenPlaceholder says "Paste a personal access token"
-// in the language of msgs.
-//
-// Placeholder of the field where a personal access token is pasted.
-func (msgs Messages) AccountTokenPlaceholder() string {
-	return Catalog.Format(msgs.locale, "accountTokenPlaceholder", nil)
-}
-
-// AccountSave says "Save"
-// in the language the app shows.
-//
-// Button on the Accounts page: keep the token pasted. Verb, short.
-func AccountSave() string { return In(i18n.Locale()).AccountSave() }
-
-// AccountSave says "Save"
-// in the language of msgs.
-//
-// Button on the Accounts page: keep the token pasted. Verb, short.
-func (msgs Messages) AccountSave() string {
-	return Catalog.Format(msgs.locale, "accountSave", nil)
-}
-
-// AccountForget says "Remove"
-// in the language the app shows.
-//
-// Button on the Accounts page: forget the token kept for this host. Verb,
-// short.
-func AccountForget() string { return In(i18n.Locale()).AccountForget() }
-
-// AccountForget says "Remove"
-// in the language of msgs.
-//
-// Button on the Accounts page: forget the token kept for this host. Verb,
-// short.
-func (msgs Messages) AccountForget() string {
-	return Catalog.Format(msgs.locale, "accountForget", nil)
 }
 
 // AccountHost says "Host"
@@ -4432,13 +4372,13 @@ func (msgs Messages) AccountKind() string {
 	return Catalog.Format(msgs.locale, "accountKind", nil)
 }
 
-// AccountAddHost says "Add host"
+// AccountAddHost says "Add"
 // in the language the app shows.
 //
 // Button on the Accounts page: add the host typed to the list. Short.
 func AccountAddHost() string { return In(i18n.Locale()).AccountAddHost() }
 
-// AccountAddHost says "Add host"
+// AccountAddHost says "Add"
 // in the language of msgs.
 //
 // Button on the Accounts page: add the host typed to the list. Short.
@@ -4532,52 +4472,156 @@ func (msgs Messages) MenuPullNew(kind string, name string) string {
 	return Catalog.Format(msgs.locale, "menuPullNew", map[string]any{"kind": kind, "name": name})
 }
 
-// AccountMake says "Get a token"
+// AccountSignIn says "Sign in"
 // in the language the app shows.
 //
-// Button on the Accounts page, shown while a host has no token: open the
-// host's page that creates a personal access token, in the web browser.
-// Short.
-func AccountMake() string { return In(i18n.Locale()).AccountMake() }
+// Button on the Accounts page: start signing in on this host. Short.
+func AccountSignIn() string { return In(i18n.Locale()).AccountSignIn() }
 
-// AccountMake says "Get a token"
+// AccountSignIn says "Sign in"
 // in the language of msgs.
 //
-// Button on the Accounts page, shown while a host has no token: open the
-// host's page that creates a personal access token, in the web browser.
-// Short.
-func (msgs Messages) AccountMake() string {
-	return Catalog.Format(msgs.locale, "accountMake", nil)
+// Button on the Accounts page: start signing in on this host. Short.
+func (msgs Messages) AccountSignIn() string {
+	return Catalog.Format(msgs.locale, "accountSignIn", nil)
 }
 
-// AccountMakeTooltip says "Open the page of {host} that creates a token, in your browser"
+// AccountSignOut says "Sign out"
 // in the language the app shows.
 //
-// Tooltip of the Get a token button. {host} is the host, such as
-// github.com.
-func AccountMakeTooltip(host string) string { return In(i18n.Locale()).AccountMakeTooltip(host) }
+// Button on the Accounts page: forget the sign-in on this host. Short.
+func AccountSignOut() string { return In(i18n.Locale()).AccountSignOut() }
 
-// AccountMakeTooltip says "Open the page of {host} that creates a token, in your browser"
+// AccountSignOut says "Sign out"
 // in the language of msgs.
 //
-// Tooltip of the Get a token button. {host} is the host, such as
-// github.com.
-func (msgs Messages) AccountMakeTooltip(host string) string {
-	return Catalog.Format(msgs.locale, "accountMakeTooltip", map[string]any{"host": host})
+// Button on the Accounts page: forget the sign-in on this host. Short.
+func (msgs Messages) AccountSignOut() string {
+	return Catalog.Format(msgs.locale, "accountSignOut", nil)
 }
 
-// AccountScopes says "The token needs these scopes: {scopes}. “Get a token” opens the page with them already chosen."
+// AccountWaiting says "A page of {host} is open in your browser, with this code filled in. Approve it there and Catree finishes by itself. I…"
 // in the language the app shows.
 //
-// Under a host that has no token on the Accounts page. {scopes} lists the
-// scope names as the host spells them, such as repo, read:user.
-func AccountScopes(scopes string) string { return In(i18n.Locale()).AccountScopes(scopes) }
+// Shown beside the code while a sign-in waits for the user to approve it in
+// the web browser. {host} is the host, such as github.com.
+func AccountWaiting(host string) string { return In(i18n.Locale()).AccountWaiting(host) }
 
-// AccountScopes says "The token needs these scopes: {scopes}. “Get a token” opens the page with them already chosen."
+// AccountWaiting says "A page of {host} is open in your browser, with this code filled in. Approve it there and Catree finishes by itself. I…"
 // in the language of msgs.
 //
-// Under a host that has no token on the Accounts page. {scopes} lists the
-// scope names as the host spells them, such as repo, read:user.
-func (msgs Messages) AccountScopes(scopes string) string {
-	return Catalog.Format(msgs.locale, "accountScopes", map[string]any{"scopes": scopes})
+// Shown beside the code while a sign-in waits for the user to approve it in
+// the web browser. {host} is the host, such as github.com.
+func (msgs Messages) AccountWaiting(host string) string {
+	return Catalog.Format(msgs.locale, "accountWaiting", map[string]any{"host": host})
+}
+
+// AccountOpenAgain says "Open the page again"
+// in the language the app shows.
+//
+// Link under the code while a sign-in waits: open the host's page in the
+// web browser once more.
+func AccountOpenAgain() string { return In(i18n.Locale()).AccountOpenAgain() }
+
+// AccountOpenAgain says "Open the page again"
+// in the language of msgs.
+//
+// Link under the code while a sign-in waits: open the host's page in the
+// web browser once more.
+func (msgs Messages) AccountOpenAgain() string {
+	return Catalog.Format(msgs.locale, "accountOpenAgain", nil)
+}
+
+// AccountDenied says "The sign-in was declined on the host’s page."
+// in the language the app shows.
+//
+// Shown on the Accounts page when the user refused the sign-in in the
+// browser.
+func AccountDenied() string { return In(i18n.Locale()).AccountDenied() }
+
+// AccountDenied says "The sign-in was declined on the host’s page."
+// in the language of msgs.
+//
+// Shown on the Accounts page when the user refused the sign-in in the
+// browser.
+func (msgs Messages) AccountDenied() string {
+	return Catalog.Format(msgs.locale, "accountDenied", nil)
+}
+
+// AccountExpired says "The sign-in took too long and the code expired. Try again."
+// in the language the app shows.
+//
+// Shown on the Accounts page when the user did not approve the sign-in in
+// time.
+func AccountExpired() string { return In(i18n.Locale()).AccountExpired() }
+
+// AccountExpired says "The sign-in took too long and the code expired. Try again."
+// in the language of msgs.
+//
+// Shown on the Accounts page when the user did not approve the sign-in in
+// time.
+func (msgs Messages) AccountExpired() string {
+	return Catalog.Format(msgs.locale, "accountExpired", nil)
+}
+
+// AccountNoDevice says "{host} does not accept this way of signing in, or does not know the application ID. Check the ID, and that the applic…"
+// in the language the app shows.
+//
+// Shown on the Accounts page when the host rejected the start of the
+// sign-in. {host} is the host.
+func AccountNoDevice(host string) string { return In(i18n.Locale()).AccountNoDevice(host) }
+
+// AccountNoDevice says "{host} does not accept this way of signing in, or does not know the application ID. Check the ID, and that the applic…"
+// in the language of msgs.
+//
+// Shown on the Accounts page when the host rejected the start of the
+// sign-in. {host} is the host.
+func (msgs Messages) AccountNoDevice(host string) string {
+	return Catalog.Format(msgs.locale, "accountNoDevice", map[string]any{"host": host})
+}
+
+// AccountNoClient says "Signing in on {host} is not available in this build yet."
+// in the language the app shows.
+//
+// Shown on the Accounts page under a host for which the app has no
+// application ID, so the Sign in button is disabled. {host} is the host.
+func AccountNoClient(host string) string { return In(i18n.Locale()).AccountNoClient(host) }
+
+// AccountNoClient says "Signing in on {host} is not available in this build yet."
+// in the language of msgs.
+//
+// Shown on the Accounts page under a host for which the app has no
+// application ID, so the Sign in button is disabled. {host} is the host.
+func (msgs Messages) AccountNoClient(host string) string {
+	return Catalog.Format(msgs.locale, "accountNoClient", map[string]any{"host": host})
+}
+
+// AccountClient says "Application ID"
+// in the language the app shows.
+//
+// Label and placeholder of the field for the ID of the OAuth application
+// registered on a self-hosted GitLab or GitHub Enterprise.
+func AccountClient() string { return In(i18n.Locale()).AccountClient() }
+
+// AccountClient says "Application ID"
+// in the language of msgs.
+//
+// Label and placeholder of the field for the ID of the OAuth application
+// registered on a self-hosted GitLab or GitHub Enterprise.
+func (msgs Messages) AccountClient() string {
+	return Catalog.Format(msgs.locale, "accountClient", nil)
+}
+
+// AccountOwnHint says "For a host of your own, register an OAuth application on it with the device authorization flow enabled, and enter its…"
+// in the language the app shows.
+//
+// Under the row that adds a self-hosted host on the Accounts page.
+func AccountOwnHint() string { return In(i18n.Locale()).AccountOwnHint() }
+
+// AccountOwnHint says "For a host of your own, register an OAuth application on it with the device authorization flow enabled, and enter its…"
+// in the language of msgs.
+//
+// Under the row that adds a self-hosted host on the Accounts page.
+func (msgs Messages) AccountOwnHint() string {
+	return Catalog.Format(msgs.locale, "accountOwnHint", nil)
 }

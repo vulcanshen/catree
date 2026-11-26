@@ -58,7 +58,8 @@ func main() {
 		}
 		// The user's accounts on the hosts: their tokens are the system's
 		// to keep.
-		s.Accounts.Token, s.Accounts.Save = token, saveToken
+		s.Accounts.ClientIDs = clientIDs
+		s.Accounts.Token, s.Accounts.SignIn, s.Accounts.SignOut = token, signIn, signOut
 		s.Accounts.Login = func(kind forge.Kind, host, token string) (string, error) {
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 			defer cancel()

@@ -62,6 +62,9 @@ type Settings struct {
 	// each is: "github" or "gitlab". Those whose names say it need not
 	// be there.
 	Hosts map[string]string `json:"hosts,omitempty"`
+	// Clients are what those hosts know the app by: the ID of the
+	// application somebody registered there for it, by host.
+	Clients map[string]string `json:"clients,omitempty"`
 }
 
 // Who is asked for the pictures of authors, beside the default: the host

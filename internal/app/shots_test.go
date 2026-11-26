@@ -82,14 +82,20 @@ func TestShots(t *testing.T) {
 	sa.settingsUI = true
 	sa.OpenURL = func(string) {}
 	sa.Accounts = &Accounts{
-		Token: func(host string) string { return map[string]string{"github.com": "token"}[host] },
-		Login: func(forge.Kind, string, string) (string, error) { return "ada", nil },
+		ClientIDs: map[string]string{"github.com": "hub", "gitlab.com": "lab"},
+		Token:     func(host string) string { return map[string]string{"github.com": "token"}[host] },
+		Login:     func(forge.Kind, string, string) (string, error) { return "ada", nil },
 	}
 	for i, name := range []string{"settings-general", "settings-appearance", "settings-terminal", "settings-accounts"} {
 		sa.settingsTab = i
 		st.Frame()
 		shot(st, name)
 	}
+	// A sign-in waiting for the user.
+	waiting := sa.account("gitlab.com")
+	waiting.busy, waiting.code, waiting.address = true, "WDJB-MJHT", "https://gitlab.com/oauth/device"
+	st.Frame()
+	shot(st, "settings-signin")
 
 	// A tab held by the pointer.
 	one, two := gittest.Sample(t), gittest.Sample(t)

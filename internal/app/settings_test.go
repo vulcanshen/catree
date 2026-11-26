@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -168,8 +169,9 @@ func TestLanguageAndText(t *testing.T) {
 	}
 }
 
-// The page of the accounts lists the hosts, says whose the token of each
-// is, and keeps the one typed.
+// The page of the accounts lists the hosts and says who is signed in on
+// each. Signing in shows the code the host wants and opens its page;
+// once the user said yes there, the account is theirs.
 func TestTheAccountsOfTheHosts(t *testing.T) {
 	s := gittest.Sample(t)
 	s.Git("remote", "add", "origin", "git@code.example.org:team/engine.git")
@@ -177,73 +179,91 @@ func TestTheAccountsOfTheHosts(t *testing.T) {
 	tokens := map[string]string{"github.com": "kept"}
 	var saved settings.Settings
 	a.OnSettings = func(set settings.Settings) { saved = set }
-	a.Accounts = &Accounts{
-		Token: func(host string) string { return tokens[host] },
-		Save: func(host, token string) error {
-			tokens[host] = token
-			return nil
-		},
-		Login: func(kind forge.Kind, host, token string) (string, error) {
-			if token == "bad" {
-				return "", forge.ErrRefused
-			}
-			return "ada-on-" + string(kind), nil
-		},
-	}
 	var opened []string
 	a.OpenURL = func(address string) { opened = append(opened, address) }
+	// A sign-in waits for the user until the test lets it end.
+	var shown func()
+	answer := error(nil)
+	a.Go = func(f func()) { f() }
+	a.Accounts = &Accounts{
+		ClientIDs: map[string]string{"github.com": "hub"},
+		Token:     func(host string) string { return tokens[host] },
+		SignIn: func(ctx context.Context, kind forge.Kind, host, clientID string, show func(code, address string)) error {
+			show("WDJB-MJHT", "https://"+host+"/device?user_code=WDJB-MJHT")
+			shown()
+			if answer == nil && ctx.Err() == nil {
+				tokens[host] = string(kind) + " token of " + clientID
+			}
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			return answer
+		},
+		SignOut: func(host string) error {
+			delete(tokens, host)
+			return nil
+		},
+		Login: func(kind forge.Kind, host, token string) (string, error) { return "ada-on-" + string(kind), nil },
+	}
+	shown = func() {}
 	a.OpenSettings()
 	tt.Frame()
 	click(t, tt, locales.SettingsAccounts())
 	tt.Frame()
-	// Where there is no token, a button opens the page that makes one.
-	click(t, tt, locales.AccountMake())
-	if len(opened) != 1 || opened[0] != "https://gitlab.com/-/user_settings/personal_access_tokens?name=Catree&scopes=api" {
-		t.Errorf("opened %q", opened)
-	}
-	wantTexts(t, tt, "github.com", "gitlab.com", locales.AccountSignedIn("ada-on-github"), locales.AccountNone(), locales.AccountMake(), locales.AccountScopes("api"))
+	wantTexts(t, tt, "github.com", "gitlab.com", locales.AccountSignedIn("ada-on-github"), locales.AccountNone(),
+		locales.AccountSignOut(), locales.AccountNoClient("gitlab.com"))
 	if tt.HasText("code.example.org") {
 		t.Fatal("a host nobody said the kind of is listed")
 	}
 
-	// A host of one's own, once added, is the repository's.
-	a.Accounts.host = "https://Code.Example.org/"
+	// A host of one's own, once added with what it knows the app by, is
+	// the repository's.
+	a.Accounts.host, a.Accounts.client = "https://Code.Example.org/", " app-id "
 	tt.Frame()
 	click(t, tt, locales.AccountAddHost())
 	tt.Frame()
-	if saved.Hosts["code.example.org"] != "gitlab" {
-		t.Fatalf("saved %+v", saved.Hosts)
+	if saved.Hosts["code.example.org"] != "gitlab" || saved.Clients["code.example.org"] != "app-id" {
+		t.Fatalf("saved %+v, %+v", saved.Hosts, saved.Clients)
 	}
-	wantTexts(t, tt, "code.example.org")
 	a.Load()
 	tt.Frame()
 	if a.forge.Host != "code.example.org" || a.forge.Kind != forge.GitLab || a.forge.Path() != "team/engine" {
 		t.Errorf("the repository is on %+v", a.forge)
 	}
-
-	// A token the host refuses says so; a good one says whose it is.
 	row := a.account("code.example.org")
-	row.input = "bad"
-	tt.Frame()
-	if err := tt.Click(locales.AccountSave()); err != nil {
-		t.Fatal(err)
+
+	// While the host waits for the user, the code shows, copied, and the
+	// page is open.
+	shown = func() {
+		tt.Frame()
+		tt.Frame()
+		wantTexts(t, tt, "WDJB-MJHT", locales.AccountWaiting("code.example.org"), locales.AccountOpenAgain())
+		if tt.Clipboard() != "WDJB-MJHT" || len(opened) != 1 || opened[0] != "https://code.example.org/device?user_code=WDJB-MJHT" {
+			t.Errorf("copied %q, opened %q", tt.Clipboard(), opened)
+		}
 	}
+	a.signIn("code.example.org")
 	tt.Frame()
-	tt.Frame()
-	wantTexts(t, tt, locales.AccountRefused())
-	row.input = " good "
-	tt.Frame()
-	tt.Click(locales.AccountSave())
-	tt.Frame()
-	tt.Frame()
-	if tokens["code.example.org"] != "good" || row.login != "ada-on-gitlab" || row.input != "" {
+	if tokens["code.example.org"] != "gitlab token of app-id" || row.login != "ada-on-gitlab" || row.code != "" || row.busy {
 		t.Fatalf("tokens %q, row %+v", tokens, row)
 	}
-	wantTexts(t, tt, locales.AccountSignedIn("ada-on-gitlab"), locales.AccountForget())
-	// Forgotten, there is none again.
-	click(t, tt, locales.AccountForget())
+	wantTexts(t, tt, locales.AccountSignedIn("ada-on-gitlab"))
+
+	// Signed out, there is none again; a sign-in the user refuses says so,
+	// and one given up says nothing.
+	a.signOut("code.example.org")
 	tt.Frame()
 	if tokens["code.example.org"] != "" || row.login != "" || row.has {
-		t.Errorf("forgotten: tokens %q, row %+v", tokens, row)
+		t.Errorf("signed out: tokens %q, row %+v", tokens, row)
+	}
+	shown, answer = func() {}, forge.ErrDenied
+	a.signIn("code.example.org")
+	tt.Frame()
+	wantTexts(t, tt, locales.AccountDenied())
+	shown, answer = func() { row.cancel() }, nil
+	a.signIn("code.example.org")
+	tt.Frame()
+	if row.err != "" || row.has || row.busy || tokens["code.example.org"] != "" {
+		t.Errorf("given up: row %+v, tokens %q", row, tokens)
 	}
 }

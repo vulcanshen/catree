@@ -1430,7 +1430,7 @@
   "@settingsAccounts": {
     "description": "Tab of the settings dialog: the user's accounts on GitHub, GitLab and hosts of their own."
   },
-  "accountsAbout": "One account per host, shared by every repository on it. Paste a personal access token made on the host: it is kept in your system’s password store, not in a file.",
+  "accountsAbout": "One account per host, shared by every repository on it. You sign in on the host’s own page, in your browser; what the host then gives Catree is kept in your system’s password store, not in a file.",
   "@accountsAbout": {
     "description": "Explanation at the top of the Accounts page of the settings."
   },
@@ -1446,29 +1446,13 @@
   "@accountSignedIn": {
     "description": "Status of a host on the Accounts page. {login} is the account's user name."
   },
-  "accountRefused": "The host does not accept this token. It may have expired, or been mistyped.",
+  "accountRefused": "The host no longer accepts this sign-in. Sign in again.",
   "@accountRefused": {
     "description": "Status of a host on the Accounts page when the host answered that the token is not valid."
   },
   "accountUnreachable": "Could not reach the host: {reason}",
   "@accountUnreachable": {
     "description": "Status of a host on the Accounts page when asking it failed for another reason. {reason} is the error."
-  },
-  "accountToken": "Token for {host}",
-  "@accountToken": {
-    "description": "Accessible label of the field where a personal access token is pasted. {host} is the host, such as github.com."
-  },
-  "accountTokenPlaceholder": "Paste a personal access token",
-  "@accountTokenPlaceholder": {
-    "description": "Placeholder of the field where a personal access token is pasted."
-  },
-  "accountSave": "Save",
-  "@accountSave": {
-    "description": "Button on the Accounts page: keep the token pasted. Verb, short."
-  },
-  "accountForget": "Remove",
-  "@accountForget": {
-    "description": "Button on the Accounts page: forget the token kept for this host. Verb, short."
   },
   "accountHost": "Host",
   "@accountHost": {
@@ -1482,7 +1466,7 @@
   "@accountKind": {
     "description": "Accessible label of the choice between GitLab and GitHub Enterprise for a host being added."
   },
-  "accountAddHost": "Add host",
+  "accountAddHost": "Add",
   "@accountAddHost": {
     "description": "Button on the Accounts page: add the host typed to the list. Short."
   },
@@ -1506,16 +1490,44 @@
   "@menuPullNew": {
     "description": "Menu item of a branch that has no pull or merge request yet: open the host's page that creates one, in the web browser. {kind} is PR or MR, {name} the branch."
   },
-  "accountMake": "Get a token",
-  "@accountMake": {
-    "description": "Button on the Accounts page, shown while a host has no token: open the host's page that creates a personal access token, in the web browser. Short."
+  "accountSignIn": "Sign in",
+  "@accountSignIn": {
+    "description": "Button on the Accounts page: start signing in on this host. Short."
   },
-  "accountMakeTooltip": "Open the page of {host} that creates a token, in your browser",
-  "@accountMakeTooltip": {
-    "description": "Tooltip of the Get a token button. {host} is the host, such as github.com."
+  "accountSignOut": "Sign out",
+  "@accountSignOut": {
+    "description": "Button on the Accounts page: forget the sign-in on this host. Short."
   },
-  "accountScopes": "The token needs these scopes: {scopes}. “Get a token” opens the page with them already chosen.",
-  "@accountScopes": {
-    "description": "Under a host that has no token on the Accounts page. {scopes} lists the scope names as the host spells them, such as repo, read:user."
+  "accountWaiting": "A page of {host} is open in your browser, with this code filled in. Approve it there and Catree finishes by itself. If the page asks for the code, paste it: it is already copied.",
+  "@accountWaiting": {
+    "description": "Shown beside the code while a sign-in waits for the user to approve it in the web browser. {host} is the host, such as github.com."
+  },
+  "accountOpenAgain": "Open the page again",
+  "@accountOpenAgain": {
+    "description": "Link under the code while a sign-in waits: open the host's page in the web browser once more."
+  },
+  "accountDenied": "The sign-in was declined on the host’s page.",
+  "@accountDenied": {
+    "description": "Shown on the Accounts page when the user refused the sign-in in the browser."
+  },
+  "accountExpired": "The sign-in took too long and the code expired. Try again.",
+  "@accountExpired": {
+    "description": "Shown on the Accounts page when the user did not approve the sign-in in time."
+  },
+  "accountNoDevice": "{host} does not accept this way of signing in, or does not know the application ID. Check the ID, and that the application allows the device authorization flow.",
+  "@accountNoDevice": {
+    "description": "Shown on the Accounts page when the host rejected the start of the sign-in. {host} is the host."
+  },
+  "accountNoClient": "Signing in on {host} is not available in this build yet.",
+  "@accountNoClient": {
+    "description": "Shown on the Accounts page under a host for which the app has no application ID, so the Sign in button is disabled. {host} is the host."
+  },
+  "accountClient": "Application ID",
+  "@accountClient": {
+    "description": "Label and placeholder of the field for the ID of the OAuth application registered on a self-hosted GitLab or GitHub Enterprise."
+  },
+  "accountOwnHint": "For a host of your own, register an OAuth application on it with the device authorization flow enabled, and enter its application ID (client ID) here.",
+  "@accountOwnHint": {
+    "description": "Under the row that adds a self-hosted host on the Accounts page."
   }
 }
