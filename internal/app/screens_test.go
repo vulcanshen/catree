@@ -3,6 +3,7 @@ package app
 import (
 	"testing"
 
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -40,6 +41,38 @@ func TestTheReflog(t *testing.T) {
 	if got := s.Git("rev-parse", "HEAD"); got != lost {
 		t.Errorf("HEAD is %s", got)
 	}
+	// What is typed is found: the row is chosen, and its commit shown.
+	a.reflogAt = -1
+	a.reflogFind.query = "MOVING to"
+	if rows := a.reflogFound(); len(rows) != 1 || a.reflog[rows[0]].Hash == lost {
+		t.Fatalf("found %v", rows)
+	}
+	a.reflogFind.query = lost[:6]
+	tt.Frame()
+	// Reset away from, then checked out: it is there twice.
+	wantTexts(t, tt, locales.SearchFound(2))
+	click(t, tt, locales.SearchNext())
+	tt.Frame()
+	if a.reflogAt != 0 || a.peek != lost {
+		t.Errorf("went to row %d, shows %s", a.reflogAt, a.peek)
+	}
+	wantTexts(t, tt, locales.SearchCount("1", "2"))
+	a.reflogFind.query = "nothing like it"
+	tt.Frame()
+	wantTexts(t, tt, locales.FindNone())
+	a.reflogFind.query = ""
+	tt.Frame()
+
+	// The requests are found by what they are, too.
+	a.pulls = []forge.Pull{{Number: 1, Title: "One"}, {Number: 2, Title: "Two", Draft: true}, {Number: 3, Title: "Three", Fork: true}}
+	for words, want := range map[string]int{"fork": 2, "draft": 1, "open": 0, "#3": 2} {
+		a.pullFind.query = words
+		if rows := a.pullsFound(); len(rows) == 0 || rows[0] != want {
+			t.Errorf("%q finds %v", words, rows)
+		}
+	}
+	a.pulls, a.pullFind.query = nil, ""
+
 	// The button again is the graph again; so is Back.
 	click(t, tt, locales.ReflogButton())
 	tt.Frame()

@@ -98,6 +98,13 @@ func TestShots(t *testing.T) {
 	pt.Frame()
 	pt.Frame()
 	shot(pt, "request")
+	pa.viewing.pull.Draft, pa.viewing.detail.Draft = true, true
+	pt.Frame()
+	shot(pt, "request-draft")
+	pa.pulls[0].Fork, pa.pullFind.query = true, "fork"
+	pt.Frame()
+	shot(pt, "request-find")
+	pa.pullFind.query = ""
 
 	// Where HEAD has been.
 	fa, ft := open(t, gittest.Sample(t))

@@ -76,6 +76,31 @@ func (a *App) showPull(p *forge.Pull) {
 	})
 }
 
+// refreshPull asks the host again for the request shown, which stays
+// as it is until the host answers: with a fetch, what it has become
+// since shows without choosing it again.
+func (a *App) refreshPull() {
+	v, acc := a.viewing, a.Accounts
+	if v == nil || v.detail == nil || v.merging || acc == nil || acc.Detail == nil {
+		return
+	}
+	repo, number := a.forge, v.pull.Number
+	a.Go(func() {
+		d, err := acc.Detail(repo, number)
+		a.Post(func() {
+			if a.viewing != v || err != nil {
+				return
+			}
+			if d.Head != v.detail.Head {
+				// Other commits: other files, read as for one chosen anew.
+				a.showPull(&d.Pull)
+				return
+			}
+			v.detail, v.pull = d, d.Pull
+		})
+	})
+}
+
 // forgeError says in the user's words why a host did not do what it was
 // asked.
 func (a *App) forgeError(err error) string {
@@ -110,9 +135,12 @@ func (a *App) openPullFile(v *viewing, fc git.FileChange) {
 }
 
 // chip is a word on a color: the state of something.
-func chip(c *ui.Context, text string, color ui.Color) {
+func chip(c *ui.Context, text string, color ui.Color) { chipOf(c, ui.Text(c, text), color) }
+
+// chipOf makes a chip of a text built already: one a search marked.
+func chipOf(c *ui.Context, text ui.Element, color ui.Color) {
 	t := c.Theme()
-	ui.Text(c, text).FontSize(fs(11)).Bold().TextColor(color).Padding(1, 7).Radius(fs(9)).Shrink(0).SingleLine().
+	text.FontSize(fs(11)).Bold().TextColor(color).Padding(1, 7).Radius(fs(9)).Shrink(0).SingleLine().
 		Background(theme.Mix(t.Background, color, 0.2))
 }
 
@@ -132,7 +160,7 @@ func (a *App) pullView(c *ui.Context) {
 				case d != nil && d.State == "closed":
 					chip(c, locales.ReviewClosed(), t.Danger)
 				case p.Draft:
-					chip(c, locales.ReviewDraft(), t.TextMuted)
+					chip(c, locales.ReviewDraft(), t.Warning)
 				default:
 					chip(c, locales.ReviewOpen(), t.Success)
 				}
@@ -143,7 +171,7 @@ func (a *App) pullView(c *ui.Context) {
 			})
 			ui.Text(c, p.Title).FontSize(fs(15)).Bold().Selectable()
 			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-				a.avatar(c, p.Author, "", "", fs(20))
+				a.avatar(c, p.Author, a.addressOf(p.Author), "", fs(20))
 				ui.Text(c, locales.ReviewWants(p.Author, p.Branch, p.Base)).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).MaxLines(2)
 			})
 			if v.err != "" {
@@ -202,12 +230,16 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 	open := d.State == "open"
 	if open {
 		text, color := "", t.TextMuted
-		switch d.Merge {
-		case forge.MergeReady:
+		switch {
+		case d.Draft:
+			// Whatever the host would do with it once it is ready.
+			// In the color of the mark that says it is one.
+			text, color = locales.ReviewIsDraft(a.pullKind(), a.forge.Host), t.Warning
+		case d.Merge == forge.MergeReady:
 			text, color = locales.ReviewCanMerge(), t.Success
-		case forge.MergeConflict:
+		case d.Merge == forge.MergeConflict:
 			text, color = locales.ReviewConflicts(d.Base), t.Danger
-		case forge.MergeBlocked:
+		case d.Merge == forge.MergeBlocked:
 			text, color = locales.ReviewBlocked(), t.Warning
 		}
 		if text != "" {
@@ -218,7 +250,9 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 		ui.Text(c, v.said).FontSize(fs(12)).TextColor(t.Danger).Selectable()
 	}
 	ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-		if open && a.Accounts.Merge != nil {
+		if open && a.Accounts.Merge != nil && v.merging {
+			busyButton(c, "merging", locales.ReviewMerging())
+		} else if open && a.Accounts.Merge != nil {
 			merge := ui.PrimaryButton(c, locales.ReviewMerge()).Disabled(v.merging || d.Merge == forge.MergeConflict || d.Draft)
 			merge.PopoverMenuButton(func(m *ui.Menu) {
 				ways := []struct{ how, name string }{
@@ -328,12 +362,30 @@ func (a *App) mergePull(v *viewing) {
 				return
 			}
 			// The host has a commit more, and a request fewer.
-			a.pullsAt = a.pullsAt.Add(-pullsFor)
-			if a.viewing == v {
-				p := v.pull
-				a.showPull(&p)
-			}
+			// The fetch asks for both again; the files it changed stay
+			// shown, which are no change any more once they are merged.
 			a.fetch()
+		})
+	})
+}
+
+// addressOf is an address that tells the pictures whose an account of
+// the host is, which a request names its author by: GitHub's own for an
+// account, "" where there is none such.
+func (a *App) addressOf(login string) string {
+	if a.forge.Host != "github.com" || login == "" {
+		return ""
+	}
+	return login + "@users.noreply.github.com"
+}
+
+// busyButton stands for a button while what it started is under way: it
+// turns, and says what is being done.
+func busyButton(c *ui.Context, key, doing string) {
+	ui.PrimaryButton(c.Key(key), "").Label(doing).Disabled(true).Children(func() {
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+			ui.Spinner(c).FontSize(fs(13)).TextColor(c.Theme().AccentText)
+			ui.Text(c, doing).SingleLine()
 		})
 	})
 }
@@ -349,6 +401,7 @@ type drafting struct {
 	draft  bool
 	push   bool // the host has not the branch yet: it is pushed first
 	busy   bool
+	pushed bool // while busy: the branch is there, the request is asked for
 	err    string
 }
 
@@ -391,7 +444,7 @@ func (a *App) submitPull() {
 	if acc == nil || acc.Open == nil || d.busy || strings.TrimSpace(d.title) == "" || d.base == "" {
 		return
 	}
-	d.busy, d.err = true, ""
+	d.busy, d.pushed, d.err = true, !d.push, ""
 	repo := a.forge
 	n := forge.NewPull{Title: strings.TrimSpace(d.title), Body: strings.TrimSpace(d.body), Branch: d.branch, Base: d.base, Draft: d.draft}
 	push := d.push
@@ -404,6 +457,7 @@ func (a *App) submitPull() {
 				})
 				return
 			}
+			a.Post(func() { a.drafting.pushed = true })
 		}
 		made, err := acc.Open(repo, n)
 		a.Post(func() {
@@ -452,7 +506,11 @@ func (a *App) draftView(c *ui.Context) {
 				if ui.Button(c, locales.DialogCancel()).Clicked() {
 					d.open = false
 				}
-				if ui.PrimaryButton(c, locales.DraftOpen(kind)).Disabled(d.busy || strings.TrimSpace(d.title) == "" || d.base == "").Clicked() {
+				if d.busy && !d.pushed {
+					busyButton(c, "opening", locales.Pushing())
+				} else if d.busy {
+					busyButton(c, "opening", locales.DraftOpening(kind))
+				} else if ui.PrimaryButton(c, locales.DraftOpen(kind)).Disabled(strings.TrimSpace(d.title) == "" || d.base == "").Clicked() {
 					a.later(a.submitPull)
 				}
 			})

@@ -1806,8 +1806,32 @@
   "@pullFork": {
     "description": "Small tag on a row of the list of PRs or MRs: its branch is in a fork, a copy of the repository under another account, not in the repository itself. Keep the word fork."
   },
-  "draftPush": "{branch} is not on the remote yet. It is pushed first, then the {kind} is opened.",
+  "draftPush": "The remote has not all of {branch} yet. It is pushed first, then the {kind} is opened.",
   "@draftPush": {
     "description": "Note in the dialog that opens a PR or MR, for a branch that only exists locally. {branch} is the branch, {kind} is PR or MR."
+  },
+  "draftOpening": "Opening the {kind}…",
+  "@draftOpening": {
+    "description": "On the button of the dialog that opens a PR or MR, beside a spinner, while the host is asked to open it. {kind} is PR or MR."
+  },
+  "reviewMerging": "Merging…",
+  "@reviewMerging": {
+    "description": "On the Merge button of a PR or MR, beside a spinner, while the host merges it."
+  },
+  "reviewIsDraft": "This {kind} is still a draft: mark it ready for review on {host} before it can be merged.",
+  "@reviewIsDraft": {
+    "description": "Under the description of a PR or MR that is a draft, over a Merge button that is disabled, in place of whether it can be merged. {host} is the host, such as github.com; {kind} is PR or MR."
+  },
+  "findNone": "No match",
+  "@findNone": {
+    "description": "Beside the search field of a list (PRs, reflog) when nothing in the list has what was typed."
+  },
+  "pullsFind": "Search {kind}s",
+  "@pullsFind": {
+    "description": "Placeholder and label of the search field over the list of open PRs or MRs: it looks in their number, title, branches and author. {kind} is PR or MR."
+  },
+  "reflogFind": "Search the reflog",
+  "@reflogFind": {
+    "description": "Placeholder and label of the search field over the reflog: it looks in what git noted, the entry's number and the start of its commit hash."
   }
 }

@@ -316,6 +316,9 @@ func TestATokenForAHostOfOnesOwn(t *testing.T) {
 	// One the host refuses says so, and the way to make another stays.
 	row.input = "bad"
 	tt.Frame()
+	// Further down the page than the dialog is high.
+	tt.Scroll(700, 430, 0, 400)
+	tt.Frame()
 	click(t, tt, locales.AccountSave())
 	tt.Frame()
 	wantTexts(t, tt, locales.AccountRefused(), locales.AccountTokenOpen())
@@ -341,6 +344,8 @@ func TestATokenForAHostOfOnesOwn(t *testing.T) {
 		t.Fatalf("settings %+v", a.Settings.Hosts)
 	}
 	wantTexts(t, tt, "http://10.0.0.5:8080", locales.AccountPlain())
+	tt.Scroll(700, 430, 0, 400)
+	tt.Frame()
 	opened = nil
 	click(t, tt, locales.AccountTokenOpen())
 	if len(opened) != 1 || !strings.HasPrefix(opened[0], "http://10.0.0.5:8080/-/user_settings/personal_access_tokens?") {

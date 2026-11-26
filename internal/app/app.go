@@ -123,6 +123,8 @@ type App struct {
 	screen     string
 	pullList   ui.ListState
 	pullAt     int
+	pullFind   finder
+	reflogFind finder
 	reflog     []git.ReflogEntry
 	reflogErr  error
 	reflogRead bool
@@ -233,8 +235,13 @@ func (a *App) Load(then ...func()) {
 				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
 			}
 			a.loadPulls()
-			if a.forge.Host != "" && a.Accounts != nil {
-				a.account(a.forge.Host) // whether the user is signed in there
+			if a.Accounts != nil {
+				// Whether the user is signed in, on the host of the
+				// repository and on the others: known before the settings
+				// show them.
+				for _, host := range a.hosts() {
+					a.account(host)
+				}
 			}
 			if err = firstError(err, statusErr); err != nil {
 				a.err = err
@@ -996,7 +1003,7 @@ func (a *App) toolbar(c *ui.Context) {
 		}
 		ui.Divider(c).Vertical()
 		// What shows in place of the graph, and the graph again.
-		if screenButton(c, iconPull2, a.pullsName(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls) {
+		if screenButton(c, iconPull2, a.pullsButton(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls) {
 			a.later(func() { a.show(screenPulls) })
 		}
 		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog) {

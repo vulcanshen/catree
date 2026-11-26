@@ -238,7 +238,7 @@ func TestTheRequestsToMerge(t *testing.T) {
 	if tt.HasText("Parse it all") {
 		t.Error("the requests show before they are asked for")
 	}
-	click(t, tt, "PR")
+	click(t, tt, "PR (1)") // the button says how many
 	tt.Frame()
 	tt.Frame()
 	wantTexts(t, tt, locales.SidebarPulls("PR"), "Parse it all")
@@ -359,6 +359,21 @@ func TestARequestInTheApp(t *testing.T) {
 		t.Errorf("browsed %q", browsed)
 	}
 
+	// A fetch asks the host again for the request shown: what it has
+	// become shows without choosing it again.
+	ready = forge.MergeConflict
+	click(t, tt, locales.FetchButton())
+	tt.Frame()
+	tt.Frame()
+	if a.viewing != v || v.detail.Merge != forge.MergeConflict {
+		t.Fatalf("after a fetch: %+v", a.viewing.detail)
+	}
+	wantTexts(t, tt, locales.ReviewConflicts("main"), "remote.txt")
+	ready = forge.MergeReady
+	click(t, tt, locales.FetchButton())
+	tt.Frame()
+	tt.Frame()
+
 	// Merged, asked first: on the host, then what is shown is read again.
 	click(t, tt, locales.ReviewMerge())
 	if err := tt.ChooseMenuItem(locales.ReviewBySquash()); err != nil {
@@ -379,6 +394,10 @@ func TestARequestInTheApp(t *testing.T) {
 	}
 	wantTexts(t, tt, locales.ReviewMerged())
 
+	// A draft says it is one, not that it can be merged.
+	if got := locales.ReviewIsDraft("PR", "github.com"); !strings.Contains(got, "This PR") || !strings.Contains(got, "on github.com") {
+		t.Errorf("a draft says %q", got)
+	}
 	// Back at the graph, a commit chosen, the panel is the commit's again.
 	click(t, tt, locales.DiffBack())
 	tt.Frame()
@@ -442,6 +461,25 @@ func TestARequestInTheApp(t *testing.T) {
 		t.Fatalf("the draft: %+v, opened %+v", d, opened)
 	}
 	if got := s.Git("rev-parse", "origin/local-only"); got != s.Git("rev-parse", "v1") {
+		t.Errorf("the remote has it at %s", got)
+	}
+
+	// So is one with commits the remote has not: the host would ask for
+	// what it has of the branch, which may be nothing new.
+	s.Git("checkout", "-q", "local-only")
+	s.Commit("One more", "more.txt", "more")
+	a.Load()
+	for _, ref := range a.refs {
+		if ref.Name == "local-only" {
+			if _, unpushed, ok := a.canOpenPull(ref); !ok || !unpushed {
+				t.Errorf("a branch ahead of the remote: to push %v, ok %v", unpushed, ok)
+			}
+		}
+	}
+	if err := a.repo.PushNew("local-only"); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("rev-parse", "origin/local-only"); got != s.Git("rev-parse", "local-only") {
 		t.Errorf("the remote has it at %s", got)
 	}
 }

@@ -107,21 +107,32 @@ func (a *App) pullRow(row ui.ListRow, p *forge.Pull, width float32) {
 	if w := width - 2*listInset; w > 0 {
 		line.Width(w)
 	}
+	words, swell := a.pullFind.words(), a.pullFind.swell(rc, row.Selected())
 	line.Children(func() {
-		ui.Text(rc, "#"+strconv.Itoa(p.Number)).Font(mono()).FontSize(fs(12)).TextColor(muted).Width(fs(52)).Shrink(0).SingleLine()
-		ui.Text(rc, p.Title).SingleLine().Grow(1).Shrink(1).Basis(0)
-		if p.Draft {
-			ui.Text(rc, locales.ReviewDraft()).FontSize(fs(11)).TextColor(muted).Shrink(0).SingleLine()
-		}
-		if p.Fork {
-			// Its branch is of another repository, a copy of this one.
-			ui.Text(rc, locales.PullFork()).FontSize(fs(11)).TextColor(muted).Shrink(0).SingleLine()
-		}
+		found(rc, "#"+strconv.Itoa(p.Number), words, false, swell).Font(mono()).FontSize(fs(12)).TextColor(muted).Width(fs(52)).Shrink(0).SingleLine()
+		// What it is, in a column of its own, in the colors of the panel:
+		// open or a draft, and whether its branch is of another
+		// repository, a copy of this one.
+		ui.Row(rc).Width(fs(96)).Shrink(0).Gap(4).AlignItems(ui.Center).Children(func() {
+			if p.Draft {
+				chipOf(rc, found(rc, locales.ReviewDraft(), words, false, swell), t.Warning)
+			} else {
+				chipOf(rc, found(rc, locales.ReviewOpen(), words, false, swell), t.Success)
+			}
+			if p.Fork {
+				chipOf(rc, found(rc, locales.PullFork(), words, false, swell), t.TextMuted)
+			}
+		})
+		found(rc, p.Title, words, false, swell).SingleLine().Grow(1).Shrink(1).Basis(0)
 		if branches {
-			ui.Text(rc, p.Branch+" → "+p.Base).FontSize(fs(12)).TextColor(muted).Width(fs(190)).Shrink(1).SingleLine()
+			found(rc, p.Branch+" → "+p.Base, words, false, swell).FontSize(fs(12)).TextColor(muted).Width(fs(190)).Shrink(1).SingleLine()
 		}
 		if author {
-			ui.Text(rc, p.Author).TextColor(muted).Width(fs(110)).Shrink(0).SingleLine()
+			// Who, with their picture before their name, as a commit's.
+			ui.Row(rc).Width(fs(130)).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
+				a.avatar(rc, p.Author, a.addressOf(p.Author), "", fs(16))
+				found(rc, p.Author, words, false, swell).Grow(1).Shrink(1).Basis(0).SingleLine().TextColor(muted)
+			})
 		}
 	})
 	ref := a.pullRef(p)
@@ -202,6 +213,8 @@ func (a *App) canOpenPull(ref git.Ref) (name string, unpushed, ok bool) {
 			return "", false, false // not on the host yet: pushed first
 		}
 		unpushed = true
+	case ref.Ahead > 0:
+		unpushed = inApp // the host has not all of it: no request of what it has
 	}
 	if inApp && len(a.pullBases(name)) == 0 {
 		return "", false, false

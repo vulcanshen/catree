@@ -5696,18 +5696,120 @@ func (msgs Messages) PullFork() string {
 	return Catalog.Format(msgs.locale, "pullFork", nil)
 }
 
-// DraftPush says "{branch} is not on the remote yet. It is pushed first, then the {kind} is opened."
+// DraftPush says "The remote has not all of {branch} yet. It is pushed first, then the {kind} is opened."
 // in the language the app shows.
 //
 // Note in the dialog that opens a PR or MR, for a branch that only exists
 // locally. {branch} is the branch, {kind} is PR or MR.
 func DraftPush(branch string, kind string) string { return In(i18n.Locale()).DraftPush(branch, kind) }
 
-// DraftPush says "{branch} is not on the remote yet. It is pushed first, then the {kind} is opened."
+// DraftPush says "The remote has not all of {branch} yet. It is pushed first, then the {kind} is opened."
 // in the language of msgs.
 //
 // Note in the dialog that opens a PR or MR, for a branch that only exists
 // locally. {branch} is the branch, {kind} is PR or MR.
 func (msgs Messages) DraftPush(branch string, kind string) string {
 	return Catalog.Format(msgs.locale, "draftPush", map[string]any{"branch": branch, "kind": kind})
+}
+
+// DraftOpening says "Opening the {kind}…"
+// in the language the app shows.
+//
+// On the button of the dialog that opens a PR or MR, beside a spinner,
+// while the host is asked to open it. {kind} is PR or MR.
+func DraftOpening(kind string) string { return In(i18n.Locale()).DraftOpening(kind) }
+
+// DraftOpening says "Opening the {kind}…"
+// in the language of msgs.
+//
+// On the button of the dialog that opens a PR or MR, beside a spinner,
+// while the host is asked to open it. {kind} is PR or MR.
+func (msgs Messages) DraftOpening(kind string) string {
+	return Catalog.Format(msgs.locale, "draftOpening", map[string]any{"kind": kind})
+}
+
+// ReviewMerging says "Merging…"
+// in the language the app shows.
+//
+// On the Merge button of a PR or MR, beside a spinner, while the host
+// merges it.
+func ReviewMerging() string { return In(i18n.Locale()).ReviewMerging() }
+
+// ReviewMerging says "Merging…"
+// in the language of msgs.
+//
+// On the Merge button of a PR or MR, beside a spinner, while the host
+// merges it.
+func (msgs Messages) ReviewMerging() string {
+	return Catalog.Format(msgs.locale, "reviewMerging", nil)
+}
+
+// ReviewIsDraft says "This {kind} is still a draft: mark it ready for review on {host} before it can be merged."
+// in the language the app shows.
+//
+// Under the description of a PR or MR that is a draft, over a Merge button
+// that is disabled, in place of whether it can be merged. {host} is the
+// host, such as github.com; {kind} is PR or MR.
+func ReviewIsDraft(kind string, host string) string {
+	return In(i18n.Locale()).ReviewIsDraft(kind, host)
+}
+
+// ReviewIsDraft says "This {kind} is still a draft: mark it ready for review on {host} before it can be merged."
+// in the language of msgs.
+//
+// Under the description of a PR or MR that is a draft, over a Merge button
+// that is disabled, in place of whether it can be merged. {host} is the
+// host, such as github.com; {kind} is PR or MR.
+func (msgs Messages) ReviewIsDraft(kind string, host string) string {
+	return Catalog.Format(msgs.locale, "reviewIsDraft", map[string]any{"kind": kind, "host": host})
+}
+
+// FindNone says "No match"
+// in the language the app shows.
+//
+// Beside the search field of a list (PRs, reflog) when nothing in the list
+// has what was typed.
+func FindNone() string { return In(i18n.Locale()).FindNone() }
+
+// FindNone says "No match"
+// in the language of msgs.
+//
+// Beside the search field of a list (PRs, reflog) when nothing in the list
+// has what was typed.
+func (msgs Messages) FindNone() string {
+	return Catalog.Format(msgs.locale, "findNone", nil)
+}
+
+// PullsFind says "Search {kind}s"
+// in the language the app shows.
+//
+// Placeholder and label of the search field over the list of open PRs or
+// MRs: it looks in their number, title, branches and author. {kind} is PR
+// or MR.
+func PullsFind(kind string) string { return In(i18n.Locale()).PullsFind(kind) }
+
+// PullsFind says "Search {kind}s"
+// in the language of msgs.
+//
+// Placeholder and label of the search field over the list of open PRs or
+// MRs: it looks in their number, title, branches and author. {kind} is PR
+// or MR.
+func (msgs Messages) PullsFind(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsFind", map[string]any{"kind": kind})
+}
+
+// ReflogFind says "Search the reflog"
+// in the language the app shows.
+//
+// Placeholder and label of the search field over the reflog: it looks in
+// what git noted, the entry's number and the start of its commit hash.
+func ReflogFind() string { return In(i18n.Locale()).ReflogFind() }
+
+// ReflogFind says "Search the reflog"
+// in the language of msgs.
+//
+// Placeholder and label of the search field over the reflog: it looks in
+// what git noted, the entry's number and the start of its commit hash.
+func (msgs Messages) ReflogFind() string {
+	return Catalog.Format(msgs.locale, "reflogFind", nil)
 }
