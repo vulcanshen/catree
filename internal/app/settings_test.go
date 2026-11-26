@@ -355,7 +355,10 @@ func TestATokenForAHostOfOnesOwn(t *testing.T) {
 		t.Errorf("the remote is on %+v, %v", got, ok)
 	}
 
-	// Taken off the list, a host is signed out of too.
+	// Taken off the list, a host is signed out of too. Its row is above
+	// what the page was scrolled to.
+	tt.Scroll(700, 430, 0, -400)
+	tt.Frame()
 	click(t, tt, locales.AccountRemoveHost("git.example.org"))
 	tt.Frame()
 	if _, kept := tokens["git.example.org"]; kept || a.Settings.Hosts["git.example.org"] != "" {

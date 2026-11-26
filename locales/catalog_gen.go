@@ -6229,3 +6229,21 @@ func PreviewEdit() string { return In(i18n.Locale()).PreviewEdit() }
 func (msgs Messages) PreviewEdit() string {
 	return Catalog.Format(msgs.locale, "previewEdit", nil)
 }
+
+// AccountMarks says "GITHUB is a trademark of GitHub, Inc. GITLAB is a trademark of GitLab Inc. in the United States and other countries a…"
+// in the language the app shows.
+//
+// Trademark notice at the bottom of the accounts settings, where the hosts
+// are named. Legal text: keep the company names and the marks in capitals
+// as written.
+func AccountMarks() string { return In(i18n.Locale()).AccountMarks() }
+
+// AccountMarks says "GITHUB is a trademark of GitHub, Inc. GITLAB is a trademark of GitLab Inc. in the United States and other countries a…"
+// in the language of msgs.
+//
+// Trademark notice at the bottom of the accounts settings, where the hosts
+// are named. Legal text: keep the company names and the marks in capitals
+// as written.
+func (msgs Messages) AccountMarks() string {
+	return Catalog.Format(msgs.locale, "accountMarks", nil)
+}

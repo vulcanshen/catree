@@ -459,4 +459,6 @@ func (a *App) accountSettings(c *ui.Context) {
 		}
 	})
 	ui.Text(c, locales.AccountOwnHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+	// Whose the names of the hosts are, where the app names them most.
+	ui.Text(c, locales.AccountMarks()).FontSize(fs(10)).TextColor(t.TextMuted)
 }

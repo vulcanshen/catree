@@ -1941,5 +1941,9 @@
   "previewEdit": "Edit",
   "@previewEdit": {
     "description": "Button that goes back from the rendered Markdown preview to the field where the text is typed."
+  },
+  "accountMarks": "GITHUB is a trademark of GitHub, Inc. GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions. Catree is not affiliated with, endorsed, sponsored, or approved by either.",
+  "@accountMarks": {
+    "description": "Trademark notice at the bottom of the accounts settings, where the hosts are named. Legal text: keep the company names and the marks in capitals as written."
   }
 }
