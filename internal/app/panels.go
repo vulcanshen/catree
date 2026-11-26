@@ -94,10 +94,10 @@ func (a *App) sidebar(c *ui.Context) {
 					ui.Spacer(rc)
 					pull, push := a.pullColor(t), t.Success
 					if n := r.ref.Behind; n > 0 {
-						ui.Text(rc, "↓"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(pull)
+						a.movingOf(*r.ref, locales.Pulling(), ui.Text(rc, "↓"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(pull), fs(3))
 					}
 					if n := r.ref.Ahead; n > 0 {
-						ui.Text(rc, "↑"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(push)
+						a.movingOf(*r.ref, locales.Pushing(), ui.Text(rc, "↑"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(push), -fs(3))
 					}
 				}
 				if r.ref.Note != "" {

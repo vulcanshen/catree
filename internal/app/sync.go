@@ -121,7 +121,7 @@ func (a *App) pullBranch(ref git.Ref) {
 		a.pull()
 		return
 	}
-	a.working = locales.Pulling()
+	a.working, a.workingOn = locales.Pulling(), ref.Name
 	a.operate("pull", ref.Name, a.chosenHash(), func() error { return a.repo.PullBranch(ref.Name) })
 }
 
@@ -132,7 +132,7 @@ func (a *App) pushBranch(ref git.Ref) {
 		a.push()
 		return
 	}
-	a.working = locales.Pushing()
+	a.working, a.workingOn = locales.Pushing(), ref.Name
 	a.operate("", "", a.chosenHash(), func() error {
 		err := a.repo.PushBranch(ref.Name)
 		if errors.Is(err, git.ErrRejected) {

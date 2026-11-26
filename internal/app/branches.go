@@ -33,7 +33,7 @@ func (a *App) operate(kind, label, keep string, do func() error) {
 	a.Go(func() {
 		err := a.record(kind, label, do)
 		a.Post(func() {
-			a.busy, a.working, a.progress = false, "", ""
+			a.busy, a.working, a.workingOn, a.progress = false, "", "", ""
 			a.reload(keep)
 			if err != nil {
 				a.notice = a.explain(err)

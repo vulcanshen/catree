@@ -9,6 +9,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -140,6 +141,7 @@ type App struct {
 	commitErr              string // what git, or a hook, said of a commit that failed
 	busy                   bool   // staging or committing
 	working                string // what a slow operation is doing, for the toolbar
+	workingOn              string // the branch it is pulling or pushing, "" for the one checked out
 	amend, amendWas        bool   // the next commit replaces the last; as of the frame before
 	rewording              reword
 	resetting              hardReset
@@ -1050,6 +1052,17 @@ func (a *App) moving(working, move string) string {
 		return move
 	}
 	return ""
+}
+
+// movingOf is how the count of commits to pull, or to push, moves beside
+// a branch: as the arrow of the button does while that branch is pulled,
+// or pushed, and not at all otherwise.
+func (a *App) movingOf(ref git.Ref, working string, e ui.Element, far float32) {
+	if a.working != working || (a.workingOn == "" && !ref.Head) || (a.workingOn != "" && a.workingOn != ref.Name) {
+		return
+	}
+	at := e.Loop("go", 900*time.Millisecond, ui.Linear)
+	e.Translate(0, (1-float32(math.Abs(float64(2*at-1))))*far)
 }
 
 // OpenSettings opens the dialog of the settings.
