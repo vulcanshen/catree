@@ -59,18 +59,19 @@ func TestAvatars(t *testing.T) {
 			w.Write([]byte("picture of 42"))
 		case at == "github.com/old.png?size=96":
 			w.Write([]byte("picture of old"))
-		case at == "api.github.com/repos/ada/engine/commits/c0ffee":
+		case at == "api.github.com/repos/ada/engine/commits?author=ada%40example.com&per_page=1",
+			at == "api.github.com/repos/ada/engine/commits?author=later%40example.com&per_page=1":
 			if r.Header.Get("Authorization") != "Bearer secret" {
 				t.Errorf("asked with %q", r.Header.Get("Authorization"))
 			}
-			w.Write([]byte(`{"author": {"avatar_url": "https://avatars.githubusercontent.com/u/7?v=4"}}`))
+			w.Write([]byte(`[{"author": {"avatar_url": "https://avatars.githubusercontent.com/u/7?v=4"}}]`))
 		case at == "avatars.githubusercontent.com/u/7?s=96&v=4":
 			if r.Header.Get("Authorization") != "" {
 				t.Error("the token went with the request for the picture")
 			}
 			w.Write([]byte("picture of 7"))
-		case at == "api.github.com/repos/ada/engine/commits/beef":
-			w.Write([]byte(`{"author": null}`))
+		case at == "api.github.com/repos/ada/engine/commits?author=ghost%40example.com&per_page=1":
+			w.Write([]byte(`[]`))
 		case at == "gitlab.com/api/v4/avatar?email=grace%40example.com&size=96":
 			w.Write([]byte(`{"avatar_url": "https://gitlab.com/uploads/grace.png"}`))
 		case at == "gitlab.com/uploads/grace.png":
@@ -142,6 +143,12 @@ func TestAvatars(t *testing.T) {
 	a.Gravatar, a.Dir = true, t.TempDir()
 	want(lab, "nobody@example.com", "", "picture of Gravatar")
 	want(Repo{}, "nobody@example.com", "", "picture of Gravatar")
+
+	// A repository the host does not show is not the lack of a picture
+	// either: signed in, it may be there.
+	if _, err := a.Lookup(ctx, Repo{GitHub, "github.com", "ada", "private"}, "ada@example.org", ""); !errors.Is(err, ErrHidden) {
+		t.Errorf("hidden: %v", err)
+	}
 
 	// Refused for now is not the lack of a picture: asked again later.
 	limited = true

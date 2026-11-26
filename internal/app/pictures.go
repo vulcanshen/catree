@@ -53,3 +53,7 @@ func (a *App) picture(email, commit string) *ui.Bitmap {
 	})
 	return p.got[key]
 }
+
+// forget drops the answers there are: signed in, or out, the hosts may
+// answer otherwise.
+func (p *Pictures) forget() { p.got, p.asked = nil, nil }

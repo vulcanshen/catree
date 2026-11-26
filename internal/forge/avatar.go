@@ -44,6 +44,9 @@ const (
 // ErrNoAvatar: nobody has a picture for the address.
 var ErrNoAvatar = errors.New("no picture for this address")
 
+// ErrHidden: the host does not show the repository to who asks.
+var ErrHidden = errors.New("the repository is not visible")
+
 // GitHub's addresses that hide a user's own: with the number of the
 // account since 2017, the name alone before.
 var noreply = regexp.MustCompile(`^(?:(\d+)\+)?([^@]+)@users\.noreply\.github\.com$`)
@@ -64,14 +67,14 @@ func (a *Avatars) file(email, ext string) string {
 // another once Gravatar may be asked, which may have one.
 func (a *Avatars) none() string {
 	if a.Gravatar {
-		return ".none-anywhere"
+		return ".nowhere"
 	}
-	return ".none"
+	return ".nohost"
 }
 
 // Lookup returns the picture of an author, an image file as it came: from
 // the directory when it was found before, or from the host of the
-// repository, which a commit of the author helps to ask, then from
+// repository, then from
 // Gravatar if it may be asked. It fails with ErrNoAvatar when none has a
 // picture, and otherwise when one could not be asked, which is not kept.
 func (a *Avatars) Lookup(ctx context.Context, repo Repo, email, commit string) ([]byte, error) {
@@ -134,23 +137,26 @@ func (a *Avatars) onHost(ctx context.Context, repo Repo, email, commit string) (
 			}
 			return fmt.Sprintf("https://github.com/%s.png?size=%d", url.PathEscape(m[2]), avatarSide), nil
 		}
-		if commit == "" {
-			return "", ErrNoAvatar
-		}
-		// The commit, as GitHub knows it, has the account of its author.
-		var found struct {
+		// A commit of theirs that the repository has on GitHub tells their
+		// account: any, as the one shown may not be pushed yet.
+		var found []struct {
 			Author *struct {
 				AvatarURL string `json:"avatar_url"`
 			} `json:"author"`
 		}
-		body, err := a.get(ctx, repo.api()+"/repos/"+repo.Path()+"/commits/"+commit, token)
+		body, err := a.get(ctx, repo.api()+"/repos/"+repo.Path()+"/commits?author="+url.QueryEscape(email)+"&per_page=1", token)
+		if errors.Is(err, ErrNoAvatar) {
+			// The repository itself is not there for who asks: signed in,
+			// it may be, so this is not the lack of a picture.
+			return "", ErrHidden
+		}
 		if err != nil {
 			return "", err
 		}
-		if json.Unmarshal(body, &found) != nil || found.Author == nil || found.Author.AvatarURL == "" {
+		if json.Unmarshal(body, &found) != nil || len(found) == 0 || found[0].Author == nil || found[0].Author.AvatarURL == "" {
 			return "", ErrNoAvatar
 		}
-		return sized(found.Author.AvatarURL, "s"), nil
+		return sized(found[0].Author.AvatarURL, "s"), nil
 	case GitLab:
 		var found struct {
 			AvatarURL string `json:"avatar_url"`

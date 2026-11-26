@@ -140,6 +140,9 @@ func (a *App) check(host string, row *account) {
 			login, err = acc.Login(kind, host, token)
 		}
 		a.Post(func() {
+			if row.has != (token != "") && a.Pictures != nil {
+				a.Pictures.forget()
+			}
 			row.has, row.login, row.err, row.busy = token != "", login, "", false
 			switch {
 			case errors.Is(err, forge.ErrRefused):
