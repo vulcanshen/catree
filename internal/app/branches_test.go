@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -326,7 +327,22 @@ func TestARequestInTheApp(t *testing.T) {
 		return nil, forge.ErrNoAvatar
 	}}
 	pull.Avatar = "https://avatars.example/grace"
+	talk := []forge.Comment{{Author: "ada", Body: "Does it read **empty** files?"}, {Author: "bob", State: forge.ReviewChanges, Body: "Not yet."}}
+	var sent []string
 	a.Accounts = &Accounts{
+		Comments: func(forge.Repo, int) ([]forge.Comment, error) { return slices.Clone(talk), nil },
+		Say: func(repo forge.Repo, number int, what, body string) error {
+			sent = append(sent, what+" #"+strconv.Itoa(number)+": "+body)
+			if body == "no" {
+				return &forge.ErrNotAllowed{Why: "Nope"}
+			}
+			state := ""
+			if what == forge.SayApprove {
+				state = forge.ReviewApproved
+			}
+			talk = append(talk, forge.Comment{Author: "me", Body: body, State: state})
+			return nil
+		},
 		SetDraft: func(repo forge.Repo, d *forge.PullDetail, to bool) error {
 			drafts = append(drafts, to)
 			if denied {
@@ -440,6 +456,42 @@ func TestARequestInTheApp(t *testing.T) {
 	click(t, tt, locales.FetchButton())
 	tt.Frame()
 	tt.Frame()
+
+	// What was written on it shows in place of its files, and the user
+	// writes there: a comment, or a review of what somebody else asks.
+	click(t, tt, locales.ReviewTabTalkOf("2"))
+	tt.Frame()
+	wantTexts(t, tt, "ada", "bob", locales.ReviewSaidChanges(), "Not yet.", locales.ReviewComment(), locales.ReviewApprove(), locales.ReviewAskChanges())
+	if tt.HasText("remote.txt") {
+		t.Error("the files show under what was written")
+	}
+	if tt.Click(locales.ReviewComment()) == nil && len(sent) != 0 {
+		t.Errorf("nothing written was sent: %q", sent)
+	}
+	v.saying = "no"
+	tt.Frame()
+	click(t, tt, locales.ReviewComment())
+	tt.Frame()
+	if v.saying != "no" || v.sayErr == "" || v.sending != "" {
+		t.Errorf("refused: %+v", v)
+	}
+	v.saying = " It does now. "
+	tt.Frame()
+	click(t, tt, locales.ReviewComment())
+	tt.Frame()
+	click(t, tt, locales.ReviewApprove())
+	tt.Frame()
+	tt.Frame()
+	if want := []string{"comment #12: no", "comment #12: It does now.", "approve #12: "}; !slices.Equal(sent, want) || v.saying != "" || len(v.talk) != 4 {
+		t.Errorf("sent %q, writing %q, %d written", sent, v.saying, len(v.talk))
+	}
+	wantTexts(t, tt, locales.ReviewTabTalkOf("4"), "It does now.", locales.ReviewSaidApproved())
+	if a.viewing != v {
+		v = a.viewing
+	}
+	click(t, tt, locales.ReviewTabFiles())
+	tt.Frame()
+	wantTexts(t, tt, "remote.txt")
 
 	// Merged, asked first: on the host, then what is shown is read again.
 	click(t, tt, locales.ReviewMerge())

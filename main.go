@@ -107,6 +107,16 @@ func main() {
 			defer cancel()
 			return forge.Merge(ctx, nil, repo, token(repo.Host), number, how)
 		}
+		s.Accounts.Comments = func(repo forge.Repo, number int) ([]forge.Comment, error) {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Comments(ctx, nil, repo, token(repo.Host), number)
+		}
+		s.Accounts.Say = func(repo forge.Repo, number int, what, body string) error {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Say(ctx, nil, repo, token(repo.Host), number, what, body)
+		}
 		s.Accounts.SetDraft = func(repo forge.Repo, d *forge.PullDetail, draft bool) error {
 			ctx, cancel := within()
 			defer cancel()

@@ -190,3 +190,73 @@ func TestTheRepositoriesOfAnAccount(t *testing.T) {
 		t.Errorf("a token refused: %v", err)
 	}
 }
+
+// What was written on a request is read from the talk under it and from
+// its reviews, the oldest first; and written, as a comment or a review.
+func TestWhatIsWrittenOnARequest(t *testing.T) {
+	var sent []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		at := r.Header.Get("X-Host") + r.URL.EscapedPath()
+		if r.Method == http.MethodPost {
+			body, _ := io.ReadAll(r.Body)
+			sent = append(sent, at+" "+string(body))
+			w.Write([]byte("{}"))
+			return
+		}
+		switch at {
+		case "api.github.com/repos/ada/engine/issues/12/comments":
+			w.Write([]byte(`[{"body": "Second", "created_at": "2026-01-03T10:00:00Z", "user": {"login": "bob", "avatar_url": "https://a/2"}}]`))
+		case "api.github.com/repos/ada/engine/pulls/12/reviews":
+			w.Write([]byte(`[{"body": "First", "state": "CHANGES_REQUESTED", "submitted_at": "2026-01-02T10:00:00Z", "user": {"login": "ada"}},
+				{"body": "", "state": "COMMENTED", "submitted_at": "2026-01-02T11:00:00Z", "user": {"login": "eve"}},
+				{"body": "", "state": "APPROVED", "submitted_at": "2026-01-04T10:00:00Z", "user": {"login": "ada"}}]`))
+		case "gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/notes":
+			w.Write([]byte(`[{"body": "added 1 commit", "system": true, "author": {"username": "ada"}},
+				{"body": "On a line", "type": "DiffNote", "author": {"username": "ada"}},
+				{"body": "Looks right", "created_at": "2026-01-02T10:00:00Z", "author": {"username": "bob", "avatar_url": "https://gitlab.com/b.png"}}]`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	client := &http.Client{Transport: elsewhere{to}}
+	ctx := context.Background()
+	hub, lab := Repo{GitHub, "github.com", "ada", "engine"}, Repo{GitLab, "gitlab.com", "group", "engine"}
+
+	got, err := Comments(ctx, client, hub, "", 12)
+	if err != nil || len(got) != 3 || got[0].Body != "First" || got[0].State != ReviewChanges || got[1].Author != "bob" || got[1].Avatar != "https://a/2" || got[2].State != ReviewApproved {
+		t.Errorf("GitHub: %+v, %v", got, err)
+	}
+	got, err = Comments(ctx, client, lab, "", 7)
+	if err != nil || len(got) != 1 || got[0].Body != "Looks right" || got[0].Author != "bob" || got[0].When.IsZero() {
+		t.Errorf("GitLab: %+v, %v", got, err)
+	}
+
+	for _, say := range []struct {
+		repo       Repo
+		what, body string
+	}{{hub, SayComment, "Hi"}, {hub, SayApprove, ""}, {hub, SayChanges, "No"}, {lab, SayComment, "Hi"}, {lab, SayApprove, "Yes"}} {
+		number := 12
+		if say.repo.Kind == GitLab {
+			number = 7
+		}
+		if err := Say(ctx, client, say.repo, "", number, say.what, say.body); err != nil {
+			t.Error(say, err)
+		}
+	}
+	if err := Say(ctx, client, lab, "", 7, SayChanges, "No"); err == nil {
+		t.Error("GitLab was asked for changes")
+	}
+	want := []string{
+		`api.github.com/repos/ada/engine/issues/12/comments {"body":"Hi"}`,
+		`api.github.com/repos/ada/engine/pulls/12/reviews {"body":"","event":"APPROVE"}`,
+		`api.github.com/repos/ada/engine/pulls/12/reviews {"body":"No","event":"REQUEST_CHANGES"}`,
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/notes {"body":"Hi"}`,
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/approve {}`,
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/notes {"body":"Yes"}`,
+	}
+	if !slices.Equal(sent, want) {
+		t.Errorf("sent:\n%s", strings.Join(sent, "\n"))
+	}
+}

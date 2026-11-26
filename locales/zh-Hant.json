@@ -399,5 +399,17 @@
   "cloneFind": "搜尋你的 repo",
   "cloneNoneFound": "你的 repo 裡沒有符合的。",
   "cloneMoreFound": "還有 {count} 個，輸入部分名稱可以找到。",
-  "clonePrivate": "私有"
+  "clonePrivate": "私有",
+  "reviewTabs": "要看它的什麼",
+  "reviewTabFiles": "檔案",
+  "reviewTabTalk": "討論",
+  "reviewTabTalkOf": "討論 ({count})",
+  "reviewNoTalk": "還沒有人留言。",
+  "reviewSay": "寫點什麼…",
+  "reviewComment": "留言",
+  "reviewApprove": "核准",
+  "reviewAskChanges": "要求修改",
+  "reviewSending": "送出中…",
+  "reviewSaidApproved": "已核准",
+  "reviewSaidChanges": "要求修改"
 }

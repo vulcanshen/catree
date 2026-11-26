@@ -46,6 +46,10 @@ type Accounts struct {
 	Detail func(repo forge.Repo, number int) (*forge.PullDetail, error)
 	Open   func(repo forge.Repo, n forge.NewPull) (*forge.Pull, error)
 	Merge  func(repo forge.Repo, number int, how string) error
+	// Comments returns what was written on a request, the oldest first,
+	// and Say writes on it: a comment, or a review, one of forge.Say*.
+	Comments func(repo forge.Repo, number int) ([]forge.Comment, error)
+	Say      func(repo forge.Repo, number int, what, body string) error
 	// Repos returns the repositories the account signed in on a host can
 	// reach, none when nobody is signed in there. Those read so far are
 	// given to sofar before each further page.

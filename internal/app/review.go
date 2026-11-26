@@ -36,6 +36,164 @@ type viewing struct {
 	said    string // why the host refused to
 	// Making it a draft, or ready.
 	changing bool
+	// What shows under it: the files it changes, or what was written on
+	// it, which is read apart; what the user is writing there, what of
+	// forge.Say* is being sent, and why the host would not take it.
+	tab     int
+	talk    []forge.Comment
+	talkOf  bool
+	talkErr string
+	saying  string
+	sending string
+	sayErr  string
+}
+
+// The tabs under a request.
+const (
+	tabFiles = iota
+	tabTalk
+)
+
+// loadTalk reads what was written on the request shown.
+func (a *App) loadTalk(v *viewing) {
+	acc := a.Accounts
+	if acc == nil || acc.Comments == nil {
+		return
+	}
+	repo, number := a.forge, v.pull.Number
+	a.Go(func() {
+		talk, err := acc.Comments(repo, number)
+		a.Post(func() {
+			if a.viewing != v {
+				return
+			}
+			v.talkOf, v.talkErr = true, ""
+			if err != nil {
+				if v.talk == nil {
+					v.talkErr = a.forgeError(err)
+				}
+				return
+			}
+			v.talk = talk
+		})
+	})
+}
+
+// say sends what the user wrote on the request shown: a comment, or a
+// review that approves it or asks for changes. Then what is there now is
+// read again, and who approved.
+func (a *App) say(v *viewing, what string) {
+	acc := a.Accounts
+	body := strings.TrimSpace(v.saying)
+	if acc == nil || acc.Say == nil || v.sending != "" || body == "" && what != forge.SayApprove {
+		return
+	}
+	v.sending, v.sayErr = what, ""
+	repo, number := a.forge, v.pull.Number
+	a.Go(func() {
+		err := acc.Say(repo, number, what, body)
+		var talk []forge.Comment
+		var terr error
+		if err == nil && acc.Comments != nil {
+			talk, terr = acc.Comments(repo, number)
+		}
+		a.Post(func() {
+			v.sending = ""
+			if err != nil {
+				v.sayErr = a.forgeError(err)
+				return
+			}
+			v.saying = ""
+			if terr == nil && talk != nil {
+				v.talk, v.talkOf = talk, true
+			}
+			if a.viewing == v && what != forge.SayComment {
+				a.refreshPull() // who approved it shows over the files too
+			}
+		})
+	})
+}
+
+// talkView is what was written on a request, and where the user writes.
+func (a *App) talkView(c *ui.Context, v *viewing) {
+	t := c.Theme()
+	ui.Scroll(c.Key("talk")).Grow(1).Basis(0).FillWidth().Children(func() {
+		ui.Column(c).Padding(10, 12).Gap(12).FillWidth().Children(func() {
+			switch {
+			case !v.talkOf:
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+					turning(c, t.TextMuted)
+					ui.Text(c, locales.ReviewLoading()).TextColor(t.TextMuted)
+				})
+			case v.talkErr != "":
+				ui.Text(c, v.talkErr).TextColor(t.Danger).Selectable()
+			case len(v.talk) == 0 && v.detail.Body == "":
+				ui.Text(c, locales.ReviewNoTalk()).TextColor(t.TextMuted)
+			}
+			// What its author wrote of it comes first, as on the host.
+			said := v.talk
+			if d := v.detail; d.Body != "" {
+				said = append([]forge.Comment{{Author: d.Author, Avatar: d.Avatar, Body: d.Body}}, said...)
+			}
+			for i, m := range said {
+				cc := c.Key("said " + strconv.Itoa(i))
+				ui.Column(cc).Gap(4).FillWidth().Children(func() {
+					ui.Row(cc).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
+						a.face(cc, m.Author, a.accountKey(m.Author), a.pictureOf(forge.Pull{Author: m.Author, Avatar: m.Avatar}), fs(18))
+						ui.Text(cc, m.Author).Bold().Shrink(1).SingleLine()
+						switch m.State {
+						case forge.ReviewApproved:
+							chip(cc, locales.ReviewSaidApproved(), t.Success)
+						case forge.ReviewChanges:
+							chip(cc, locales.ReviewSaidChanges(), t.Danger)
+						}
+						ui.Spacer(cc)
+						if !m.When.IsZero() {
+							ui.Text(cc, m.When.Local().Format("2006-01-02 15:04")).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0)
+						}
+					})
+					if m.Body != "" {
+						a.prose(cc, m.Body)
+					}
+				})
+			}
+		})
+	})
+	if a.Accounts.Say == nil || v.detail.State != "open" {
+		return
+	}
+	ui.Divider(c)
+	ui.Column(c).Padding(8, 12, 12, 12).Gap(6).FillWidth().Children(func() {
+		busy := v.sending != ""
+		ui.TextArea(c.Key("saying"), &v.saying).Label(locales.ReviewSay()).Placeholder(locales.ReviewSay()).Disabled(busy).Height(fs(64)).FillWidth()
+		if v.sayErr != "" {
+			ui.Text(c, v.sayErr).FontSize(fs(12)).TextColor(t.Danger).Selectable()
+		}
+		empty := strings.TrimSpace(v.saying) == ""
+		ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).FillWidth().Children(func() {
+			button := func(what, name, doing string, primary, off bool) {
+				if v.sending == what {
+					busyButton(c, "saying-"+what, doing)
+					return
+				}
+				make := ui.Button
+				if primary {
+					make = ui.PrimaryButton
+				}
+				if make(c, name).Disabled(busy || off).Clicked() {
+					a.later(func() { a.say(v, what) })
+				}
+			}
+			button(forge.SayComment, locales.ReviewComment(), locales.ReviewSending(), true, empty)
+			// A review is of what somebody else wrote.
+			if !a.mine(v.detail.Author) && !v.detail.Draft {
+				button(forge.SayApprove, locales.ReviewApprove(), locales.ReviewSending(), false, false)
+				if a.forge.Kind != forge.GitLab {
+					button(forge.SayChanges, locales.ReviewAskChanges(), locales.ReviewSending(), false, empty)
+				}
+			}
+		})
+	})
 }
 
 // showPull shows a request in the right panel: asked of the host, and of
@@ -46,7 +204,13 @@ func (a *App) showPull(p *forge.Pull) {
 		return
 	}
 	v := &viewing{pull: *p, row: -1}
+	if was := a.viewing; was != nil && was.pull.Number == p.Number {
+		// The same one, read anew: where the user was, and what they
+		// were writing, stay.
+		v.tab, v.saying, v.talk, v.talkOf = was.tab, was.saying, was.talk, was.talkOf
+	}
 	a.viewing = v
+	a.loadTalk(v)
 	repo, number := a.forge, p.Number
 	a.Go(func() {
 		d, err := acc.Detail(repo, number)
@@ -89,6 +253,7 @@ func (a *App) refreshPull() {
 		return
 	}
 	repo, number := a.forge, v.pull.Number
+	a.loadTalk(v)
 	a.Go(func() {
 		d, err := acc.Detail(repo, number)
 		a.Post(func() {
@@ -204,18 +369,35 @@ func (a *App) pullView(c *ui.Context) {
 				}
 				return
 			}
-			if d.Body != "" {
+			// With what was written on it showing, what its author wrote
+			// is the first of it, below, and the room is left to the talk.
+			talking := v.tab == tabTalk && a.Accounts.Comments != nil
+			if d.Body != "" && !talking {
 				ui.Divider(c) // under what the request is, over what was written of it
 				ui.Scroll(c).MaxHeight(fs(200)).FillWidth().Children(func() {
 					a.prose(c, d.Body)
 				})
 			}
 			a.pullActions(c, v)
-			a.pullChecks(c, d)
+			if !talking {
+				a.pullChecks(c, d)
+			}
 		})
 		ui.Divider(c)
+		if d != nil && a.Accounts.Comments != nil {
+			// What it changes, or what was written on it.
+			talk := locales.ReviewTabTalk()
+			if n := len(v.talk); n > 0 {
+				talk = locales.ReviewTabTalkOf(strconv.Itoa(n))
+			}
+			ui.Row(c).Padding(8, 12, 0, 12).FillWidth().Children(func() {
+				ui.Segmented(c, &v.tab, locales.ReviewTabFiles(), talk).Label(locales.ReviewTabs())
+			})
+		}
 		switch {
 		case d == nil:
+		case v.tab == tabTalk && a.Accounts.Comments != nil:
+			a.talkView(c, v)
 		case !v.filesOf:
 			ui.Row(c).Gap(8).Padding(12).AlignItems(ui.Center).Children(func() {
 				turning(c, t.TextMuted)

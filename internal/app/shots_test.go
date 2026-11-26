@@ -82,6 +82,8 @@ func TestShots(t *testing.T) {
 	pa, pt := open(t, gittest.Sample(t))
 	pa.forge = forge.Repo{Kind: forge.GitHub, Host: "github.com", Owner: "ada", Name: "engine"}
 	pa.Accounts = &Accounts{Merge: func(forge.Repo, int, string) error { return nil },
+		Comments: func(forge.Repo, int) ([]forge.Comment, error) { return nil, nil },
+		Say:      func(forge.Repo, int, string, string) error { return nil },
 		SetDraft: func(forge.Repo, *forge.PullDetail, bool) error { return nil }}
 	pa.OpenURL = func(string) {}
 	pull := forge.Pull{Number: 12, Title: "Parse the whole file, not its first line alone", Author: "grace", Branch: "feature", Base: "main"}
@@ -99,6 +101,16 @@ func TestShots(t *testing.T) {
 	pt.Frame()
 	pt.Frame()
 	shot(pt, "request")
+	// What was written on it, in place of its files.
+	pa.viewing.tab, pa.viewing.talkOf = tabTalk, true
+	pa.viewing.talk = []forge.Comment{
+		{Author: "ada", Body: "Does it read **empty** files too?", When: time.Date(2026, 1, 2, 10, 4, 0, 0, time.Local)},
+		{Author: "bob", State: forge.ReviewChanges, Body: "`Parse` returns early on a blank line:\n\n- see line 42", When: time.Date(2026, 1, 2, 11, 30, 0, 0, time.Local)},
+		{Author: "ada", State: forge.ReviewApproved, When: time.Date(2026, 1, 3, 9, 0, 0, 0, time.Local)},
+	}
+	pt.Frame()
+	shot(pt, "request-talk")
+	pa.viewing.tab = tabFiles
 	pa.viewing.pull.Draft, pa.viewing.detail.Draft = true, true
 	pt.Frame()
 	shot(pt, "request-draft")

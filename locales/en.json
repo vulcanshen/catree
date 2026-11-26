@@ -1881,5 +1881,53 @@
   "clonePrivate": "private",
   "@clonePrivate": {
     "description": "Small mark beside a repository only its members can see, in the clone dialog."
+  },
+  "reviewTabs": "What to show of it",
+  "@reviewTabs": {
+    "description": "Accessible label of the switch under a pull request between its files and its conversation."
+  },
+  "reviewTabFiles": "Files",
+  "@reviewTabFiles": {
+    "description": "Tab under a pull request that lists the files it changes."
+  },
+  "reviewTabTalk": "Conversation",
+  "@reviewTabTalk": {
+    "description": "Tab under a pull request that shows the comments written on it, when there are none yet."
+  },
+  "reviewTabTalkOf": "Conversation ({count})",
+  "@reviewTabTalkOf": {
+    "description": "Tab under a pull request that shows the comments written on it; {count} is how many."
+  },
+  "reviewNoTalk": "Nobody has written anything here yet.",
+  "@reviewNoTalk": {
+    "description": "Shown in the conversation of a pull request with no comments."
+  },
+  "reviewSay": "Write a comment…",
+  "@reviewSay": {
+    "description": "Placeholder of the field where the user writes a comment on a pull request."
+  },
+  "reviewComment": "Comment",
+  "@reviewComment": {
+    "description": "Button that posts what the user wrote as a comment on a pull request."
+  },
+  "reviewApprove": "Approve",
+  "@reviewApprove": {
+    "description": "Button that submits a review approving a pull request."
+  },
+  "reviewAskChanges": "Request changes",
+  "@reviewAskChanges": {
+    "description": "Button that submits a review asking for changes to a pull request, with what the user wrote."
+  },
+  "reviewSending": "Sending…",
+  "@reviewSending": {
+    "description": "Shown on the button while a comment or a review is being sent to the host."
+  },
+  "reviewSaidApproved": "approved",
+  "@reviewSaidApproved": {
+    "description": "Small mark beside a comment that came with a review approving the pull request."
+  },
+  "reviewSaidChanges": "changes requested",
+  "@reviewSaidChanges": {
+    "description": "Small mark beside a comment that came with a review asking for changes."
   }
 }

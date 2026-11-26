@@ -5999,3 +5999,185 @@ func ClonePrivate() string { return In(i18n.Locale()).ClonePrivate() }
 func (msgs Messages) ClonePrivate() string {
 	return Catalog.Format(msgs.locale, "clonePrivate", nil)
 }
+
+// ReviewTabs says "What to show of it"
+// in the language the app shows.
+//
+// Accessible label of the switch under a pull request between its files and
+// its conversation.
+func ReviewTabs() string { return In(i18n.Locale()).ReviewTabs() }
+
+// ReviewTabs says "What to show of it"
+// in the language of msgs.
+//
+// Accessible label of the switch under a pull request between its files and
+// its conversation.
+func (msgs Messages) ReviewTabs() string {
+	return Catalog.Format(msgs.locale, "reviewTabs", nil)
+}
+
+// ReviewTabFiles says "Files"
+// in the language the app shows.
+//
+// Tab under a pull request that lists the files it changes.
+func ReviewTabFiles() string { return In(i18n.Locale()).ReviewTabFiles() }
+
+// ReviewTabFiles says "Files"
+// in the language of msgs.
+//
+// Tab under a pull request that lists the files it changes.
+func (msgs Messages) ReviewTabFiles() string {
+	return Catalog.Format(msgs.locale, "reviewTabFiles", nil)
+}
+
+// ReviewTabTalk says "Conversation"
+// in the language the app shows.
+//
+// Tab under a pull request that shows the comments written on it, when
+// there are none yet.
+func ReviewTabTalk() string { return In(i18n.Locale()).ReviewTabTalk() }
+
+// ReviewTabTalk says "Conversation"
+// in the language of msgs.
+//
+// Tab under a pull request that shows the comments written on it, when
+// there are none yet.
+func (msgs Messages) ReviewTabTalk() string {
+	return Catalog.Format(msgs.locale, "reviewTabTalk", nil)
+}
+
+// ReviewTabTalkOf says "Conversation ({count})"
+// in the language the app shows.
+//
+// Tab under a pull request that shows the comments written on it; {count}
+// is how many.
+func ReviewTabTalkOf(count string) string { return In(i18n.Locale()).ReviewTabTalkOf(count) }
+
+// ReviewTabTalkOf says "Conversation ({count})"
+// in the language of msgs.
+//
+// Tab under a pull request that shows the comments written on it; {count}
+// is how many.
+func (msgs Messages) ReviewTabTalkOf(count string) string {
+	return Catalog.Format(msgs.locale, "reviewTabTalkOf", map[string]any{"count": count})
+}
+
+// ReviewNoTalk says "Nobody has written anything here yet."
+// in the language the app shows.
+//
+// Shown in the conversation of a pull request with no comments.
+func ReviewNoTalk() string { return In(i18n.Locale()).ReviewNoTalk() }
+
+// ReviewNoTalk says "Nobody has written anything here yet."
+// in the language of msgs.
+//
+// Shown in the conversation of a pull request with no comments.
+func (msgs Messages) ReviewNoTalk() string {
+	return Catalog.Format(msgs.locale, "reviewNoTalk", nil)
+}
+
+// ReviewSay says "Write a comment…"
+// in the language the app shows.
+//
+// Placeholder of the field where the user writes a comment on a pull
+// request.
+func ReviewSay() string { return In(i18n.Locale()).ReviewSay() }
+
+// ReviewSay says "Write a comment…"
+// in the language of msgs.
+//
+// Placeholder of the field where the user writes a comment on a pull
+// request.
+func (msgs Messages) ReviewSay() string {
+	return Catalog.Format(msgs.locale, "reviewSay", nil)
+}
+
+// ReviewComment says "Comment"
+// in the language the app shows.
+//
+// Button that posts what the user wrote as a comment on a pull request.
+func ReviewComment() string { return In(i18n.Locale()).ReviewComment() }
+
+// ReviewComment says "Comment"
+// in the language of msgs.
+//
+// Button that posts what the user wrote as a comment on a pull request.
+func (msgs Messages) ReviewComment() string {
+	return Catalog.Format(msgs.locale, "reviewComment", nil)
+}
+
+// ReviewApprove says "Approve"
+// in the language the app shows.
+//
+// Button that submits a review approving a pull request.
+func ReviewApprove() string { return In(i18n.Locale()).ReviewApprove() }
+
+// ReviewApprove says "Approve"
+// in the language of msgs.
+//
+// Button that submits a review approving a pull request.
+func (msgs Messages) ReviewApprove() string {
+	return Catalog.Format(msgs.locale, "reviewApprove", nil)
+}
+
+// ReviewAskChanges says "Request changes"
+// in the language the app shows.
+//
+// Button that submits a review asking for changes to a pull request, with
+// what the user wrote.
+func ReviewAskChanges() string { return In(i18n.Locale()).ReviewAskChanges() }
+
+// ReviewAskChanges says "Request changes"
+// in the language of msgs.
+//
+// Button that submits a review asking for changes to a pull request, with
+// what the user wrote.
+func (msgs Messages) ReviewAskChanges() string {
+	return Catalog.Format(msgs.locale, "reviewAskChanges", nil)
+}
+
+// ReviewSending says "Sending…"
+// in the language the app shows.
+//
+// Shown on the button while a comment or a review is being sent to the
+// host.
+func ReviewSending() string { return In(i18n.Locale()).ReviewSending() }
+
+// ReviewSending says "Sending…"
+// in the language of msgs.
+//
+// Shown on the button while a comment or a review is being sent to the
+// host.
+func (msgs Messages) ReviewSending() string {
+	return Catalog.Format(msgs.locale, "reviewSending", nil)
+}
+
+// ReviewSaidApproved says "approved"
+// in the language the app shows.
+//
+// Small mark beside a comment that came with a review approving the pull
+// request.
+func ReviewSaidApproved() string { return In(i18n.Locale()).ReviewSaidApproved() }
+
+// ReviewSaidApproved says "approved"
+// in the language of msgs.
+//
+// Small mark beside a comment that came with a review approving the pull
+// request.
+func (msgs Messages) ReviewSaidApproved() string {
+	return Catalog.Format(msgs.locale, "reviewSaidApproved", nil)
+}
+
+// ReviewSaidChanges says "changes requested"
+// in the language the app shows.
+//
+// Small mark beside a comment that came with a review asking for changes.
+func ReviewSaidChanges() string { return In(i18n.Locale()).ReviewSaidChanges() }
+
+// ReviewSaidChanges says "changes requested"
+// in the language of msgs.
+//
+// Small mark beside a comment that came with a review asking for changes.
+func (msgs Messages) ReviewSaidChanges() string {
+	return Catalog.Format(msgs.locale, "reviewSaidChanges", nil)
+}
