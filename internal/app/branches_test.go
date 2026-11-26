@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -278,5 +279,135 @@ func TestTheRequestsToMerge(t *testing.T) {
 		if strings.Contains(item, "PR") {
 			t.Errorf("main, which is on no remote, has %q", item)
 		}
+	}
+}
+
+// A request shows in the right panel: what the host says of it, and the
+// files it changes, each with its diff. It is opened from a branch, and
+// merged, asked first.
+func TestARequestInTheApp(t *testing.T) {
+	s := gittest.WithRemote(t)
+	// The remote is a directory: only its name is GitHub's, and git is
+	// told to go to the directory for it. Nothing leaves the computer.
+	local := s.Git("remote", "get-url", "origin")
+	s.Git("config", "url."+local+".insteadOf", "https://github.com/ada/engine.git")
+	s.Git("remote", "set-url", "origin", "https://github.com/ada/engine.git")
+	if got := s.Git("remote", "get-url", "origin"); got != local {
+		t.Fatalf("git would go to %s", got)
+	}
+	head := s.Git("rev-parse", "origin/topic/remote-only")
+	a, tt := open(t, s)
+	pull := forge.Pull{Number: 12, Title: "Parse it all", Author: "grace", Branch: "topic/remote-only", Base: "main", URL: "https://github.com/ada/engine/pull/12"}
+	var opened []forge.NewPull
+	var merged []string
+	state, ready := "open", forge.MergeReady
+	a.Accounts = &Accounts{
+		Pulls: func(forge.Repo) ([]forge.Pull, error) { return []forge.Pull{pull}, nil },
+		Detail: func(repo forge.Repo, number int) (*forge.PullDetail, error) {
+			return &forge.PullDetail{Pull: pull, Body: "Because it must.", State: state, Head: head, Merge: ready,
+				Checks:  []forge.Check{{Name: "unit tests", State: forge.CheckPassed, URL: "https://ci/1"}, {Name: "lint", State: forge.CheckFailed}},
+				Reviews: []forge.Review{{User: "ada", State: forge.ReviewApproved}}}, nil
+		},
+		Open: func(repo forge.Repo, n forge.NewPull) (*forge.Pull, error) {
+			opened = append(opened, n)
+			if n.Title == "refused" {
+				return nil, &forge.ErrNotAllowed{Why: "A pull request already exists."}
+			}
+			return &forge.Pull{Number: 13, Title: n.Title, Author: "ada", Branch: n.Branch, Base: n.Base}, nil
+		},
+		Merge: func(repo forge.Repo, number int, how string) error {
+			merged = append(merged, fmt.Sprint(number, " ", how))
+			state = "merged"
+			return nil
+		},
+	}
+	var browsed []string
+	a.OpenURL = func(address string) { browsed = append(browsed, address) }
+	a.Load()
+	tt.Frame()
+
+	click(t, tt, "Parse it all")
+	tt.Frame()
+	tt.Frame()
+	v := a.viewing
+	if v == nil || v.detail == nil || !v.filesOf || v.noFiles != "" {
+		t.Fatalf("viewing %+v", v)
+	}
+	wantTexts(t, tt, "PR #12", locales.ReviewOpen(), locales.ReviewWants("grace", "topic/remote-only", "main"), "Because it must.",
+		locales.ReviewCanMerge(), "unit tests", "lint", locales.ReviewApprovedBy("ada"), locales.DetailFiles(1), "remote.txt")
+	// A file of it shows what the request changes in it.
+	click(t, tt, "remote.txt")
+	tt.Frame()
+	if a.open == nil || a.diffNew != "r\n" || a.diffOld != "" {
+		t.Errorf("the diff: %+v, new %q", a.open, a.diffNew)
+	}
+	wantTexts(t, tt, locales.ReviewAfter("topic/remote-only"))
+	// A check leads to its page.
+	click(t, tt, "unit tests")
+	if len(browsed) != 1 || browsed[0] != "https://ci/1" {
+		t.Errorf("browsed %q", browsed)
+	}
+
+	// Merged, asked first: on the host, then what is shown is read again.
+	click(t, tt, locales.ReviewMerge())
+	if err := tt.ChooseMenuItem(locales.ReviewBySquash()); err != nil {
+		t.Fatal(err, tt.Menu())
+	}
+	tt.Frame()
+	if len(merged) != 0 || !v.asking {
+		t.Fatalf("merged without asking: %q", merged)
+	}
+	wantTexts(t, tt, locales.ReviewMergeAsk("PR", "12", "main"))
+	if err := tt.Click(locales.ReviewMerge()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if len(merged) != 1 || merged[0] != "12 squash" {
+		t.Fatalf("merged %q", merged)
+	}
+	wantTexts(t, tt, locales.ReviewMerged())
+
+	// A commit chosen, the panel is the commit's again.
+	click(t, tt, "Merge feature")
+	tt.Frame()
+	if a.viewing != nil {
+		t.Error("the request still shows")
+	}
+
+	// A branch of the remote without one opens one here: named after its
+	// last commit, into main.
+	if err := tt.RightClick("origin/feature"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.MenuPullNew("PR", "feature")); err != nil {
+		t.Fatal(err, tt.Menu())
+	}
+	tt.Frame()
+	d := &a.drafting
+	if !d.open || d.title != "Add the parser" || d.base != "main" {
+		t.Fatalf("the draft: %+v", d)
+	}
+	wantTexts(t, tt, locales.DraftTitle("PR", "feature"))
+	d.title = "refused"
+	tt.Frame()
+	click(t, tt, locales.DraftOpen("PR"))
+	tt.Frame()
+	if !d.open {
+		t.Fatal("the dialog closed on a request the host refused")
+	}
+	wantTexts(t, tt, locales.ForgeRefused("github.com", "A pull request already exists."))
+	d.title, d.body, d.draft = " Remote only ", "Why.", true
+	tt.Frame()
+	click(t, tt, locales.DraftOpen("PR"))
+	tt.Frame()
+	tt.Frame()
+	want := forge.NewPull{Title: "Remote only", Body: "Why.", Branch: "feature", Base: "main", Draft: true}
+	if d.open || len(opened) != 2 || opened[1] != want {
+		t.Fatalf("opened %+v", opened)
+	}
+	// It is in the list, and shown.
+	if a.viewing == nil || len(a.pulls) != 2 || a.pulls[0].Number != 13 {
+		t.Errorf("after opening: viewing %+v, pulls %+v", a.viewing, a.pulls)
 	}
 }

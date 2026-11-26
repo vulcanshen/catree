@@ -39,6 +39,11 @@ type Accounts struct {
 	Login func(kind forge.Kind, host, token string) (string, error)
 	// Pulls returns the requests to merge of a repository that are open.
 	Pulls func(repo forge.Repo) ([]forge.Pull, error)
+	// Detail reads one of them, Open opens one, and Merge merges one, in
+	// one of the ways of forge.
+	Detail func(repo forge.Repo, number int) (*forge.PullDetail, error)
+	Open   func(repo forge.Repo, n forge.NewPull) (*forge.Pull, error)
+	Merge  func(repo forge.Repo, number int, how string) error
 
 	rows map[string]*account
 	// The host being added, of what kind, and what it knows the app by.

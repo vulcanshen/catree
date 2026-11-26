@@ -71,6 +71,24 @@ func main() {
 			defer cancel()
 			return forge.Pulls(ctx, nil, repo, token(repo.Host))
 		}
+		within := func() (context.Context, context.CancelFunc) {
+			return context.WithTimeout(context.Background(), 30*time.Second)
+		}
+		s.Accounts.Detail = func(repo forge.Repo, number int) (*forge.PullDetail, error) {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Detail(ctx, nil, repo, token(repo.Host), number)
+		}
+		s.Accounts.Open = func(repo forge.Repo, n forge.NewPull) (*forge.Pull, error) {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Open(ctx, nil, repo, token(repo.Host), n)
+		}
+		s.Accounts.Merge = func(repo forge.Repo, number int, how string) error {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Merge(ctx, nil, repo, token(repo.Host), number, how)
+		}
 		s.OpenURL = func(address string) {
 			if err := mygo.Shell.OpenExternal(address); err != nil {
 				log.Print(err)

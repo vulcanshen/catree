@@ -4985,3 +4985,541 @@ func CloneCloning() string { return In(i18n.Locale()).CloneCloning() }
 func (msgs Messages) CloneCloning() string {
 	return Catalog.Format(msgs.locale, "cloneCloning", nil)
 }
+
+// ForgeRefused says "{host} would not do that: {why}"
+// in the language the app shows.
+//
+// Shown when the host (GitHub or GitLab) refused a request and said why.
+// {host} is the host, {why} is its own message, usually in English.
+func ForgeRefused(host string, why string) string { return In(i18n.Locale()).ForgeRefused(host, why) }
+
+// ForgeRefused says "{host} would not do that: {why}"
+// in the language of msgs.
+//
+// Shown when the host (GitHub or GitLab) refused a request and said why.
+// {host} is the host, {why} is its own message, usually in English.
+func (msgs Messages) ForgeRefused(host string, why string) string {
+	return Catalog.Format(msgs.locale, "forgeRefused", map[string]any{"host": host, "why": why})
+}
+
+// ForgeSignIn says "{host} wants you to sign in again. Open the settings, then Accounts."
+// in the language the app shows.
+//
+// Shown when the host no longer accepts the saved sign-in. {host} is the
+// host.
+func ForgeSignIn(host string) string { return In(i18n.Locale()).ForgeSignIn(host) }
+
+// ForgeSignIn says "{host} wants you to sign in again. Open the settings, then Accounts."
+// in the language of msgs.
+//
+// Shown when the host no longer accepts the saved sign-in. {host} is the
+// host.
+func (msgs Messages) ForgeSignIn(host string) string {
+	return Catalog.Format(msgs.locale, "forgeSignIn", map[string]any{"host": host})
+}
+
+// ReviewOpen says "Open"
+// in the language the app shows.
+//
+// State chip of a pull or merge request that is open. One word.
+func ReviewOpen() string { return In(i18n.Locale()).ReviewOpen() }
+
+// ReviewOpen says "Open"
+// in the language of msgs.
+//
+// State chip of a pull or merge request that is open. One word.
+func (msgs Messages) ReviewOpen() string {
+	return Catalog.Format(msgs.locale, "reviewOpen", nil)
+}
+
+// ReviewDraft says "Draft"
+// in the language the app shows.
+//
+// State chip of a pull or merge request that is a draft. One word.
+func ReviewDraft() string { return In(i18n.Locale()).ReviewDraft() }
+
+// ReviewDraft says "Draft"
+// in the language of msgs.
+//
+// State chip of a pull or merge request that is a draft. One word.
+func (msgs Messages) ReviewDraft() string {
+	return Catalog.Format(msgs.locale, "reviewDraft", nil)
+}
+
+// ReviewMerged says "Merged"
+// in the language the app shows.
+//
+// State chip of a pull or merge request that was merged. One word.
+func ReviewMerged() string { return In(i18n.Locale()).ReviewMerged() }
+
+// ReviewMerged says "Merged"
+// in the language of msgs.
+//
+// State chip of a pull or merge request that was merged. One word.
+func (msgs Messages) ReviewMerged() string {
+	return Catalog.Format(msgs.locale, "reviewMerged", nil)
+}
+
+// ReviewClosed says "Closed"
+// in the language the app shows.
+//
+// State chip of a pull or merge request closed without merging. One word.
+func ReviewClosed() string { return In(i18n.Locale()).ReviewClosed() }
+
+// ReviewClosed says "Closed"
+// in the language of msgs.
+//
+// State chip of a pull or merge request closed without merging. One word.
+func (msgs Messages) ReviewClosed() string {
+	return Catalog.Format(msgs.locale, "reviewClosed", nil)
+}
+
+// ReviewClose says "Back to the commit"
+// in the language the app shows.
+//
+// Tooltip of the button that closes the pull or merge request shown in the
+// right panel, which then shows the selected commit again.
+func ReviewClose() string { return In(i18n.Locale()).ReviewClose() }
+
+// ReviewClose says "Back to the commit"
+// in the language of msgs.
+//
+// Tooltip of the button that closes the pull or merge request shown in the
+// right panel, which then shows the selected commit again.
+func (msgs Messages) ReviewClose() string {
+	return Catalog.Format(msgs.locale, "reviewClose", nil)
+}
+
+// ReviewWants says "{author} wants to merge {branch} into {base}"
+// in the language the app shows.
+//
+// Line under the title of a pull or merge request. {author} is a user name,
+// {branch} and {base} are branch names.
+func ReviewWants(author string, branch string, base string) string {
+	return In(i18n.Locale()).ReviewWants(author, branch, base)
+}
+
+// ReviewWants says "{author} wants to merge {branch} into {base}"
+// in the language of msgs.
+//
+// Line under the title of a pull or merge request. {author} is a user name,
+// {branch} and {base} are branch names.
+func (msgs Messages) ReviewWants(author string, branch string, base string) string {
+	return Catalog.Format(msgs.locale, "reviewWants", map[string]any{"author": author, "branch": branch, "base": base})
+}
+
+// ReviewLoading says "Asking the host…"
+// in the language the app shows.
+//
+// Shown while the details of a pull or merge request are loading.
+func ReviewLoading() string { return In(i18n.Locale()).ReviewLoading() }
+
+// ReviewLoading says "Asking the host…"
+// in the language of msgs.
+//
+// Shown while the details of a pull or merge request are loading.
+func (msgs Messages) ReviewLoading() string {
+	return Catalog.Format(msgs.locale, "reviewLoading", nil)
+}
+
+// ReviewLoadingFiles says "Fetching what it changes…"
+// in the language the app shows.
+//
+// Shown while git fetches the commits of a pull or merge request to list
+// its files.
+func ReviewLoadingFiles() string { return In(i18n.Locale()).ReviewLoadingFiles() }
+
+// ReviewLoadingFiles says "Fetching what it changes…"
+// in the language of msgs.
+//
+// Shown while git fetches the commits of a pull or merge request to list
+// its files.
+func (msgs Messages) ReviewLoadingFiles() string {
+	return Catalog.Format(msgs.locale, "reviewLoadingFiles", nil)
+}
+
+// ReviewNoFiles says "The files it changes could not be read: {why}"
+// in the language the app shows.
+//
+// Shown in place of the file list of a pull or merge request when fetching
+// its commits failed. {why} is the reason.
+func ReviewNoFiles(why string) string { return In(i18n.Locale()).ReviewNoFiles(why) }
+
+// ReviewNoFiles says "The files it changes could not be read: {why}"
+// in the language of msgs.
+//
+// Shown in place of the file list of a pull or merge request when fetching
+// its commits failed. {why} is the reason.
+func (msgs Messages) ReviewNoFiles(why string) string {
+	return Catalog.Format(msgs.locale, "reviewNoFiles", map[string]any{"why": why})
+}
+
+// ReviewBefore says "In {base}"
+// in the language the app shows.
+//
+// Caption over the left side of a diff of a pull or merge request: the file
+// as it is in the base branch. {base} is the branch.
+func ReviewBefore(base string) string { return In(i18n.Locale()).ReviewBefore(base) }
+
+// ReviewBefore says "In {base}"
+// in the language of msgs.
+//
+// Caption over the left side of a diff of a pull or merge request: the file
+// as it is in the base branch. {base} is the branch.
+func (msgs Messages) ReviewBefore(base string) string {
+	return Catalog.Format(msgs.locale, "reviewBefore", map[string]any{"base": base})
+}
+
+// ReviewAfter says "In {branch}"
+// in the language the app shows.
+//
+// Caption over the right side of a diff of a pull or merge request: the
+// file as it is in the branch to merge. {branch} is the branch.
+func ReviewAfter(branch string) string { return In(i18n.Locale()).ReviewAfter(branch) }
+
+// ReviewAfter says "In {branch}"
+// in the language of msgs.
+//
+// Caption over the right side of a diff of a pull or merge request: the
+// file as it is in the branch to merge. {branch} is the branch.
+func (msgs Messages) ReviewAfter(branch string) string {
+	return Catalog.Format(msgs.locale, "reviewAfter", map[string]any{"branch": branch})
+}
+
+// ReviewCanMerge says "It can be merged."
+// in the language the app shows.
+//
+// Shown on a pull or merge request the host says is ready to merge.
+func ReviewCanMerge() string { return In(i18n.Locale()).ReviewCanMerge() }
+
+// ReviewCanMerge says "It can be merged."
+// in the language of msgs.
+//
+// Shown on a pull or merge request the host says is ready to merge.
+func (msgs Messages) ReviewCanMerge() string {
+	return Catalog.Format(msgs.locale, "reviewCanMerge", nil)
+}
+
+// ReviewConflicts says "It conflicts with {base}: the conflicts have to be resolved in its branch first."
+// in the language the app shows.
+//
+// Shown on a pull or merge request that cannot be merged for conflicts.
+// {base} is the base branch.
+func ReviewConflicts(base string) string { return In(i18n.Locale()).ReviewConflicts(base) }
+
+// ReviewConflicts says "It conflicts with {base}: the conflicts have to be resolved in its branch first."
+// in the language of msgs.
+//
+// Shown on a pull or merge request that cannot be merged for conflicts.
+// {base} is the base branch.
+func (msgs Messages) ReviewConflicts(base string) string {
+	return Catalog.Format(msgs.locale, "reviewConflicts", map[string]any{"base": base})
+}
+
+// ReviewBlocked says "The rules of the repository are not met yet: an approval, a check, or its branch being up to date."
+// in the language the app shows.
+//
+// Shown on a pull or merge request the host will not merge yet because of
+// branch protection or similar rules.
+func ReviewBlocked() string { return In(i18n.Locale()).ReviewBlocked() }
+
+// ReviewBlocked says "The rules of the repository are not met yet: an approval, a check, or its branch being up to date."
+// in the language of msgs.
+//
+// Shown on a pull or merge request the host will not merge yet because of
+// branch protection or similar rules.
+func (msgs Messages) ReviewBlocked() string {
+	return Catalog.Format(msgs.locale, "reviewBlocked", nil)
+}
+
+// ReviewMerge says "Merge"
+// in the language the app shows.
+//
+// Button of a pull or merge request that merges it, and confirm button of
+// the dialog that asks first. Verb, short.
+func ReviewMerge() string { return In(i18n.Locale()).ReviewMerge() }
+
+// ReviewMerge says "Merge"
+// in the language of msgs.
+//
+// Button of a pull or merge request that merges it, and confirm button of
+// the dialog that asks first. Verb, short.
+func (msgs Messages) ReviewMerge() string {
+	return Catalog.Format(msgs.locale, "reviewMerge", nil)
+}
+
+// ReviewByMerge says "With a merge commit"
+// in the language the app shows.
+//
+// A way of merging a pull or merge request: a merge commit joins the
+// branches.
+func ReviewByMerge() string { return In(i18n.Locale()).ReviewByMerge() }
+
+// ReviewByMerge says "With a merge commit"
+// in the language of msgs.
+//
+// A way of merging a pull or merge request: a merge commit joins the
+// branches.
+func (msgs Messages) ReviewByMerge() string {
+	return Catalog.Format(msgs.locale, "reviewByMerge", nil)
+}
+
+// ReviewBySquash says "Squashed into one commit"
+// in the language the app shows.
+//
+// A way of merging a pull or merge request: all its commits become one.
+func ReviewBySquash() string { return In(i18n.Locale()).ReviewBySquash() }
+
+// ReviewBySquash says "Squashed into one commit"
+// in the language of msgs.
+//
+// A way of merging a pull or merge request: all its commits become one.
+func (msgs Messages) ReviewBySquash() string {
+	return Catalog.Format(msgs.locale, "reviewBySquash", nil)
+}
+
+// ReviewByRebase says "Rebased onto the base"
+// in the language the app shows.
+//
+// A way of merging a pull or merge request: its commits are replayed on the
+// base branch.
+func ReviewByRebase() string { return In(i18n.Locale()).ReviewByRebase() }
+
+// ReviewByRebase says "Rebased onto the base"
+// in the language of msgs.
+//
+// A way of merging a pull or merge request: its commits are replayed on the
+// base branch.
+func (msgs Messages) ReviewByRebase() string {
+	return Catalog.Format(msgs.locale, "reviewByRebase", nil)
+}
+
+// ReviewMergeAsk says "Merge {kind} #{number} into {base}?"
+// in the language the app shows.
+//
+// Title of the dialog asking before a pull or merge request is merged.
+// {kind} is PR or MR.
+func ReviewMergeAsk(kind string, number string, base string) string {
+	return In(i18n.Locale()).ReviewMergeAsk(kind, number, base)
+}
+
+// ReviewMergeAsk says "Merge {kind} #{number} into {base}?"
+// in the language of msgs.
+//
+// Title of the dialog asking before a pull or merge request is merged.
+// {kind} is PR or MR.
+func (msgs Messages) ReviewMergeAsk(kind string, number string, base string) string {
+	return Catalog.Format(msgs.locale, "reviewMergeAsk", map[string]any{"kind": kind, "number": number, "base": base})
+}
+
+// ReviewMergeAbout says "{how}. This happens on {host}, where everybody sees it, and Undo here does not take it back."
+// in the language the app shows.
+//
+// Body of that dialog. {how} is the chosen way of merging, a phrase such as
+// With a merge commit. {host} is the host.
+func ReviewMergeAbout(how string, host string) string {
+	return In(i18n.Locale()).ReviewMergeAbout(how, host)
+}
+
+// ReviewMergeAbout says "{how}. This happens on {host}, where everybody sees it, and Undo here does not take it back."
+// in the language of msgs.
+//
+// Body of that dialog. {how} is the chosen way of merging, a phrase such as
+// With a merge commit. {host} is the host.
+func (msgs Messages) ReviewMergeAbout(how string, host string) string {
+	return Catalog.Format(msgs.locale, "reviewMergeAbout", map[string]any{"how": how, "host": host})
+}
+
+// ReviewCheckout says "Check out"
+// in the language the app shows.
+//
+// Button of a pull or merge request: check out its branch. Short.
+func ReviewCheckout() string { return In(i18n.Locale()).ReviewCheckout() }
+
+// ReviewCheckout says "Check out"
+// in the language of msgs.
+//
+// Button of a pull or merge request: check out its branch. Short.
+func (msgs Messages) ReviewCheckout() string {
+	return Catalog.Format(msgs.locale, "reviewCheckout", nil)
+}
+
+// ReviewBrowse says "Open in the browser"
+// in the language the app shows.
+//
+// Button of a pull or merge request: open its page in the web browser.
+func ReviewBrowse() string { return In(i18n.Locale()).ReviewBrowse() }
+
+// ReviewBrowse says "Open in the browser"
+// in the language of msgs.
+//
+// Button of a pull or merge request: open its page in the web browser.
+func (msgs Messages) ReviewBrowse() string {
+	return Catalog.Format(msgs.locale, "reviewBrowse", nil)
+}
+
+// ReviewApprovedBy says "{user} approved"
+// in the language the app shows.
+//
+// A line of a pull or merge request: who approved it. {user} is a user
+// name.
+func ReviewApprovedBy(user string) string { return In(i18n.Locale()).ReviewApprovedBy(user) }
+
+// ReviewApprovedBy says "{user} approved"
+// in the language of msgs.
+//
+// A line of a pull or merge request: who approved it. {user} is a user
+// name.
+func (msgs Messages) ReviewApprovedBy(user string) string {
+	return Catalog.Format(msgs.locale, "reviewApprovedBy", map[string]any{"user": user})
+}
+
+// ReviewChangesBy says "{user} wants changes"
+// in the language the app shows.
+//
+// A line of a pull or merge request: who requested changes. {user} is a
+// user name.
+func ReviewChangesBy(user string) string { return In(i18n.Locale()).ReviewChangesBy(user) }
+
+// ReviewChangesBy says "{user} wants changes"
+// in the language of msgs.
+//
+// A line of a pull or merge request: who requested changes. {user} is a
+// user name.
+func (msgs Messages) ReviewChangesBy(user string) string {
+	return Catalog.Format(msgs.locale, "reviewChangesBy", map[string]any{"user": user})
+}
+
+// ReviewCheckBrowse says "Open this check in the browser"
+// in the language the app shows.
+//
+// Tooltip of a CI check of a pull or merge request.
+func ReviewCheckBrowse() string { return In(i18n.Locale()).ReviewCheckBrowse() }
+
+// ReviewCheckBrowse says "Open this check in the browser"
+// in the language of msgs.
+//
+// Tooltip of a CI check of a pull or merge request.
+func (msgs Messages) ReviewCheckBrowse() string {
+	return Catalog.Format(msgs.locale, "reviewCheckBrowse", nil)
+}
+
+// MenuPullShow says "Show {kind} #{number}"
+// in the language the app shows.
+//
+// Menu item of a branch that has a pull or merge request: show it in the
+// right panel. {kind} is PR or MR.
+func MenuPullShow(kind string, number string) string {
+	return In(i18n.Locale()).MenuPullShow(kind, number)
+}
+
+// MenuPullShow says "Show {kind} #{number}"
+// in the language of msgs.
+//
+// Menu item of a branch that has a pull or merge request: show it in the
+// right panel. {kind} is PR or MR.
+func (msgs Messages) MenuPullShow(kind string, number string) string {
+	return Catalog.Format(msgs.locale, "menuPullShow", map[string]any{"kind": kind, "number": number})
+}
+
+// DraftTitle says "Open a {kind} for {branch}"
+// in the language the app shows.
+//
+// Title of the dialog that opens a pull or merge request. {kind} is PR or
+// MR, {branch} the branch to merge.
+func DraftTitle(kind string, branch string) string { return In(i18n.Locale()).DraftTitle(kind, branch) }
+
+// DraftTitle says "Open a {kind} for {branch}"
+// in the language of msgs.
+//
+// Title of the dialog that opens a pull or merge request. {kind} is PR or
+// MR, {branch} the branch to merge.
+func (msgs Messages) DraftTitle(kind string, branch string) string {
+	return Catalog.Format(msgs.locale, "draftTitle", map[string]any{"kind": kind, "branch": branch})
+}
+
+// DraftInto says "Merge into"
+// in the language the app shows.
+//
+// Label of the choice of the base branch in that dialog.
+func DraftInto() string { return In(i18n.Locale()).DraftInto() }
+
+// DraftInto says "Merge into"
+// in the language of msgs.
+//
+// Label of the choice of the base branch in that dialog.
+func (msgs Messages) DraftInto() string {
+	return Catalog.Format(msgs.locale, "draftInto", nil)
+}
+
+// DraftName says "Title"
+// in the language the app shows.
+//
+// Label of the title field in that dialog.
+func DraftName() string { return In(i18n.Locale()).DraftName() }
+
+// DraftName says "Title"
+// in the language of msgs.
+//
+// Label of the title field in that dialog.
+func (msgs Messages) DraftName() string {
+	return Catalog.Format(msgs.locale, "draftName", nil)
+}
+
+// DraftBody says "Description"
+// in the language the app shows.
+//
+// Label of the description field in that dialog.
+func DraftBody() string { return In(i18n.Locale()).DraftBody() }
+
+// DraftBody says "Description"
+// in the language of msgs.
+//
+// Label of the description field in that dialog.
+func (msgs Messages) DraftBody() string {
+	return Catalog.Format(msgs.locale, "draftBody", nil)
+}
+
+// DraftBodyHint says "What it changes, and why (Markdown)"
+// in the language the app shows.
+//
+// Placeholder of the description field in that dialog.
+func DraftBodyHint() string { return In(i18n.Locale()).DraftBodyHint() }
+
+// DraftBodyHint says "What it changes, and why (Markdown)"
+// in the language of msgs.
+//
+// Placeholder of the description field in that dialog.
+func (msgs Messages) DraftBodyHint() string {
+	return Catalog.Format(msgs.locale, "draftBodyHint", nil)
+}
+
+// DraftAsDraft says "Open it as a draft"
+// in the language the app shows.
+//
+// Checkbox in that dialog: create the pull or merge request as a draft.
+func DraftAsDraft() string { return In(i18n.Locale()).DraftAsDraft() }
+
+// DraftAsDraft says "Open it as a draft"
+// in the language of msgs.
+//
+// Checkbox in that dialog: create the pull or merge request as a draft.
+func (msgs Messages) DraftAsDraft() string {
+	return Catalog.Format(msgs.locale, "draftAsDraft", nil)
+}
+
+// DraftOpen says "Open the {kind}"
+// in the language the app shows.
+//
+// Button of that dialog that creates the pull or merge request. {kind} is
+// PR or MR.
+func DraftOpen(kind string) string { return In(i18n.Locale()).DraftOpen(kind) }
+
+// DraftOpen says "Open the {kind}"
+// in the language of msgs.
+//
+// Button of that dialog that creates the pull or merge request. {kind} is
+// PR or MR.
+func (msgs Messages) DraftOpen(kind string) string {
+	return Catalog.Format(msgs.locale, "draftOpen", map[string]any{"kind": kind})
+}

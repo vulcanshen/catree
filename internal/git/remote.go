@@ -155,7 +155,9 @@ func (r *Repo) Push() error {
 }
 
 // RemoteURL is where the repository's remote is: origin's address, or the
-// only remote's, "" without one.
+// only remote's, "" without one. It is the address as the repository has
+// it, which names the host it is on: not what git makes of it by the
+// user's rules, which may send it another way.
 func (r *Repo) RemoteURL() string {
 	out, err := r.run("remote")
 	if err != nil {
@@ -169,6 +171,45 @@ func (r *Repo) RemoteURL() string {
 	if slices.Contains(remotes, "origin") {
 		remote = "origin"
 	}
-	address, _ := r.Git("remote", "get-url", remote)
+	address, err := r.Git("config", "--get", "remote."+remote+".url")
+	if err != nil || address == "" {
+		address, _ = r.Git("remote", "get-url", remote)
+	}
 	return address
+}
+
+// PullFiles fetches the commit a ref of the remote is at, as that of a
+// request to merge is, and returns what it changes since it left a
+// branch of the remote: the commit they parted at, and the files changed
+// from there to head.
+func (r *Repo) PullFiles(ref, head, base string) (from string, files []FileChange, err error) {
+	remote := "origin"
+	if out, rerr := r.run("remote"); rerr == nil {
+		if names := strings.Fields(string(out)); len(names) > 0 && !slices.Contains(names, remote) {
+			remote = names[0]
+		}
+	}
+	if _, has := r.run("cat-file", "-e", head+"^{commit}"); has != nil {
+		if err := r.network("fetch", "--quiet", remote, ref); err != nil {
+			return "", nil, err
+		}
+	}
+	from, err = r.Git("merge-base", head, remote+"/"+base)
+	if err != nil {
+		return "", nil, err
+	}
+	out, err := r.run("diff", "--name-status", "-M", "-z", from, head)
+	if err != nil {
+		return "", nil, err
+	}
+	parts := strings.Split(strings.TrimRight(string(out), "\x00"), "\x00")
+	for i := 0; i+1 < len(parts); i += 2 {
+		fc := FileChange{Status: parts[i][0], Path: parts[i+1]}
+		if (fc.Status == 'R' || fc.Status == 'C') && i+2 < len(parts) {
+			fc.OldPath, fc.Path = parts[i+1], parts[i+2]
+			i++
+		}
+		files = append(files, fc)
+	}
+	return from, files, nil
 }

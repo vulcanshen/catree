@@ -77,6 +77,23 @@ func TestShots(t *testing.T) {
 	dt.Frame()
 	shot(dt, "detail-wide")
 
+	// A request to merge, in the right panel.
+	pa, pt := open(t, gittest.Sample(t))
+	pa.forge = forge.Repo{Kind: forge.GitHub, Host: "github.com", Owner: "ada", Name: "engine"}
+	pa.Accounts = &Accounts{Merge: func(forge.Repo, int, string) error { return nil }}
+	pa.OpenURL = func(string) {}
+	pull := forge.Pull{Number: 12, Title: "Parse the whole file, not its first line alone", Author: "grace", Branch: "feature", Base: "main"}
+	pa.viewing = &viewing{pull: pull, row: -1, filesOf: true,
+		detail: &forge.PullDetail{Pull: pull, State: "open", Merge: forge.MergeReady,
+			Body: "The parser stopped at the first line.\n\nIt reads them all now, and says where it gave up when it does.",
+			Checks: []forge.Check{{Name: "unit tests", State: forge.CheckPassed, URL: "u"}, {Name: "lint", State: forge.CheckFailed, URL: "u"},
+				{Name: "build (macos)", State: forge.CheckRunning, URL: "u"}, {Name: "docs", State: forge.CheckSkipped}},
+			Reviews: []forge.Review{{User: "ada", State: forge.ReviewApproved}, {User: "bob", State: forge.ReviewChanges}}},
+		files: []git.FileChange{{Status: 'M', Path: "parser.go"}, {Status: 'A', Path: "parser_test.go"}, {Status: 'D', Path: "old/reader.go"}}}
+	pt.Frame()
+	pt.Frame()
+	shot(pt, "request")
+
 	// The pages of the settings.
 	sa, st := open(t, gittest.Sample(t))
 	sa.settingsUI = true

@@ -1,0 +1,444 @@
+package forge
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+)
+
+// How a check of a commit ended, or that it has not.
+const (
+	CheckPassed  = "passed"
+	CheckFailed  = "failed"
+	CheckRunning = "running" // or waiting to
+	CheckSkipped = "skipped" // or ended neither way
+)
+
+// A Check is something the host ran on the commit of a request: a job
+// of its CI, most often.
+type Check struct {
+	Name  string
+	State string // CheckPassed and the like
+	URL   string // its page
+}
+
+// What somebody who looked at a request said of it.
+const (
+	ReviewApproved = "approved"
+	ReviewChanges  = "changes" // wants changes before it is merged
+)
+
+// A Review is the last word of somebody on a request.
+type Review struct {
+	User  string
+	State string // ReviewApproved or ReviewChanges
+}
+
+// Whether a request can be merged, as the host says.
+const (
+	MergeReady    = "ready"
+	MergeConflict = "conflict" // it conflicts with its base
+	MergeBlocked  = "blocked"  // the rules of the repository are not met yet
+	MergeUnknown  = "unknown"  // the host has not worked it out
+)
+
+// A PullDetail is a request to merge, with what a list of them leaves
+// out.
+type PullDetail struct {
+	Pull
+	Body    string // what its author wrote of it, in Markdown
+	State   string // "open", "merged" or "closed"
+	Head    string // the commit to merge
+	Merge   string // MergeReady and the like
+	Created time.Time
+	Checks  []Check
+	Reviews []Review
+}
+
+// ErrNotAllowed: the host refuses what was asked, and says why.
+type ErrNotAllowed struct{ Why string }
+
+func (e *ErrNotAllowed) Error() string { return e.Why }
+
+// call asks a host with a token, sending body when there is one, and
+// reads its answer into v when there is one to read.
+func call(ctx context.Context, client *http.Client, method, address, token string, body, v any) error {
+	var send io.Reader
+	if body != nil {
+		data, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		send = bytes.NewReader(data)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, address, send)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", "catree")
+	req.Header.Set("Accept", "application/json")
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	if client == nil {
+		client = http.DefaultClient
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
+	if err != nil {
+		return err
+	}
+	switch {
+	case res.StatusCode == http.StatusUnauthorized:
+		return ErrRefused
+	case res.StatusCode >= 400:
+		// The hosts say why in the answer, each in its own way.
+		var said struct {
+			Message any `json:"message"`
+			Errors  []struct {
+				Message string `json:"message"`
+			} `json:"errors"`
+			Error string `json:"error"`
+		}
+		json.Unmarshal(data, &said)
+		why := said.Error
+		switch m := said.Message.(type) {
+		case string:
+			why = m
+		case []any:
+			var parts []string
+			for _, part := range m {
+				parts = append(parts, fmt.Sprint(part))
+			}
+			why = strings.Join(parts, "; ")
+		}
+		for _, e := range said.Errors {
+			if e.Message != "" {
+				why += ": " + e.Message
+			}
+		}
+		if why == "" {
+			why = res.Status
+		}
+		return &ErrNotAllowed{Why: why}
+	}
+	if v == nil || len(data) == 0 {
+		return nil
+	}
+	return json.Unmarshal(data, v)
+}
+
+// Detail reads a request to merge, with its checks and what those who
+// looked at it said.
+func Detail(ctx context.Context, client *http.Client, repo Repo, token string, number int) (*PullDetail, error) {
+	if repo.Kind == GitLab {
+		return detailLab(ctx, client, repo, token, number)
+	}
+	base := fmt.Sprintf("%s/repos/%s", repo.api(), repo.Path())
+	var p struct {
+		Number  int       `json:"number"`
+		Title   string    `json:"title"`
+		Body    string    `json:"body"`
+		URL     string    `json:"html_url"`
+		Draft   bool      `json:"draft"`
+		State   string    `json:"state"`
+		Merged  bool      `json:"merged"`
+		Able    *bool     `json:"mergeable"`
+		AbleHow string    `json:"mergeable_state"`
+		Created time.Time `json:"created_at"`
+		User    struct {
+			Login string `json:"login"`
+		} `json:"user"`
+		Head struct {
+			Ref  string `json:"ref"`
+			SHA  string `json:"sha"`
+			Repo *struct {
+				FullName string `json:"full_name"`
+			} `json:"repo"`
+		} `json:"head"`
+		Base struct {
+			Ref string `json:"ref"`
+		} `json:"base"`
+	}
+	if err := call(ctx, client, http.MethodGet, fmt.Sprintf("%s/pulls/%d", base, number), token, nil, &p); err != nil {
+		return nil, err
+	}
+	d := &PullDetail{
+		Pull: Pull{p.Number, p.Title, p.User.Login, p.Head.Ref, p.Base.Ref, p.URL, p.Draft,
+			p.Head.Repo == nil || !strings.EqualFold(p.Head.Repo.FullName, repo.Path())},
+		Body: p.Body, State: p.State, Head: p.Head.SHA, Created: p.Created, Merge: MergeUnknown,
+	}
+	if p.Merged {
+		d.State = "merged"
+	}
+	switch {
+	case p.Able != nil && !*p.Able || p.AbleHow == "dirty":
+		d.Merge = MergeConflict
+	case p.AbleHow == "blocked" || p.AbleHow == "behind" || p.AbleHow == "draft":
+		d.Merge = MergeBlocked
+	case p.Able != nil && *p.Able:
+		d.Merge = MergeReady
+	}
+
+	// The last word of each who looked, in the order they first did.
+	var reviews []struct {
+		State string `json:"state"`
+		User  struct {
+			Login string `json:"login"`
+		} `json:"user"`
+	}
+	if call(ctx, client, http.MethodGet, fmt.Sprintf("%s/pulls/%d/reviews?per_page=100", base, number), token, nil, &reviews) == nil {
+		at := map[string]int{}
+		for _, r := range reviews {
+			state := ""
+			switch r.State {
+			case "APPROVED":
+				state = ReviewApproved
+			case "CHANGES_REQUESTED":
+				state = ReviewChanges
+			case "DISMISSED":
+			default:
+				continue // a comment changes nobody's word
+			}
+			i, seen := at[r.User.Login]
+			if !seen {
+				i = len(d.Reviews)
+				at[r.User.Login] = i
+				d.Reviews = append(d.Reviews, Review{User: r.User.Login})
+			}
+			d.Reviews[i].State = state
+		}
+		said := d.Reviews[:0]
+		for _, r := range d.Reviews {
+			if r.State != "" {
+				said = append(said, r)
+			}
+		}
+		d.Reviews = said
+	}
+
+	// What ran on its commit: the checks of apps, and the statuses that
+	// other services set.
+	var runs struct {
+		Runs []struct {
+			Name       string `json:"name"`
+			Status     string `json:"status"`
+			Conclusion string `json:"conclusion"`
+			URL        string `json:"html_url"`
+		} `json:"check_runs"`
+	}
+	if call(ctx, client, http.MethodGet, fmt.Sprintf("%s/commits/%s/check-runs?per_page=100", base, d.Head), token, nil, &runs) == nil {
+		for _, r := range runs.Runs {
+			state := CheckRunning
+			if r.Status == "completed" {
+				switch r.Conclusion {
+				case "success":
+					state = CheckPassed
+				case "failure", "timed_out", "cancelled", "action_required", "startup_failure":
+					state = CheckFailed
+				default:
+					state = CheckSkipped
+				}
+			}
+			d.Checks = append(d.Checks, Check{r.Name, state, r.URL})
+		}
+	}
+	var status struct {
+		Statuses []struct {
+			Context string `json:"context"`
+			State   string `json:"state"`
+			URL     string `json:"target_url"`
+		} `json:"statuses"`
+	}
+	if call(ctx, client, http.MethodGet, fmt.Sprintf("%s/commits/%s/status", base, d.Head), token, nil, &status) == nil {
+		for _, s := range status.Statuses {
+			state := CheckRunning
+			switch s.State {
+			case "success":
+				state = CheckPassed
+			case "failure", "error":
+				state = CheckFailed
+			}
+			d.Checks = append(d.Checks, Check{s.Context, state, s.URL})
+		}
+	}
+	return d, nil
+}
+
+func detailLab(ctx context.Context, client *http.Client, repo Repo, token string, number int) (*PullDetail, error) {
+	project := repo.api() + "/projects/" + url.PathEscape(repo.Path())
+	base := fmt.Sprintf("%s/merge_requests/%d", project, number)
+	var p struct {
+		Number  int       `json:"iid"`
+		Title   string    `json:"title"`
+		Body    string    `json:"description"`
+		URL     string    `json:"web_url"`
+		Draft   bool      `json:"draft"`
+		State   string    `json:"state"`
+		SHA     string    `json:"sha"`
+		Branch  string    `json:"source_branch"`
+		Base    string    `json:"target_branch"`
+		From    int       `json:"source_project_id"`
+		Into    int       `json:"target_project_id"`
+		Created time.Time `json:"created_at"`
+		Able    string    `json:"detailed_merge_status"`
+		AbleOld string    `json:"merge_status"`
+		Clash   bool      `json:"has_conflicts"`
+		Author  struct {
+			Username string `json:"username"`
+		} `json:"author"`
+		Pipeline *struct {
+			ID int `json:"id"`
+		} `json:"head_pipeline"`
+	}
+	if err := call(ctx, client, http.MethodGet, base, token, nil, &p); err != nil {
+		return nil, err
+	}
+	d := &PullDetail{
+		Pull: Pull{p.Number, p.Title, p.Author.Username, p.Branch, p.Base, p.URL, p.Draft, p.From != p.Into},
+		Body: p.Body, State: p.State, Head: p.SHA, Created: p.Created, Merge: MergeUnknown,
+	}
+	if d.State == "opened" {
+		d.State = "open"
+	}
+	switch {
+	case p.Clash || p.Able == "conflict" || p.Able == "broken_status" || p.AbleOld == "cannot_be_merged":
+		d.Merge = MergeConflict
+	case p.Able == "mergeable" || p.Able == "" && p.AbleOld == "can_be_merged":
+		d.Merge = MergeReady
+	case p.Able == "checking" || p.Able == "unchecked" || p.Able == "preparing" || p.Able == "":
+	default:
+		d.Merge = MergeBlocked // not approved, a draft, the pipeline must pass…
+	}
+
+	var approvals struct {
+		By []struct {
+			User struct {
+				Username string `json:"username"`
+			} `json:"user"`
+		} `json:"approved_by"`
+	}
+	if call(ctx, client, http.MethodGet, base+"/approvals", token, nil, &approvals) == nil {
+		for _, by := range approvals.By {
+			d.Reviews = append(d.Reviews, Review{by.User.Username, ReviewApproved})
+		}
+	}
+	if p.Pipeline != nil {
+		var jobs []struct {
+			Name   string `json:"name"`
+			Status string `json:"status"`
+			URL    string `json:"web_url"`
+		}
+		if call(ctx, client, http.MethodGet, fmt.Sprintf("%s/pipelines/%d/jobs?per_page=100", project, p.Pipeline.ID), token, nil, &jobs) == nil {
+			for _, j := range jobs {
+				state := CheckRunning
+				switch j.Status {
+				case "success":
+					state = CheckPassed
+				case "failed", "canceled":
+					state = CheckFailed
+				case "skipped", "manual":
+					state = CheckSkipped
+				}
+				d.Checks = append(d.Checks, Check{j.Name, state, j.URL})
+			}
+		}
+	}
+	return d, nil
+}
+
+// PullRef is the ref of a remote that the commit of a request is at,
+// whichever repository its branch is of: what git fetches to have it.
+func (r Repo) PullRef(number int) string {
+	if r.Kind == GitLab {
+		return fmt.Sprintf("refs/merge-requests/%d/head", number)
+	}
+	return fmt.Sprintf("refs/pull/%d/head", number)
+}
+
+// A NewPull is a request to open.
+type NewPull struct {
+	Title, Body  string
+	Branch, Base string
+	Draft        bool
+}
+
+// Open opens a request to merge a branch the host has into another, and
+// returns it.
+func Open(ctx context.Context, client *http.Client, repo Repo, token string, n NewPull) (*Pull, error) {
+	if repo.Kind == GitLab {
+		title := n.Title
+		if n.Draft {
+			title = "Draft: " + title
+		}
+		var made struct {
+			Number int    `json:"iid"`
+			URL    string `json:"web_url"`
+			Author struct {
+				Username string `json:"username"`
+			} `json:"author"`
+		}
+		err := call(ctx, client, http.MethodPost, repo.api()+"/projects/"+url.PathEscape(repo.Path())+"/merge_requests", token,
+			map[string]any{"source_branch": n.Branch, "target_branch": n.Base, "title": title, "description": n.Body}, &made)
+		if err != nil {
+			return nil, err
+		}
+		return &Pull{made.Number, n.Title, made.Author.Username, n.Branch, n.Base, made.URL, n.Draft, false}, nil
+	}
+	var made struct {
+		Number int    `json:"number"`
+		URL    string `json:"html_url"`
+		User   struct {
+			Login string `json:"login"`
+		} `json:"user"`
+	}
+	err := call(ctx, client, http.MethodPost, repo.api()+"/repos/"+repo.Path()+"/pulls", token,
+		map[string]any{"title": n.Title, "body": n.Body, "head": n.Branch, "base": n.Base, "draft": n.Draft}, &made)
+	if err != nil {
+		return nil, err
+	}
+	return &Pull{made.Number, n.Title, made.User.Login, n.Branch, n.Base, made.URL, n.Draft, false}, nil
+}
+
+// How a request is merged.
+const (
+	ByMerge  = "merge"  // a merge commit joins the two branches
+	BySquash = "squash" // its commits become one on the base
+	ByRebase = "rebase" // its commits are made again on the base
+)
+
+// Merge merges a request, in one of the ways the host has. GitLab makes
+// the commits again on the base by itself where the project wants it so:
+// ByRebase is ByMerge there.
+func Merge(ctx context.Context, client *http.Client, repo Repo, token string, number int, how string) error {
+	if repo.Kind == GitLab {
+		address := fmt.Sprintf("%s/projects/%s/merge_requests/%d/merge", repo.api(), url.PathEscape(repo.Path()), number)
+		return call(ctx, client, http.MethodPut, address, token, map[string]any{"squash": how == BySquash}, nil)
+	}
+	address := fmt.Sprintf("%s/repos/%s/pulls/%d/merge", repo.api(), repo.Path(), number)
+	return call(ctx, client, http.MethodPut, address, token, map[string]any{"merge_method": how}, nil)
+}
+
+// Why returns what a host said when it refused what it was asked, and
+// whether err is that.
+func Why(err error) (string, bool) {
+	var refused *ErrNotAllowed
+	if errors.As(err, &refused) {
+		return refused.Why, true
+	}
+	return "", false
+}

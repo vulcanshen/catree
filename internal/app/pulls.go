@@ -106,9 +106,14 @@ func (a *App) pullRow(row ui.ListRow, p *forge.Pull) {
 		ui.Text(rc, p.Title).SingleLine().Grow(1).Shrink(1).Basis(0)
 	})
 	ref := a.pullRef(p)
-	if line.RowClicked() && ref != nil {
-		hash := ref.Hash
-		a.later(func() { a.reveal(hash) })
+	if line.RowClicked() {
+		// Its branch in the graph, if it is here, and itself in the panel.
+		a.later(func() {
+			if ref != nil {
+				a.reveal(ref.Hash)
+			}
+			a.showPull(p)
+		})
 	}
 	if line.RowDoubleClicked() {
 		a.browse(p.URL)
@@ -137,6 +142,11 @@ func (a *App) pullItems(m *ui.Menu, ref git.Ref) {
 		return
 	}
 	if p := a.pullOf(ref); p != nil {
+		if a.Accounts != nil && a.Accounts.Detail != nil {
+			if m.Item(locales.MenuPullShow(a.pullKind(), strconv.Itoa(p.Number))).Chosen() {
+				a.later(func() { a.showPull(p) })
+			}
+		}
 		if m.Item(locales.MenuPullBrowse(a.pullKind(), strconv.Itoa(p.Number))).Chosen() {
 			a.browse(p.URL)
 		}
@@ -149,6 +159,10 @@ func (a *App) pullItems(m *ui.Menu, ref git.Ref) {
 		return // not on the host yet: pushed first
 	}
 	if m.Item(locales.MenuPullNew(a.pullKind(), name)).Chosen() {
-		a.browse(a.forge.NewPull(name))
+		if a.Accounts != nil && a.Accounts.Open != nil {
+			a.later(func() { a.askPull(name) })
+		} else {
+			a.browse(a.forge.NewPull(name))
+		}
 	}
 }

@@ -290,6 +290,7 @@ func (a *App) graphView(c *ui.Context) {
 		})
 	})
 	if list.Changed() {
+		a.viewing = nil // a commit the user chose is what shows now
 		a.showDetail()
 	}
 }

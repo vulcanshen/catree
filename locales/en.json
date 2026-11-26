@@ -1621,5 +1621,145 @@
   "cloneCloning": "Cloning…",
   "@cloneCloning": {
     "description": "Label of the button of the clone dialog while a clone runs, beside a spinner."
+  },
+  "forgeRefused": "{host} would not do that: {why}",
+  "@forgeRefused": {
+    "description": "Shown when the host (GitHub or GitLab) refused a request and said why. {host} is the host, {why} is its own message, usually in English."
+  },
+  "forgeSignIn": "{host} wants you to sign in again. Open the settings, then Accounts.",
+  "@forgeSignIn": {
+    "description": "Shown when the host no longer accepts the saved sign-in. {host} is the host."
+  },
+  "reviewOpen": "Open",
+  "@reviewOpen": {
+    "description": "State chip of a pull or merge request that is open. One word."
+  },
+  "reviewDraft": "Draft",
+  "@reviewDraft": {
+    "description": "State chip of a pull or merge request that is a draft. One word."
+  },
+  "reviewMerged": "Merged",
+  "@reviewMerged": {
+    "description": "State chip of a pull or merge request that was merged. One word."
+  },
+  "reviewClosed": "Closed",
+  "@reviewClosed": {
+    "description": "State chip of a pull or merge request closed without merging. One word."
+  },
+  "reviewClose": "Back to the commit",
+  "@reviewClose": {
+    "description": "Tooltip of the button that closes the pull or merge request shown in the right panel, which then shows the selected commit again."
+  },
+  "reviewWants": "{author} wants to merge {branch} into {base}",
+  "@reviewWants": {
+    "description": "Line under the title of a pull or merge request. {author} is a user name, {branch} and {base} are branch names."
+  },
+  "reviewLoading": "Asking the host…",
+  "@reviewLoading": {
+    "description": "Shown while the details of a pull or merge request are loading."
+  },
+  "reviewLoadingFiles": "Fetching what it changes…",
+  "@reviewLoadingFiles": {
+    "description": "Shown while git fetches the commits of a pull or merge request to list its files."
+  },
+  "reviewNoFiles": "The files it changes could not be read: {why}",
+  "@reviewNoFiles": {
+    "description": "Shown in place of the file list of a pull or merge request when fetching its commits failed. {why} is the reason."
+  },
+  "reviewBefore": "In {base}",
+  "@reviewBefore": {
+    "description": "Caption over the left side of a diff of a pull or merge request: the file as it is in the base branch. {base} is the branch."
+  },
+  "reviewAfter": "In {branch}",
+  "@reviewAfter": {
+    "description": "Caption over the right side of a diff of a pull or merge request: the file as it is in the branch to merge. {branch} is the branch."
+  },
+  "reviewCanMerge": "It can be merged.",
+  "@reviewCanMerge": {
+    "description": "Shown on a pull or merge request the host says is ready to merge."
+  },
+  "reviewConflicts": "It conflicts with {base}: the conflicts have to be resolved in its branch first.",
+  "@reviewConflicts": {
+    "description": "Shown on a pull or merge request that cannot be merged for conflicts. {base} is the base branch."
+  },
+  "reviewBlocked": "The rules of the repository are not met yet: an approval, a check, or its branch being up to date.",
+  "@reviewBlocked": {
+    "description": "Shown on a pull or merge request the host will not merge yet because of branch protection or similar rules."
+  },
+  "reviewMerge": "Merge",
+  "@reviewMerge": {
+    "description": "Button of a pull or merge request that merges it, and confirm button of the dialog that asks first. Verb, short."
+  },
+  "reviewByMerge": "With a merge commit",
+  "@reviewByMerge": {
+    "description": "A way of merging a pull or merge request: a merge commit joins the branches."
+  },
+  "reviewBySquash": "Squashed into one commit",
+  "@reviewBySquash": {
+    "description": "A way of merging a pull or merge request: all its commits become one."
+  },
+  "reviewByRebase": "Rebased onto the base",
+  "@reviewByRebase": {
+    "description": "A way of merging a pull or merge request: its commits are replayed on the base branch."
+  },
+  "reviewMergeAsk": "Merge {kind} #{number} into {base}?",
+  "@reviewMergeAsk": {
+    "description": "Title of the dialog asking before a pull or merge request is merged. {kind} is PR or MR."
+  },
+  "reviewMergeAbout": "{how}. This happens on {host}, where everybody sees it, and Undo here does not take it back.",
+  "@reviewMergeAbout": {
+    "description": "Body of that dialog. {how} is the chosen way of merging, a phrase such as With a merge commit. {host} is the host."
+  },
+  "reviewCheckout": "Check out",
+  "@reviewCheckout": {
+    "description": "Button of a pull or merge request: check out its branch. Short."
+  },
+  "reviewBrowse": "Open in the browser",
+  "@reviewBrowse": {
+    "description": "Button of a pull or merge request: open its page in the web browser."
+  },
+  "reviewApprovedBy": "{user} approved",
+  "@reviewApprovedBy": {
+    "description": "A line of a pull or merge request: who approved it. {user} is a user name."
+  },
+  "reviewChangesBy": "{user} wants changes",
+  "@reviewChangesBy": {
+    "description": "A line of a pull or merge request: who requested changes. {user} is a user name."
+  },
+  "reviewCheckBrowse": "Open this check in the browser",
+  "@reviewCheckBrowse": {
+    "description": "Tooltip of a CI check of a pull or merge request."
+  },
+  "menuPullShow": "Show {kind} #{number}",
+  "@menuPullShow": {
+    "description": "Menu item of a branch that has a pull or merge request: show it in the right panel. {kind} is PR or MR."
+  },
+  "draftTitle": "Open a {kind} for {branch}",
+  "@draftTitle": {
+    "description": "Title of the dialog that opens a pull or merge request. {kind} is PR or MR, {branch} the branch to merge."
+  },
+  "draftInto": "Merge into",
+  "@draftInto": {
+    "description": "Label of the choice of the base branch in that dialog."
+  },
+  "draftName": "Title",
+  "@draftName": {
+    "description": "Label of the title field in that dialog."
+  },
+  "draftBody": "Description",
+  "@draftBody": {
+    "description": "Label of the description field in that dialog."
+  },
+  "draftBodyHint": "What it changes, and why (Markdown)",
+  "@draftBodyHint": {
+    "description": "Placeholder of the description field in that dialog."
+  },
+  "draftAsDraft": "Open it as a draft",
+  "@draftAsDraft": {
+    "description": "Checkbox in that dialog: create the pull or merge request as a draft."
+  },
+  "draftOpen": "Open the {kind}",
+  "@draftOpen": {
+    "description": "Button of that dialog that creates the pull or merge request. {kind} is PR or MR."
   }
 }

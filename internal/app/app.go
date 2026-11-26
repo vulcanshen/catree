@@ -55,7 +55,9 @@ type App struct {
 	pulls       []forge.Pull
 	pullsAt     time.Time
 	pullsAsking bool
-	progress    string // how far git says what is under way is
+	progress    string   // how far git says what is under way is
+	viewing     *viewing // the request shown in the right panel, nil for none
+	drafting    drafting // the dialog that opens one
 	// SetLocale shows the app in a language, the system's for "".
 	SetLocale        func(tag string)
 	fonts, codeFonts []string // the families of the system, once asked
@@ -1135,6 +1137,7 @@ func (a *App) body(c *ui.Context) {
 	a.reworkView(c)
 	a.forceView(c)
 	a.divergedView(c)
+	a.draftView(c)
 	a.rewordView(c)
 	a.hardResetView(c)
 	a.droppingView(c)
@@ -1167,7 +1170,9 @@ func (a *App) panels(c *ui.Context) ui.Element {
 					}
 				},
 				func() {
-					if a.onWIP() {
+					if a.viewing != nil {
+						a.pullView(c)
+					} else if a.onWIP() {
 						a.stagingView(c)
 					} else {
 						a.detailView(c)

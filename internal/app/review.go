@@ -1,0 +1,440 @@
+package app
+
+import (
+	"errors"
+	"strconv"
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/theme"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// A viewing is a request to merge shown in the right panel: what the
+// host says of it, and what it changes, which git tells once it has its
+// commit.
+type viewing struct {
+	pull    forge.Pull
+	detail  *forge.PullDetail
+	err     string
+	base    string // the commit its changes are told from: where it left its base
+	files   []git.FileChange
+	filesOf bool   // they were read
+	noFiles string // why they could not be
+	list    ui.ListState
+	row     int
+	// Asking whether to merge it, and how; and doing so.
+	asking  bool
+	how     string
+	merging bool
+	said    string // why the host refused to
+}
+
+// showPull shows a request in the right panel: asked of the host, and of
+// git for the files it changes.
+func (a *App) showPull(p *forge.Pull) {
+	acc := a.Accounts
+	if acc == nil || acc.Detail == nil {
+		return
+	}
+	v := &viewing{pull: *p, row: -1}
+	a.viewing = v
+	repo, number := a.forge, p.Number
+	a.Go(func() {
+		d, err := acc.Detail(repo, number)
+		a.Post(func() {
+			if a.viewing != v {
+				return
+			}
+			if err != nil {
+				v.err = a.forgeError(err)
+				return
+			}
+			v.detail, v.pull = d, d.Pull
+		})
+		if err != nil {
+			return
+		}
+		// Its commit, wherever its branch is, then what it changes since
+		// it left its base.
+		base, files, ferr := a.repo.PullFiles(repo.PullRef(number), d.Head, d.Base)
+		a.Post(func() {
+			if a.viewing != v {
+				return
+			}
+			v.filesOf = true
+			if ferr != nil {
+				v.noFiles = a.explain(ferr)
+				return
+			}
+			v.base, v.files = base, files
+		})
+	})
+}
+
+// forgeError says in the user's words why a host did not do what it was
+// asked.
+func (a *App) forgeError(err error) string {
+	if why, ok := forge.Why(err); ok {
+		return locales.ForgeRefused(a.forge.Host, why)
+	}
+	if errors.Is(err, forge.ErrRefused) {
+		return locales.ForgeSignIn(a.forge.Host)
+	}
+	return locales.AccountUnreachable(err.Error())
+}
+
+// openPullFile shows what a request changes in a file.
+func (a *App) openPullFile(v *viewing, fc git.FileChange) {
+	head, base := v.detail.Head, v.base
+	a.openEntry, a.history, a.blame = nil, nil, nil
+	of := openFile{fc.Path, fc.OldPath, commitFile(head, fc), locales.ReviewBefore(v.pull.Base), locales.ReviewAfter(v.pull.Branch)}
+	a.openDiff(of, func() (before, after string, binary bool, err error) {
+		var binBefore, binAfter bool
+		if fc.Status != 'A' {
+			path := fc.Path
+			if fc.OldPath != "" {
+				path = fc.OldPath
+			}
+			before, binBefore, err = a.repo.File(base, path)
+		}
+		if err == nil && fc.Status != 'D' {
+			after, binAfter, err = a.repo.File(head, fc.Path)
+		}
+		return before, after, binBefore || binAfter, err
+	})
+}
+
+// chip is a word on a color: the state of something.
+func chip(c *ui.Context, text string, color ui.Color) {
+	t := c.Theme()
+	ui.Text(c, text).FontSize(fs(11)).Bold().TextColor(color).Padding(1, 7).Radius(fs(9)).Shrink(0).SingleLine().
+		Background(theme.Mix(t.Background, color, 0.2))
+}
+
+// pullView is the right panel for a request: what it is, whether it can
+// be merged, what ran on it and who approved, then the files it changes.
+func (a *App) pullView(c *ui.Context) {
+	t := c.Theme()
+	v := a.viewing
+	p, d, kind := v.pull, v.detail, a.pullKind()
+	ui.Column(c).Fill().Children(func() {
+		ui.Column(c).Padding(12).Gap(8).FillWidth().Children(func() {
+			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+				ui.Text(c, kind+" #"+strconv.Itoa(p.Number)).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0)
+				switch {
+				case d != nil && d.State == "merged":
+					chip(c, locales.ReviewMerged(), t.Accent)
+				case d != nil && d.State == "closed":
+					chip(c, locales.ReviewClosed(), t.Danger)
+				case p.Draft:
+					chip(c, locales.ReviewDraft(), t.TextMuted)
+				default:
+					chip(c, locales.ReviewOpen(), t.Success)
+				}
+				ui.Spacer(c)
+				if closeButton(c, locales.ReviewClose(), t.TextMuted) {
+					a.later(func() { a.viewing = nil })
+				}
+			})
+			ui.Text(c, p.Title).FontSize(fs(15)).Bold().Selectable()
+			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+				a.avatar(c, p.Author, "", "", fs(20))
+				ui.Text(c, locales.ReviewWants(p.Author, p.Branch, p.Base)).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).MaxLines(2)
+			})
+			if v.err != "" {
+				ui.Text(c, v.err).TextColor(t.Danger).Selectable()
+			}
+			if d == nil {
+				if v.err == "" {
+					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+						ui.Spinner(c).FontSize(fs(13))
+						ui.Text(c, locales.ReviewLoading()).TextColor(t.TextMuted)
+					})
+				}
+				return
+			}
+			if d.Body != "" {
+				ui.Scroll(c).MaxHeight(fs(140)).FillWidth().Children(func() {
+					ui.Text(c, d.Body).Selectable().FillWidth()
+				})
+			}
+			a.pullActions(c, v)
+			a.pullChecks(c, d)
+		})
+		ui.Divider(c)
+		switch {
+		case d == nil:
+		case !v.filesOf:
+			ui.Row(c).Gap(8).Padding(12).AlignItems(ui.Center).Children(func() {
+				ui.Spinner(c).FontSize(fs(13))
+				ui.Text(c, locales.ReviewLoadingFiles()).TextColor(t.TextMuted)
+			})
+		case v.noFiles != "":
+			ui.Text(c, locales.ReviewNoFiles(v.noFiles)).TextColor(t.TextMuted).Padding(12)
+		default:
+			sectionTitle(c, locales.DetailFiles(len(v.files)))
+			v.list.Selected = &v.row
+			v.list.Label = func(i int) string { return v.files[i].Path }
+			a.inList(c).Grow(1).FillWidth().Children(func() {
+				ui.List(c.Key("pull-files"), &v.list, len(v.files)).Fill().Padding(0, listInset).Label(locales.DetailFilesLabel()).
+					Rows(func(row ui.ListRow) {
+						fc := v.files[row.Index]
+						if a.fileLine(row, fc.Status, fc.Path, nil).RowClicked() {
+							a.openPullFile(v, fc)
+						}
+					})
+			})
+		}
+	})
+	a.mergeAskView(c, v)
+}
+
+// pullActions are what can be done with a request, and whether the host
+// would merge it.
+func (a *App) pullActions(c *ui.Context, v *viewing) {
+	t := c.Theme()
+	d := v.detail
+	open := d.State == "open"
+	if open {
+		text, color := "", t.TextMuted
+		switch d.Merge {
+		case forge.MergeReady:
+			text, color = locales.ReviewCanMerge(), t.Success
+		case forge.MergeConflict:
+			text, color = locales.ReviewConflicts(d.Base), t.Danger
+		case forge.MergeBlocked:
+			text, color = locales.ReviewBlocked(), t.Warning
+		}
+		if text != "" {
+			ui.Text(c, text).FontSize(fs(12)).TextColor(color)
+		}
+	}
+	if v.said != "" {
+		ui.Text(c, v.said).FontSize(fs(12)).TextColor(t.Danger).Selectable()
+	}
+	ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+		if open && a.Accounts.Merge != nil {
+			merge := ui.PrimaryButton(c, locales.ReviewMerge()).Disabled(v.merging || d.Merge == forge.MergeConflict || d.Draft)
+			merge.PopoverMenuButton(func(m *ui.Menu) {
+				ways := []struct{ how, name string }{
+					{forge.ByMerge, locales.ReviewByMerge()}, {forge.BySquash, locales.ReviewBySquash()}, {forge.ByRebase, locales.ReviewByRebase()},
+				}
+				if a.forge.Kind == forge.GitLab {
+					ways = ways[:2] // the project decides the rest
+				}
+				for _, way := range ways {
+					if m.Item(way.name).Chosen() {
+						v.asking, v.how = true, way.how
+					}
+				}
+			})
+		}
+		if ref := a.pullRef(&v.pull); ref != nil && !ref.Head && !v.pull.Fork {
+			name := ref.Name
+			if ui.Button(c, locales.ReviewCheckout()).Tooltip(locales.MenuCheckout(name)).Disabled(a.busy).Clicked() {
+				if ref.Kind == git.Remote {
+					a.later(func() { a.checkoutRemote(name) })
+				} else {
+					a.later(func() { a.checkout(name) })
+				}
+			}
+		}
+		if ui.Button(c, locales.ReviewBrowse()).Clicked() {
+			a.browse(v.pull.URL)
+		}
+	})
+}
+
+// pullChecks are what ran on the commit of a request, and who approved
+// it or wants changes: a line each, whose page a click opens.
+func (a *App) pullChecks(c *ui.Context, d *forge.PullDetail) {
+	t := c.Theme()
+	if len(d.Checks) == 0 && len(d.Reviews) == 0 {
+		return
+	}
+	ui.Scroll(c).MaxHeight(fs(132)).FillWidth().Children(func() {
+		ui.Column(c).Gap(1).FillWidth().Children(func() {
+			for _, r := range d.Reviews {
+				mark, color, text := "✓", t.Success, locales.ReviewApprovedBy(r.User)
+				if r.State == forge.ReviewChanges {
+					mark, color, text = "±", t.Danger, locales.ReviewChangesBy(r.User)
+				}
+				ui.Row(c.Key("review "+r.User)).Gap(8).Padding(2, 4).AlignItems(ui.Center).FillWidth().Children(func() {
+					ui.Text(c, mark).Bold().TextColor(color).Width(fs(12)).Shrink(0).TextAlign(ui.Center)
+					ui.Text(c, text).SingleLine().Grow(1).Shrink(1).Basis(0)
+				})
+			}
+			for i, ck := range d.Checks {
+				mark, color := "•", t.Warning
+				switch ck.State {
+				case forge.CheckPassed:
+					mark, color = "✓", t.Success
+				case forge.CheckFailed:
+					mark, color = "✕", t.Danger
+				case forge.CheckSkipped:
+					mark, color = "–", t.TextMuted
+				}
+				line := ui.Row(c.Key("check "+strconv.Itoa(i))).Gap(8).Padding(2, 4).Radius(4).AlignItems(ui.Center).FillWidth()
+				if ck.URL != "" {
+					line.Cursor(ui.CursorPointer).Tooltip(locales.ReviewCheckBrowse())
+					if line.Hovered() {
+						line.Background(theme.Mix(t.Background, t.Text, 0.08))
+					}
+					if line.Clicked() {
+						a.browse(ck.URL)
+					}
+				}
+				line.Children(func() {
+					ui.Text(c, mark).Bold().TextColor(color).Width(fs(12)).Shrink(0).TextAlign(ui.Center)
+					ui.Text(c, ck.Name).SingleLine().Grow(1).Shrink(1).Basis(0)
+				})
+			}
+		})
+	})
+}
+
+// mergeAskView asks before a request is merged: on the host, for all to
+// see, and not to be taken back from here.
+func (a *App) mergeAskView(c *ui.Context, v *viewing) {
+	how := map[string]string{
+		forge.ByMerge: locales.ReviewByMerge(), forge.BySquash: locales.ReviewBySquash(), forge.ByRebase: locales.ReviewByRebase(),
+	}[v.how]
+	answer := ui.AlertDialog(c, &v.asking, locales.ReviewMergeAsk(a.pullKind(), strconv.Itoa(v.pull.Number), v.pull.Base),
+		locales.ReviewMergeAbout(how, a.forge.Host), locales.DialogCancel(), locales.ReviewMerge())
+	if answer == 1 {
+		a.later(func() { a.mergePull(v) })
+	}
+}
+
+// mergePull merges a request on the host, then fetches what that made.
+func (a *App) mergePull(v *viewing) {
+	acc := a.Accounts
+	if acc == nil || acc.Merge == nil || v.merging {
+		return
+	}
+	v.merging, v.said = true, ""
+	repo, number, how := a.forge, v.pull.Number, v.how
+	a.Go(func() {
+		err := acc.Merge(repo, number, how)
+		a.Post(func() {
+			v.merging = false
+			if err != nil {
+				v.said = a.forgeError(err)
+				return
+			}
+			// The host has a commit more, and a request fewer.
+			a.pullsAt = a.pullsAt.Add(-pullsFor)
+			if a.viewing == v {
+				p := v.pull
+				a.showPull(&p)
+			}
+			a.fetch()
+		})
+	})
+}
+
+// A drafting is the dialog that opens a request for a branch.
+type drafting struct {
+	open   bool
+	branch string
+	title  string
+	body   string
+	base   string
+	bases  []string
+	draft  bool
+	busy   bool
+	err    string
+}
+
+// askPull opens the dialog for a branch the host has: named after its
+// last commit, into the branch the others start from.
+func (a *App) askPull(branch string) {
+	d := drafting{open: true, branch: branch, title: branch}
+	for _, ref := range a.refs {
+		if ref.Kind != git.Remote {
+			continue
+		}
+		_, name, _ := strings.Cut(ref.Name, "/")
+		if name == branch {
+			if i, ok := a.rowOf[ref.Hash]; ok {
+				d.title = a.commits[i].Subject
+			}
+			continue
+		}
+		if name != "HEAD" && !strings.Contains(strings.Join(d.bases, "\n")+"\n", name+"\n") {
+			d.bases = append(d.bases, name)
+		}
+	}
+	for _, usual := range []string{"main", "master", "develop"} {
+		if d.base == "" && strings.Contains("\n"+strings.Join(d.bases, "\n")+"\n", "\n"+usual+"\n") {
+			d.base = usual
+		}
+	}
+	if d.base == "" && len(d.bases) > 0 {
+		d.base = d.bases[0]
+	}
+	a.drafting = d
+}
+
+// submitPull opens the request on the host, then shows it.
+func (a *App) submitPull() {
+	d := &a.drafting
+	acc := a.Accounts
+	if acc == nil || acc.Open == nil || d.busy || strings.TrimSpace(d.title) == "" || d.base == "" {
+		return
+	}
+	d.busy, d.err = true, ""
+	repo := a.forge
+	n := forge.NewPull{Title: strings.TrimSpace(d.title), Body: strings.TrimSpace(d.body), Branch: d.branch, Base: d.base, Draft: d.draft}
+	a.Go(func() {
+		made, err := acc.Open(repo, n)
+		a.Post(func() {
+			d := &a.drafting
+			d.busy = false
+			if err != nil {
+				d.err = a.forgeError(err)
+				return
+			}
+			d.open = false
+			a.pulls = append([]forge.Pull{*made}, a.pulls...)
+			a.setRefs(a.refs)
+			a.showPull(made)
+		})
+	})
+}
+
+func (a *App) draftView(c *ui.Context) {
+	d := &a.drafting
+	ui.Modal(c, &d.open, func() {
+		t := c.Theme()
+		kind := a.pullKind()
+		ui.Column(c).Gap(12).Width(fs(560)).Label(locales.DraftTitle(kind, d.branch)).Children(func() {
+			ui.Text(c, locales.DraftTitle(kind, d.branch)).FontSize(fs(15)).Bold()
+			setting(c, locales.DraftInto(), func() {
+				ui.Select(c, &d.base, d.bases).Label(locales.DraftInto()).Width(fs(240)).Disabled(d.busy)
+			})
+			setting(c, locales.DraftName(), func() {
+				ui.TextInput(c, &d.title).Label(locales.DraftName()).AutoFocus().Disabled(d.busy).FillWidth()
+			})
+			setting(c, locales.DraftBody(), func() {
+				ui.TextArea(c, &d.body).Label(locales.DraftBody()).Placeholder(locales.DraftBodyHint()).Disabled(d.busy).Height(fs(150)).FillWidth()
+				ui.Checkbox(c, &d.draft, locales.DraftAsDraft()).Disabled(d.busy)
+			})
+			if d.err != "" {
+				ui.Text(c, d.err).FontSize(fs(12)).TextColor(t.Danger).Selectable()
+			}
+			ui.Row(c).Gap(8).Justify(ui.End).FillWidth().Children(func() {
+				if ui.Button(c, locales.DialogCancel()).Clicked() {
+					d.open = false
+				}
+				if ui.PrimaryButton(c, locales.DraftOpen(kind)).Disabled(d.busy || strings.TrimSpace(d.title) == "" || d.base == "").Clicked() {
+					a.later(a.submitPull)
+				}
+			})
+		})
+	})
+}

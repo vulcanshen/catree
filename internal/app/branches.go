@@ -289,6 +289,7 @@ func (a *App) remoteMenu(m *ui.Menu, ref git.Ref) {
 		a.later(func() { a.checkoutRemote(name) })
 	}
 	a.mergeItem(m, ref.Name)
+	a.pullItems(m, ref)
 }
 
 // tagMenu is the menu of a tag.
