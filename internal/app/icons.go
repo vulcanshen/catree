@@ -121,9 +121,9 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 			}
 			ui.Row(c).Gap(1).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, reading+" (").FontSize(fs(11)).SingleLine()
-				// Lifted to the middle of the letters, which stand above
-				// that of their line.
-				ui.Row(c).Padding(0, 0, fs(2), 0).Children(func() {
+				// Lowered to the middle of the brackets around it, which
+				// reach under the line the letters stand on.
+				ui.Row(c).Padding(fs(2), 0, 0, 0).Children(func() {
 					e := ui.Icon(c, iconFetch).FontSize(fs(10))
 					e.Rotate(-e.Loop("turn", time.Second, ui.Linear) * 360)
 				})
