@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -97,7 +98,10 @@ func TestAllThePullsAndWhoMayMerge(t *testing.T) {
 	ctx := context.Background()
 	hub, lab := Repo{GitHub, "github.com", "ada", "engine"}, Repo{GitLab, "gitlab.com", "group", "engine"}
 
-	if got, err := Pulls(ctx, client, Repo{GitHub, "github.com", "ada", "many"}, ""); err != nil || len(got) != 230 {
+	var parts []int // how many were there each time a further page was asked for
+	sofar := func(pulls []Pull) { parts = append(parts, len(pulls)) }
+	if got, err := Pulls(ctx, client, Repo{GitHub, "github.com", "ada", "many"}, "", sofar); err != nil || len(got) != 230 || !slices.Equal(parts, []int{100, 200}) {
+		t.Log(parts)
 		t.Errorf("%d requests, %v", len(got), err)
 	}
 	d, err := Detail(ctx, client, hub, "", 12)

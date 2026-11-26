@@ -233,11 +233,11 @@ func TestPulls(t *testing.T) {
 	client := &http.Client{Transport: elsewhere{to}}
 	hub := Repo{GitHub, "github.com", "ada", "engine"}
 	lab := Repo{GitLab, "gitlab.com", "group/sub", "engine"}
-	got, err := Pulls(context.Background(), client, hub, "")
+	got, err := Pulls(context.Background(), client, hub, "", nil)
 	if want := (Pull{12, "Add the parser", "grace", "feature", "main", "https://github.com/ada/engine/pull/12", true, false, "https://avatars.githubusercontent.com/u/7?v=4"}); err != nil || len(got) != 2 || got[0] != want || !got[1].Fork {
 		t.Errorf("GitHub: %+v, %v", got, err)
 	}
-	got, err = Pulls(context.Background(), client, lab, "")
+	got, err = Pulls(context.Background(), client, lab, "", nil)
 	if want := (Pull{7, "Fix it", "ada", "hotfix", "main", "https://gitlab.com/group/sub/engine/-/merge_requests/7", false, false, ""}); err != nil || len(got) != 2 || got[0] != want || !got[1].Fork {
 		t.Errorf("GitLab: %+v, %v", got, err)
 	}

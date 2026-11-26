@@ -38,7 +38,9 @@ type Accounts struct {
 	// Login returns the name of the account a token is of.
 	Login func(kind forge.Kind, host, token string) (string, error)
 	// Pulls returns the requests to merge of a repository that are open.
-	Pulls func(repo forge.Repo) ([]forge.Pull, error)
+	// Read a page after another, those there are so far are given to
+	// sofar before each further page.
+	Pulls func(repo forge.Repo, sofar func([]forge.Pull)) ([]forge.Pull, error)
 	// Detail reads one of them, Open opens one, and Merge merges one, in
 	// one of the ways of forge.
 	Detail func(repo forge.Repo, number int) (*forge.PullDetail, error)

@@ -223,8 +223,13 @@ func TestTheRequestsToMerge(t *testing.T) {
 	s.Git("branch", "-q", "--set-upstream-to=origin/pushed", "pushed")
 	a, tt := open(t, s)
 	asked := 0
-	a.Accounts = &Accounts{Pulls: func(repo forge.Repo) ([]forge.Pull, error) {
+	a.Accounts = &Accounts{Pulls: func(repo forge.Repo, sofar func([]forge.Pull)) ([]forge.Pull, error) {
 		asked++
+		// The first time each page shows as it comes; read again, the
+		// list there is stays until all of the new one is read.
+		if first := asked == 1; (sofar != nil) != first {
+			t.Errorf("asked %d times, pages shown as they come: %v", asked, sofar != nil)
+		}
 		if repo.Path() != "ada/engine" {
 			t.Errorf("asked for %+v", repo)
 		}
@@ -330,7 +335,9 @@ func TestARequestInTheApp(t *testing.T) {
 			draft = to
 			return nil
 		},
-		Pulls: func(forge.Repo) ([]forge.Pull, error) { return append(slices.Clone(made), pull), nil },
+		Pulls: func(forge.Repo, func([]forge.Pull)) ([]forge.Pull, error) {
+			return append(slices.Clone(made), pull), nil
+		},
 		Detail: func(repo forge.Repo, number int) (*forge.PullDetail, error) {
 			pull := pull
 			pull.Draft = draft

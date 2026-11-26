@@ -74,10 +74,11 @@ func main() {
 			defer cancel()
 			return forge.Login(ctx, nil, kind, host, token)
 		}
-		s.Accounts.Pulls = func(repo forge.Repo) ([]forge.Pull, error) {
-			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		s.Accounts.Pulls = func(repo forge.Repo, sofar func([]forge.Pull)) ([]forge.Pull, error) {
+			// Long enough for the many pages of a repository with many.
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 			defer cancel()
-			return forge.Pulls(ctx, nil, repo, token(repo.Host))
+			return forge.Pulls(ctx, nil, repo, token(repo.Host), sofar)
 		}
 		within := func() (context.Context, context.CancelFunc) {
 			return context.WithTimeout(context.Background(), 30*time.Second)
