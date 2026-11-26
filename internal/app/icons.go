@@ -30,6 +30,8 @@ var (
 	// A window with a prompt.
 	// A disc, half of it dark.
 	iconAppearance = icon(`<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>`)
+	// A branch that comes back into another: a request to merge.
+	iconPull2 = icon(`<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/>`)
 	// A head and shoulders.
 	iconAccount = icon(`<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>`)
 	// A sheet over another, and a tick.

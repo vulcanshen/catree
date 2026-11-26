@@ -46,6 +46,8 @@ type Shell struct {
 	// and Accounts are the user's on their hosts.
 	Pictures Pictures
 	Accounts Accounts
+	// OpenURL opens a page in the user's browser.
+	OpenURL func(address string)
 	// OnTitle is called with the name of the repository shown, "" for none.
 	OnTitle func(name string)
 
@@ -102,6 +104,11 @@ func (s *Shell) Open(dir string) error {
 	a.Settings = s.Settings
 	a.OnSettings = s.set
 	a.Pictures, a.Accounts = &s.Pictures, &s.Accounts
+	a.OpenURL = func(address string) {
+		if s.OpenURL != nil {
+			s.OpenURL(address)
+		}
+	}
 	a.Commands = s.commands
 	a.fetched = s.Now() // the first fetch comes after the time between two
 	if s.Watch != nil {

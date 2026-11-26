@@ -33,6 +33,8 @@ type Accounts struct {
 	Save func(host, token string) error
 	// Login returns the name of the account a token is of.
 	Login func(kind forge.Kind, host, token string) (string, error)
+	// Pulls returns the requests to merge of a repository that are open.
+	Pulls func(repo forge.Repo) ([]forge.Pull, error)
 
 	rows map[string]*account
 	// The host being added, and of what kind.

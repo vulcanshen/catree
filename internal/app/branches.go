@@ -276,6 +276,7 @@ func (a *App) branchMenu(m *ui.Menu, ref git.Ref) {
 		a.later(func() { a.askRename(name) })
 	}
 	a.mergeItem(m, name)
+	a.pullItems(m, ref)
 	m.Separator()
 	if m.Item(locales.MenuDelete(name)).Disabled(ref.Head).Chosen() {
 		a.later(func() { a.deleteBranch(name) })

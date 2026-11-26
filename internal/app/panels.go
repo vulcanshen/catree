@@ -11,20 +11,27 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/graph"
 	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
-// A sideRow is a row of the sidebar: a section's title, or a ref.
+// A sideRow is a row of the sidebar: a section's title, a ref, or a
+// request to merge.
 type sideRow struct {
-	kind git.RefKind // of a section's refs
-	ref  *git.Ref
+	kind  git.RefKind // of a section's refs
+	label string      // the title of a section that is not of refs
+	ref   *git.Ref
+	pull  *forge.Pull
 }
 
 // title is that of a section, in the language shown.
 func (r sideRow) title() string {
+	if r.label != "" {
+		return r.label
+	}
 	switch r.kind {
 	case git.Branch:
 		return locales.SidebarBranches()
@@ -39,27 +46,36 @@ func (r sideRow) title() string {
 func (a *App) sidebar(c *ui.Context) {
 	t := c.Theme()
 	a.sideUI.Selected = &a.sideRow
-	a.sideUI.Header = func(i int) bool { return a.side[i].ref == nil }
+	a.sideUI.Header = func(i int) bool { return a.side[i].ref == nil && a.side[i].pull == nil }
 	a.sideUI.Label = func(i int) string {
 		if r := a.side[i].ref; r != nil {
 			return r.Name
+		}
+		if p := a.side[i].pull; p != nil {
+			return "#" + strconv.Itoa(p.Number) + " " + p.Title
 		}
 		return a.side[i].title()
 	}
 	ui.List(c.Key("sidebar"), &a.sideUI, len(a.side)).Fill().Padding(0, listInset).Label(locales.SidebarLabel()).Background(a.look.sidebar).
 		Rows(func(row ui.ListRow) {
 			rc, r := row.Context, a.side[row.Index]
+			if r.pull != nil {
+				a.pullRow(row, r.pull)
+				return
+			}
 			if r.ref == nil {
 				// The title of a section, after its mark: a trail of paw
 				// prints for the branches, the tag of the graph for tags.
 				ui.Row(rc).Padding(10, 12, 4, 10).Gap(5).AlignItems(ui.Center).FillWidth().
 					Background(a.look.sidebar).Children(func() {
-					switch r.kind {
-					case git.Branch:
+					switch {
+					case r.label != "":
+						ui.Icon(rc, iconPull2).FontSize(fs(13)).TextColor(t.TextMuted)
+					case r.kind == git.Branch:
 						ui.Box(rc).Size(fs(14), fs(14)).Draw(func(p *ui.Painter, b ui.Rect) {
 							drawTrail(p, b.X+b.W/2, b.Y+b.H/2, b.W, t.TextMuted)
 						})
-					case git.Tag:
+					case r.kind == git.Tag:
 						ui.Box(rc).Size(fs(13), fs(13)).Draw(func(p *ui.Painter, b ui.Rect) {
 							drawTag(p, b.X+b.W/2, b.Y+b.H/2, b.W, t.TextMuted)
 						})
@@ -82,6 +98,11 @@ func (a *App) sidebar(c *ui.Context) {
 				name := ui.Text(rc, r.ref.Name).MaxLines(1).Shrink(1)
 				if r.ref.Head {
 					name.Bold()
+				}
+				// The request that would merge it, by its number.
+				if p := a.pullOf(*r.ref); p != nil {
+					ui.Text(rc, "#"+strconv.Itoa(p.Number)).Font(mono()).FontSize(fs(11)).TextColor(t.Accent).Shrink(0).
+						Tooltip(locales.RequestTooltip(p.Title, p.Author, p.Branch, p.Base))
 				}
 				// How far the branch is from its upstream: commits to pull,
 				// commits to push: in the orange and the green of the theme.

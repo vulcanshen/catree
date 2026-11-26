@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -207,5 +208,75 @@ func TestRenameAndDeleteBranch(t *testing.T) {
 	click(t, tt, locales.UndoButton())
 	if branches(s) != "feature main" {
 		t.Errorf("branches %q after undoing the renaming", branches(s))
+	}
+}
+
+// The requests to merge that are open on the host show in the sidebar and
+// on their branches, whose menus open their pages, or the page that opens
+// one for a branch the remote has.
+func TestTheRequestsToMerge(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "https://github.com/ada/engine.git")
+	s.Git("branch", "pushed", "v1")
+	s.Git("update-ref", "refs/remotes/origin/pushed", "v1")
+	s.Git("branch", "-q", "--set-upstream-to=origin/pushed", "pushed")
+	a, tt := open(t, s)
+	asked := 0
+	a.Accounts = &Accounts{Pulls: func(repo forge.Repo) ([]forge.Pull, error) {
+		asked++
+		if repo.Path() != "ada/engine" {
+			t.Errorf("asked for %+v", repo)
+		}
+		return []forge.Pull{{Number: 12, Title: "Parse it all", Author: "grace", Branch: "feature", Base: "main", URL: "https://github.com/ada/engine/pull/12"}}, nil
+	}}
+	var opened []string
+	a.OpenURL = func(address string) { opened = append(opened, address) }
+	a.Load()
+	tt.Frame()
+	wantTexts(t, tt, locales.SidebarPulls("PR"), "Parse it all")
+	if n := strings.Count(strings.Join(tt.Texts(), "\n"), "#12"); n < 2 {
+		t.Errorf("#12 shows %d times: on the request and on its branch", n)
+	}
+	// Read again right after, the host is not asked again.
+	a.Load()
+	tt.Frame()
+	if asked != 1 {
+		t.Errorf("asked %d times", asked)
+	}
+
+	// A click shows the branch of the request; its menu opens its page.
+	click(t, tt, "Parse it all")
+	tt.Frame()
+	if got := a.chosenHash(); got != s.Git("rev-parse", "feature") {
+		t.Errorf("chosen %s", got)
+	}
+	choose(t, tt, "Parse it all", locales.MenuPullBrowse("PR", "12"))
+	// The branch has the same item; one without a request, on the remote,
+	// has the page that opens one; one not there has neither.
+	if err := tt.RightClick("feature"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.MenuPullBrowse("PR", "12")); err != nil {
+		t.Fatal(err, tt.Menu())
+	}
+	tt.Frame()
+	if err := tt.RightClick("pushed"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.MenuPullNew("PR", "pushed")); err != nil {
+		t.Fatal(err, tt.Menu())
+	}
+	tt.Frame()
+	want := []string{"https://github.com/ada/engine/pull/12", "https://github.com/ada/engine/pull/12", "https://github.com/ada/engine/compare/pushed?expand=1"}
+	if !slices.Equal(opened, want) {
+		t.Errorf("opened %q", opened)
+	}
+	if err := tt.RightClick("main"); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range tt.Menu() {
+		if strings.Contains(item, "PR") {
+			t.Errorf("main, which is on no remote, has %q", item)
+		}
 	}
 }

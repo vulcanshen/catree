@@ -1,0 +1,154 @@
+package app
+
+import (
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// How long the requests of a repository are believed before the host is
+// asked again, when the repository is read again.
+const pullsFor = 30 * time.Second
+
+// pullKind is what the host of the repository calls a request to merge:
+// PR on GitHub, MR on GitLab.
+func (a *App) pullKind() string {
+	if a.forge.Kind == forge.GitLab {
+		return "MR"
+	}
+	return "PR"
+}
+
+// loadPulls asks the host for the requests that are open, now and then:
+// they show in the sidebar, and on their branches.
+func (a *App) loadPulls() {
+	acc := a.Accounts
+	if a.forge.Host == "" || acc == nil || acc.Pulls == nil || a.pullsAsking || time.Since(a.pullsAt) < pullsFor {
+		return
+	}
+	a.pullsAsking = true
+	repo := a.forge
+	a.Go(func() {
+		pulls, err := acc.Pulls(repo)
+		a.Post(func() {
+			a.pullsAsking, a.pullsAt = false, time.Now()
+			if err != nil || repo != a.forge {
+				// Not said: a repository nobody may read has none to show.
+				return
+			}
+			a.pulls = pulls
+			a.setRefs(a.refs)
+		})
+	})
+}
+
+// pullOf is the request that would merge a branch, nil for none.
+func (a *App) pullOf(ref git.Ref) *forge.Pull {
+	name := ref.Name
+	switch ref.Kind {
+	case git.Branch:
+	case git.Remote:
+		_, name, _ = strings.Cut(name, "/")
+	default:
+		return nil
+	}
+	for i := range a.pulls {
+		if a.pulls[i].Branch == name {
+			return &a.pulls[i]
+		}
+	}
+	return nil
+}
+
+// pullRef is the branch of a request as the repository has it: its own,
+// or else the remote's.
+func (a *App) pullRef(p *forge.Pull) *git.Ref {
+	var found *git.Ref
+	for i := range a.refs {
+		ref := &a.refs[i]
+		if (ref.Kind == git.Branch || ref.Kind == git.Remote) && a.pullOf(*ref) == p {
+			if ref.Kind == git.Branch {
+				return ref
+			}
+			if found == nil {
+				found = ref
+			}
+		}
+	}
+	return found
+}
+
+// browse opens a page in the user's browser.
+func (a *App) browse(address string) {
+	if a.OpenURL != nil {
+		a.OpenURL(address)
+	}
+}
+
+// pullRow is a request in the sidebar: its number, its title and who
+// asks. A click shows its branch in the graph; two open its page.
+func (a *App) pullRow(row ui.ListRow, p *forge.Pull) {
+	rc := row.Context
+	t := rc.Theme()
+	line := ui.Row(rc).Padding(4, 12, 4, 6).Gap(6).AlignItems(ui.Center).FillWidth().
+		Tooltip(locales.RequestTooltip(p.Title, p.Author, p.Branch, p.Base)).Children(func() {
+		color := t.Accent
+		if p.Draft {
+			color = t.TextMuted
+		}
+		ui.Text(rc, "#"+strconv.Itoa(p.Number)).Font(mono()).FontSize(fs(11)).TextColor(color).Shrink(0).Margin(0, 0, 0, fs(17))
+		ui.Text(rc, p.Title).SingleLine().Grow(1).Shrink(1).Basis(0)
+	})
+	ref := a.pullRef(p)
+	if line.RowClicked() && ref != nil {
+		hash := ref.Hash
+		a.later(func() { a.reveal(hash) })
+	}
+	if line.RowDoubleClicked() {
+		a.browse(p.URL)
+	}
+	line.ContextMenu(func(m *ui.Menu) {
+		if m.Item(locales.MenuPullBrowse(a.pullKind(), strconv.Itoa(p.Number))).Chosen() {
+			a.browse(p.URL)
+		}
+		if ref != nil && !ref.Head {
+			name := ref.Name
+			if m.Item(locales.MenuCheckout(name)).Chosen() {
+				if ref.Kind == git.Remote {
+					a.later(func() { a.checkoutRemote(name) })
+				} else {
+					a.later(func() { a.checkout(name) })
+				}
+			}
+		}
+	})
+}
+
+// pullItems are the items of a branch's menu about its request: to see
+// the one there is, or to open one for a branch the remote has.
+func (a *App) pullItems(m *ui.Menu, ref git.Ref) {
+	if a.forge.Host == "" || a.OpenURL == nil {
+		return
+	}
+	if p := a.pullOf(ref); p != nil {
+		if m.Item(locales.MenuPullBrowse(a.pullKind(), strconv.Itoa(p.Number))).Chosen() {
+			a.browse(p.URL)
+		}
+		return
+	}
+	name := ref.Name
+	if ref.Kind == git.Remote {
+		_, name, _ = strings.Cut(name, "/")
+	} else if ref.Upstream == "" {
+		return // not on the host yet: pushed first
+	}
+	if m.Item(locales.MenuPullNew(a.pullKind(), name)).Chosen() {
+		a.browse(a.forge.NewPull(name))
+	}
+}

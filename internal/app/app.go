@@ -48,6 +48,13 @@ type App struct {
 	forge    forge.Repo
 	// Accounts are the user's on the hosts, nil for none to set.
 	Accounts *Accounts
+	// OpenURL opens a page in the user's browser.
+	OpenURL func(address string)
+	// The requests to merge that are open on the host, when they were
+	// asked for, and whether they are being.
+	pulls       []forge.Pull
+	pullsAt     time.Time
+	pullsAsking bool
 	// SetLocale shows the app in a language, the system's for "".
 	SetLocale        func(tag string)
 	fonts, codeFonts []string // the families of the system, once asked
@@ -198,7 +205,10 @@ func (a *App) Load(then ...func()) {
 			if load != a.loading {
 				return
 			}
-			a.forge = hosted
+			if a.forge != hosted {
+				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
+			}
+			a.loadPulls()
 			if err = firstError(err, statusErr); err != nil {
 				a.err = err
 				return
@@ -435,6 +445,12 @@ func (a *App) setRefs(refs []git.Ref) {
 			a.side = append(a.side, sideRow{kind: ref.Kind})
 		}
 		a.side = append(a.side, sideRow{ref: ref})
+	}
+	if len(a.pulls) > 0 {
+		a.side = append(a.side, sideRow{label: locales.SidebarPulls(a.pullKind())})
+		for i := range a.pulls {
+			a.side = append(a.side, sideRow{pull: &a.pulls[i]})
+		}
 	}
 }
 

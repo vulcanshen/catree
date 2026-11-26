@@ -67,6 +67,17 @@ func main() {
 			defer cancel()
 			return forge.Login(ctx, nil, kind, host, token)
 		}
+		s.Accounts.Pulls = func(repo forge.Repo) ([]forge.Pull, error) {
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			t, _ := token(repo.Host)
+			return forge.Pulls(ctx, nil, repo, t)
+		}
+		s.OpenURL = func(address string) {
+			if err := mygo.Shell.OpenExternal(address); err != nil {
+				log.Print(err)
+			}
+		}
 		// The tabs are the title bar: the window has none of its own.
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:         "Catree",

@@ -4479,3 +4479,73 @@ func AccountRemoveHost(host string) string { return In(i18n.Locale()).AccountRem
 func (msgs Messages) AccountRemoveHost(host string) string {
 	return Catalog.Format(msgs.locale, "accountRemoveHost", map[string]any{"host": host})
 }
+
+// SidebarPulls says "Open {kind}s"
+// in the language the app shows.
+//
+// Sidebar section: the pull requests (GitHub) or merge requests (GitLab)
+// that are open. {kind} is PR or MR.
+func SidebarPulls(kind string) string { return In(i18n.Locale()).SidebarPulls(kind) }
+
+// SidebarPulls says "Open {kind}s"
+// in the language of msgs.
+//
+// Sidebar section: the pull requests (GitHub) or merge requests (GitLab)
+// that are open. {kind} is PR or MR.
+func (msgs Messages) SidebarPulls(kind string) string {
+	return Catalog.Format(msgs.locale, "sidebarPulls", map[string]any{"kind": kind})
+}
+
+// RequestTooltip says "{title}\nby {author}: {branch} → {base}"
+// in the language the app shows.
+//
+// Tooltip of a pull or merge request: its title, who opened it, the branch
+// to merge and the branch it goes into.
+func RequestTooltip(title string, author string, branch string, base string) string {
+	return In(i18n.Locale()).RequestTooltip(title, author, branch, base)
+}
+
+// RequestTooltip says "{title}\nby {author}: {branch} → {base}"
+// in the language of msgs.
+//
+// Tooltip of a pull or merge request: its title, who opened it, the branch
+// to merge and the branch it goes into.
+func (msgs Messages) RequestTooltip(title string, author string, branch string, base string) string {
+	return Catalog.Format(msgs.locale, "requestTooltip", map[string]any{"title": title, "author": author, "branch": branch, "base": base})
+}
+
+// MenuPullBrowse says "Open {kind} #{number} in the browser"
+// in the language the app shows.
+//
+// Menu item of a pull or merge request, or of its branch: open its page in
+// the web browser. {kind} is PR or MR, {number} its number.
+func MenuPullBrowse(kind string, number string) string {
+	return In(i18n.Locale()).MenuPullBrowse(kind, number)
+}
+
+// MenuPullBrowse says "Open {kind} #{number} in the browser"
+// in the language of msgs.
+//
+// Menu item of a pull or merge request, or of its branch: open its page in
+// the web browser. {kind} is PR or MR, {number} its number.
+func (msgs Messages) MenuPullBrowse(kind string, number string) string {
+	return Catalog.Format(msgs.locale, "menuPullBrowse", map[string]any{"kind": kind, "number": number})
+}
+
+// MenuPullNew says "Open a {kind} for {name}…"
+// in the language the app shows.
+//
+// Menu item of a branch that has no pull or merge request yet: open the
+// host's page that creates one, in the web browser. {kind} is PR or MR,
+// {name} the branch.
+func MenuPullNew(kind string, name string) string { return In(i18n.Locale()).MenuPullNew(kind, name) }
+
+// MenuPullNew says "Open a {kind} for {name}…"
+// in the language of msgs.
+//
+// Menu item of a branch that has no pull or merge request yet: open the
+// host's page that creates one, in the web browser. {kind} is PR or MR,
+// {name} the branch.
+func (msgs Messages) MenuPullNew(kind string, name string) string {
+	return Catalog.Format(msgs.locale, "menuPullNew", map[string]any{"kind": kind, "name": name})
+}

@@ -181,3 +181,37 @@ func TestLogin(t *testing.T) {
 		t.Errorf("a bad token: %v", err)
 	}
 }
+
+func TestPulls(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Header.Get("X-Host") + r.URL.EscapedPath() + "?" + r.URL.RawQuery {
+		case "api.github.com/repos/ada/engine/pulls?state=open&per_page=100":
+			w.Write([]byte(`[{"number": 12, "title": "Add the parser", "html_url": "https://github.com/ada/engine/pull/12", "draft": true,
+				"user": {"login": "grace"}, "head": {"ref": "feature"}, "base": {"ref": "main"}}]`))
+		case "gitlab.com/api/v4/projects/group%2Fsub%2Fengine/merge_requests?state=opened&per_page=100":
+			w.Write([]byte(`[{"iid": 7, "title": "Fix it", "web_url": "https://gitlab.com/group/sub/engine/-/merge_requests/7",
+				"author": {"username": "ada"}, "source_branch": "hotfix", "target_branch": "main"}]`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	client := &http.Client{Transport: elsewhere{to}}
+	hub := Repo{GitHub, "github.com", "ada", "engine"}
+	lab := Repo{GitLab, "gitlab.com", "group/sub", "engine"}
+	got, err := Pulls(context.Background(), client, hub, "")
+	if want := (Pull{12, "Add the parser", "grace", "feature", "main", "https://github.com/ada/engine/pull/12", true}); err != nil || len(got) != 1 || got[0] != want {
+		t.Errorf("GitHub: %+v, %v", got, err)
+	}
+	got, err = Pulls(context.Background(), client, lab, "")
+	if want := (Pull{7, "Fix it", "ada", "hotfix", "main", "https://gitlab.com/group/sub/engine/-/merge_requests/7", false}); err != nil || len(got) != 1 || got[0] != want {
+		t.Errorf("GitLab: %+v, %v", got, err)
+	}
+	if got := hub.NewPull("fix/a b"); got != "https://github.com/ada/engine/compare/fix%2Fa%20b?expand=1" {
+		t.Error(got)
+	}
+	if got := lab.NewPull("fix/a"); got != "https://gitlab.com/group/sub/engine/-/merge_requests/new?merge_request%5Bsource_branch%5D=fix%2Fa" {
+		t.Error(got)
+	}
+}

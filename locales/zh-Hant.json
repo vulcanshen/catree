@@ -302,5 +302,9 @@
   "accountHostPlaceholder": "自架的主機，例如 git.example.com",
   "accountKind": "主機的種類",
   "accountAddHost": "加入主機",
-  "accountRemoveHost": "把 {host} 從清單移除"
+  "accountRemoveHost": "把 {host} 從清單移除",
+  "sidebarPulls": "開著的 {kind}",
+  "requestTooltip": "{title}\n{author} 開的：{branch} → {base}",
+  "menuPullBrowse": "在瀏覽器開啟 {kind} #{number}",
+  "menuPullNew": "為 {name} 開 {kind}…"
 }

@@ -1493,5 +1493,21 @@
   "accountRemoveHost": "Remove {host} from the list",
   "@accountRemoveHost": {
     "description": "Tooltip of the button that removes a self-hosted host from the Accounts page. {host} is its name."
+  },
+  "sidebarPulls": "Open {kind}s",
+  "@sidebarPulls": {
+    "description": "Sidebar section: the pull requests (GitHub) or merge requests (GitLab) that are open. {kind} is PR or MR."
+  },
+  "requestTooltip": "{title}\nby {author}: {branch} → {base}",
+  "@requestTooltip": {
+    "description": "Tooltip of a pull or merge request: its title, who opened it, the branch to merge and the branch it goes into."
+  },
+  "menuPullBrowse": "Open {kind} #{number} in the browser",
+  "@menuPullBrowse": {
+    "description": "Menu item of a pull or merge request, or of its branch: open its page in the web browser. {kind} is PR or MR, {number} its number."
+  },
+  "menuPullNew": "Open a {kind} for {name}…",
+  "@menuPullNew": {
+    "description": "Menu item of a branch that has no pull or merge request yet: open the host's page that creates one, in the web browser. {kind} is PR or MR, {name} the branch."
   }
 }
