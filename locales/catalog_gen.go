@@ -5696,14 +5696,14 @@ func (msgs Messages) PullFork() string {
 	return Catalog.Format(msgs.locale, "pullFork", nil)
 }
 
-// DraftPush says "{branch} is not on the remote yet. It is pushed first, then the {kind} is opened."
+// DraftPush says "The remote has not all of {branch} yet. It is pushed first, then the {kind} is opened."
 // in the language the app shows.
 //
 // Note in the dialog that opens a PR or MR, for a branch that only exists
 // locally. {branch} is the branch, {kind} is PR or MR.
 func DraftPush(branch string, kind string) string { return In(i18n.Locale()).DraftPush(branch, kind) }
 
-// DraftPush says "{branch} is not on the remote yet. It is pushed first, then the {kind} is opened."
+// DraftPush says "The remote has not all of {branch} yet. It is pushed first, then the {kind} is opened."
 // in the language of msgs.
 //
 // Note in the dialog that opens a PR or MR, for a branch that only exists

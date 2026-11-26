@@ -213,6 +213,8 @@ func (a *App) canOpenPull(ref git.Ref) (name string, unpushed, ok bool) {
 			return "", false, false // not on the host yet: pushed first
 		}
 		unpushed = true
+	case ref.Ahead > 0:
+		unpushed = inApp // the host has not all of it: no request of what it has
 	}
 	if inApp && len(a.pullBases(name)) == 0 {
 		return "", false, false

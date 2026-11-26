@@ -463,4 +463,23 @@ func TestARequestInTheApp(t *testing.T) {
 	if got := s.Git("rev-parse", "origin/local-only"); got != s.Git("rev-parse", "v1") {
 		t.Errorf("the remote has it at %s", got)
 	}
+
+	// So is one with commits the remote has not: the host would ask for
+	// what it has of the branch, which may be nothing new.
+	s.Git("checkout", "-q", "local-only")
+	s.Commit("One more", "more.txt", "more")
+	a.Load()
+	for _, ref := range a.refs {
+		if ref.Name == "local-only" {
+			if _, unpushed, ok := a.canOpenPull(ref); !ok || !unpushed {
+				t.Errorf("a branch ahead of the remote: to push %v, ok %v", unpushed, ok)
+			}
+		}
+	}
+	if err := a.repo.PushNew("local-only"); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("rev-parse", "origin/local-only"); got != s.Git("rev-parse", "local-only") {
+		t.Errorf("the remote has it at %s", got)
+	}
 }

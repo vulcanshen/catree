@@ -1806,7 +1806,7 @@
   "@pullFork": {
     "description": "Small tag on a row of the list of PRs or MRs: its branch is in a fork, a copy of the repository under another account, not in the repository itself. Keep the word fork."
   },
-  "draftPush": "{branch} is not on the remote yet. It is pushed first, then the {kind} is opened.",
+  "draftPush": "The remote has not all of {branch} yet. It is pushed first, then the {kind} is opened.",
   "@draftPush": {
     "description": "Note in the dialog that opens a PR or MR, for a branch that only exists locally. {branch} is the branch, {kind} is PR or MR."
   },
