@@ -3,6 +3,7 @@ package forge
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -145,5 +146,47 @@ func TestThePictureOfAnAccount(t *testing.T) {
 	// Gravatar's is another's than the host: not asked unless it may be.
 	if _, err := a.LookupAt(ctx, lab, "@eve@git.example.com", "https://secure.gravatar.com/avatar/abc"); err != ErrNoAvatar || len(asked) != 2 {
 		t.Errorf("%v, asked %q", err, asked)
+	}
+}
+
+// The repositories of an account are read a page after another, on
+// either kind of host, with the address git clones each from.
+func TestTheRepositoriesOfAnAccount(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer secret" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		switch r.Header.Get("X-Host") + r.URL.EscapedPath() + "?" + r.URL.RawQuery {
+		case "api.github.com/user/repos?sort=pushed&per_page=100&page=1":
+			var repos []string
+			for range 100 {
+				repos = append(repos, `{"full_name": "ada/engine", "clone_url": "https://github.com/ada/engine.git", "private": true, "description": "An engine"}`)
+			}
+			w.Write([]byte("[" + strings.Join(repos, ",") + "]"))
+		case "api.github.com/user/repos?sort=pushed&per_page=100&page=2":
+			w.Write([]byte(`[{"full_name": "ada/notes", "clone_url": "https://github.com/ada/notes.git"}]`))
+		case "gitlab.example/api/v4/projects?membership=true&order_by=last_activity_at&per_page=100&page=1":
+			w.Write([]byte(`[{"path_with_namespace": "group/sub/engine", "http_url_to_repo": "https://gitlab.example/group/sub/engine.git", "visibility": "internal"},
+				{"path_with_namespace": "group/open", "http_url_to_repo": "u", "visibility": "public"}]`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	client := &http.Client{Transport: elsewhere{to}}
+	ctx := context.Background()
+	var parts []int
+	got, err := Repos(ctx, client, GitHub, "github.com", "secret", func(repos []Listed) { parts = append(parts, len(repos)) })
+	if want := (Listed{"ada/engine", "https://github.com/ada/engine.git", "An engine", true}); err != nil || len(got) != 101 || got[0] != want || got[100].Private || !slices.Equal(parts, []int{100}) {
+		t.Errorf("GitHub: %d, %+v, %v, %v", len(got), got[:min(1, len(got))], parts, err)
+	}
+	got, err = Repos(ctx, client, GitLab, "gitlab.example", "secret", nil)
+	if want := (Listed{"group/sub/engine", "https://gitlab.example/group/sub/engine.git", "", true}); err != nil || len(got) != 2 || got[0] != want || got[1].Private {
+		t.Errorf("GitLab: %+v, %v", got, err)
+	}
+	if _, err := Repos(ctx, client, GitHub, "github.com", "wrong", nil); !errors.Is(err, ErrRefused) {
+		t.Errorf("a token refused: %v", err)
 	}
 }

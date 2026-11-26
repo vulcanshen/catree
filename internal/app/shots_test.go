@@ -156,7 +156,17 @@ func TestShots(t *testing.T) {
 	shot(tt, "tab")
 	tt.Release(r.X+r.W/2+40, r.Y+r.H/2)
 
-	// The dialog that clones a repository.
+	// The dialog that clones a repository, with those of the account.
+	s.Accounts.Repos = func(kind forge.Kind, host string, sofar func([]forge.Listed)) ([]forge.Listed, error) {
+		if host != "github.com" {
+			return nil, nil
+		}
+		return []forge.Listed{
+			{Path: "ada/engine", Clone: "https://github.com/ada/engine.git"},
+			{Path: "ada/notes", Clone: "https://github.com/ada/notes.git", Private: true},
+			{Path: "analytical/difference-engine", Clone: "https://github.com/analytical/difference-engine.git"},
+		}, nil
+	}
 	s.AskClone()
 	s.cloning.address, s.cloning.parent = "https://github.com/ada/engine.git", "/Users/ada/code"
 	tt.Frame()

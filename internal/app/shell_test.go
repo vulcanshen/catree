@@ -11,6 +11,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
@@ -436,5 +437,56 @@ func TestTheWindowWatchesALinkedWorktree(t *testing.T) {
 	tabs[0].Close()
 	if stopped != 2 {
 		t.Errorf("%d watches stopped", stopped)
+	}
+}
+
+// The dialog that clones lists the repositories of the accounts signed
+// in: a click takes the address of one, and what is typed finds one.
+func TestCloneOneOfTheAccountsRepositories(t *testing.T) {
+	s, tt := shell(t)
+	var asked []string
+	s.Accounts.Repos = func(kind forge.Kind, host string, sofar func([]forge.Listed)) ([]forge.Listed, error) {
+		asked = append(asked, string(kind)+" "+host)
+		switch host {
+		case "github.com":
+			return []forge.Listed{
+				{Path: "ada/engine", Clone: "https://github.com/ada/engine.git", Private: true},
+				{Path: "ada/notes", Clone: "https://github.com/ada/notes.git", About: "What was said"},
+			}, nil
+		case "gitlab.com":
+			return nil, nil // nobody signed in there
+		}
+		return nil, forge.ErrRefused
+	}
+	s.AskClone()
+	tt.Frame()
+	tt.Frame()
+	if want := []string{"github github.com", "gitlab gitlab.com"}; !slices.Equal(asked, want) {
+		t.Errorf("asked %q", asked)
+	}
+	wantTexts(t, tt, locales.CloneYours(), "ada/engine", "ada/notes", locales.ClonePrivate(), "github.com")
+	click(t, tt, "ada/notes")
+	tt.Frame()
+	d := &s.cloning
+	if d.address != "https://github.com/ada/notes.git" || d.name != "notes" {
+		t.Fatalf("picked: %q, named %q", d.address, d.name)
+	}
+	// What is typed is looked for in their names and in what is said.
+	d.find = "ENGINE"
+	tt.Frame()
+	if tt.HasText("ada/notes") || !tt.HasText("ada/engine") {
+		t.Error("finding engine:", tt.Texts())
+	}
+	d.find = "nothing like it"
+	tt.Frame()
+	wantTexts(t, tt, locales.CloneNoneFound())
+
+	// With nobody signed in anywhere, the dialog is as it was.
+	s.Accounts.Repos = func(forge.Kind, string, func([]forge.Listed)) ([]forge.Listed, error) { return nil, nil }
+	s.AskClone()
+	tt.Frame()
+	tt.Frame()
+	if tt.HasText(locales.CloneYours()) {
+		t.Error("a list of no repositories shows")
 	}
 }

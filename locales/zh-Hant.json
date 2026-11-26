@@ -393,5 +393,11 @@
   "reviewMarkReady": "轉成正式",
   "reviewMakeDraft": "轉回草稿",
   "reviewChanging": "變更中…",
-  "reviewChecks": "審查與 CI 檢查"
+  "reviewChecks": "審查與 CI 檢查",
+  "cloneYours": "你的 repo",
+  "cloneAsking": "向你的帳號查詢中…",
+  "cloneFind": "搜尋你的 repo",
+  "cloneNoneFound": "你的 repo 裡沒有符合的。",
+  "cloneMoreFound": "還有 {count} 個，輸入部分名稱可以找到。",
+  "clonePrivate": "私有"
 }

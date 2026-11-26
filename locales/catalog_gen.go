@@ -5903,3 +5903,99 @@ func ReviewChecks() string { return In(i18n.Locale()).ReviewChecks() }
 func (msgs Messages) ReviewChecks() string {
 	return Catalog.Format(msgs.locale, "reviewChecks", nil)
 }
+
+// CloneYours says "Your repositories"
+// in the language the app shows.
+//
+// Label, in the clone dialog, of the list of repositories of the accounts
+// the user is signed in with.
+func CloneYours() string { return In(i18n.Locale()).CloneYours() }
+
+// CloneYours says "Your repositories"
+// in the language of msgs.
+//
+// Label, in the clone dialog, of the list of repositories of the accounts
+// the user is signed in with.
+func (msgs Messages) CloneYours() string {
+	return Catalog.Format(msgs.locale, "cloneYours", nil)
+}
+
+// CloneAsking says "Asking your accounts…"
+// in the language the app shows.
+//
+// Shown in the clone dialog while the hosts are asked for the user's
+// repositories.
+func CloneAsking() string { return In(i18n.Locale()).CloneAsking() }
+
+// CloneAsking says "Asking your accounts…"
+// in the language of msgs.
+//
+// Shown in the clone dialog while the hosts are asked for the user's
+// repositories.
+func (msgs Messages) CloneAsking() string {
+	return Catalog.Format(msgs.locale, "cloneAsking", nil)
+}
+
+// CloneFind says "Search your repositories"
+// in the language the app shows.
+//
+// Placeholder of the field that narrows the list of the user's repositories
+// in the clone dialog.
+func CloneFind() string { return In(i18n.Locale()).CloneFind() }
+
+// CloneFind says "Search your repositories"
+// in the language of msgs.
+//
+// Placeholder of the field that narrows the list of the user's repositories
+// in the clone dialog.
+func (msgs Messages) CloneFind() string {
+	return Catalog.Format(msgs.locale, "cloneFind", nil)
+}
+
+// CloneNoneFound says "None of your repositories match."
+// in the language the app shows.
+//
+// Shown in the clone dialog when the search matches none of the user's
+// repositories.
+func CloneNoneFound() string { return In(i18n.Locale()).CloneNoneFound() }
+
+// CloneNoneFound says "None of your repositories match."
+// in the language of msgs.
+//
+// Shown in the clone dialog when the search matches none of the user's
+// repositories.
+func (msgs Messages) CloneNoneFound() string {
+	return Catalog.Format(msgs.locale, "cloneNoneFound", nil)
+}
+
+// CloneMoreFound says "{count} more. Type part of a name to find one."
+// in the language the app shows.
+//
+// Shown at the end of the list of the user's repositories when not all are
+// shown; {count} is how many are left out.
+func CloneMoreFound(count string) string { return In(i18n.Locale()).CloneMoreFound(count) }
+
+// CloneMoreFound says "{count} more. Type part of a name to find one."
+// in the language of msgs.
+//
+// Shown at the end of the list of the user's repositories when not all are
+// shown; {count} is how many are left out.
+func (msgs Messages) CloneMoreFound(count string) string {
+	return Catalog.Format(msgs.locale, "cloneMoreFound", map[string]any{"count": count})
+}
+
+// ClonePrivate says "private"
+// in the language the app shows.
+//
+// Small mark beside a repository only its members can see, in the clone
+// dialog.
+func ClonePrivate() string { return In(i18n.Locale()).ClonePrivate() }
+
+// ClonePrivate says "private"
+// in the language of msgs.
+//
+// Small mark beside a repository only its members can see, in the clone
+// dialog.
+func (msgs Messages) ClonePrivate() string {
+	return Catalog.Format(msgs.locale, "clonePrivate", nil)
+}

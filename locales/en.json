@@ -1857,5 +1857,29 @@
   "reviewChecks": "Reviews and checks",
   "@reviewChecks": {
     "description": "Heading over the list of who approved a pull request and of the CI checks that ran on it."
+  },
+  "cloneYours": "Your repositories",
+  "@cloneYours": {
+    "description": "Label, in the clone dialog, of the list of repositories of the accounts the user is signed in with."
+  },
+  "cloneAsking": "Asking your accounts…",
+  "@cloneAsking": {
+    "description": "Shown in the clone dialog while the hosts are asked for the user's repositories."
+  },
+  "cloneFind": "Search your repositories",
+  "@cloneFind": {
+    "description": "Placeholder of the field that narrows the list of the user's repositories in the clone dialog."
+  },
+  "cloneNoneFound": "None of your repositories match.",
+  "@cloneNoneFound": {
+    "description": "Shown in the clone dialog when the search matches none of the user's repositories."
+  },
+  "cloneMoreFound": "{count} more. Type part of a name to find one.",
+  "@cloneMoreFound": {
+    "description": "Shown at the end of the list of the user's repositories when not all are shown; {count} is how many are left out."
+  },
+  "clonePrivate": "private",
+  "@clonePrivate": {
+    "description": "Small mark beside a repository only its members can see, in the clone dialog."
   }
 }

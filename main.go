@@ -80,6 +80,15 @@ func main() {
 			defer cancel()
 			return forge.Pulls(ctx, nil, repo, token(repo.Host), sofar)
 		}
+		s.Accounts.Repos = func(kind forge.Kind, host string, sofar func([]forge.Listed)) ([]forge.Listed, error) {
+			tok := token(host)
+			if tok == "" {
+				return nil, nil
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+			defer cancel()
+			return forge.Repos(ctx, nil, kind, host, tok, sofar)
+		}
 		within := func() (context.Context, context.CancelFunc) {
 			return context.WithTimeout(context.Background(), 30*time.Second)
 		}
