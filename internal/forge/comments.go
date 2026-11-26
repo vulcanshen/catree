@@ -2,6 +2,7 @@ package forge
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -104,6 +105,12 @@ func Say(ctx context.Context, client *http.Client, repo Repo, token string, numb
 		switch what {
 		case SayApprove:
 			if err := call(ctx, client, http.MethodPost, base+"/approve", token, struct{}{}, nil); err != nil {
+				// GitLab answers as to a token it does not take when the
+				// approval is not the account's to give: given already, or
+				// of its own request.
+				if errors.Is(err, ErrRefused) {
+					return &ErrNotAllowed{Why: "the approval is given already, or is not this account's to give"}
+				}
 				return err
 			}
 			if body == "" {

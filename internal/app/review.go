@@ -207,7 +207,15 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 			button(forge.SayComment, locales.ReviewComment(), locales.ReviewSending(), true, empty)
 			// A review is of what somebody else wrote.
 			if !a.mine(v.detail.Author) && !v.detail.Draft {
-				button(forge.SayApprove, locales.ReviewApprove(), locales.ReviewSending(), false, false)
+				// Given once: it says so then, in place of the way to.
+				given := slices.ContainsFunc(v.detail.Reviews, func(r forge.Review) bool {
+					return r.State == forge.ReviewApproved && a.mine(r.User)
+				})
+				if given {
+					ui.Button(c, locales.ReviewApproved()).Disabled(true)
+				} else {
+					button(forge.SayApprove, locales.ReviewApprove(), locales.ReviewSending(), false, false)
+				}
 				if a.forge.Kind != forge.GitLab {
 					button(forge.SayChanges, locales.ReviewAskChanges(), locales.ReviewSending(), false, empty)
 				}

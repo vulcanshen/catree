@@ -6279,3 +6279,19 @@ func ReviewLinesSaid(count string) string { return In(i18n.Locale()).ReviewLines
 func (msgs Messages) ReviewLinesSaid(count string) string {
 	return Catalog.Format(msgs.locale, "reviewLinesSaid", map[string]any{"count": count})
 }
+
+// ReviewApproved says "Approved"
+// in the language the app shows.
+//
+// Shown, disabled, in place of the Approve button once the signed-in user
+// has approved the pull request.
+func ReviewApproved() string { return In(i18n.Locale()).ReviewApproved() }
+
+// ReviewApproved says "Approved"
+// in the language of msgs.
+//
+// Shown, disabled, in place of the Approve button once the signed-in user
+// has approved the pull request.
+func (msgs Messages) ReviewApproved() string {
+	return Catalog.Format(msgs.locale, "reviewApproved", nil)
+}

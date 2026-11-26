@@ -330,6 +330,7 @@ func TestARequestInTheApp(t *testing.T) {
 	pull.Avatar = "https://avatars.example/grace"
 	talk := []forge.Comment{{Author: "ada", Body: "Does it read **empty** files?"}, {Author: "bob", State: forge.ReviewChanges, Body: "Not yet."}}
 	var sent []string
+	approved := false // by the account signed in
 	onLines := []forge.LineComment{{Thread: "7", Path: "remote.txt", Line: 1, Author: "bob", Body: "Why this line?"},
 		{Thread: "9", Path: "elsewhere.txt", Line: 3, Author: "bob", Body: "Not here."}}
 	var wrote []string
@@ -357,6 +358,9 @@ func TestARequestInTheApp(t *testing.T) {
 				state = forge.ReviewApproved
 			}
 			talk = append(talk, forge.Comment{Author: "me", Body: body, State: state})
+			if what == forge.SayApprove {
+				approved = true
+			}
 			return nil
 		},
 		SetDraft: func(repo forge.Repo, d *forge.PullDetail, to bool) error {
@@ -373,9 +377,13 @@ func TestARequestInTheApp(t *testing.T) {
 		Detail: func(repo forge.Repo, number int) (*forge.PullDetail, error) {
 			pull := pull
 			pull.Draft = draft
+			reviews := []forge.Review{{User: "ada", State: forge.ReviewApproved}}
+			if approved {
+				reviews = append(reviews, forge.Review{User: "me", State: forge.ReviewApproved})
+			}
 			return &forge.PullDetail{Pull: pull, Body: "Because it must.", State: state, Head: head, Merge: ready, Denied: denied,
 				Checks:  []forge.Check{{Name: "unit tests", State: forge.CheckPassed, URL: "https://ci/1"}, {Name: "lint", State: forge.CheckFailed}},
-				Reviews: []forge.Review{{User: "ada", State: forge.ReviewApproved}}}, nil
+				Reviews: reviews}, nil
 		},
 		Open: func(repo forge.Repo, n forge.NewPull) (*forge.Pull, error) {
 			opened = append(opened, n)
@@ -513,6 +521,7 @@ func TestARequestInTheApp(t *testing.T) {
 	tt.Frame()
 	click(t, tt, locales.ReviewComment())
 	tt.Frame()
+	a.account(a.forge.Host).login = "me"
 	click(t, tt, locales.ReviewApprove())
 	tt.Frame()
 	tt.Frame()
@@ -520,6 +529,14 @@ func TestARequestInTheApp(t *testing.T) {
 		t.Errorf("sent %q, writing %q, %d written", sent, v.saying.text(), len(v.talk))
 	}
 	wantTexts(t, tt, locales.ReviewTabTalkOf("4"), "It does now.", locales.ReviewSaidApproved())
+	// Given once, the approval says so in place of the way to give it.
+	if a.viewing != v {
+		v = a.viewing
+	}
+	wantTexts(t, tt, locales.ReviewApproved())
+	if tt.Click(locales.ReviewApprove()) == nil {
+		t.Error("an approval given can be given again")
+	}
 	if a.viewing != v {
 		v = a.viewing
 	}
