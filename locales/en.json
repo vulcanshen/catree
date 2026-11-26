@@ -1954,8 +1954,8 @@
   "@reviewLinesSaid": {
     "description": "Accessible label of the small count beside a file of a pull request: how many comments were written on its lines."
   },
-  "reviewApproved": "Approved",
-  "@reviewApproved": {
-    "description": "Shown, disabled, in place of the Approve button once the signed-in user has approved the pull request."
+  "reviewWithdraw": "Withdraw approval",
+  "@reviewWithdraw": {
+    "description": "Button shown in place of Approve once the signed-in user has approved the pull request: it takes the approval back."
   }
 }

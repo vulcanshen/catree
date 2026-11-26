@@ -95,7 +95,7 @@ func (a *App) loadTalk(v *viewing) {
 func (a *App) say(v *viewing, what string) {
 	acc := a.Accounts
 	body := strings.TrimSpace(v.saying.text())
-	if acc == nil || acc.Say == nil || v.sending != "" || body == "" && what != forge.SayApprove {
+	if acc == nil || acc.Say == nil || v.sending != "" || body == "" && what != forge.SayApprove && what != forge.SayWithdraw {
 		return
 	}
 	v.sending, v.sayErr = what, ""
@@ -113,8 +113,11 @@ func (a *App) say(v *viewing, what string) {
 				v.sayErr = a.forgeError(err)
 				return
 			}
-			v.saying.set("")
-			v.reading = false
+			if what != forge.SayWithdraw {
+				// Taken back, an approval sends nothing of what is written.
+				v.saying.set("")
+				v.reading = false
+			}
 			if terr == nil && talk != nil {
 				v.talk, v.talkOf = talk, true
 			}
@@ -207,12 +210,12 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 			button(forge.SayComment, locales.ReviewComment(), locales.ReviewSending(), true, empty)
 			// A review is of what somebody else wrote.
 			if !a.mine(v.detail.Author) && !v.detail.Draft {
-				// Given once: it says so then, in place of the way to.
+				// Given once, it is taken back from where it was given.
 				given := slices.ContainsFunc(v.detail.Reviews, func(r forge.Review) bool {
 					return r.State == forge.ReviewApproved && a.mine(r.User)
 				})
 				if given {
-					ui.Button(c, locales.ReviewApproved()).Disabled(true)
+					button(forge.SayWithdraw, locales.ReviewWithdraw(), locales.ReviewSending(), false, false)
 				} else {
 					button(forge.SayApprove, locales.ReviewApprove(), locales.ReviewSending(), false, false)
 				}

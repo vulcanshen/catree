@@ -6280,18 +6280,18 @@ func (msgs Messages) ReviewLinesSaid(count string) string {
 	return Catalog.Format(msgs.locale, "reviewLinesSaid", map[string]any{"count": count})
 }
 
-// ReviewApproved says "Approved"
+// ReviewWithdraw says "Withdraw approval"
 // in the language the app shows.
 //
-// Shown, disabled, in place of the Approve button once the signed-in user
-// has approved the pull request.
-func ReviewApproved() string { return In(i18n.Locale()).ReviewApproved() }
+// Button shown in place of Approve once the signed-in user has approved the
+// pull request: it takes the approval back.
+func ReviewWithdraw() string { return In(i18n.Locale()).ReviewWithdraw() }
 
-// ReviewApproved says "Approved"
+// ReviewWithdraw says "Withdraw approval"
 // in the language of msgs.
 //
-// Shown, disabled, in place of the Approve button once the signed-in user
-// has approved the pull request.
-func (msgs Messages) ReviewApproved() string {
-	return Catalog.Format(msgs.locale, "reviewApproved", nil)
+// Button shown in place of Approve once the signed-in user has approved the
+// pull request: it takes the approval back.
+func (msgs Messages) ReviewWithdraw() string {
+	return Catalog.Format(msgs.locale, "reviewWithdraw", nil)
 }

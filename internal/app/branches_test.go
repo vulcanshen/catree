@@ -358,8 +358,12 @@ func TestARequestInTheApp(t *testing.T) {
 				state = forge.ReviewApproved
 			}
 			talk = append(talk, forge.Comment{Author: "me", Body: body, State: state})
-			if what == forge.SayApprove {
+			switch what {
+			case forge.SayApprove:
 				approved = true
+			case forge.SayWithdraw:
+				approved = false
+				talk = talk[:len(talk)-1]
 			}
 			return nil
 		},
@@ -533,10 +537,29 @@ func TestARequestInTheApp(t *testing.T) {
 	if a.viewing != v {
 		v = a.viewing
 	}
-	wantTexts(t, tt, locales.ReviewApproved())
 	if tt.Click(locales.ReviewApprove()) == nil {
 		t.Error("an approval given can be given again")
 	}
+	v.saying.set("kept")
+	tt.Frame()
+	click(t, tt, locales.ReviewWithdraw())
+	tt.Frame()
+	tt.Frame()
+	if a.viewing != v {
+		v = a.viewing
+	}
+	if approved || sent[len(sent)-1] != "withdraw #12: kept" || v.saying.text() != "kept" {
+		t.Errorf("taken back: %v, %q, writing %q", approved, sent, v.saying.text())
+	}
+	wantTexts(t, tt, locales.ReviewApprove())
+	v.saying.set("")
+	click(t, tt, locales.ReviewApprove())
+	tt.Frame()
+	tt.Frame()
+	if a.viewing != v {
+		v = a.viewing
+	}
+	sent = sent[:3]
 	if a.viewing != v {
 		v = a.viewing
 	}

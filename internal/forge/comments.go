@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -26,6 +27,8 @@ const (
 	SayComment = "comment" // only what is written
 	SayApprove = "approve" // that it may be merged
 	SayChanges = "changes" // that it may not, as it is: GitHub's alone
+	// SayWithdraw takes back the approval the account gave.
+	SayWithdraw = "withdraw"
 )
 
 // Comments returns what was written on a request, the oldest first: the
@@ -118,11 +121,37 @@ func Say(ctx context.Context, client *http.Client, repo Repo, token string, numb
 			}
 		case SayChanges:
 			return &ErrNotAllowed{Why: "GitLab has no review that asks for changes"}
+		case SayWithdraw:
+			return call(ctx, client, http.MethodPost, base+"/unapprove", token, struct{}{}, nil)
 		}
 		return call(ctx, client, http.MethodPost, base+"/notes", token, map[string]string{"body": body}, nil)
 	}
 	base := fmt.Sprintf("%s/repos/%s", repo.api(), repo.Path())
 	switch what {
+	case SayWithdraw:
+		// GitHub has a review dismissed: the last of the account's that
+		// approves, which it has to be told of by its number.
+		login, err := Login(ctx, client, repo.Kind, repo.Host, token)
+		if err != nil {
+			return err
+		}
+		var reviews []struct {
+			ID    int    `json:"id"`
+			State string `json:"state"`
+			User  struct {
+				Login string `json:"login"`
+			} `json:"user"`
+		}
+		if err := call(ctx, client, http.MethodGet, fmt.Sprintf("%s/pulls/%d/reviews?per_page=100", base, number), token, nil, &reviews); err != nil {
+			return err
+		}
+		for i := len(reviews) - 1; i >= 0; i-- {
+			if r := reviews[i]; r.State == "APPROVED" && strings.EqualFold(r.User.Login, login) {
+				return call(ctx, client, http.MethodPut, fmt.Sprintf("%s/pulls/%d/reviews/%d/dismissals", base, number, r.ID), token,
+					map[string]string{"message": "Approval withdrawn.", "event": "DISMISS"}, nil)
+			}
+		}
+		return &ErrNotAllowed{Why: "this account has no approval to take back"}
 	case SayApprove:
 		return call(ctx, client, http.MethodPost, fmt.Sprintf("%s/pulls/%d/reviews", base, number), token, map[string]string{"event": "APPROVE", "body": body}, nil)
 	case SayChanges:

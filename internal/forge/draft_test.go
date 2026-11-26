@@ -197,19 +197,21 @@ func TestWhatIsWrittenOnARequest(t *testing.T) {
 	var sent []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		at := r.Header.Get("X-Host") + r.URL.EscapedPath()
-		if r.Method == http.MethodPost {
+		if r.Method == http.MethodPost || r.Method == http.MethodPut {
 			body, _ := io.ReadAll(r.Body)
 			sent = append(sent, at+" "+string(body))
 			w.Write([]byte("{}"))
 			return
 		}
 		switch at {
+		case "api.github.com/user":
+			w.Write([]byte(`{"login": "Ada"}`))
 		case "api.github.com/repos/ada/engine/issues/12/comments":
 			w.Write([]byte(`[{"body": "Second", "created_at": "2026-01-03T10:00:00Z", "user": {"login": "bob", "avatar_url": "https://a/2"}}]`))
 		case "api.github.com/repos/ada/engine/pulls/12/reviews":
 			w.Write([]byte(`[{"body": "First", "state": "CHANGES_REQUESTED", "submitted_at": "2026-01-02T10:00:00Z", "user": {"login": "ada"}},
 				{"body": "", "state": "COMMENTED", "submitted_at": "2026-01-02T11:00:00Z", "user": {"login": "eve"}},
-				{"body": "", "state": "APPROVED", "submitted_at": "2026-01-04T10:00:00Z", "user": {"login": "ada"}}]`))
+				{"id": 33, "body": "", "state": "APPROVED", "submitted_at": "2026-01-04T10:00:00Z", "user": {"login": "ada"}}]`))
 		case "gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/notes":
 			w.Write([]byte(`[{"body": "added 1 commit", "system": true, "author": {"username": "ada"}},
 				{"body": "On a line", "type": "DiffNote", "author": {"username": "ada"}},
@@ -248,6 +250,14 @@ func TestWhatIsWrittenOnARequest(t *testing.T) {
 	if err := Say(ctx, client, lab, "", 7, SayChanges, "No"); err == nil {
 		t.Error("GitLab was asked for changes")
 	}
+	// An approval is taken back: GitLab's by itself, GitHub's by the
+	// number of the account's review that gave it.
+	if err := Say(ctx, client, lab, "", 7, SayWithdraw, ""); err != nil {
+		t.Error(err)
+	}
+	if err := Say(ctx, client, hub, "", 12, SayWithdraw, ""); err != nil {
+		t.Error(err)
+	}
 	want := []string{
 		`api.github.com/repos/ada/engine/issues/12/comments {"body":"Hi"}`,
 		`api.github.com/repos/ada/engine/pulls/12/reviews {"body":"","event":"APPROVE"}`,
@@ -255,6 +265,8 @@ func TestWhatIsWrittenOnARequest(t *testing.T) {
 		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/notes {"body":"Hi"}`,
 		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/approve {}`,
 		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/notes {"body":"Yes"}`,
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/unapprove {}`,
+		`api.github.com/repos/ada/engine/pulls/12/reviews/33/dismissals {"event":"DISMISS","message":"Approval withdrawn."}`,
 	}
 	if !slices.Equal(sent, want) {
 		t.Errorf("sent:\n%s", strings.Join(sent, "\n"))
