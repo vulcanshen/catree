@@ -1,6 +1,11 @@
 package app
 
-import "github.com/egoist/mygo/ui"
+import (
+	"math"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
 
 // The toolbar's icons, drawn for the app: outlines in a square of 24,
 // which take the color of the text around them.
@@ -45,14 +50,33 @@ var (
 
 // toolButton is a button of the toolbar: its icon over its label. It
 // reports a click.
-func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled bool, turning ...bool) bool {
-	// What the button started and is not done with turns in its place.
+// How the icon of a button moves while what it started is under way.
+const (
+	moveTurn = "turn" // around itself, as the arrows of a fetch
+	moveDown = "down" // down and back, as the arrow of a pull
+	moveUp   = "up"   // up and back, as the arrow of a push
+)
+
+func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled bool, moving ...string) bool {
+	// The icon itself moves: it says what is under way, not only that
+	// something is.
 	mark := func() {
-		if len(turning) > 0 && turning[0] {
-			ui.Spinner(c).FontSize(fs(18)).Label(label)
+		e := ui.Icon(c, icon).FontSize(fs(18))
+		if len(moving) == 0 || moving[0] == "" {
 			return
 		}
-		ui.Icon(c, icon).FontSize(fs(18))
+		switch moving[0] {
+		case moveTurn:
+			e.Rotate(e.Loop("turn", time.Second, ui.Linear) * 360)
+		case moveDown, moveUp:
+			// There and back, once a turn of the loop.
+			at := e.Loop("go", 900*time.Millisecond, ui.Linear)
+			far := (1 - float32(math.Abs(float64(2*at-1)))) * fs(3)
+			if moving[0] == moveUp {
+				far = -far
+			}
+			e.Translate(0, far)
+		}
 	}
 	if compactTools {
 		// The icon alone: its word is said under the pointer.

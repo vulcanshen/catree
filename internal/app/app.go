@@ -964,13 +964,13 @@ func (a *App) toolbar(c *ui.Context) {
 			a.Redo()
 		}
 		ui.Divider(c).Vertical()
-		if toolButton(c, iconFetch, locales.FetchButton(), locales.FetchTooltip(), !a.busy, a.working == locales.Fetching()) {
+		if toolButton(c, iconFetch, locales.FetchButton(), locales.FetchTooltip(), !a.busy, a.moving(locales.Fetching(), moveTurn)) {
 			a.fetch()
 		}
-		if toolButton(c, iconPull, locales.PullButton(), locales.PullTooltip(), !a.busy, a.working == locales.Pulling()) {
+		if toolButton(c, iconPull, locales.PullButton(), locales.PullTooltip(), !a.busy, a.moving(locales.Pulling(), moveDown)) {
 			a.pull()
 		}
-		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), !a.busy, a.working == locales.Pushing()) {
+		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), !a.busy, a.moving(locales.Pushing(), moveUp)) {
 			a.push()
 		}
 		ui.Divider(c).Vertical()
@@ -986,7 +986,6 @@ func (a *App) toolbar(c *ui.Context) {
 		} else if a.working != "" {
 			// What is under way, and how far git says it is.
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).Shrink(1).Basis(0).Children(func() {
-				ui.Spinner(c).FontSize(fs(14)).Shrink(0)
 				ui.Text(c, a.working).TextColor(t.TextMuted).Shrink(0).SingleLine()
 				if a.progress != "" {
 					ui.Text(c, a.progress).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).SingleLine()
@@ -1015,6 +1014,15 @@ const (
 	defaultHistoryPct  = 38
 	defaultTerminalPct = 62
 )
+
+// moving is how the icon of a button moves: as move says while what is
+// under way is what the button started, and not at all otherwise.
+func (a *App) moving(working, move string) string {
+	if a.working == working {
+		return move
+	}
+	return ""
+}
 
 // OpenSettings opens the dialog of the settings.
 func (a *App) OpenSettings() { a.settingsUI = true }
