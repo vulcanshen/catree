@@ -4340,14 +4340,14 @@ func (msgs Messages) AccountHost() string {
 	return Catalog.Format(msgs.locale, "accountHost", nil)
 }
 
-// AccountHostPlaceholder says "git.example.com"
+// AccountHostPlaceholder says "git.example.com or http://10.0.0.5:8080"
 // in the language the app shows.
 //
 // Placeholder of the field where the name of a self-hosted GitLab or GitHub
 // Enterprise is typed.
 func AccountHostPlaceholder() string { return In(i18n.Locale()).AccountHostPlaceholder() }
 
-// AccountHostPlaceholder says "git.example.com"
+// AccountHostPlaceholder says "git.example.com or http://10.0.0.5:8080"
 // in the language of msgs.
 //
 // Placeholder of the field where the name of a self-hosted GitLab or GitHub
@@ -4756,4 +4756,20 @@ func SidebarSignInTooltip(kind string) string { return In(i18n.Locale()).Sidebar
 // MR.
 func (msgs Messages) SidebarSignInTooltip(kind string) string {
 	return Catalog.Format(msgs.locale, "sidebarSignInTooltip", map[string]any{"kind": kind})
+}
+
+// AccountPlain says "This host is reached over plain http, not https: your token and your code travel unencrypted, readable by anyone on t…"
+// in the language the app shows.
+//
+// Warning on the Accounts page under a self-hosted host whose address
+// starts with http:// rather than https://.
+func AccountPlain() string { return In(i18n.Locale()).AccountPlain() }
+
+// AccountPlain says "This host is reached over plain http, not https: your token and your code travel unencrypted, readable by anyone on t…"
+// in the language of msgs.
+//
+// Warning on the Accounts page under a self-hosted host whose address
+// starts with http:// rather than https://.
+func (msgs Messages) AccountPlain() string {
+	return Catalog.Format(msgs.locale, "accountPlain", nil)
 }

@@ -56,9 +56,9 @@ var (
 // oauth is where a host of a kind signs in, and the names of its pages.
 func oauth(kind Kind, host string) (start, token string) {
 	if kind == GitLab {
-		return "https://" + host + "/oauth/authorize_device", "https://" + host + "/oauth/token"
+		return Origin(host) + "/oauth/authorize_device", Origin(host) + "/oauth/token"
 	}
-	return "https://" + host + "/login/device/code", "https://" + host + "/login/oauth/access_token"
+	return Origin(host) + "/login/device/code", Origin(host) + "/login/oauth/access_token"
 }
 
 // form posts a form to a host and reads its answer, whatever its status:

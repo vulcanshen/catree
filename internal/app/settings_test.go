@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -328,6 +329,32 @@ func TestATokenForAHostOfOnesOwn(t *testing.T) {
 	wantTexts(t, tt, locales.AccountSignedIn("grace"), locales.AccountSignOut())
 	if tt.HasText(locales.AccountTokenOpen()) {
 		t.Error("signed in, the way to make a token still shows")
+	}
+
+	// A host without https, by its number and port, is added as it is
+	// typed, says what that means, and is the one of a remote by ssh.
+	a.Accounts.host = "HTTP://10.0.0.5:8080/"
+	tt.Frame()
+	click(t, tt, locales.AccountAddHost())
+	tt.Frame()
+	if a.Settings.Hosts["http://10.0.0.5:8080"] != "gitlab" {
+		t.Fatalf("settings %+v", a.Settings.Hosts)
+	}
+	wantTexts(t, tt, "http://10.0.0.5:8080", locales.AccountPlain())
+	opened = nil
+	click(t, tt, locales.AccountTokenOpen())
+	if len(opened) != 1 || !strings.HasPrefix(opened[0], "http://10.0.0.5:8080/-/user_settings/personal_access_tokens?") {
+		t.Errorf("opened %q", opened)
+	}
+	if got, ok := forge.Parse("git@10.0.0.5:team/engine.git", a.kinds()); !ok || got.Host != "http://10.0.0.5:8080" || got.Kind != forge.GitLab {
+		t.Errorf("the remote is on %+v, %v", got, ok)
+	}
+
+	// Taken off the list, a host is signed out of too.
+	click(t, tt, locales.AccountRemoveHost("git.example.org"))
+	tt.Frame()
+	if _, kept := tokens["git.example.org"]; kept || a.Settings.Hosts["git.example.org"] != "" {
+		t.Errorf("removed: tokens %q, hosts %+v", tokens, a.Settings.Hosts)
 	}
 }
 

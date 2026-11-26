@@ -78,8 +78,8 @@ func (a *App) kindOf(host string) forge.Kind {
 	if host == a.forge.Host {
 		return a.forge.Kind
 	}
-	if strings.Contains(host, "gitlab") {
-		return forge.GitLab
+	if strings.Contains(host, "gitlab") || !strings.Contains(host, "github") {
+		return forge.GitLab // what a host of one's own most often is
 	}
 	return forge.GitHub
 }
@@ -228,10 +228,10 @@ func (a *App) pastes(host string) bool {
 // as the host spells them.
 func newToken(kind forge.Kind, host string) (address, scopes string) {
 	if kind == forge.GitLab {
-		return "https://" + host + "/-/user_settings/personal_access_tokens?name=Catree&scopes=api,read_repository,write_repository",
+		return forge.Origin(host) + "/-/user_settings/personal_access_tokens?name=Catree&scopes=api,read_repository,write_repository",
 			"api, read_repository, write_repository"
 	}
-	return "https://" + host + "/settings/tokens/new?description=Catree&scopes=repo,read:user", "repo, read:user"
+	return forge.Origin(host) + "/settings/tokens/new?description=Catree&scopes=repo,read:user", "repo, read:user"
 }
 
 // saveToken keeps the token pasted for a host, then asks whose it is.
@@ -343,6 +343,9 @@ func (a *App) accountSettings(c *ui.Context) {
 					}
 				}
 			})
+			if forge.Plain(host) {
+				ui.Text(hc, locales.AccountPlain()).FontSize(fs(12)).TextColor(t.Warning)
+			}
 			switch {
 			case row.code != "":
 				// Waiting for the user, in their browser.
@@ -405,10 +408,13 @@ func (a *App) accountSettings(c *ui.Context) {
 		}
 		ui.Select(c, &acc.kind, kinds).Label(locales.AccountKind()).Width(fs(150))
 		ui.TextInput(c.Key("client"), &acc.client).Label(locales.AccountClient()).Placeholder(locales.AccountClientOptional()).Width(fs(170))
+		// Where its pages are: a name or a number, with its port if it
+		// has one, and http:// before it when it does not answer https.
 		host := strings.ToLower(strings.TrimSpace(acc.host))
-		host = strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(host, "https://"), "http://"), "/")
+		host = strings.TrimSuffix(strings.TrimPrefix(host, "https://"), "/")
 		client := strings.TrimSpace(acc.client)
-		bad := host == "" || strings.ContainsAny(host, "/ ") || slices.Contains(a.hosts(), host)
+		name := strings.TrimPrefix(host, "http://")
+		bad := name == "" || strings.ContainsAny(name, "/ ") || slices.Contains(a.hosts(), host)
 		if ui.Button(c, locales.AccountAddHost()).Disabled(bad).Clicked() {
 			kind := forge.GitLab
 			if acc.kind != kinds[0] {

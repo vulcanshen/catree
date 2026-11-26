@@ -1458,7 +1458,7 @@
   "@accountHost": {
     "description": "Accessible label of the field where the name of a self-hosted GitLab or GitHub Enterprise is typed."
   },
-  "accountHostPlaceholder": "git.example.com",
+  "accountHostPlaceholder": "git.example.com or http://10.0.0.5:8080",
   "@accountHostPlaceholder": {
     "description": "Placeholder of the field where the name of a self-hosted GitLab or GitHub Enterprise is typed."
   },
@@ -1561,5 +1561,9 @@
   "sidebarSignInTooltip": "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings.",
   "@sidebarSignInTooltip": {
     "description": "Tooltip of the sidebar row that opens the Accounts page. {kind} is PR or MR."
+  },
+  "accountPlain": "This host is reached over plain http, not https: your token and your code travel unencrypted, readable by anyone on the network between. Use it only on a network you trust.",
+  "@accountPlain": {
+    "description": "Warning on the Accounts page under a self-hosted host whose address starts with http:// rather than https://."
   }
 }

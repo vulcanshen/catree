@@ -27,6 +27,29 @@ func TestParse(t *testing.T) {
 			t.Errorf("%s: %+v, %v; want %+v", remote, got, ok, want)
 		}
 	}
+	// Hosts with a port, without https, or with a number for a name are
+	// known by where the user said their pages are; ssh, which has a port
+	// of its own, goes by the name alone.
+	own := map[string]Kind{"http://10.0.0.5:8080": GitLab, "git.example.org:8443": GitHub}
+	for remote, want := range map[string]Repo{
+		"http://10.0.0.5:8080/team/engine.git":      {GitLab, "http://10.0.0.5:8080", "team", "engine"},
+		"ssh://git@10.0.0.5:2222/team/engine.git":   {GitLab, "http://10.0.0.5:8080", "team", "engine"},
+		"git@10.0.0.5:team/engine.git":              {GitLab, "http://10.0.0.5:8080", "team", "engine"},
+		"https://git.example.org:8443/ada/engine":   {GitHub, "git.example.org:8443", "ada", "engine"},
+		"git@git.example.org:ada/engine.git":        {GitHub, "git.example.org:8443", "ada", "engine"},
+		"http://gitlab.example.org/team/engine.git": {GitLab, "http://gitlab.example.org", "team", "engine"},
+	} {
+		got, ok := Parse(remote, own)
+		if !ok || got != want {
+			t.Errorf("%s: %+v, %v; want %+v", remote, got, ok, want)
+		}
+	}
+	if got := (Repo{GitLab, "http://10.0.0.5:8080", "team", "engine"}); got.Web() != "http://10.0.0.5:8080/team/engine" || got.api() != "http://10.0.0.5:8080/api/v4" || !Plain(got.Host) {
+		t.Errorf("web %s, api %s", got.Web(), got.api())
+	}
+	if _, ok := Parse("http://10.0.0.9:8080/team/engine.git", own); ok {
+		t.Error("a host nobody said the kind of is known")
+	}
 	for _, remote := range []string{"", "/home/ada/engine.git", "file:///home/ada/engine.git", "https://example.org/ada/engine.git",
 		"https://github.com/engine", "../engine"} {
 		if got, ok := Parse(remote, nil); ok {

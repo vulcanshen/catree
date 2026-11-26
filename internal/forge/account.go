@@ -16,11 +16,11 @@ var ErrRefused = errors.New("the host refused the token")
 func api(kind Kind, host string) string {
 	switch {
 	case kind == GitLab:
-		return "https://" + host + "/api/v4"
+		return Origin(host) + "/api/v4"
 	case host == "github.com":
 		return "https://api.github.com"
 	}
-	return "https://" + host + "/api/v3" // GitHub Enterprise
+	return Origin(host) + "/api/v3" // GitHub Enterprise
 }
 
 // request asks a host with a token, and reads its answer into v.

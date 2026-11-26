@@ -294,7 +294,7 @@
   "accountRefused": "平台不再接受這次的登入，請重新登入。",
   "accountUnreachable": "連不上這個平台：{reason}",
   "accountHost": "主機",
-  "accountHostPlaceholder": "git.example.com",
+  "accountHostPlaceholder": "git.example.com 或 http://10.0.0.5:8080",
   "accountKind": "主機的種類",
   "accountAddHost": "加入",
   "accountRemoveHost": "把 {host} 從清單移除",
@@ -319,5 +319,6 @@
   "accountSave": "儲存",
   "accountClientOptional": "應用程式 ID（可不填）",
   "sidebarSignIn": "登入 {host}…",
-  "sidebarSignInTooltip": "登入後就能看到這個 repo 的 {kind} 和作者頭像，私有的 repo 也可以。會開啟設定。"
+  "sidebarSignInTooltip": "登入後就能看到這個 repo 的 {kind} 和作者頭像，私有的 repo 也可以。會開啟設定。",
+  "accountPlain": "這台主機走的是沒有加密的 http，不是 https：token 和程式碼在網路上是明文，中間經過的人都看得到。只適合在信得過的內部網路使用。"
 }
