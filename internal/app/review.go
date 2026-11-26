@@ -359,11 +359,8 @@ func (a *App) mergePull(v *viewing) {
 				return
 			}
 			// The host has a commit more, and a request fewer.
-			a.pullsAt = a.pullsAt.Add(-pullsFor)
-			if a.viewing == v {
-				p := v.pull
-				a.showPull(&p)
-			}
+			// The fetch asks for both again; the files it changed stay
+			// shown, which are no change any more once they are merged.
 			a.fetch()
 		})
 	})

@@ -172,9 +172,11 @@ func (a *App) reflogView(c *ui.Context) {
 			_, date, _ := columns(width)
 			list.Rows(func(row ui.ListRow) {
 				rc, e := row.Context, a.reflog[row.Index]
-				muted := t.TextMuted
+				// Of the list, whose row chosen has its own colors.
+				lt := rc.Theme()
+				muted := lt.TextMuted
 				if row.Selected() {
-					muted = t.AccentText
+					muted = lt.AccentText
 				}
 				line := ui.Row(rc).Height(rowH()).Padding(0, 12).Gap(8).AlignItems(ui.Center)
 				if w := width - 2*listInset; w > 0 {
