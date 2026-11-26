@@ -16,7 +16,7 @@ import (
 // applications registered there for it, which are no secret. While one
 // is empty, nobody signs in on its host.
 var clientIDs = map[string]string{
-	"github.com": "",
+	"github.com": "Ov23liMXSZ3KWnCe7rYD",
 	"gitlab.com": "",
 }
 
