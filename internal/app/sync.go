@@ -47,10 +47,47 @@ func (a *App) behind() int {
 	return 0
 }
 
-// pull brings the upstream's commits into the branch checked out.
+// pull brings the upstream's commits into the branch checked out. With
+// commits on both sides it asks how, moving nothing yet.
 func (a *App) pull() {
 	a.working = locales.Pulling()
-	a.operate("pull", a.repo.Branch(), "", func() error { return stopped(a.repo.Pull()) })
+	a.operate("pull", a.repo.Branch(), "", func() error {
+		err := a.repo.Pull()
+		if errors.Is(err, git.ErrDiverged) {
+			a.Post(func() { a.diverged = true })
+			return nil
+		}
+		return stopped(err)
+	})
+}
+
+// pullMerge merges the upstream in, after a pull found commits on both
+// sides.
+func (a *App) pullMerge() {
+	a.working = locales.Pulling()
+	a.operate("pull", a.repo.Branch(), "", func() error { return stopped(a.repo.PullMerge()) })
+}
+
+// pullRebase rebases the branch onto its upstream instead: a rebase like
+// any other, which stops at conflicts and is one step.
+func (a *App) pullRebase() {
+	for _, ref := range a.refs {
+		if ref.Kind == git.Branch && ref.Head && ref.Upstream != "" {
+			a.rebase(ref.Upstream)
+		}
+	}
+}
+
+// divergedView asks, after a pull found commits on both sides, how to
+// bring them together.
+func (a *App) divergedView(c *ui.Context) {
+	switch ui.AlertDialog(c, &a.diverged, locales.PullAskTitle(a.current()), locales.PullAskBody(),
+		locales.DialogCancel(), locales.PullAskRebase(), locales.PullAskMerge()) {
+	case 1:
+		a.later(a.pullRebase)
+	case 2:
+		a.later(a.pullMerge)
+	}
 }
 
 // push sends the branch checked out to its remote. Nothing here moves,

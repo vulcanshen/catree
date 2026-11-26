@@ -1,6 +1,7 @@
 package app
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/vulcanshen/catree/internal/git/gittest"
@@ -52,13 +53,24 @@ func TestFetchThenPull(t *testing.T) {
 	}
 }
 
-// With commits on both sides, a pull merges the upstream in.
+// With commits on both sides, a pull asks how to bring them together,
+// and merges the upstream in when told to.
 func TestPullMergesWhenBothSidesHaveCommits(t *testing.T) {
 	s := gittest.WithRemote(t)
 	theirs := ahead(t, s)
 	mine := s.Commit("Mine", "mine.txt", "m\n")
 	a, tt := open(t, s)
 	click(t, tt, locales.PullButton())
+	tt.Frame()
+	if a.notice != "" {
+		t.Fatal(a.notice)
+	}
+	wantTexts(t, tt, locales.PullAskTitle("main"), locales.PullAskBody(), "Fix it elsewhere")
+	if got := s.Git("rev-parse", "main"); got != mine || a.ops.Last() != nil {
+		t.Fatalf("before the answer: main at %s, step %+v", got, a.ops.Last())
+	}
+	click(t, tt, locales.PullAskMerge())
+	tt.Frame()
 	if a.notice != "" {
 		t.Fatal(a.notice)
 	}
@@ -69,6 +81,39 @@ func TestPullMergesWhenBothSidesHaveCommits(t *testing.T) {
 	if got := s.Git("rev-parse", "main"); got != mine {
 		t.Errorf("after undo: main at %s, want %s", got, mine)
 	}
+}
+
+// Or rebases the branch onto it: its commits come after the remote's.
+func TestPullRebasesWhenBothSidesHaveCommits(t *testing.T) {
+	s := gittest.WithRemote(t)
+	theirs := ahead(t, s)
+	mine := s.Commit("Mine", "mine.txt", "m\n")
+	a, tt := open(t, s)
+	click(t, tt, locales.PullButton())
+	tt.Frame()
+	click(t, tt, locales.PullAskRebase())
+	tt.Frame()
+	if a.notice != "" || a.diverged {
+		t.Fatalf("notice %q, still asking %v", a.notice, a.diverged)
+	}
+	if got := s.Git("rev-parse", "main^"); got != theirs {
+		t.Errorf("the parent of main is %s, want the remote's %s", got, theirs)
+	}
+	if got := s.Git("log", "-1", "--format=%s %p", "main"); !strings.HasPrefix(got, "Mine ") || strings.Count(got, " ") != 1 {
+		t.Errorf("main is %q", got)
+	}
+	click(t, tt, locales.UndoButton())
+	if got := s.Git("rev-parse", "main"); got != mine {
+		t.Errorf("after undo: main at %s, want %s", got, mine)
+	}
+
+	// Taken back, the two sides are apart again, and the pull asks again.
+	click(t, tt, locales.PullButton())
+	tt.Frame()
+	if !a.diverged {
+		t.Fatal("not asked the second time")
+	}
+	a.diverged = false
 }
 
 func TestPush(t *testing.T) {

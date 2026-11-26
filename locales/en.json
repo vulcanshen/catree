@@ -1365,5 +1365,21 @@
   "settingsAppearance": "Appearance",
   "@settingsAppearance": {
     "description": "Tab of the settings dialog: the theme, the fonts and how the graph is drawn."
+  },
+  "pullAskTitle": "{branch} and its remote branch both have new commits",
+  "@pullAskTitle": {
+    "description": "Title of the dialog shown when Pull finds commits on both sides. {branch} is the branch checked out."
+  },
+  "pullAskBody": "You have commits that are not on the remote, and the remote has commits you don’t have yet. Merge keeps both histories and joins them with a merge commit. Rebase puts your commits after the remote’s, so the history stays one line.",
+  "@pullAskBody": {
+    "description": "Body of the dialog shown when Pull finds commits on both sides: what each of its two buttons does."
+  },
+  "pullAskMerge": "Merge",
+  "@pullAskMerge": {
+    "description": "Button of the dialog shown when Pull finds commits on both sides: merge the remote branch in. Verb, short."
+  },
+  "pullAskRebase": "Rebase",
+  "@pullAskRebase": {
+    "description": "Button of the dialog shown when Pull finds commits on both sides: rebase the branch onto the remote one. Verb, short."
   }
 }

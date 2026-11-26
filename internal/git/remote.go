@@ -40,10 +40,14 @@ func (r *Repo) Branch() string {
 	return strings.TrimSpace(string(out))
 }
 
-// Pull fetches the upstream of the branch checked out and merges it in:
-// the branch moves forward when it has nothing of its own, and gets a
-// merge commit when both sides have commits. Conflicts stop it as they
-// stop a merge.
+// ErrDiverged is a pull that found commits on both sides: the branch has
+// some its upstream has not, and the upstream some the branch has not.
+var ErrDiverged = errors.New("the branch and its upstream both have commits")
+
+// Pull fetches the upstream of the branch checked out and moves the
+// branch forward to it. When the branch has commits of its own too, it
+// moves nothing and fails with ErrDiverged: PullMerge or PullRebase then
+// brings the two together.
 func (r *Repo) Pull() error {
 	if r.Branch() == "" {
 		return ErrDetached
@@ -54,8 +58,26 @@ func (r *Repo) Pull() error {
 	if err := r.network("fetch", "--quiet"); err != nil {
 		return err
 	}
+	out, err := r.run("rev-list", "--left-right", "--count", "HEAD...@{upstream}")
+	if err != nil {
+		return err
+	}
+	if sides := strings.Fields(string(out)); len(sides) == 2 && sides[0] != "0" && sides[1] != "0" {
+		return ErrDiverged
+	}
+	return r.PullMerge()
+}
+
+// PullMerge merges the upstream, as last fetched, into the branch checked
+// out: with a merge commit when both sides have commits. Conflicts stop
+// it as they stop a merge.
+func (r *Repo) PullMerge() error {
 	return r.attempt("MERGE_HEAD", "merge", "--no-edit", "--quiet", "@{upstream}")
 }
+
+// PullRebase makes the commits of the branch checked out again on its
+// upstream, as last fetched. Conflicts stop it as they stop a rebase.
+func (r *Repo) PullRebase() error { return r.Rebase("@{upstream}") }
 
 // ErrRejected is a push the remote refused: its branch has commits the
 // one pushed has not, or had them, as after an amend or a rebase.

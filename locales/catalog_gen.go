@@ -3975,3 +3975,67 @@ func SettingsAppearance() string { return In(i18n.Locale()).SettingsAppearance()
 func (msgs Messages) SettingsAppearance() string {
 	return Catalog.Format(msgs.locale, "settingsAppearance", nil)
 }
+
+// PullAskTitle says "{branch} and its remote branch both have new commits"
+// in the language the app shows.
+//
+// Title of the dialog shown when Pull finds commits on both sides. {branch}
+// is the branch checked out.
+func PullAskTitle(branch string) string { return In(i18n.Locale()).PullAskTitle(branch) }
+
+// PullAskTitle says "{branch} and its remote branch both have new commits"
+// in the language of msgs.
+//
+// Title of the dialog shown when Pull finds commits on both sides. {branch}
+// is the branch checked out.
+func (msgs Messages) PullAskTitle(branch string) string {
+	return Catalog.Format(msgs.locale, "pullAskTitle", map[string]any{"branch": branch})
+}
+
+// PullAskBody says "You have commits that are not on the remote, and the remote has commits you don’t have yet. Merge keeps both histor…"
+// in the language the app shows.
+//
+// Body of the dialog shown when Pull finds commits on both sides: what each
+// of its two buttons does.
+func PullAskBody() string { return In(i18n.Locale()).PullAskBody() }
+
+// PullAskBody says "You have commits that are not on the remote, and the remote has commits you don’t have yet. Merge keeps both histor…"
+// in the language of msgs.
+//
+// Body of the dialog shown when Pull finds commits on both sides: what each
+// of its two buttons does.
+func (msgs Messages) PullAskBody() string {
+	return Catalog.Format(msgs.locale, "pullAskBody", nil)
+}
+
+// PullAskMerge says "Merge"
+// in the language the app shows.
+//
+// Button of the dialog shown when Pull finds commits on both sides: merge
+// the remote branch in. Verb, short.
+func PullAskMerge() string { return In(i18n.Locale()).PullAskMerge() }
+
+// PullAskMerge says "Merge"
+// in the language of msgs.
+//
+// Button of the dialog shown when Pull finds commits on both sides: merge
+// the remote branch in. Verb, short.
+func (msgs Messages) PullAskMerge() string {
+	return Catalog.Format(msgs.locale, "pullAskMerge", nil)
+}
+
+// PullAskRebase says "Rebase"
+// in the language the app shows.
+//
+// Button of the dialog shown when Pull finds commits on both sides: rebase
+// the branch onto the remote one. Verb, short.
+func PullAskRebase() string { return In(i18n.Locale()).PullAskRebase() }
+
+// PullAskRebase says "Rebase"
+// in the language of msgs.
+//
+// Button of the dialog shown when Pull finds commits on both sides: rebase
+// the branch onto the remote one. Verb, short.
+func (msgs Messages) PullAskRebase() string {
+	return Catalog.Format(msgs.locale, "pullAskRebase", nil)
+}
