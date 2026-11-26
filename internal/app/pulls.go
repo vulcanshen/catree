@@ -107,9 +107,10 @@ func (a *App) pullRow(row ui.ListRow, p *forge.Pull, width float32) {
 	if w := width - 2*listInset; w > 0 {
 		line.Width(w)
 	}
+	words := a.pullFind.words()
 	line.Children(func() {
-		ui.Text(rc, "#"+strconv.Itoa(p.Number)).Font(mono()).FontSize(fs(12)).TextColor(muted).Width(fs(52)).Shrink(0).SingleLine()
-		ui.Text(rc, p.Title).SingleLine().Grow(1).Shrink(1).Basis(0)
+		found(rc, "#"+strconv.Itoa(p.Number), words, false, 0).Font(mono()).FontSize(fs(12)).TextColor(muted).Width(fs(52)).Shrink(0).SingleLine()
+		found(rc, p.Title, words, false, 0).SingleLine().Grow(1).Shrink(1).Basis(0)
 		if p.Draft {
 			ui.Text(rc, locales.ReviewDraft()).FontSize(fs(11)).TextColor(muted).Shrink(0).SingleLine()
 		}
@@ -118,13 +119,13 @@ func (a *App) pullRow(row ui.ListRow, p *forge.Pull, width float32) {
 			ui.Text(rc, locales.PullFork()).FontSize(fs(11)).TextColor(muted).Shrink(0).SingleLine()
 		}
 		if branches {
-			ui.Text(rc, p.Branch+" → "+p.Base).FontSize(fs(12)).TextColor(muted).Width(fs(190)).Shrink(1).SingleLine()
+			found(rc, p.Branch+" → "+p.Base, words, false, 0).FontSize(fs(12)).TextColor(muted).Width(fs(190)).Shrink(1).SingleLine()
 		}
 		if author {
 			// Who, with their picture before their name, as a commit's.
 			ui.Row(rc).Width(fs(130)).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
 				a.avatar(rc, p.Author, a.addressOf(p.Author), "", fs(16))
-				ui.Text(rc, p.Author).Grow(1).Shrink(1).Basis(0).SingleLine().TextColor(muted)
+				found(rc, p.Author, words, false, 0).Grow(1).Shrink(1).Basis(0).SingleLine().TextColor(muted)
 			})
 		}
 	})

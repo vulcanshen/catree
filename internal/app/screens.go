@@ -84,6 +84,13 @@ func (a *App) pullsView(c *ui.Context) {
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.screenBar(c, locales.SidebarPulls(kind), about, func() {
+			if len(a.pulls) > 0 {
+				a.finderField(c, &a.pullFind, "find-pulls", locales.PullsFind(kind), a.pullsFound, a.pullAt, func(row int) {
+					a.pullAt = row
+					a.pullList.Choose(row)
+					a.pullList.ScrollTo(row, ui.Center)
+				})
+			}
 			// One for the branch checked out, when it has none.
 			for _, ref := range a.refs {
 				if ref.Kind != git.Branch || !ref.Head || a.pullOf(ref) != nil || a.Accounts == nil || a.Accounts.Open == nil {
@@ -129,6 +136,32 @@ func (a *App) pullsView(c *ui.Context) {
 	})
 }
 
+// pullsFound are the requests that have what is searched for: in their
+// number, their title, their branches or who asks.
+func (a *App) pullsFound() []int {
+	words := a.pullFind.words()
+	var rows []int
+	for i, p := range a.pulls {
+		if words != "" && has(words, "#"+strconv.Itoa(p.Number), p.Title, p.Branch, p.Base, p.Author) {
+			rows = append(rows, i)
+		}
+	}
+	return rows
+}
+
+// reflogFound are the places HEAD has been that have what is searched
+// for: in what git noted, their number, or at the start of their commit.
+func (a *App) reflogFound() []int {
+	words := a.reflogFind.words()
+	var rows []int
+	for i, e := range a.reflog {
+		if words != "" && (has(words, e.Selector, e.Said) || strings.HasPrefix(e.Hash, words)) {
+			rows = append(rows, i)
+		}
+	}
+	return rows
+}
+
 // loadReflog reads where HEAD has been.
 func (a *App) loadReflog() {
 	a.Go(func() {
@@ -152,7 +185,16 @@ func (a *App) lookAt(hash string) {
 func (a *App) reflogView(c *ui.Context) {
 	t := c.Theme()
 	ui.Column(c).Fill().Children(func() {
-		a.screenBar(c, locales.ReflogTitle(), locales.ReflogAbout(), nil)
+		a.screenBar(c, locales.ReflogTitle(), locales.ReflogAbout(), func() {
+			if len(a.reflog) > 0 {
+				a.finderField(c, &a.reflogFind, "find-reflog", locales.ReflogFind(), a.reflogFound, a.reflogAt, func(row int) {
+					a.reflogAt = row
+					a.reflogList.Choose(row)
+					a.reflogList.ScrollTo(row, ui.Center)
+					a.lookAt(a.reflog[row].Hash)
+				})
+			}
+		})
 		switch {
 		case a.reflogErr != nil:
 			message(c, a.reflogErr.Error(), t.Danger)
@@ -184,14 +226,15 @@ func (a *App) reflogView(c *ui.Context) {
 				}
 				// What was done, then what git noted of it.
 				did, rest, _ := strings.Cut(e.Said, ": ")
+				words := a.reflogFind.words()
 				line.Children(func() {
-					ui.Text(rc, e.Selector).Font(mono()).FontSize(fs(12)).TextColor(muted).Width(fs(92)).Shrink(0).SingleLine()
-					ui.Text(rc, did).Bold().Shrink(0).SingleLine()
-					ui.Text(rc, rest).Basis(0).Grow(1).Shrink(1).SingleLine()
+					found(rc, e.Selector, words, false, 0).Font(mono()).FontSize(fs(12)).TextColor(muted).Width(fs(92)).Shrink(0).SingleLine()
+					found(rc, did, words, false, 0).Bold().Shrink(0).SingleLine()
+					found(rc, rest, words, false, 0).Basis(0).Grow(1).Shrink(1).SingleLine()
 					if date && !e.When.IsZero() {
 						ui.Text(rc, e.When.Format("2006-01-02 15:04")).Width(fs(124)).Shrink(0).SingleLine().TextColor(muted)
 					}
-					ui.Text(rc, e.Hash[:7]).Font(mono()).FontSize(fs(12)).Width(fs(64)).Shrink(0).SingleLine().TextColor(muted)
+					found(rc, e.Hash[:7], words, true, 0).Font(mono()).FontSize(fs(12)).Width(fs(64)).Shrink(0).SingleLine().TextColor(muted)
 				})
 				hash := e.Hash
 				line.ContextMenu(func(m *ui.Menu) {

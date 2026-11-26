@@ -190,3 +190,78 @@ func (a *App) searchField(c *ui.Context) {
 		a.later(func() { a.findFrom(forward, false) })
 	}
 }
+
+// A finder is the search of a list that shows in place of the graph: as
+// the graph's, it marks what it finds and goes from one to the next.
+type finder struct {
+	query string
+	focus bool // the field takes the focus, in the frame to come
+}
+
+// words are what is typed, as it is looked for: in lower case.
+func (f *finder) words() string { return strings.ToLower(strings.TrimSpace(f.query)) }
+
+// has reports whether one of the texts has the words.
+func has(words string, texts ...string) bool {
+	for _, text := range texts {
+		if strings.Contains(strings.ToLower(text), words) {
+			return true
+		}
+	}
+	return false
+}
+
+// finderField is the search of a list, at the end of the bar over it:
+// find tells the rows that have the words, at is the row chosen, and to
+// chooses another.
+func (a *App) finderField(c *ui.Context, f *finder, key, hint string, find func() []int, at int, to func(row int)) {
+	t := c.Theme()
+	if c.Shortcut(ui.Cmd, ui.KeyF) {
+		f.focus = true
+	}
+	// To the row found next after the one chosen, or before it, around
+	// the ends; the chosen one itself if it is found and stay is set.
+	step := func(forward, stay bool) {
+		hits := find()
+		if len(hits) == 0 {
+			return
+		}
+		k, on := slices.BinarySearch(hits, at)
+		switch {
+		case on && stay:
+		case forward && on:
+			k++
+		case !forward:
+			k--
+		}
+		to(hits[(k+len(hits))%len(hits)])
+	}
+	if f.words() != "" {
+		hits := find()
+		count := locales.FindNone()
+		if k, on := slices.BinarySearch(hits, at); on {
+			count = locales.SearchCount(strconv.Itoa(k+1), strconv.Itoa(len(hits)))
+		} else if len(hits) > 0 {
+			count = locales.SearchFound(len(hits))
+		}
+		ui.Text(c, count).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine().Shrink(0)
+		if ui.Button(c, "↑").Label(locales.SearchPrevious()).Tooltip(locales.SearchPrevious()).Disabled(len(hits) == 0).Shrink(0).Clicked() {
+			a.later(func() { step(false, false) })
+		}
+		if ui.Button(c, "↓").Label(locales.SearchNext()).Tooltip(locales.SearchNext()).Disabled(len(hits) == 0).Shrink(0).Clicked() {
+			a.later(func() { step(true, false) })
+		}
+	}
+	field := ui.SearchField(c.Key(key), &f.query).Placeholder(hint).Label(hint).Width(fs(240)).Shrink(1).MinWidth(fs(80))
+	if f.focus {
+		f.focus = false
+		field.Focus()
+	}
+	switch {
+	case field.Changed():
+		a.later(func() { step(true, true) })
+	case field.Submitted():
+		forward := c.Modifiers()&ui.Shift == 0
+		a.later(func() { step(forward, false) })
+	}
+}

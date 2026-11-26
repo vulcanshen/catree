@@ -384,5 +384,8 @@
   "draftPush": "{branch} 還沒推上 remote。送出時會先 push，再開 {kind}。",
   "draftOpening": "正在開 {kind}…",
   "reviewMerging": "合併中…",
-  "reviewIsDraft": "這還是草稿：要先到 {host} 把它轉成正式的 {kind}，才能合併。"
+  "reviewIsDraft": "這還是草稿：要先到 {host} 把它轉成正式的 {kind}，才能合併。",
+  "findNone": "找不到",
+  "pullsFind": "搜尋 {kind}",
+  "reflogFind": "搜尋 reflog"
 }

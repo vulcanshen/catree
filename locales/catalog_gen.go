@@ -5763,3 +5763,53 @@ func ReviewIsDraft(kind string, host string) string {
 func (msgs Messages) ReviewIsDraft(kind string, host string) string {
 	return Catalog.Format(msgs.locale, "reviewIsDraft", map[string]any{"kind": kind, "host": host})
 }
+
+// FindNone says "No match"
+// in the language the app shows.
+//
+// Beside the search field of a list (PRs, reflog) when nothing in the list
+// has what was typed.
+func FindNone() string { return In(i18n.Locale()).FindNone() }
+
+// FindNone says "No match"
+// in the language of msgs.
+//
+// Beside the search field of a list (PRs, reflog) when nothing in the list
+// has what was typed.
+func (msgs Messages) FindNone() string {
+	return Catalog.Format(msgs.locale, "findNone", nil)
+}
+
+// PullsFind says "Search {kind}s"
+// in the language the app shows.
+//
+// Placeholder and label of the search field over the list of open PRs or
+// MRs: it looks in their number, title, branches and author. {kind} is PR
+// or MR.
+func PullsFind(kind string) string { return In(i18n.Locale()).PullsFind(kind) }
+
+// PullsFind says "Search {kind}s"
+// in the language of msgs.
+//
+// Placeholder and label of the search field over the list of open PRs or
+// MRs: it looks in their number, title, branches and author. {kind} is PR
+// or MR.
+func (msgs Messages) PullsFind(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsFind", map[string]any{"kind": kind})
+}
+
+// ReflogFind says "Search the reflog"
+// in the language the app shows.
+//
+// Placeholder and label of the search field over the reflog: it looks in
+// what git noted, the entry's number and the start of its commit hash.
+func ReflogFind() string { return In(i18n.Locale()).ReflogFind() }
+
+// ReflogFind says "Search the reflog"
+// in the language of msgs.
+//
+// Placeholder and label of the search field over the reflog: it looks in
+// what git noted, the entry's number and the start of its commit hash.
+func (msgs Messages) ReflogFind() string {
+	return Catalog.Format(msgs.locale, "reflogFind", nil)
+}

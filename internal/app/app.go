@@ -123,6 +123,8 @@ type App struct {
 	screen     string
 	pullList   ui.ListState
 	pullAt     int
+	pullFind   finder
+	reflogFind finder
 	reflog     []git.ReflogEntry
 	reflogErr  error
 	reflogRead bool
