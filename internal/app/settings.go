@@ -19,6 +19,9 @@ const (
 	settingsAccounts
 )
 
+// How high a page of the settings is, before the size of the text.
+const settingsPageH = 420
+
 // settingsView is the dialog of the user's choices, which Cmd+, opens
 // too: tabs across its top, and under them the page of the one chosen, a
 // setting a line, its name before it.
@@ -63,20 +66,24 @@ func (a *App) settingsView(c *ui.Context) {
 				}
 			})
 			ui.Divider(c).Margin(10, 0, 0, 0)
-			// As high for every page: the dialog keeps its size from one
-			// to the next.
-			ui.Column(c).Gap(14).FillWidth().MinHeight(fs(330)).Padding(20, 12, 8, 12).Children(func() {
-				switch a.settingsTab {
-				case settingsAppearance:
-					a.appearanceSettings(c)
-				case settingsOfTerminal:
-					a.terminalSettings(c)
-				case settingsAccounts:
-					a.accountSettings(c)
-				default:
-					a.generalSettings(c)
-				}
+			// As high for every page, whatever it holds: the dialog keeps
+			// its size and its place from one to the next, and a page
+			// with more than fits scrolls.
+			ui.Scroll(c.Key(a.settingsTab)).Height(fs(settingsPageH)).FillWidth().Children(func() {
+				ui.Column(c).Gap(14).FillWidth().Padding(20, 12, 8, 12).Children(func() {
+					switch a.settingsTab {
+					case settingsAppearance:
+						a.appearanceSettings(c)
+					case settingsOfTerminal:
+						a.terminalSettings(c)
+					case settingsAccounts:
+						a.accountSettings(c)
+					default:
+						a.generalSettings(c)
+					}
+				})
 			})
+			ui.Divider(c).Margin(0, 0, 10, 0)
 			ui.Row(c).Justify(ui.End).FillWidth().Children(func() {
 				if ui.PrimaryButton(c, locales.SettingsDone()).Clicked() {
 					a.settingsUI = false

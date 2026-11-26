@@ -233,8 +233,13 @@ func (a *App) Load(then ...func()) {
 				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
 			}
 			a.loadPulls()
-			if a.forge.Host != "" && a.Accounts != nil {
-				a.account(a.forge.Host) // whether the user is signed in there
+			if a.Accounts != nil {
+				// Whether the user is signed in, on the host of the
+				// repository and on the others: known before the settings
+				// show them.
+				for _, host := range a.hosts() {
+					a.account(host)
+				}
 			}
 			if err = firstError(err, statusErr); err != nil {
 				a.err = err

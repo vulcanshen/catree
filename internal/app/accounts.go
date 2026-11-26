@@ -312,6 +312,9 @@ func (a *App) accountSettings(c *ui.Context) {
 					})
 					switch {
 					case row.code != "":
+					case !row.known:
+						// Not said to be signed out before it is known.
+						ui.Text(hc, locales.AccountHasToken()).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine()
 					case row.login != "":
 						ui.Text(hc, locales.AccountSignedIn(row.login)).FontSize(fs(12)).TextColor(t.Success).SingleLine()
 					case row.has && row.err == "":
@@ -325,6 +328,7 @@ func (a *App) accountSettings(c *ui.Context) {
 					if ui.Button(hc.Key("cancel"), locales.DialogCancel()).Clicked() && row.cancel != nil {
 						row.cancel()
 					}
+				case !row.known:
 				case row.has:
 					if ui.Button(hc.Key("out"), locales.AccountSignOut()).Disabled(row.busy).Clicked() {
 						a.later(func() { a.signOut(host) })
@@ -368,6 +372,7 @@ func (a *App) accountSettings(c *ui.Context) {
 				if link.Clicked() {
 					a.browse(address)
 				}
+			case !row.known:
 			case row.err != "" && !a.pastes(host):
 				ui.Text(hc, row.err).FontSize(fs(12)).TextColor(t.Danger)
 			case a.pastes(host) && (!row.has || row.err != ""):
