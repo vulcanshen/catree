@@ -132,7 +132,7 @@ func (a *App) pullView(c *ui.Context) {
 				case d != nil && d.State == "closed":
 					chip(c, locales.ReviewClosed(), t.Danger)
 				case p.Draft:
-					chip(c, locales.ReviewDraft(), t.TextMuted)
+					chip(c, locales.ReviewDraft(), t.Warning)
 				default:
 					chip(c, locales.ReviewOpen(), t.Success)
 				}
@@ -205,7 +205,8 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 		switch {
 		case d.Draft:
 			// Whatever the host would do with it once it is ready.
-			text = locales.ReviewIsDraft(a.pullKind(), a.forge.Host)
+			// In the color of the mark that says it is one.
+			text, color = locales.ReviewIsDraft(a.pullKind(), a.forge.Host), t.Warning
 		case d.Merge == forge.MergeReady:
 			text, color = locales.ReviewCanMerge(), t.Success
 		case d.Merge == forge.MergeConflict:
