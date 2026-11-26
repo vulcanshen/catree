@@ -145,7 +145,7 @@
   "menuResetMixed": "Mixed：修改留著，但不 stage",
   "menuResetHard": "Hard：修改全部丟掉",
   "resetAskTitle": "要重設並丟掉還沒 commit 的修改嗎？",
-  "resetAskMessage": "有 {count} 個檔案的修改還沒 commit。Hard reset 會把它們丟掉，復原只能把分支放回原位，救不回這些修改。",
+  "resetAskMessage": "有 {count} 個檔案的修改還沒 commit。Hard reset 會把它們丟掉；只要這一步還在復原的紀錄裡，按「復原」就能連同分支一起拿回來。",
   "resetAskConfirm": "重設",
   "opReset": "：重設到 {hash}",
   "menuRebase": "把 {name} rebase 到 {onto} 上",
@@ -275,5 +275,6 @@
   "pullAskBody": "你這邊有還沒推上去的 commit，遠端也有你還沒拉下來的。合併會保留兩邊的歷史，再多一個合併的 commit 把它們接起來；rebase 會把你的 commit 重新接在遠端的後面，歷史維持一直線。",
   "pullAskMerge": "合併",
   "pullAskRebase": "Rebase",
-  "reworkBody": "訊息第一行之後的內容（可不填）"
+  "reworkBody": "訊息第一行之後的內容（可不填）",
+  "undoStashed": "分支已經放回原位。當初 reset 丟掉的修改，因為之後又有新的修改而沒辦法直接放回來，所以先存成一個 stash，你準備好再取出來。"
 }

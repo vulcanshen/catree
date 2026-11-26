@@ -2128,13 +2128,13 @@ func (msgs Messages) ResetAskTitle() string {
 	return Catalog.Format(msgs.locale, "resetAskTitle", nil)
 }
 
-// ResetAskMessage says "{count, plural, one {# file has} other {# files have}} changes that are not committed. A hard reset throws them away,…"
+// ResetAskMessage says "{count, plural, one {# file has} other {# files have}} changes that are not committed. A hard reset throws them away.…"
 // in the language the app shows.
 //
 // Message of that alert.
 func ResetAskMessage(count int) string { return In(i18n.Locale()).ResetAskMessage(count) }
 
-// ResetAskMessage says "{count, plural, one {# file has} other {# files have}} changes that are not committed. A hard reset throws them away,…"
+// ResetAskMessage says "{count, plural, one {# file has} other {# files have}} changes that are not committed. A hard reset throws them away.…"
 // in the language of msgs.
 //
 // Message of that alert.
@@ -4056,4 +4056,22 @@ func ReworkBody() string { return In(i18n.Locale()).ReworkBody() }
 // being changed.
 func (msgs Messages) ReworkBody() string {
 	return Catalog.Format(msgs.locale, "reworkBody", nil)
+}
+
+// UndoStashed says "The branch is back where it was. The changes the reset threw away could not be put back over the ones you made since,…"
+// in the language the app shows.
+//
+// Shown in the toolbar after undoing a hard reset, when the uncommitted
+// changes it had thrown away could not be restored because the work tree
+// has other changes now; they were saved as a stash instead.
+func UndoStashed() string { return In(i18n.Locale()).UndoStashed() }
+
+// UndoStashed says "The branch is back where it was. The changes the reset threw away could not be put back over the ones you made since,…"
+// in the language of msgs.
+//
+// Shown in the toolbar after undoing a hard reset, when the uncommitted
+// changes it had thrown away could not be restored because the work tree
+// has other changes now; they were saved as a stash instead.
+func (msgs Messages) UndoStashed() string {
+	return Catalog.Format(msgs.locale, "undoStashed", nil)
 }

@@ -8,8 +8,8 @@ import (
 )
 
 // reset moves the branch checked out to a commit, in git's mode: soft,
-// mixed or hard. A hard reset over changes not committed asks first, as
-// undo brings the branch back but not those.
+// mixed or hard. A hard reset over changes not committed asks first,
+// though undo brings them back with the branch: not for ever.
 func (a *App) reset(mode string, cm git.Commit) {
 	if mode == "hard" && len(a.status) > 0 {
 		a.resetting = hardReset{open: true, commit: cm}
@@ -19,6 +19,11 @@ func (a *App) reset(mode string, cm git.Commit) {
 }
 
 func (a *App) reallyReset(mode string, cm git.Commit) {
+	if mode == "hard" && a.ops != nil {
+		// The log's own, which keeps what the reset throws away.
+		a.operate("", "", "", func() error { return a.ops.HardReset(cm.Hash[:7], cm.Hash) })
+		return
+	}
 	a.operate("reset "+mode, cm.Hash[:7], "", func() error { return a.repo.Reset(mode, cm.Hash) })
 }
 

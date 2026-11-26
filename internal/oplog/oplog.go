@@ -95,6 +95,9 @@ type Step struct {
 	After  Snapshot  `json:"after"`
 	// Files are what a discard threw away, which moves no ref.
 	Files []File `json:"files,omitempty"`
+	// Saved is the commit that keeps the changes not committed that a
+	// hard reset threw away, "" when there were none.
+	Saved string `json:"saved,omitempty"`
 }
 
 // A Log is the steps of a repository: those done, oldest first, then
@@ -166,6 +169,7 @@ func (l *Log) save() error {
 		return err
 	}
 	l.sweep()
+	l.sweepSaved()
 	return nil
 }
 
@@ -259,17 +263,22 @@ func (l *Log) Undo() error {
 		return nil
 	}
 	var err error
-	if step.Kind == "discard" {
+	undone := false
+	switch {
+	case step.Kind == "discard":
 		err = l.undiscard(step)
-	} else {
+	case step.Saved != "":
+		// Undone, it may still have something to say.
+		undone, err = l.unreset(step)
+	default:
 		err = l.move(step.After, step.Before, keepsTree(step.Kind))
 	}
-	if err != nil {
+	if err != nil && !undone {
 		return err
 	}
 	l.after(step.Kind)
 	l.Done--
-	return l.save()
+	return errors.Join(l.save(), err)
 }
 
 // Redo does the step last undone again.
@@ -281,9 +290,12 @@ func (l *Log) Redo() error {
 		return nil
 	}
 	var err error
-	if step.Kind == "discard" {
+	switch {
+	case step.Kind == "discard":
 		err = l.rediscard(step)
-	} else {
+	case step.Saved != "":
+		l.Steps[l.Done].Saved, err = l.rereset(step)
+	default:
 		err = l.move(step.Before, step.After, keepsTree(step.Kind))
 	}
 	if err != nil {

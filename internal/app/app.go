@@ -824,6 +824,8 @@ func (a *App) step(move func(*oplog.Log) error) {
 				a.notice = locales.UndoGone()
 			case errors.Is(err, oplog.ErrLocalChanges):
 				a.notice = locales.UndoLocalChanges()
+			case errors.Is(err, oplog.ErrStashed):
+				a.notice = locales.UndoStashed()
 			case err != nil:
 				a.notice = err.Error()
 			}
