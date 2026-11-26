@@ -234,15 +234,15 @@ func (a *App) reflogView(c *ui.Context) {
 				}
 				// What was done, then what git noted of it.
 				did, rest, _ := strings.Cut(e.Said, ": ")
-				words := a.reflogFind.words()
+				words, swell := a.reflogFind.words(), a.reflogFind.swell(rc, row.Selected())
 				line.Children(func() {
-					found(rc, e.Selector, words, false, 0).Font(mono()).FontSize(fs(12)).TextColor(muted).Width(fs(92)).Shrink(0).SingleLine()
-					found(rc, did, words, false, 0).Bold().Shrink(0).SingleLine()
-					found(rc, rest, words, false, 0).Basis(0).Grow(1).Shrink(1).SingleLine()
+					found(rc, e.Selector, words, false, swell).Font(mono()).FontSize(fs(12)).TextColor(muted).Width(fs(92)).Shrink(0).SingleLine()
+					found(rc, did, words, false, swell).Bold().Shrink(0).SingleLine()
+					found(rc, rest, words, false, swell).Basis(0).Grow(1).Shrink(1).SingleLine()
 					if date && !e.When.IsZero() {
 						ui.Text(rc, e.When.Format("2006-01-02 15:04")).Width(fs(124)).Shrink(0).SingleLine().TextColor(muted)
 					}
-					found(rc, e.Hash[:7], words, true, 0).Font(mono()).FontSize(fs(12)).Width(fs(64)).Shrink(0).SingleLine().TextColor(muted)
+					found(rc, e.Hash[:7], words, true, swell).Font(mono()).FontSize(fs(12)).Width(fs(64)).Shrink(0).SingleLine().TextColor(muted)
 				})
 				hash := e.Hash
 				line.ContextMenu(func(m *ui.Menu) {

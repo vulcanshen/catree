@@ -135,9 +135,12 @@ func (a *App) openPullFile(v *viewing, fc git.FileChange) {
 }
 
 // chip is a word on a color: the state of something.
-func chip(c *ui.Context, text string, color ui.Color) {
+func chip(c *ui.Context, text string, color ui.Color) { chipOf(c, ui.Text(c, text), color) }
+
+// chipOf makes a chip of a text built already: one a search marked.
+func chipOf(c *ui.Context, text ui.Element, color ui.Color) {
 	t := c.Theme()
-	ui.Text(c, text).FontSize(fs(11)).Bold().TextColor(color).Padding(1, 7).Radius(fs(9)).Shrink(0).SingleLine().
+	text.FontSize(fs(11)).Bold().TextColor(color).Padding(1, 7).Radius(fs(9)).Shrink(0).SingleLine().
 		Background(theme.Mix(t.Background, color, 0.2))
 }
 

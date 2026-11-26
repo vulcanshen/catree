@@ -196,6 +196,27 @@ func (a *App) searchField(c *ui.Context) {
 type finder struct {
 	query string
 	focus bool // the field takes the focus, in the frame to come
+	// The row the search went to shows it: what it found there swells
+	// for a moment, from popAt, which the frame after pop sets.
+	pop   bool
+	popAt time.Time
+}
+
+// swell is how much what was found in a row swells now, from 0 to 1 and
+// back: in the row chosen, for a moment after the search went to it.
+func (f *finder) swell(c *ui.Context, chosen bool) float32 {
+	if !chosen || f.words() == "" {
+		return 0
+	}
+	if f.pop {
+		f.pop, f.popAt = false, c.Now()
+	}
+	at := float64(c.Now().Sub(f.popAt)) / float64(popTime)
+	if at < 0 || at >= 1 {
+		return 0
+	}
+	c.AnimationFrame()
+	return float32(math.Sin(math.Pi * at))
 }
 
 // words are what is typed, as it is looked for: in lower case.
@@ -235,6 +256,7 @@ func (a *App) finderField(c *ui.Context, f *finder, key, hint string, find func(
 			k--
 		}
 		to(hits[(k+len(hits))%len(hits)])
+		f.pop = true
 	}
 	if f.words() != "" {
 		hits := find()

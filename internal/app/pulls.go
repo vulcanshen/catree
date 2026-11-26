@@ -107,31 +107,31 @@ func (a *App) pullRow(row ui.ListRow, p *forge.Pull, width float32) {
 	if w := width - 2*listInset; w > 0 {
 		line.Width(w)
 	}
-	words := a.pullFind.words()
+	words, swell := a.pullFind.words(), a.pullFind.swell(rc, row.Selected())
 	line.Children(func() {
-		found(rc, "#"+strconv.Itoa(p.Number), words, false, 0).Font(mono()).FontSize(fs(12)).TextColor(muted).Width(fs(52)).Shrink(0).SingleLine()
+		found(rc, "#"+strconv.Itoa(p.Number), words, false, swell).Font(mono()).FontSize(fs(12)).TextColor(muted).Width(fs(52)).Shrink(0).SingleLine()
 		// What it is, in a column of its own, in the colors of the panel:
 		// open or a draft, and whether its branch is of another
 		// repository, a copy of this one.
 		ui.Row(rc).Width(fs(96)).Shrink(0).Gap(4).AlignItems(ui.Center).Children(func() {
 			if p.Draft {
-				chip(rc, locales.ReviewDraft(), t.Warning)
+				chipOf(rc, found(rc, locales.ReviewDraft(), words, false, swell), t.Warning)
 			} else {
-				chip(rc, locales.ReviewOpen(), t.Success)
+				chipOf(rc, found(rc, locales.ReviewOpen(), words, false, swell), t.Success)
 			}
 			if p.Fork {
-				chip(rc, locales.PullFork(), t.TextMuted)
+				chipOf(rc, found(rc, locales.PullFork(), words, false, swell), t.TextMuted)
 			}
 		})
-		found(rc, p.Title, words, false, 0).SingleLine().Grow(1).Shrink(1).Basis(0)
+		found(rc, p.Title, words, false, swell).SingleLine().Grow(1).Shrink(1).Basis(0)
 		if branches {
-			found(rc, p.Branch+" → "+p.Base, words, false, 0).FontSize(fs(12)).TextColor(muted).Width(fs(190)).Shrink(1).SingleLine()
+			found(rc, p.Branch+" → "+p.Base, words, false, swell).FontSize(fs(12)).TextColor(muted).Width(fs(190)).Shrink(1).SingleLine()
 		}
 		if author {
 			// Who, with their picture before their name, as a commit's.
 			ui.Row(rc).Width(fs(130)).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
 				a.avatar(rc, p.Author, a.addressOf(p.Author), "", fs(16))
-				found(rc, p.Author, words, false, 0).Grow(1).Shrink(1).Basis(0).SingleLine().TextColor(muted)
+				found(rc, p.Author, words, false, swell).Grow(1).Shrink(1).Basis(0).SingleLine().TextColor(muted)
 			})
 		}
 	})
