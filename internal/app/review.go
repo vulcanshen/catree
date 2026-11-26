@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
 
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git"
@@ -33,6 +34,8 @@ type viewing struct {
 	how     string
 	merging bool
 	said    string // why the host refused to
+	// Making it a draft, or ready.
+	changing bool
 }
 
 // showPull shows a request in the right panel: asked of the host, and of
@@ -172,7 +175,7 @@ func (a *App) pullView(c *ui.Context) {
 			})
 			ui.Text(c, p.Title).FontSize(fs(15)).Bold().Selectable()
 			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-				a.avatar(c, p.Author, a.addressOf(p.Author), "", fs(20))
+				a.face(c, p.Author, a.accountKey(p.Author), a.pictureOf(p), fs(20))
 				ui.Text(c, locales.ReviewWants(p.Author, p.Branch, p.Base)).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).MaxLines(2)
 			})
 			if v.err != "" {
@@ -188,8 +191,8 @@ func (a *App) pullView(c *ui.Context) {
 				return
 			}
 			if d.Body != "" {
-				ui.Scroll(c).MaxHeight(fs(140)).FillWidth().Children(func() {
-					ui.Text(c, d.Body).Selectable().FillWidth()
+				ui.Scroll(c).MaxHeight(fs(200)).FillWidth().Children(func() {
+					a.prose(c, d.Body)
 				})
 			}
 			a.pullActions(c, v)
@@ -235,7 +238,9 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 		case d.Draft:
 			// Whatever the host would do with it once it is ready.
 			// In the color of the mark that says it is one.
-			text, color = locales.ReviewIsDraft(a.pullKind(), a.forge.Host), t.Warning
+			text, color = locales.ReviewStillDraft(a.pullKind()), t.Warning
+		case d.Denied:
+			text = locales.ReviewNoRight()
 		case d.Merge == forge.MergeReady:
 			text, color = locales.ReviewCanMerge(), t.Success
 		case d.Merge == forge.MergeConflict:
@@ -250,11 +255,11 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 	if v.said != "" {
 		ui.Text(c, v.said).FontSize(fs(12)).TextColor(t.Danger).Selectable()
 	}
-	ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+	ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).FillWidth().Children(func() {
 		if open && a.Accounts.Merge != nil && v.merging {
 			busyButton(c, "merging", locales.ReviewMerging())
 		} else if open && a.Accounts.Merge != nil {
-			merge := ui.PrimaryButton(c, locales.ReviewMerge()).Disabled(v.merging || d.Merge == forge.MergeConflict || d.Draft)
+			merge := ui.PrimaryButton(c, locales.ReviewMerge()).Disabled(v.merging || d.Merge == forge.MergeConflict || d.Draft || d.Denied)
 			merge.PopoverMenuButton(func(m *ui.Menu) {
 				ways := []struct{ how, name string }{
 					{forge.ByMerge, locales.ReviewByMerge()}, {forge.BySquash, locales.ReviewBySquash()}, {forge.ByRebase, locales.ReviewByRebase()},
@@ -268,6 +273,18 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 					}
 				}
 			})
+		}
+		// A draft is made ready, and back, by who may merge it or wrote it.
+		if open && a.Accounts.SetDraft != nil && (!d.Denied || a.mine(d.Author)) {
+			name := locales.ReviewMakeDraft()
+			if d.Draft {
+				name = locales.ReviewMarkReady()
+			}
+			if v.changing {
+				busyButton(c, "changing", locales.ReviewChanging())
+			} else if ui.Button(c, name).Disabled(v.merging).Clicked() {
+				a.later(func() { a.setDraft(v, !d.Draft) })
+			}
 		}
 		if ref := a.pullRef(&v.pull); ref != nil && !ref.Head && !v.pull.Fork {
 			name := ref.Name
@@ -370,14 +387,70 @@ func (a *App) mergePull(v *viewing) {
 	})
 }
 
-// addressOf is an address that tells the pictures whose an account of
-// the host is, which a request names its author by: GitHub's own for an
-// account, "" where there is none such.
-func (a *App) addressOf(login string) string {
-	if a.forge.Host != "github.com" || login == "" {
-		return ""
+// mine reports whether an account of the host is the one signed in.
+func (a *App) mine(login string) bool {
+	if a.Accounts == nil || login == "" {
+		return false
 	}
-	return login + "@users.noreply.github.com"
+	return strings.EqualFold(a.account(a.forge.Host).login, login)
+}
+
+// setDraft makes the request shown a draft, or ready, on the host, then
+// asks the host what it is now.
+func (a *App) setDraft(v *viewing, draft bool) {
+	acc := a.Accounts
+	if acc == nil || acc.SetDraft == nil || v.changing || v.detail == nil {
+		return
+	}
+	v.changing, v.said = true, ""
+	repo, d := a.forge, v.detail
+	a.Go(func() {
+		err := acc.SetDraft(repo, d, draft)
+		a.Post(func() {
+			v.changing = false
+			if err != nil {
+				v.said = a.forgeError(err)
+				return
+			}
+			// The list says it too.
+			a.pullsAt = time.Time{}
+			a.loadPulls()
+			if a.viewing == v {
+				a.refreshPull()
+			}
+		})
+	})
+}
+
+// prose shows what somebody wrote of a commit or of a request, as
+// Markdown reads: with a new line where they began one, as the hosts
+// show it.
+func (a *App) prose(c *ui.Context, text string) {
+	// A link goes to the browser as every page the app opens does: a page
+	// of the web, and nothing else that somebody may have written there.
+	a.markdown.OnLink = func(address string) {
+		if strings.HasPrefix(address, "https://") || strings.HasPrefix(address, "http://") {
+			a.browse(address)
+		}
+	}
+	markdown.View(c, brokenLines(text), &a.markdown).FillWidth()
+}
+
+// brokenLines ends each line of a text as Markdown breaks one: with two
+// spaces, but in code between fences, which is shown as it is.
+func brokenLines(text string) string {
+	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
+	fenced := false
+	for i, line := range lines {
+		if at := strings.TrimSpace(line); strings.HasPrefix(at, "```") || strings.HasPrefix(at, "~~~") {
+			fenced = !fenced
+			continue
+		}
+		if !fenced && strings.TrimSpace(line) != "" && i+1 < len(lines) && strings.TrimSpace(lines[i+1]) != "" {
+			lines[i] = strings.TrimRight(line, " ") + "  "
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 // busyButton stands for a button while what it started is under way: it

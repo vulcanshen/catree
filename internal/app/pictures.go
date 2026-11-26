@@ -16,6 +16,9 @@ type Pictures struct {
 	// of theirs to ask the host of the repository with; anywhere says
 	// whether others than the host may be asked.
 	Lookup func(repo forge.Repo, email, commit string, anywhere bool) ([]byte, error)
+	// At reads the picture of an account of the host, which the host
+	// said where it has; key is what it is kept under.
+	At func(repo forge.Repo, key, address string, anywhere bool) ([]byte, error)
 
 	got   map[string]*ui.Bitmap
 	asked map[string]bool
@@ -25,8 +28,36 @@ type Pictures struct {
 // picture returns the picture of an author, nil while there is none: it
 // is asked for, off the UI thread, the first time.
 func (a *App) picture(email, commit string) *ui.Bitmap {
+	p := a.Pictures
+	if p == nil || p.Lookup == nil {
+		return nil
+	}
+	return a.pictureBy(email, func(repo forge.Repo, key string, anywhere bool) ([]byte, error) {
+		return p.Lookup(repo, key, commit, anywhere)
+	})
+}
+
+// pictureOf returns the picture of who asks for a request: where the
+// host said it has it.
+func (a *App) pictureOf(pull forge.Pull) *ui.Bitmap {
+	p := a.Pictures
+	if p == nil || p.At == nil || pull.Avatar == "" {
+		return nil
+	}
+	return a.pictureBy(a.accountKey(pull.Author), func(repo forge.Repo, key string, anywhere bool) ([]byte, error) {
+		return p.At(repo, key, pull.Avatar, anywhere)
+	})
+}
+
+// accountKey names an account of the host as no address of an author
+// reads.
+func (a *App) accountKey(login string) string { return "@" + login + "@" + a.forge.Host }
+
+// pictureBy returns the picture kept under a key, asking for it the
+// first time.
+func (a *App) pictureBy(email string, ask func(repo forge.Repo, key string, anywhere bool) ([]byte, error)) *ui.Bitmap {
 	p, mode := a.Pictures, a.Settings.Avatars
-	if p == nil || p.Lookup == nil || mode == settings.AvatarsOff {
+	if mode == settings.AvatarsOff {
 		return nil
 	}
 	if p.got == nil || p.mode != mode {
@@ -41,7 +72,7 @@ func (a *App) picture(email, commit string) *ui.Bitmap {
 	p.asked[key] = true
 	repo, anywhere := a.forge, mode == settings.AvatarsAnywhere
 	a.Go(func() {
-		data, err := p.Lookup(repo, key, commit, anywhere)
+		data, err := ask(repo, key, anywhere)
 		if err != nil {
 			return
 		}

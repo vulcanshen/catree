@@ -17,6 +17,7 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/egoist/mygo/ui/markdown"
 
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git"
@@ -58,6 +59,7 @@ type App struct {
 	pullsAsking bool
 	progress    string   // how far git says what is under way is
 	viewing     *viewing // the request shown in the right panel, nil for none
+	markdown    markdown.Options
 	drafting    drafting // the dialog that opens one
 	// SetLocale shows the app in a language, the system's for "".
 	SetLocale        func(tag string)

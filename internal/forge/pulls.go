@@ -2,6 +2,7 @@ package forge
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -20,12 +21,32 @@ type Pull struct {
 	// Fork says the branch is of another repository, a copy of this one:
 	// it is not the branch of that name here.
 	Fork bool
+	// Avatar is where the host has the picture of its author, "" for none.
+	Avatar string
 }
 
+// As many pages of requests as are read: a hundred requests a page.
+const pullPages = 30
+
 // Pulls returns the requests of a repository that are open, the newest
-// first, a hundred at most.
+// first: all of them, a page of a hundred after another.
 func Pulls(ctx context.Context, client *http.Client, repo Repo, token string) ([]Pull, error) {
 	var pulls []Pull
+	for page := 1; page <= pullPages; page++ {
+		more, n, err := pullsPage(ctx, client, repo, token, page)
+		if err != nil {
+			return nil, err
+		}
+		pulls = append(pulls, more...)
+		if n < 100 {
+			break
+		}
+	}
+	return pulls, nil
+}
+
+// pullsPage reads a page of them, and tells how many the host gave.
+func pullsPage(ctx context.Context, client *http.Client, repo Repo, token string, page int) (pulls []Pull, n int, err error) {
 	switch repo.Kind {
 	case GitHub:
 		var found []struct {
@@ -34,7 +55,8 @@ func Pulls(ctx context.Context, client *http.Client, repo Repo, token string) ([
 			URL    string `json:"html_url"`
 			Draft  bool   `json:"draft"`
 			User   struct {
-				Login string `json:"login"`
+				Login  string `json:"login"`
+				Avatar string `json:"avatar_url"`
 			} `json:"user"`
 			Head struct {
 				Ref  string `json:"ref"`
@@ -46,13 +68,15 @@ func Pulls(ctx context.Context, client *http.Client, repo Repo, token string) ([
 				Ref string `json:"ref"`
 			} `json:"base"`
 		}
-		if err := request(ctx, client, repo.api()+"/repos/"+repo.Path()+"/pulls?state=open&per_page=100", token, &found); err != nil {
-			return nil, err
+		address := fmt.Sprintf("%s/repos/%s/pulls?state=open&per_page=100&page=%d", repo.api(), repo.Path(), page)
+		if err := request(ctx, client, address, token, &found); err != nil {
+			return nil, 0, err
 		}
 		for _, p := range found {
 			fork := p.Head.Repo == nil || !strings.EqualFold(p.Head.Repo.FullName, repo.Path())
-			pulls = append(pulls, Pull{p.Number, p.Title, p.User.Login, p.Head.Ref, p.Base.Ref, p.URL, p.Draft, fork})
+			pulls = append(pulls, Pull{p.Number, p.Title, p.User.Login, p.Head.Ref, p.Base.Ref, p.URL, p.Draft, fork, p.User.Avatar})
 		}
+		n = len(found)
 	case GitLab:
 		var found []struct {
 			Number int    `json:"iid"`
@@ -61,21 +85,23 @@ func Pulls(ctx context.Context, client *http.Client, repo Repo, token string) ([
 			Draft  bool   `json:"draft"`
 			Author struct {
 				Username string `json:"username"`
+				Avatar   string `json:"avatar_url"`
 			} `json:"author"`
 			Branch string `json:"source_branch"`
 			Base   string `json:"target_branch"`
 			From   int    `json:"source_project_id"`
 			Into   int    `json:"target_project_id"`
 		}
-		address := repo.api() + "/projects/" + url.PathEscape(repo.Path()) + "/merge_requests?state=opened&per_page=100"
+		address := fmt.Sprintf("%s/projects/%s/merge_requests?state=opened&per_page=100&page=%d", repo.api(), url.PathEscape(repo.Path()), page)
 		if err := request(ctx, client, address, token, &found); err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		for _, p := range found {
-			pulls = append(pulls, Pull{p.Number, p.Title, p.Author.Username, p.Branch, p.Base, p.URL, p.Draft, p.From != p.Into})
+			pulls = append(pulls, Pull{p.Number, p.Title, p.Author.Username, p.Branch, p.Base, p.URL, p.Draft, p.From != p.Into, p.Author.Avatar})
 		}
+		n = len(found)
 	}
-	return pulls, nil
+	return pulls, n, nil
 }
 
 // NewPull is the page of the host where a request to merge a branch is

@@ -81,12 +81,13 @@ func TestShots(t *testing.T) {
 	// A request to merge, in the right panel.
 	pa, pt := open(t, gittest.Sample(t))
 	pa.forge = forge.Repo{Kind: forge.GitHub, Host: "github.com", Owner: "ada", Name: "engine"}
-	pa.Accounts = &Accounts{Merge: func(forge.Repo, int, string) error { return nil }}
+	pa.Accounts = &Accounts{Merge: func(forge.Repo, int, string) error { return nil },
+		SetDraft: func(forge.Repo, *forge.PullDetail, bool) error { return nil }}
 	pa.OpenURL = func(string) {}
 	pull := forge.Pull{Number: 12, Title: "Parse the whole file, not its first line alone", Author: "grace", Branch: "feature", Base: "main"}
 	pa.viewing = &viewing{pull: pull, row: -1, filesOf: true,
 		detail: &forge.PullDetail{Pull: pull, State: "open", Merge: forge.MergeReady,
-			Body: "The parser stopped at the first line.\n\nIt reads them all now, and says where it gave up when it does.",
+			Body: "The parser stopped at the **first line**.\nIt reads them all now, and says where it gave up when it does.\n\n## What changed\n\n- `Parse` loops over the lines\n- Errors carry the line\n- [x] tests\n\nSee [the notes](https://example.com).",
 			Checks: []forge.Check{{Name: "unit tests", State: forge.CheckPassed, URL: "u"}, {Name: "lint", State: forge.CheckFailed, URL: "u"},
 				{Name: "build (macos)", State: forge.CheckRunning, URL: "u"}, {Name: "docs", State: forge.CheckSkipped}},
 			Reviews: []forge.Review{{User: "ada", State: forge.ReviewApproved}, {User: "bob", State: forge.ReviewChanges}}},

@@ -1818,10 +1818,6 @@
   "@reviewMerging": {
     "description": "On the Merge button of a PR or MR, beside a spinner, while the host merges it."
   },
-  "reviewIsDraft": "This {kind} is still a draft: mark it ready for review on {host} before it can be merged.",
-  "@reviewIsDraft": {
-    "description": "Under the description of a PR or MR that is a draft, over a Merge button that is disabled, in place of whether it can be merged. {host} is the host, such as github.com; {kind} is PR or MR."
-  },
   "findNone": "No match",
   "@findNone": {
     "description": "Beside the search field of a list (PRs, reflog) when nothing in the list has what was typed."
@@ -1849,5 +1845,25 @@
   "syncBranchRejected": "The remote has commits this branch has not. Pull the branch first, then push.",
   "@syncBranchRejected": {
     "description": "Notice after pushing a branch that is not checked out, when the remote refused it for having commits the branch has not."
+  },
+  "reviewStillDraft": "This {kind} is still a draft: mark it as ready before it can be merged.",
+  "@reviewStillDraft": {
+    "description": "Under the description of a PR or MR that is a draft, over a Merge button that is disabled, in place of whether it can be merged. A button beside Merge marks it as ready. {kind} is PR or MR."
+  },
+  "reviewNoRight": "You are not allowed to merge into this repository.",
+  "@reviewNoRight": {
+    "description": "Under the description of a PR or MR, over a Merge button that is disabled, when the account signed in may not merge into the repository."
+  },
+  "reviewMarkReady": "Mark as ready",
+  "@reviewMarkReady": {
+    "description": "Button in the panel of a PR or MR that is a draft: makes it one ready to be reviewed and merged, on the host."
+  },
+  "reviewMakeDraft": "Convert to draft",
+  "@reviewMakeDraft": {
+    "description": "Button in the panel of a PR or MR that is not a draft: makes it a draft again, on the host."
+  },
+  "reviewChanging": "Changing…",
+  "@reviewChanging": {
+    "description": "On the button that makes a PR or MR a draft or ready, disabled, while the host is asked to."
   }
 }

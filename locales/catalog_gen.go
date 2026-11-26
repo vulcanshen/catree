@@ -5744,26 +5744,6 @@ func (msgs Messages) ReviewMerging() string {
 	return Catalog.Format(msgs.locale, "reviewMerging", nil)
 }
 
-// ReviewIsDraft says "This {kind} is still a draft: mark it ready for review on {host} before it can be merged."
-// in the language the app shows.
-//
-// Under the description of a PR or MR that is a draft, over a Merge button
-// that is disabled, in place of whether it can be merged. {host} is the
-// host, such as github.com; {kind} is PR or MR.
-func ReviewIsDraft(kind string, host string) string {
-	return In(i18n.Locale()).ReviewIsDraft(kind, host)
-}
-
-// ReviewIsDraft says "This {kind} is still a draft: mark it ready for review on {host} before it can be merged."
-// in the language of msgs.
-//
-// Under the description of a PR or MR that is a draft, over a Merge button
-// that is disabled, in place of whether it can be merged. {host} is the
-// host, such as github.com; {kind} is PR or MR.
-func (msgs Messages) ReviewIsDraft(kind string, host string) string {
-	return Catalog.Format(msgs.locale, "reviewIsDraft", map[string]any{"kind": kind, "host": host})
-}
-
 // FindNone says "No match"
 // in the language the app shows.
 //
@@ -5878,4 +5858,86 @@ func SyncBranchRejected() string { return In(i18n.Locale()).SyncBranchRejected()
 // refused it for having commits the branch has not.
 func (msgs Messages) SyncBranchRejected() string {
 	return Catalog.Format(msgs.locale, "syncBranchRejected", nil)
+}
+
+// ReviewStillDraft says "This {kind} is still a draft: mark it as ready before it can be merged."
+// in the language the app shows.
+//
+// Under the description of a PR or MR that is a draft, over a Merge button
+// that is disabled, in place of whether it can be merged. A button beside
+// Merge marks it as ready. {kind} is PR or MR.
+func ReviewStillDraft(kind string) string { return In(i18n.Locale()).ReviewStillDraft(kind) }
+
+// ReviewStillDraft says "This {kind} is still a draft: mark it as ready before it can be merged."
+// in the language of msgs.
+//
+// Under the description of a PR or MR that is a draft, over a Merge button
+// that is disabled, in place of whether it can be merged. A button beside
+// Merge marks it as ready. {kind} is PR or MR.
+func (msgs Messages) ReviewStillDraft(kind string) string {
+	return Catalog.Format(msgs.locale, "reviewStillDraft", map[string]any{"kind": kind})
+}
+
+// ReviewNoRight says "You are not allowed to merge into this repository."
+// in the language the app shows.
+//
+// Under the description of a PR or MR, over a Merge button that is
+// disabled, when the account signed in may not merge into the repository.
+func ReviewNoRight() string { return In(i18n.Locale()).ReviewNoRight() }
+
+// ReviewNoRight says "You are not allowed to merge into this repository."
+// in the language of msgs.
+//
+// Under the description of a PR or MR, over a Merge button that is
+// disabled, when the account signed in may not merge into the repository.
+func (msgs Messages) ReviewNoRight() string {
+	return Catalog.Format(msgs.locale, "reviewNoRight", nil)
+}
+
+// ReviewMarkReady says "Mark as ready"
+// in the language the app shows.
+//
+// Button in the panel of a PR or MR that is a draft: makes it one ready to
+// be reviewed and merged, on the host.
+func ReviewMarkReady() string { return In(i18n.Locale()).ReviewMarkReady() }
+
+// ReviewMarkReady says "Mark as ready"
+// in the language of msgs.
+//
+// Button in the panel of a PR or MR that is a draft: makes it one ready to
+// be reviewed and merged, on the host.
+func (msgs Messages) ReviewMarkReady() string {
+	return Catalog.Format(msgs.locale, "reviewMarkReady", nil)
+}
+
+// ReviewMakeDraft says "Convert to draft"
+// in the language the app shows.
+//
+// Button in the panel of a PR or MR that is not a draft: makes it a draft
+// again, on the host.
+func ReviewMakeDraft() string { return In(i18n.Locale()).ReviewMakeDraft() }
+
+// ReviewMakeDraft says "Convert to draft"
+// in the language of msgs.
+//
+// Button in the panel of a PR or MR that is not a draft: makes it a draft
+// again, on the host.
+func (msgs Messages) ReviewMakeDraft() string {
+	return Catalog.Format(msgs.locale, "reviewMakeDraft", nil)
+}
+
+// ReviewChanging says "Changing…"
+// in the language the app shows.
+//
+// On the button that makes a PR or MR a draft or ready, disabled, while the
+// host is asked to.
+func ReviewChanging() string { return In(i18n.Locale()).ReviewChanging() }
+
+// ReviewChanging says "Changing…"
+// in the language of msgs.
+//
+// On the button that makes a PR or MR a draft or ready, disabled, while the
+// host is asked to.
+func (msgs Messages) ReviewChanging() string {
+	return Catalog.Format(msgs.locale, "reviewChanging", nil)
 }

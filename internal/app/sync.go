@@ -34,6 +34,11 @@ func (a *App) fetchQuietly() {
 			a.fetchFailed, a.fetchErr = err != nil, ""
 			if err != nil {
 				a.fetchErr = a.explain(err)
+			} else {
+				// What the host has is asked again with it, as with a
+				// fetch asked for.
+				a.pullsAt = time.Time{}
+				a.refreshPull()
 			}
 			a.Refresh()
 		})

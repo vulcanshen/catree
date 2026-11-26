@@ -91,3 +91,12 @@ func TestTheReflog(t *testing.T) {
 	tt.Frame()
 	wantTexts(t, tt, locales.PullsNoHost())
 }
+
+// What somebody wrote keeps its lines, as the hosts show it, and code
+// between fences is left as it is.
+func TestTheLinesOfWhatIsWritten(t *testing.T) {
+	got := brokenLines("One\ntwo\n\n- a\n- b\n```\ncode\nmore\n```\nend")
+	if want := "One  \ntwo\n\n- a  \n- b  \n```\ncode\nmore\n```\nend"; got != want {
+		t.Errorf("%q", got)
+	}
+}

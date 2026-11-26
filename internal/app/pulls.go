@@ -130,7 +130,7 @@ func (a *App) pullRow(row ui.ListRow, p *forge.Pull, width float32) {
 		if author {
 			// Who, with their picture before their name, as a commit's.
 			ui.Row(rc).Width(fs(130)).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
-				a.avatar(rc, p.Author, a.addressOf(p.Author), "", fs(16))
+				a.face(rc, p.Author, a.accountKey(p.Author), a.pictureOf(*p), fs(16))
 				found(rc, p.Author, words, false, swell).Grow(1).Shrink(1).Basis(0).SingleLine().TextColor(muted)
 			})
 		}

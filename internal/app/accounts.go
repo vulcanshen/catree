@@ -44,6 +44,8 @@ type Accounts struct {
 	Detail func(repo forge.Repo, number int) (*forge.PullDetail, error)
 	Open   func(repo forge.Repo, n forge.NewPull) (*forge.Pull, error)
 	Merge  func(repo forge.Repo, number int, how string) error
+	// SetDraft makes one a draft, or ready to be merged.
+	SetDraft func(repo forge.Repo, d *forge.PullDetail, draft bool) error
 
 	rows map[string]*account
 	// The host being added, of what kind, and what it knows the app by.

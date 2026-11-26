@@ -309,10 +309,28 @@ func TestARequestInTheApp(t *testing.T) {
 	var opened []forge.NewPull
 	var merged []string
 	state, ready := "open", forge.MergeReady
+	draft, denied := false, false
+	var drafts []bool
+	var pictured []string
+	a.Pictures = &Pictures{At: func(repo forge.Repo, key, address string, anywhere bool) ([]byte, error) {
+		pictured = append(pictured, key+" "+address)
+		return nil, forge.ErrNoAvatar
+	}}
+	pull.Avatar = "https://avatars.example/grace"
 	a.Accounts = &Accounts{
+		SetDraft: func(repo forge.Repo, d *forge.PullDetail, to bool) error {
+			drafts = append(drafts, to)
+			if denied {
+				return &forge.ErrNotAllowed{Why: "Must have write access"}
+			}
+			draft = to
+			return nil
+		},
 		Pulls: func(forge.Repo) ([]forge.Pull, error) { return []forge.Pull{pull}, nil },
 		Detail: func(repo forge.Repo, number int) (*forge.PullDetail, error) {
-			return &forge.PullDetail{Pull: pull, Body: "Because it must.", State: state, Head: head, Merge: ready,
+			pull := pull
+			pull.Draft = draft
+			return &forge.PullDetail{Pull: pull, Body: "Because it must.", State: state, Head: head, Merge: ready, Denied: denied,
 				Checks:  []forge.Check{{Name: "unit tests", State: forge.CheckPassed, URL: "https://ci/1"}, {Name: "lint", State: forge.CheckFailed}},
 				Reviews: []forge.Review{{User: "ada", State: forge.ReviewApproved}}}, nil
 		},
@@ -374,6 +392,42 @@ func TestARequestInTheApp(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 
+	// The picture of who asks is the one the host said it has, asked once.
+	if len(pictured) != 1 || pictured[0] != "@grace@github.com https://avatars.example/grace" {
+		t.Errorf("pictures asked: %q", pictured)
+	}
+
+	// Made a draft, it says so and is not merged; made ready, it can be.
+	click(t, tt, locales.ReviewMakeDraft())
+	tt.Frame()
+	tt.Frame()
+	if len(drafts) != 1 || !drafts[0] || a.viewing != v || !v.detail.Draft || v.changing {
+		t.Fatalf("made a draft: %v, %+v", drafts, v.detail)
+	}
+	wantTexts(t, tt, locales.ReviewDraft(), locales.ReviewStillDraft("PR"), locales.ReviewMarkReady(), "remote.txt")
+	click(t, tt, locales.ReviewMarkReady())
+	tt.Frame()
+	tt.Frame()
+	if len(drafts) != 2 || drafts[1] || v.detail.Draft {
+		t.Fatalf("made ready: %v, %+v", drafts, v.detail)
+	}
+	wantTexts(t, tt, locales.ReviewCanMerge(), locales.ReviewMakeDraft())
+
+	// Who may not merge is told so, and has neither button: it is not
+	// theirs to say what the request is.
+	denied = true
+	click(t, tt, locales.FetchButton())
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, locales.ReviewNoRight())
+	if tt.HasText(locales.ReviewMakeDraft()) || tt.Click(locales.ReviewMerge()) == nil && v.asking {
+		t.Error("who may not merge is offered to")
+	}
+	denied = false
+	click(t, tt, locales.FetchButton())
+	tt.Frame()
+	tt.Frame()
+
 	// Merged, asked first: on the host, then what is shown is read again.
 	click(t, tt, locales.ReviewMerge())
 	if err := tt.ChooseMenuItem(locales.ReviewBySquash()); err != nil {
@@ -395,9 +449,6 @@ func TestARequestInTheApp(t *testing.T) {
 	wantTexts(t, tt, locales.ReviewMerged())
 
 	// A draft says it is one, not that it can be merged.
-	if got := locales.ReviewIsDraft("PR", "github.com"); !strings.Contains(got, "This PR") || !strings.Contains(got, "on github.com") {
-		t.Errorf("a draft says %q", got)
-	}
 	// Back at the graph, a commit chosen, the panel is the commit's again.
 	click(t, tt, locales.DiffBack())
 	tt.Frame()
