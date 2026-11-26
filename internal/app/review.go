@@ -413,8 +413,7 @@ func (a *App) setDraft(v *viewing, draft bool) {
 				return
 			}
 			// The list says it too.
-			a.pullsAt = time.Time{}
-			a.loadPulls()
+			a.pullsChanged()
 			if a.viewing == v {
 				a.refreshPull()
 			}
@@ -547,8 +546,11 @@ func (a *App) submitPull() {
 				return
 			}
 			d.open = false
+			// It shows at once, then the host says what it has now: the
+			// list the app had may be of a while ago.
 			a.pulls = append([]forge.Pull{*made}, a.pulls...)
 			a.setRefs(a.refs)
+			a.pullsChanged()
 			a.showPull(made)
 		})
 	})

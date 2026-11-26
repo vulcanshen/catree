@@ -3,7 +3,6 @@ package app
 import (
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -29,8 +28,7 @@ func (a *App) show(screen string) {
 	switch screen {
 	case screenPulls:
 		a.pullList, a.pullAt = ui.ListState{}, -1
-		a.pullsAt = time.Time{} // asked again: the user looks at them now
-		a.loadPulls()
+		a.pullsChanged() // asked again: the user looks at them now
 	case screenReflog:
 		a.reflogList, a.reflogAt = ui.ListState{}, -1
 		a.loadReflog()

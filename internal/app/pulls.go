@@ -26,6 +26,15 @@ func (a *App) pullKind() string {
 	return "PR"
 }
 
+// pullsChanged has the host asked again for its requests, now: one was
+// opened, merged or made another, or the remotes were fetched. An answer
+// on its way is not believed.
+func (a *App) pullsChanged() {
+	a.pullsAt = time.Time{}
+	a.pullsOf++
+	a.loadPulls()
+}
+
 // loadPulls asks the host for the requests that are open, now and then:
 // they show in the sidebar, and on their branches.
 func (a *App) loadPulls() {
@@ -34,11 +43,18 @@ func (a *App) loadPulls() {
 		return
 	}
 	a.pullsAsking = true
-	repo := a.forge
+	repo, of := a.forge, a.pullsOf
 	a.Go(func() {
 		pulls, err := acc.Pulls(repo)
 		a.Post(func() {
 			a.pullsAsking, a.pullsAt = false, time.Now()
+			if of != a.pullsOf {
+				// They changed while the host was answering: what it
+				// said may be of before, so it is asked again.
+				a.pullsAt = time.Time{}
+				a.loadPulls()
+				return
+			}
 			if err != nil || repo != a.forge {
 				// Not said: a repository nobody may read has none to show.
 				return

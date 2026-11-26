@@ -307,6 +307,7 @@ func TestARequestInTheApp(t *testing.T) {
 	a, tt := open(t, s)
 	pull := forge.Pull{Number: 12, Title: "Parse it all", Author: "grace", Branch: "topic/remote-only", Base: "main", URL: "https://github.com/ada/engine/pull/12"}
 	var opened []forge.NewPull
+	var made []forge.Pull // those opened, the newest first, which the host lists then
 	var merged []string
 	state, ready := "open", forge.MergeReady
 	draft, denied := false, false
@@ -326,7 +327,7 @@ func TestARequestInTheApp(t *testing.T) {
 			draft = to
 			return nil
 		},
-		Pulls: func(forge.Repo) ([]forge.Pull, error) { return []forge.Pull{pull}, nil },
+		Pulls: func(forge.Repo) ([]forge.Pull, error) { return append(slices.Clone(made), pull), nil },
 		Detail: func(repo forge.Repo, number int) (*forge.PullDetail, error) {
 			pull := pull
 			pull.Draft = draft
@@ -339,7 +340,9 @@ func TestARequestInTheApp(t *testing.T) {
 			if n.Title == "refused" {
 				return nil, &forge.ErrNotAllowed{Why: "A pull request already exists."}
 			}
-			return &forge.Pull{Number: 13, Title: n.Title, Author: "ada", Branch: n.Branch, Base: n.Base}, nil
+			p := forge.Pull{Number: 13 + len(made), Title: n.Title, Author: "ada", Branch: n.Branch, Base: n.Base}
+			made = append([]forge.Pull{p}, made...)
+			return &p, nil
 		},
 		Merge: func(repo forge.Repo, number int, how string) error {
 			merged = append(merged, fmt.Sprint(number, " ", how))

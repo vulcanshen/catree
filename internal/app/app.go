@@ -57,6 +57,7 @@ type App struct {
 	pulls       []forge.Pull
 	pullsAt     time.Time
 	pullsAsking bool
+	pullsOf     int      // counts the times they changed on the host, as far as the app knows
 	progress    string   // how far git says what is under way is
 	viewing     *viewing // the request shown in the right panel, nil for none
 	markdown    markdown.Options
