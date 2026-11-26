@@ -4723,3 +4723,37 @@ func AccountClientOptional() string { return In(i18n.Locale()).AccountClientOpti
 func (msgs Messages) AccountClientOptional() string {
 	return Catalog.Format(msgs.locale, "accountClientOptional", nil)
 }
+
+// SidebarSignIn says "Sign in to {host}…"
+// in the language the app shows.
+//
+// Row at the end of the sidebar when the repository is on a host the user
+// is not signed in to: a click opens the Accounts page of the settings.
+// {host} is the host, such as github.com.
+func SidebarSignIn(host string) string { return In(i18n.Locale()).SidebarSignIn(host) }
+
+// SidebarSignIn says "Sign in to {host}…"
+// in the language of msgs.
+//
+// Row at the end of the sidebar when the repository is on a host the user
+// is not signed in to: a click opens the Accounts page of the settings.
+// {host} is the host, such as github.com.
+func (msgs Messages) SidebarSignIn(host string) string {
+	return Catalog.Format(msgs.locale, "sidebarSignIn", map[string]any{"host": host})
+}
+
+// SidebarSignInTooltip says "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings."
+// in the language the app shows.
+//
+// Tooltip of the sidebar row that opens the Accounts page. {kind} is PR or
+// MR.
+func SidebarSignInTooltip(kind string) string { return In(i18n.Locale()).SidebarSignInTooltip(kind) }
+
+// SidebarSignInTooltip says "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings."
+// in the language of msgs.
+//
+// Tooltip of the sidebar row that opens the Accounts page. {kind} is PR or
+// MR.
+func (msgs Messages) SidebarSignInTooltip(kind string) string {
+	return Catalog.Format(msgs.locale, "sidebarSignInTooltip", map[string]any{"kind": kind})
+}

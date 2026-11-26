@@ -306,9 +306,9 @@ func TestATokenForAHostOfOnesOwn(t *testing.T) {
 	if a.Settings.Hosts["git.example.org"] != "gitlab" || a.Settings.Clients["git.example.org"] != "" {
 		t.Fatalf("settings %+v %+v", a.Settings.Hosts, a.Settings.Clients)
 	}
-	wantTexts(t, tt, locales.AccountTokenSteps("git.example.org", "api"))
+	wantTexts(t, tt, locales.AccountTokenSteps("git.example.org", "api, read_repository, write_repository"))
 	click(t, tt, locales.AccountTokenOpen())
-	if len(opened) != 1 || opened[0] != "https://git.example.org/-/user_settings/personal_access_tokens?name=Catree&scopes=api" {
+	if len(opened) != 1 || opened[0] != "https://git.example.org/-/user_settings/personal_access_tokens?name=Catree&scopes=api,read_repository,write_repository" {
 		t.Errorf("opened %q", opened)
 	}
 	row := a.account("git.example.org")
@@ -328,5 +328,35 @@ func TestATokenForAHostOfOnesOwn(t *testing.T) {
 	wantTexts(t, tt, locales.AccountSignedIn("grace"), locales.AccountSignOut())
 	if tt.HasText(locales.AccountTokenOpen()) {
 		t.Error("signed in, the way to make a token still shows")
+	}
+}
+
+// A repository on a host the user is not signed in on says so in the
+// sidebar, where a click leads to the accounts; signed in, it no longer
+// does.
+func TestTheSidebarLeadsToTheSignIn(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "https://github.com/ada/engine.git")
+	a, tt := open(t, s)
+	token := ""
+	a.Accounts = &Accounts{
+		ClientIDs: map[string]string{"github.com": "hub"},
+		Token:     func(host string) string { return token },
+		Login:     func(forge.Kind, string, string) (string, error) { return "ada", nil },
+	}
+	a.Load()
+	tt.Frame()
+	click(t, tt, locales.SidebarSignIn("github.com"))
+	tt.Frame()
+	if !a.settingsUI || a.settingsTab != settingsAccounts {
+		t.Fatalf("the settings: open %v, page %d", a.settingsUI, a.settingsTab)
+	}
+	wantTexts(t, tt, locales.AccountSignIn())
+	token = "kept"
+	a.check("github.com", a.account("github.com"))
+	a.settingsUI = false
+	tt.Frame()
+	if tt.HasText(locales.SidebarSignIn("github.com")) {
+		t.Error("signed in, the sidebar still says to sign in")
 	}
 }

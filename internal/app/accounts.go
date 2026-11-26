@@ -48,6 +48,7 @@ type Accounts struct {
 // An account is what the settings show of a host.
 type account struct {
 	asked bool
+	known bool // whether there is a token has been read
 	has   bool // a token is kept for the host
 	login string
 	err   string
@@ -144,6 +145,11 @@ func (a *App) check(host string, row *account) {
 				a.Pictures.forget()
 			}
 			row.has, row.login, row.err, row.busy = token != "", login, "", false
+			if !row.known || host == a.forge.Host {
+				// The sidebar says to sign in, or no longer does.
+				row.known = true
+				a.setRefs(a.refs)
+			}
 			switch {
 			case errors.Is(err, forge.ErrRefused):
 				row.err = locales.AccountRefused()
@@ -152,6 +158,21 @@ func (a *App) check(host string, row *account) {
 			}
 		})
 	})
+}
+
+// signedOut reports whether the repository is on a host the user could
+// sign in on, and has not.
+func (a *App) signedOut() bool {
+	acc := a.Accounts
+	if a.forge.Host == "" || acc == nil || acc.Token == nil {
+		return false
+	}
+	// Not while there is no way to: the app is not known there yet.
+	if a.clientID(a.forge.Host) == "" && !a.pastes(a.forge.Host) {
+		return false
+	}
+	row := acc.rows[a.forge.Host]
+	return row != nil && row.known && !row.has
 }
 
 // signIn signs the user in on a host: the page of the host opens in
@@ -195,11 +216,11 @@ func (a *App) signIn(host string) {
 }
 
 // pastes reports whether the user gives a host a token they made there:
-// a host of their own that knows no application of the app's to sign in
-// with.
+// a host of one's own, listed or told by the remote of the repository,
+// that knows no application of the app's to sign in with. The two
+// everybody uses never take one.
 func (a *App) pastes(host string) bool {
-	_, own := a.Settings.Hosts[host]
-	return own && a.clientID(host) == ""
+	return host != "github.com" && host != "gitlab.com" && a.clientID(host) == ""
 }
 
 // newToken is the page of a host where the user makes a token, with its
@@ -207,7 +228,8 @@ func (a *App) pastes(host string) bool {
 // as the host spells them.
 func newToken(kind forge.Kind, host string) (address, scopes string) {
 	if kind == forge.GitLab {
-		return "https://" + host + "/-/user_settings/personal_access_tokens?name=Catree&scopes=api", "api"
+		return "https://" + host + "/-/user_settings/personal_access_tokens?name=Catree&scopes=api,read_repository,write_repository",
+			"api, read_repository, write_repository"
 	}
 	return "https://" + host + "/settings/tokens/new?description=Catree&scopes=repo,read:user", "repo, read:user"
 }
@@ -347,13 +369,24 @@ func (a *App) accountSettings(c *ui.Context) {
 				}
 				address, scopes := newToken(a.kindOf(host), host)
 				ui.Text(hc, locales.AccountTokenSteps(host, scopes)).FontSize(fs(12)).TextColor(t.TextMuted)
+				// The step to take stands out: the page first, then, once a
+				// token is pasted, the saving of it.
+				pasted := strings.TrimSpace(row.input) != ""
+				button := ui.PrimaryButton
+				if pasted {
+					button = ui.Button
+				}
+				if button(hc.Key("make"), locales.AccountTokenOpen()).AlignSelf(ui.Start).Clicked() {
+					a.browse(address)
+				}
 				ui.Row(hc).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-					if ui.Button(hc.Key("make"), locales.AccountTokenOpen()).Clicked() {
-						a.browse(address)
-					}
 					ui.TextInput(hc, &row.input).Password().Label(locales.AccountToken(host)).Placeholder(locales.AccountTokenPlaceholder()).
 						Font(mono()).Grow(1).Shrink(1).Basis(0)
-					if ui.PrimaryButton(hc.Key("save"), locales.AccountSave()).Disabled(strings.TrimSpace(row.input) == "" || row.busy).Clicked() {
+					save := ui.Button
+					if pasted {
+						save = ui.PrimaryButton
+					}
+					if save(hc.Key("save"), locales.AccountSave()).Disabled(!pasted || row.busy).Clicked() {
 						a.later(func() { a.saveToken(host) })
 					}
 				})

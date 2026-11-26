@@ -1553,5 +1553,13 @@
   "accountClientOptional": "Application ID (optional)",
   "@accountClientOptional": {
     "description": "Placeholder of the field for the ID of the OAuth application registered on a self-hosted host, which may be left empty."
+  },
+  "sidebarSignIn": "Sign in to {host}…",
+  "@sidebarSignIn": {
+    "description": "Row at the end of the sidebar when the repository is on a host the user is not signed in to: a click opens the Accounts page of the settings. {host} is the host, such as github.com."
+  },
+  "sidebarSignInTooltip": "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings.",
+  "@sidebarSignInTooltip": {
+    "description": "Tooltip of the sidebar row that opens the Accounts page. {kind} is PR or MR."
   }
 }

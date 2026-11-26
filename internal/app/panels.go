@@ -25,6 +25,9 @@ type sideRow struct {
 	label string      // the title of a section that is not of refs
 	ref   *git.Ref
 	pull  *forge.Pull
+	// signIn is the row that leads to the accounts of the settings, for
+	// a repository on a host the user is not signed in on.
+	signIn bool
 }
 
 // title is that of a section, in the language shown.
@@ -46,13 +49,16 @@ func (r sideRow) title() string {
 func (a *App) sidebar(c *ui.Context) {
 	t := c.Theme()
 	a.sideUI.Selected = &a.sideRow
-	a.sideUI.Header = func(i int) bool { return a.side[i].ref == nil && a.side[i].pull == nil }
+	a.sideUI.Header = func(i int) bool { return a.side[i].ref == nil && a.side[i].pull == nil && !a.side[i].signIn }
 	a.sideUI.Label = func(i int) string {
 		if r := a.side[i].ref; r != nil {
 			return r.Name
 		}
 		if p := a.side[i].pull; p != nil {
 			return "#" + strconv.Itoa(p.Number) + " " + p.Title
+		}
+		if a.side[i].signIn {
+			return locales.SidebarSignIn(a.forge.Host)
 		}
 		return a.side[i].title()
 	}
@@ -61,6 +67,17 @@ func (a *App) sidebar(c *ui.Context) {
 			rc, r := row.Context, a.side[row.Index]
 			if r.pull != nil {
 				a.pullRow(row, r.pull)
+				return
+			}
+			if r.signIn {
+				line := ui.Row(rc).Padding(4, 12, 4, 6).Margin(8, 0, 0, 0).Gap(6).AlignItems(ui.Center).FillWidth().
+					Tooltip(locales.SidebarSignInTooltip(a.pullKind())).Cursor(ui.CursorPointer).Children(func() {
+					ui.Icon(rc, iconAccount).FontSize(fs(13)).TextColor(t.Accent)
+					ui.Text(rc, locales.SidebarSignIn(a.forge.Host)).SingleLine().Grow(1).Shrink(1).Basis(0).TextColor(t.Accent)
+				})
+				if line.RowClicked() {
+					a.settingsUI, a.settingsTab = true, settingsAccounts
+				}
 				return
 			}
 			if r.ref == nil {

@@ -13,10 +13,11 @@ import (
 )
 
 // What the app asks a host to let it do for the user: read and write
-// their repositories and the requests to merge, and tell who they are.
+// their repositories, by git too, and the requests to merge, and tell
+// who they are.
 func scope(kind Kind) string {
 	if kind == GitLab {
-		return "api"
+		return "api read_repository write_repository"
 	}
 	return "repo read:user"
 }

@@ -317,5 +317,7 @@
   "accountToken": "{host} 的 token",
   "accountTokenPlaceholder": "把 token 貼在這裡",
   "accountSave": "儲存",
-  "accountClientOptional": "應用程式 ID（可不填）"
+  "accountClientOptional": "應用程式 ID（可不填）",
+  "sidebarSignIn": "登入 {host}…",
+  "sidebarSignInTooltip": "登入後就能看到這個 repo 的 {kind} 和作者頭像，私有的 repo 也可以。會開啟設定。"
 }

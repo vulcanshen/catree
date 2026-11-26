@@ -209,6 +209,9 @@ func (a *App) Load(then ...func()) {
 				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
 			}
 			a.loadPulls()
+			if a.forge.Host != "" && a.Accounts != nil {
+				a.account(a.forge.Host) // whether the user is signed in there
+			}
 			if err = firstError(err, statusErr); err != nil {
 				a.err = err
 				return
@@ -451,6 +454,9 @@ func (a *App) setRefs(refs []git.Ref) {
 		for i := range a.pulls {
 			a.side = append(a.side, sideRow{pull: &a.pulls[i]})
 		}
+	}
+	if a.signedOut() {
+		a.side = append(a.side, sideRow{signIn: true})
 	}
 }
 
