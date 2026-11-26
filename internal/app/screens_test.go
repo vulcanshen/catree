@@ -3,6 +3,7 @@ package app
 import (
 	"testing"
 
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -61,6 +62,16 @@ func TestTheReflog(t *testing.T) {
 	wantTexts(t, tt, locales.FindNone())
 	a.reflogFind.query = ""
 	tt.Frame()
+
+	// The requests are found by what they are, too.
+	a.pulls = []forge.Pull{{Number: 1, Title: "One"}, {Number: 2, Title: "Two", Draft: true}, {Number: 3, Title: "Three", Fork: true}}
+	for words, want := range map[string]int{"fork": 2, "draft": 1, "open": 0, "#3": 2} {
+		a.pullFind.query = words
+		if rows := a.pullsFound(); len(rows) == 0 || rows[0] != want {
+			t.Errorf("%q finds %v", words, rows)
+		}
+	}
+	a.pulls, a.pullFind.query = nil, ""
 
 	// The button again is the graph again; so is Back.
 	click(t, tt, locales.ReflogButton())

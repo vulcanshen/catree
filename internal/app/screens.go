@@ -137,12 +137,20 @@ func (a *App) pullsView(c *ui.Context) {
 }
 
 // pullsFound are the requests that have what is searched for: in their
-// number, their title, their branches or who asks.
+// number, their title, their branches, who asks, or what they are.
 func (a *App) pullsFound() []int {
 	words := a.pullFind.words()
 	var rows []int
 	for i, p := range a.pulls {
-		if words != "" && has(words, "#"+strconv.Itoa(p.Number), p.Title, p.Branch, p.Base, p.Author) {
+		// What it is can be searched for too, as its row says it.
+		is := locales.ReviewOpen()
+		if p.Draft {
+			is = locales.ReviewDraft()
+		}
+		if p.Fork {
+			is += " " + locales.PullFork()
+		}
+		if words != "" && has(words, "#"+strconv.Itoa(p.Number), p.Title, p.Branch, p.Base, p.Author, is) {
 			rows = append(rows, i)
 		}
 	}

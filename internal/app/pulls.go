@@ -110,14 +110,20 @@ func (a *App) pullRow(row ui.ListRow, p *forge.Pull, width float32) {
 	words := a.pullFind.words()
 	line.Children(func() {
 		found(rc, "#"+strconv.Itoa(p.Number), words, false, 0).Font(mono()).FontSize(fs(12)).TextColor(muted).Width(fs(52)).Shrink(0).SingleLine()
+		// What it is, in a column of its own, in the colors of the panel:
+		// open or a draft, and whether its branch is of another
+		// repository, a copy of this one.
+		ui.Row(rc).Width(fs(96)).Shrink(0).Gap(4).AlignItems(ui.Center).Children(func() {
+			if p.Draft {
+				chip(rc, locales.ReviewDraft(), t.Warning)
+			} else {
+				chip(rc, locales.ReviewOpen(), t.Success)
+			}
+			if p.Fork {
+				chip(rc, locales.PullFork(), t.TextMuted)
+			}
+		})
 		found(rc, p.Title, words, false, 0).SingleLine().Grow(1).Shrink(1).Basis(0)
-		if p.Draft {
-			ui.Text(rc, locales.ReviewDraft()).FontSize(fs(11)).TextColor(muted).Shrink(0).SingleLine()
-		}
-		if p.Fork {
-			// Its branch is of another repository, a copy of this one.
-			ui.Text(rc, locales.PullFork()).FontSize(fs(11)).TextColor(muted).Shrink(0).SingleLine()
-		}
 		if branches {
 			found(rc, p.Branch+" → "+p.Base, words, false, 0).FontSize(fs(12)).TextColor(muted).Width(fs(190)).Shrink(1).SingleLine()
 		}
