@@ -1646,10 +1646,6 @@
   "@reviewClose": {
     "description": "Tooltip of the button that closes the pull or merge request shown in the right panel, which then shows the selected commit again."
   },
-  "reviewWants": "{author} wants to merge {branch} into {base}",
-  "@reviewWants": {
-    "description": "Line under the title of a pull or merge request. {author} is a user name, {branch} and {base} are branch names."
-  },
   "reviewLoading": "Asking the host…",
   "@reviewLoading": {
     "description": "Shown while the details of a pull or merge request are loading."

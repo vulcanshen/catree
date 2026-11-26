@@ -341,7 +341,6 @@
   "reviewMerged": "已合併",
   "reviewClosed": "已關閉",
   "reviewClose": "回到 commit",
-  "reviewWants": "{author} 想把 {branch} 合併進 {base}",
   "reviewLoading": "向平台查詢中…",
   "reviewLoadingFiles": "抓取它改了什麼…",
   "reviewNoFiles": "讀不到它改了哪些檔案：{why}",

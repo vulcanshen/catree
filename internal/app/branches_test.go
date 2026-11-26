@@ -375,7 +375,7 @@ func TestARequestInTheApp(t *testing.T) {
 	if v == nil || v.detail == nil || !v.filesOf || v.noFiles != "" {
 		t.Fatalf("viewing %+v", v)
 	}
-	wantTexts(t, tt, "PR #12", locales.ReviewOpen(), locales.ReviewWants("grace", "topic/remote-only", "main"), "Because it must.",
+	wantTexts(t, tt, "PR #12", locales.ReviewOpen(), "grace", "topic/remote-only → main", "Because it must.",
 		locales.ReviewCanMerge(), "unit tests", "lint", locales.ReviewApprovedBy("ada"), locales.DetailFiles(1), "remote.txt")
 	// A file of it shows what the request changes in it.
 	click(t, tt, "remote.txt")

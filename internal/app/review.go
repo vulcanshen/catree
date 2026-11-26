@@ -179,8 +179,10 @@ func (a *App) pullView(c *ui.Context) {
 			ui.Text(c, p.Title).FontSize(fs(15)).Bold().Selectable()
 			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 				a.face(c, p.Author, a.accountKey(p.Author), a.pictureOf(p), fs(20))
-				ui.Text(c, locales.ReviewWants(p.Author, p.Branch, p.Base)).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).MaxLines(2)
+				ui.Text(c, p.Author).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).SingleLine()
 			})
+			// From which branch into which, as its row in the list says it.
+			ui.Text(c, p.Branch+" → "+p.Base).Font(mono()).FontSize(fs(12)).MaxLines(2).Selectable()
 			if v.err != "" {
 				ui.Text(c, v.err).TextColor(t.Danger).Selectable()
 			}

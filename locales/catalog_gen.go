@@ -5074,24 +5074,6 @@ func (msgs Messages) ReviewClose() string {
 	return Catalog.Format(msgs.locale, "reviewClose", nil)
 }
 
-// ReviewWants says "{author} wants to merge {branch} into {base}"
-// in the language the app shows.
-//
-// Line under the title of a pull or merge request. {author} is a user name,
-// {branch} and {base} are branch names.
-func ReviewWants(author string, branch string, base string) string {
-	return In(i18n.Locale()).ReviewWants(author, branch, base)
-}
-
-// ReviewWants says "{author} wants to merge {branch} into {base}"
-// in the language of msgs.
-//
-// Line under the title of a pull or merge request. {author} is a user name,
-// {branch} and {base} are branch names.
-func (msgs Messages) ReviewWants(author string, branch string, base string) string {
-	return Catalog.Format(msgs.locale, "reviewWants", map[string]any{"author": author, "branch": branch, "base": base})
-}
-
 // ReviewLoading says "Asking the host…"
 // in the language the app shows.
 //
