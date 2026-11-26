@@ -1809,5 +1809,13 @@
   "draftPush": "{branch} is not on the remote yet. It is pushed first, then the {kind} is opened.",
   "@draftPush": {
     "description": "Note in the dialog that opens a PR or MR, for a branch that only exists locally. {branch} is the branch, {kind} is PR or MR."
+  },
+  "draftOpening": "Opening the {kind}…",
+  "@draftOpening": {
+    "description": "On the button of the dialog that opens a PR or MR, beside a spinner, while the host is asked to open it. {kind} is PR or MR."
+  },
+  "reviewMerging": "Merging…",
+  "@reviewMerging": {
+    "description": "On the Merge button of a PR or MR, beside a spinner, while the host merges it."
   }
 }

@@ -218,7 +218,9 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 		ui.Text(c, v.said).FontSize(fs(12)).TextColor(t.Danger).Selectable()
 	}
 	ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-		if open && a.Accounts.Merge != nil {
+		if open && a.Accounts.Merge != nil && v.merging {
+			busyButton(c, "merging", locales.ReviewMerging())
+		} else if open && a.Accounts.Merge != nil {
 			merge := ui.PrimaryButton(c, locales.ReviewMerge()).Disabled(v.merging || d.Merge == forge.MergeConflict || d.Draft)
 			merge.PopoverMenuButton(func(m *ui.Menu) {
 				ways := []struct{ how, name string }{
@@ -338,6 +340,17 @@ func (a *App) mergePull(v *viewing) {
 	})
 }
 
+// busyButton stands for a button while what it started is under way: it
+// turns, and says what is being done.
+func busyButton(c *ui.Context, key, doing string) {
+	ui.PrimaryButton(c.Key(key), "").Label(doing).Disabled(true).Children(func() {
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+			ui.Spinner(c).FontSize(fs(13)).TextColor(c.Theme().AccentText)
+			ui.Text(c, doing).SingleLine()
+		})
+	})
+}
+
 // A drafting is the dialog that opens a request for a branch.
 type drafting struct {
 	open   bool
@@ -349,6 +362,7 @@ type drafting struct {
 	draft  bool
 	push   bool // the host has not the branch yet: it is pushed first
 	busy   bool
+	pushed bool // while busy: the branch is there, the request is asked for
 	err    string
 }
 
@@ -391,7 +405,7 @@ func (a *App) submitPull() {
 	if acc == nil || acc.Open == nil || d.busy || strings.TrimSpace(d.title) == "" || d.base == "" {
 		return
 	}
-	d.busy, d.err = true, ""
+	d.busy, d.pushed, d.err = true, !d.push, ""
 	repo := a.forge
 	n := forge.NewPull{Title: strings.TrimSpace(d.title), Body: strings.TrimSpace(d.body), Branch: d.branch, Base: d.base, Draft: d.draft}
 	push := d.push
@@ -404,6 +418,7 @@ func (a *App) submitPull() {
 				})
 				return
 			}
+			a.Post(func() { a.drafting.pushed = true })
 		}
 		made, err := acc.Open(repo, n)
 		a.Post(func() {
@@ -452,7 +467,11 @@ func (a *App) draftView(c *ui.Context) {
 				if ui.Button(c, locales.DialogCancel()).Clicked() {
 					d.open = false
 				}
-				if ui.PrimaryButton(c, locales.DraftOpen(kind)).Disabled(d.busy || strings.TrimSpace(d.title) == "" || d.base == "").Clicked() {
+				if d.busy && !d.pushed {
+					busyButton(c, "opening", locales.Pushing())
+				} else if d.busy {
+					busyButton(c, "opening", locales.DraftOpening(kind))
+				} else if ui.PrimaryButton(c, locales.DraftOpen(kind)).Disabled(strings.TrimSpace(d.title) == "" || d.base == "").Clicked() {
 					a.later(a.submitPull)
 				}
 			})

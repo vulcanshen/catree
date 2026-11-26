@@ -1,6 +1,7 @@
 package app
 
 import (
+	"strconv"
 	"strings"
 	"time"
 
@@ -43,6 +44,14 @@ func (a *App) pullsName() string {
 		return "PR/MR"
 	}
 	return a.pullKind()
+}
+
+// pullsButton is the name with how many are open, when there are any.
+func (a *App) pullsButton() string {
+	if len(a.pulls) == 0 {
+		return a.pullsName()
+	}
+	return a.pullsName() + " (" + strconv.Itoa(len(a.pulls)) + ")"
 }
 
 // screenBar is the bar over a screen: the way back to the graph, and

@@ -5711,3 +5711,35 @@ func DraftPush(branch string, kind string) string { return In(i18n.Locale()).Dra
 func (msgs Messages) DraftPush(branch string, kind string) string {
 	return Catalog.Format(msgs.locale, "draftPush", map[string]any{"branch": branch, "kind": kind})
 }
+
+// DraftOpening says "Opening the {kind}…"
+// in the language the app shows.
+//
+// On the button of the dialog that opens a PR or MR, beside a spinner,
+// while the host is asked to open it. {kind} is PR or MR.
+func DraftOpening(kind string) string { return In(i18n.Locale()).DraftOpening(kind) }
+
+// DraftOpening says "Opening the {kind}…"
+// in the language of msgs.
+//
+// On the button of the dialog that opens a PR or MR, beside a spinner,
+// while the host is asked to open it. {kind} is PR or MR.
+func (msgs Messages) DraftOpening(kind string) string {
+	return Catalog.Format(msgs.locale, "draftOpening", map[string]any{"kind": kind})
+}
+
+// ReviewMerging says "Merging…"
+// in the language the app shows.
+//
+// On the Merge button of a PR or MR, beside a spinner, while the host
+// merges it.
+func ReviewMerging() string { return In(i18n.Locale()).ReviewMerging() }
+
+// ReviewMerging says "Merging…"
+// in the language of msgs.
+//
+// On the Merge button of a PR or MR, beside a spinner, while the host
+// merges it.
+func (msgs Messages) ReviewMerging() string {
+	return Catalog.Format(msgs.locale, "reviewMerging", nil)
+}

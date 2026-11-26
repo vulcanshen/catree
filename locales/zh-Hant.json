@@ -381,5 +381,7 @@
   "reflogLoading": "正在讀取 reflog…",
   "reflogNone": "Reflog 是空的",
   "pullFork": "fork",
-  "draftPush": "{branch} 還沒推上 remote。送出時會先 push，再開 {kind}。"
+  "draftPush": "{branch} 還沒推上 remote。送出時會先 push，再開 {kind}。",
+  "draftOpening": "正在開 {kind}…",
+  "reviewMerging": "合併中…"
 }

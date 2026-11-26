@@ -238,7 +238,7 @@ func TestTheRequestsToMerge(t *testing.T) {
 	if tt.HasText("Parse it all") {
 		t.Error("the requests show before they are asked for")
 	}
-	click(t, tt, "PR")
+	click(t, tt, "PR (1)") // the button says how many
 	tt.Frame()
 	tt.Frame()
 	wantTexts(t, tt, locales.SidebarPulls("PR"), "Parse it all")
