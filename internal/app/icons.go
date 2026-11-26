@@ -88,7 +88,7 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 		}
 		switch moving[0] {
 		case moveTurn:
-			e.Rotate(e.Loop("turn", time.Second, ui.Linear) * 360)
+			e.Rotate(-e.Loop("turn", time.Second, ui.Linear) * 360) // the way its arrows point
 		case moveDown, moveUp:
 			// There and back, once a turn of the loop.
 			at := e.Loop("go", 900*time.Millisecond, ui.Linear)

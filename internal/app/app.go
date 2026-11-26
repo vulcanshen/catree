@@ -9,6 +9,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/egoist/mygo/ui/markdown"
 
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git"
@@ -55,8 +57,10 @@ type App struct {
 	pulls       []forge.Pull
 	pullsAt     time.Time
 	pullsAsking bool
+	pullsOf     int      // counts the times they changed on the host, as far as the app knows
 	progress    string   // how far git says what is under way is
 	viewing     *viewing // the request shown in the right panel, nil for none
+	markdown    markdown.Options
 	drafting    drafting // the dialog that opens one
 	// SetLocale shows the app in a language, the system's for "".
 	SetLocale        func(tag string)
@@ -140,6 +144,7 @@ type App struct {
 	commitErr              string // what git, or a hook, said of a commit that failed
 	busy                   bool   // staging or committing
 	working                string // what a slow operation is doing, for the toolbar
+	workingOn              string // the branch it is pulling or pushing, "" for the one checked out
 	amend, amendWas        bool   // the next commit replaces the last; as of the frame before
 	rewording              reword
 	resetting              hardReset
@@ -1050,6 +1055,17 @@ func (a *App) moving(working, move string) string {
 		return move
 	}
 	return ""
+}
+
+// movingOf is how the count of commits to pull, or to push, moves beside
+// a branch: as the arrow of the button does while that branch is pulled,
+// or pushed, and not at all otherwise.
+func (a *App) movingOf(ref git.Ref, working string, e ui.Element, far float32) {
+	if a.working != working || (a.workingOn == "" && !ref.Head) || (a.workingOn != "" && a.workingOn != ref.Name) {
+		return
+	}
+	at := e.Loop("go", 900*time.Millisecond, ui.Linear)
+	e.Translate(0, (1-float32(math.Abs(float64(2*at-1))))*far)
 }
 
 // OpenSettings opens the dialog of the settings.

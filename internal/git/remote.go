@@ -160,6 +160,41 @@ func (r *Repo) PushNew(branch string) error {
 	return rejected(r.network("push", "--quiet", "--set-upstream", remote, branch))
 }
 
+// upstreamOf is what a branch follows: the remote, and the ref there.
+func (r *Repo) upstreamOf(branch string) (remote, ref string, ok bool) {
+	get := func(key string) string {
+		out, _ := r.run("config", "--get", "branch."+branch+"."+key)
+		return strings.TrimSpace(string(out))
+	}
+	remote, ref = get("remote"), get("merge")
+	return remote, ref, remote != "" && remote != "." && ref != ""
+}
+
+// PullBranch moves a branch that is not checked out forward to what its
+// upstream has now. With commits of its own too it moves nothing and
+// fails with ErrDiverged: bringing the two together takes a checkout.
+func (r *Repo) PullBranch(branch string) error {
+	remote, ref, ok := r.upstreamOf(branch)
+	if !ok {
+		return ErrNoUpstream
+	}
+	err := rejected(r.network("fetch", "--quiet", remote, ref+":refs/heads/"+branch))
+	if errors.Is(err, ErrRejected) {
+		return ErrDiverged
+	}
+	return err
+}
+
+// PushBranch pushes a branch, checked out or not, to its upstream, or as
+// PushNew does when it has none.
+func (r *Repo) PushBranch(branch string) error {
+	remote, ref, ok := r.upstreamOf(branch)
+	if !ok {
+		return r.PushNew(branch)
+	}
+	return rejected(r.network("push", "--quiet", remote, "refs/heads/"+branch+":"+ref))
+}
+
 // RemoteURL is where the repository's remote is: origin's address, or the
 // only remote's, "" without one. It is the address as the repository has
 // it, which names the host it is on: not what git makes of it by the

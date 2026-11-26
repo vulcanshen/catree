@@ -216,11 +216,11 @@ func TestLogin(t *testing.T) {
 func TestPulls(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Header.Get("X-Host") + r.URL.EscapedPath() + "?" + r.URL.RawQuery {
-		case "api.github.com/repos/ada/engine/pulls?state=open&per_page=100":
+		case "api.github.com/repos/ada/engine/pulls?state=open&per_page=100&page=1":
 			w.Write([]byte(`[{"number": 12, "title": "Add the parser", "html_url": "https://github.com/ada/engine/pull/12", "draft": true,
-				"user": {"login": "grace"}, "head": {"ref": "feature", "repo": {"full_name": "Ada/Engine"}}, "base": {"ref": "main"}},
+				"user": {"login": "grace", "avatar_url": "https://avatars.githubusercontent.com/u/7?v=4"}, "head": {"ref": "feature", "repo": {"full_name": "Ada/Engine"}}, "base": {"ref": "main"}},
 				{"number": 13, "title": "From a fork", "html_url": "u", "user": {"login": "eve"}, "head": {"ref": "main", "repo": {"full_name": "eve/engine"}}, "base": {"ref": "main"}}]`))
-		case "gitlab.com/api/v4/projects/group%2Fsub%2Fengine/merge_requests?state=opened&per_page=100":
+		case "gitlab.com/api/v4/projects/group%2Fsub%2Fengine/merge_requests?state=opened&per_page=100&page=1":
 			w.Write([]byte(`[{"iid": 7, "title": "Fix it", "web_url": "https://gitlab.com/group/sub/engine/-/merge_requests/7",
 				"author": {"username": "ada"}, "source_branch": "hotfix", "target_branch": "main", "source_project_id": 3, "target_project_id": 3},
 				{"iid": 8, "title": "From a fork", "web_url": "u", "author": {"username": "eve"}, "source_branch": "main", "target_branch": "main", "source_project_id": 9, "target_project_id": 3}]`))
@@ -234,11 +234,11 @@ func TestPulls(t *testing.T) {
 	hub := Repo{GitHub, "github.com", "ada", "engine"}
 	lab := Repo{GitLab, "gitlab.com", "group/sub", "engine"}
 	got, err := Pulls(context.Background(), client, hub, "")
-	if want := (Pull{12, "Add the parser", "grace", "feature", "main", "https://github.com/ada/engine/pull/12", true, false}); err != nil || len(got) != 2 || got[0] != want || !got[1].Fork {
+	if want := (Pull{12, "Add the parser", "grace", "feature", "main", "https://github.com/ada/engine/pull/12", true, false, "https://avatars.githubusercontent.com/u/7?v=4"}); err != nil || len(got) != 2 || got[0] != want || !got[1].Fork {
 		t.Errorf("GitHub: %+v, %v", got, err)
 	}
 	got, err = Pulls(context.Background(), client, lab, "")
-	if want := (Pull{7, "Fix it", "ada", "hotfix", "main", "https://gitlab.com/group/sub/engine/-/merge_requests/7", false, false}); err != nil || len(got) != 2 || got[0] != want || !got[1].Fork {
+	if want := (Pull{7, "Fix it", "ada", "hotfix", "main", "https://gitlab.com/group/sub/engine/-/merge_requests/7", false, false, ""}); err != nil || len(got) != 2 || got[0] != want || !got[1].Fork {
 		t.Errorf("GitLab: %+v, %v", got, err)
 	}
 	if got := hub.NewPull("fix/a b"); got != "https://github.com/ada/engine/compare/fix%2Fa%20b?expand=1" {

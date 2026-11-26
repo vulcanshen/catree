@@ -93,11 +93,19 @@ func (a *App) sidebar(c *ui.Context) {
 				if r.ref.Ahead > 0 || r.ref.Behind > 0 {
 					ui.Spacer(rc)
 					pull, push := a.pullColor(t), t.Success
+					// The arrow alone moves while the branch is pulled or
+					// pushed: the number stays to be read.
+					count := func(working, arrow string, n int, color ui.Color, far float32) {
+						ui.Row(rc).Label(arrow + strconv.Itoa(n)).Shrink(0).Children(func() {
+							a.movingOf(*r.ref, working, ui.Text(rc, arrow).FontSize(fs(11)).SingleLine().TextColor(color), far)
+							ui.Text(rc, strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(color)
+						})
+					}
 					if n := r.ref.Behind; n > 0 {
-						ui.Text(rc, "↓"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(pull)
+						count(locales.Pulling(), "↓", n, pull, fs(3))
 					}
 					if n := r.ref.Ahead; n > 0 {
-						ui.Text(rc, "↑"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(push)
+						count(locales.Pushing(), "↑", n, push, -fs(3))
 					}
 				}
 				if r.ref.Note != "" {
@@ -543,8 +551,14 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color 
 // mark where there is none: the first letters of their name on a disc of
 // a color that is theirs, the same wherever they show.
 func (a *App) avatar(c *ui.Context, name, email, commit string, size float32) {
+	a.face(c, name, email, a.picture(email, commit), size)
+}
+
+// face draws a picture round, or the mark of a name where there is none:
+// in a color that key gives it.
+func (a *App) face(c *ui.Context, name, email string, bmp *ui.Bitmap, size float32) {
 	t := c.Theme()
-	if bmp := a.picture(email, commit); bmp != nil {
+	if bmp != nil {
 		// As large as their mark would be, whatever the size of the text.
 		ui.Box(c).Size(size, size).Radius(size / 2).Clip().Shrink(0).Role(ui.RoleImage).Label(name).Children(func() {
 			ui.Image(c, bmp).Fit(ui.Cover).Size(size, size)
@@ -602,7 +616,7 @@ func (a *App) detailView(c *ui.Context) {
 			if d.Body != "" {
 				// However long, it leaves room for the files under it.
 				ui.Scroll(c).MaxHeight(fs(170)).FillWidth().Children(func() {
-					ui.Text(c, d.Body).Selectable().FillWidth()
+					a.prose(c, d.Body)
 				})
 			}
 			// Who and when, on a card: the author's mark, name and address,

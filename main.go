@@ -50,6 +50,14 @@ func main() {
 				}
 				return avatars.Lookup(ctx, repo, email, commit)
 			}
+			s.Pictures.At = func(repo forge.Repo, key, address string, any bool) ([]byte, error) {
+				ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+				defer cancel()
+				if any {
+					return anywhere.LookupAt(ctx, repo, key, address)
+				}
+				return avatars.LookupAt(ctx, repo, key, address)
+			}
 			s.OnSettings = func(set settings.Settings) {
 				if err := settings.Save(file, set); err != nil {
 					log.Print(err)
@@ -88,6 +96,11 @@ func main() {
 			ctx, cancel := within()
 			defer cancel()
 			return forge.Merge(ctx, nil, repo, token(repo.Host), number, how)
+		}
+		s.Accounts.SetDraft = func(repo forge.Repo, d *forge.PullDetail, draft bool) error {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.SetDraft(ctx, nil, repo, token(repo.Host), d, draft)
 		}
 		s.OpenURL = func(address string) {
 			if err := mygo.Shell.OpenExternal(address); err != nil {

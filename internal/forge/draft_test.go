@@ -1,0 +1,145 @@
+package forge
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+)
+
+// A draft is made ready, and back: by GitHub's other door, where it says
+// what went wrong inside an answer that went well, and by its title on
+// GitLab.
+func TestSetDraft(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		data, _ := io.ReadAll(r.Body)
+		var sent map[string]any
+		json.Unmarshal(data, &sent)
+		at := r.Method + " " + r.Header.Get("X-Host") + r.URL.EscapedPath()
+		got = append(got, fmt.Sprint(at, " ", sent))
+		switch {
+		case at == "POST api.github.com/graphql" && strings.Contains(fmt.Sprint(sent["variables"]), "REFUSED"):
+			w.Write([]byte(`{"data": null, "errors": [{"message": "Must have write access"}]}`))
+		case at == "POST api.github.com/graphql", at == "POST hub.example.com/api/graphql":
+			w.Write([]byte(`{"data": {}}`))
+		case at == "PUT gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7":
+			w.Write([]byte(`{}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	client := &http.Client{Transport: elsewhere{to}}
+	ctx := context.Background()
+	hub, lab := Repo{GitHub, "github.com", "ada", "engine"}, Repo{GitLab, "gitlab.com", "group", "engine"}
+	last := func() string { return got[len(got)-1] }
+
+	if err := SetDraft(ctx, client, hub, "", &PullDetail{ID: "PR_1"}, false); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(last(), "markPullRequestReadyForReview(input: {pullRequestId: $id})") || !strings.Contains(last(), "map[id:PR_1]") {
+		t.Errorf("sent %q", last())
+	}
+	if err := SetDraft(ctx, client, hub, "", &PullDetail{ID: "PR_1"}, true); err != nil || !strings.Contains(last(), "convertPullRequestToDraft") {
+		t.Errorf("sent %q, %v", last(), err)
+	}
+	if why, ok := Why(SetDraft(ctx, client, hub, "", &PullDetail{ID: "REFUSED"}, true)); !ok || why != "Must have write access" {
+		t.Errorf("refused: %q", why)
+	}
+	// A GitHub of one's own has the door elsewhere.
+	if err := SetDraft(ctx, client, Repo{GitHub, "hub.example.com", "ada", "engine"}, "", &PullDetail{ID: "PR_2"}, true); err != nil {
+		t.Error(err)
+	}
+
+	d := &PullDetail{Pull: Pull{Number: 7, Title: "Draft: [WIP] Fix it"}}
+	if err := SetDraft(ctx, client, lab, "", d, false); err != nil || !strings.HasSuffix(last(), "map[title:Fix it]") {
+		t.Errorf("sent %q, %v", last(), err)
+	}
+	if err := SetDraft(ctx, client, lab, "", d, true); err != nil || !strings.HasSuffix(last(), "map[title:Draft: Fix it]") {
+		t.Errorf("sent %q, %v", last(), err)
+	}
+}
+
+// All the requests are read, a page after another; and the host tells
+// whether who asks may merge.
+func TestAllThePullsAndWhoMayMerge(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Header.Get("X-Host") + r.URL.EscapedPath() {
+		case "api.github.com/repos/ada/many/pulls":
+			n := map[string]int{"1": 100, "2": 100, "3": 30}[r.URL.Query().Get("page")]
+			var pulls []string
+			for i := 0; i < n; i++ {
+				pulls = append(pulls, `{"number": 1, "user": {}, "head": {}, "base": {}}`)
+			}
+			w.Write([]byte("[" + strings.Join(pulls, ",") + "]"))
+		case "api.github.com/repos/ada/engine/pulls/12":
+			w.Write([]byte(`{"number": 12, "node_id": "PR_12", "state": "open", "user": {"login": "grace", "avatar_url": "https://a/1"}, "head": {}, "base": {}}`))
+		case "api.github.com/repos/ada/engine":
+			w.Write([]byte(`{"permissions": {"pull": true, "push": false}}`))
+		case "gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7":
+			w.Write([]byte(`{"iid": 7, "state": "opened", "author": {"username": "ada", "avatar_url": "https://gitlab.com/a.png"}, "user": {"can_merge": false}}`))
+		case "gitlab.com/api/v4/projects/group%2Fengine/merge_requests/8":
+			w.Write([]byte(`{"iid": 8, "state": "opened", "author": {"username": "ada"}, "user": {"can_merge": true}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	client := &http.Client{Transport: elsewhere{to}}
+	ctx := context.Background()
+	hub, lab := Repo{GitHub, "github.com", "ada", "engine"}, Repo{GitLab, "gitlab.com", "group", "engine"}
+
+	if got, err := Pulls(ctx, client, Repo{GitHub, "github.com", "ada", "many"}, ""); err != nil || len(got) != 230 {
+		t.Errorf("%d requests, %v", len(got), err)
+	}
+	d, err := Detail(ctx, client, hub, "", 12)
+	if err != nil || !d.Denied || d.ID != "PR_12" || d.Avatar != "https://a/1" {
+		t.Errorf("%+v, %v", d, err)
+	}
+	d, err = Detail(ctx, client, lab, "", 7)
+	if err != nil || !d.Denied || d.Avatar != "https://gitlab.com/a.png" {
+		t.Errorf("%+v, %v", d, err)
+	}
+	if d, err = Detail(ctx, client, lab, "", 8); err != nil || d.Denied {
+		t.Errorf("%+v, %v", d, err)
+	}
+}
+
+// The picture of an account is asked where the host said it is, once.
+func TestThePictureOfAnAccount(t *testing.T) {
+	var asked []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.Header.Get("X-Host")+r.URL.RequestURI()+" "+r.Header.Get("Authorization"))
+		w.Write([]byte("picture"))
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	a := &Avatars{Dir: t.TempDir(), Client: &http.Client{Transport: elsewhere{to}}, Token: func(string) string { return "secret" }}
+	ctx := context.Background()
+	lab := Repo{GitLab, "git.example.com", "group", "engine"}
+	for range 2 {
+		if got, err := a.LookupAt(ctx, lab, "@Ada@git.example.com", "https://git.example.com/uploads/ada.png"); err != nil || string(got) != "picture" {
+			t.Fatalf("%q, %v", got, err)
+		}
+	}
+	// The host's own is asked as who is signed in; another's is not.
+	if len(asked) != 1 || asked[0] != "git.example.com/uploads/ada.png Bearer secret" {
+		t.Errorf("asked %q", asked)
+	}
+	a.LookupAt(ctx, Repo{GitHub, "github.com", "ada", "engine"}, "@grace@github.com", "https://avatars.githubusercontent.com/u/7?v=4")
+	if want := "avatars.githubusercontent.com/u/7?s=96&v=4 "; asked[len(asked)-1] != want {
+		t.Errorf("asked %q", asked[len(asked)-1])
+	}
+	// Gravatar's is another's than the host: not asked unless it may be.
+	if _, err := a.LookupAt(ctx, lab, "@eve@git.example.com", "https://secure.gravatar.com/avatar/abc"); err != ErrNoAvatar || len(asked) != 2 {
+		t.Errorf("%v, asked %q", err, asked)
+	}
+}

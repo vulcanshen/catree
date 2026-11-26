@@ -53,10 +53,15 @@ const (
 // out.
 type PullDetail struct {
 	Pull
-	Body    string // what its author wrote of it, in Markdown
-	State   string // "open", "merged" or "closed"
-	Head    string // the commit to merge
-	Merge   string // MergeReady and the like
+	Body  string // what its author wrote of it, in Markdown
+	State string // "open", "merged" or "closed"
+	Head  string // the commit to merge
+	Merge string // MergeReady and the like
+	// Denied: the host tells that the user may not merge it, nor so say
+	// whether it is a draft.
+	Denied bool
+	// ID is what GitHub names it by where its number does not do.
+	ID      string
 	Created time.Time
 	Checks  []Check
 	Reviews []Review
@@ -151,6 +156,7 @@ func Detail(ctx context.Context, client *http.Client, repo Repo, token string, n
 	base := fmt.Sprintf("%s/repos/%s", repo.api(), repo.Path())
 	var p struct {
 		Number  int       `json:"number"`
+		ID      string    `json:"node_id"`
 		Title   string    `json:"title"`
 		Body    string    `json:"body"`
 		URL     string    `json:"html_url"`
@@ -161,7 +167,8 @@ func Detail(ctx context.Context, client *http.Client, repo Repo, token string, n
 		AbleHow string    `json:"mergeable_state"`
 		Created time.Time `json:"created_at"`
 		User    struct {
-			Login string `json:"login"`
+			Login  string `json:"login"`
+			Avatar string `json:"avatar_url"`
 		} `json:"user"`
 		Head struct {
 			Ref  string `json:"ref"`
@@ -179,11 +186,21 @@ func Detail(ctx context.Context, client *http.Client, repo Repo, token string, n
 	}
 	d := &PullDetail{
 		Pull: Pull{p.Number, p.Title, p.User.Login, p.Head.Ref, p.Base.Ref, p.URL, p.Draft,
-			p.Head.Repo == nil || !strings.EqualFold(p.Head.Repo.FullName, repo.Path())},
-		Body: p.Body, State: p.State, Head: p.Head.SHA, Created: p.Created, Merge: MergeUnknown,
+			p.Head.Repo == nil || !strings.EqualFold(p.Head.Repo.FullName, repo.Path()), p.User.Avatar},
+		Body: p.Body, State: p.State, Head: p.Head.SHA, Created: p.Created, Merge: MergeUnknown, ID: p.ID,
 	}
 	if p.Merged {
 		d.State = "merged"
+	}
+	// Who may push to the repository may merge into it: said of the
+	// repository, to who is signed in.
+	var may struct {
+		Permissions *struct {
+			Push bool `json:"push"`
+		} `json:"permissions"`
+	}
+	if call(ctx, client, http.MethodGet, base, token, nil, &may) == nil && may.Permissions != nil {
+		d.Denied = !may.Permissions.Push
 	}
 	switch {
 	case p.Able != nil && !*p.Able || p.AbleHow == "dirty":
@@ -300,7 +317,11 @@ func detailLab(ctx context.Context, client *http.Client, repo Repo, token string
 		Clash   bool      `json:"has_conflicts"`
 		Author  struct {
 			Username string `json:"username"`
+			Avatar   string `json:"avatar_url"`
 		} `json:"author"`
+		User *struct {
+			CanMerge bool `json:"can_merge"`
+		} `json:"user"`
 		Pipeline *struct {
 			ID int `json:"id"`
 		} `json:"head_pipeline"`
@@ -309,8 +330,9 @@ func detailLab(ctx context.Context, client *http.Client, repo Repo, token string
 		return nil, err
 	}
 	d := &PullDetail{
-		Pull: Pull{p.Number, p.Title, p.Author.Username, p.Branch, p.Base, p.URL, p.Draft, p.From != p.Into},
+		Pull: Pull{p.Number, p.Title, p.Author.Username, p.Branch, p.Base, p.URL, p.Draft, p.From != p.Into, p.Author.Avatar},
 		Body: p.Body, State: p.State, Head: p.SHA, Created: p.Created, Merge: MergeUnknown,
+		Denied: p.User != nil && !p.User.CanMerge,
 	}
 	if d.State == "opened" {
 		d.State = "open"
@@ -397,7 +419,7 @@ func Open(ctx context.Context, client *http.Client, repo Repo, token string, n N
 		if err != nil {
 			return nil, err
 		}
-		return &Pull{made.Number, n.Title, made.Author.Username, n.Branch, n.Base, made.URL, n.Draft, false}, nil
+		return &Pull{made.Number, n.Title, made.Author.Username, n.Branch, n.Base, made.URL, n.Draft, false, ""}, nil
 	}
 	var made struct {
 		Number int    `json:"number"`
@@ -411,7 +433,60 @@ func Open(ctx context.Context, client *http.Client, repo Repo, token string, n N
 	if err != nil {
 		return nil, err
 	}
-	return &Pull{made.Number, n.Title, made.User.Login, n.Branch, n.Base, made.URL, n.Draft, false}, nil
+	return &Pull{made.Number, n.Title, made.User.Login, n.Branch, n.Base, made.URL, n.Draft, false, ""}, nil
+}
+
+// What GitLab starts the title of a draft with, in lower case.
+var draftMarks = []string{"draft:", "[draft]", "(draft)", "wip:", "[wip]"}
+
+// SetDraft makes a request a draft, or one ready to be looked at and
+// merged. GitHub does it by another door than the rest, where a request
+// goes by its ID; GitLab tells a draft by its title.
+func SetDraft(ctx context.Context, client *http.Client, repo Repo, token string, d *PullDetail, draft bool) error {
+	if repo.Kind == GitLab {
+		title := strings.TrimSpace(d.Title)
+		for again := true; again; {
+			again = false
+			for _, mark := range draftMarks {
+				if strings.HasPrefix(strings.ToLower(title), mark) {
+					title, again = strings.TrimSpace(title[len(mark):]), true
+				}
+			}
+		}
+		if draft {
+			title = "Draft: " + title
+		}
+		address := fmt.Sprintf("%s/projects/%s/merge_requests/%d", repo.api(), url.PathEscape(repo.Path()), d.Number)
+		return call(ctx, client, http.MethodPut, address, token, map[string]any{"title": title}, nil)
+	}
+	address, change := Origin(repo.Host)+"/api/graphql", "markPullRequestReadyForReview"
+	if repo.Host == "github.com" {
+		address = "https://api.github.com/graphql"
+	}
+	if draft {
+		change = "convertPullRequestToDraft"
+	}
+	var said struct {
+		Errors []struct {
+			Message string `json:"message"`
+		} `json:"errors"`
+	}
+	err := call(ctx, client, http.MethodPost, address, token, map[string]any{
+		"query":     "mutation($id: ID!) { " + change + "(input: {pullRequestId: $id}) { clientMutationId } }",
+		"variables": map[string]any{"id": d.ID},
+	}, &said)
+	if err != nil {
+		return err
+	}
+	if len(said.Errors) > 0 {
+		// It answers that all went well, and says inside what did not.
+		var why []string
+		for _, e := range said.Errors {
+			why = append(why, e.Message)
+		}
+		return &ErrNotAllowed{Why: strings.Join(why, "; ")}
+	}
+	return nil
 }
 
 // How a request is merged.

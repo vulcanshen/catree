@@ -79,6 +79,32 @@ func (a *Avatars) none() string {
 // picture, and otherwise when one could not be asked, which is not kept.
 func (a *Avatars) Lookup(ctx context.Context, repo Repo, email, commit string) ([]byte, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
+	return a.kept(email, func() ([]byte, error) { return a.ask(ctx, repo, email, commit) })
+}
+
+// LookupAt returns the picture of an account of the host, which the host
+// said where it has: kept under key, as an author's under their address.
+// A picture that is Gravatar's is asked for only if Gravatar may be.
+func (a *Avatars) LookupAt(ctx context.Context, repo Repo, key, address string) ([]byte, error) {
+	return a.kept(strings.ToLower(key), func() ([]byte, error) {
+		if address == "" || strings.Contains(address, "gravatar.com") && !a.Gravatar {
+			return nil, ErrNoAvatar
+		}
+		// The host's own may be for who is signed in alone.
+		token := ""
+		if a.Token != nil && strings.HasPrefix(address, Origin(repo.Host)+"/") {
+			token = a.Token(repo.Host)
+		}
+		if repo.Kind == GitHub {
+			address = sized(address, "s")
+		}
+		return a.get(ctx, address, token)
+	})
+}
+
+// kept returns the picture kept under a name, or asks for it and keeps
+// what came: the picture, or that there is none.
+func (a *Avatars) kept(email string, ask func() ([]byte, error)) ([]byte, error) {
 	if email == "" {
 		return nil, ErrNoAvatar
 	}
@@ -90,7 +116,7 @@ func (a *Avatars) Lookup(ctx context.Context, repo Repo, email, commit string) (
 			return nil, ErrNoAvatar
 		}
 	}
-	data, err := a.ask(ctx, repo, email, commit)
+	data, err := ask()
 	if a.Dir != "" && (err == nil || errors.Is(err, ErrNoAvatar)) {
 		os.MkdirAll(a.Dir, 0o755)
 		if err == nil {
