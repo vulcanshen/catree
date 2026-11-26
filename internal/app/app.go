@@ -1008,10 +1008,10 @@ func (a *App) toolbar(c *ui.Context) {
 		}
 		ui.Divider(c).Vertical()
 		// What shows in place of the graph, and the graph again.
-		if screenButton(c, iconPull2, a.pullsButton(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls) {
+		if screenButton(c, iconPull2, a.pullsButton(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls, a.pullsAsking) {
 			a.later(func() { a.show(screenPulls) })
 		}
-		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog) {
+		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog, false) {
 			a.later(func() { a.show(screenReflog) })
 		}
 		if a.notice != "" {

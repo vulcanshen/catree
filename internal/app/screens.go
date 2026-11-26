@@ -82,9 +82,6 @@ func (a *App) pullsView(c *ui.Context) {
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.screenBar(c, locales.SidebarPulls(kind), about, func() {
-			if len(a.pulls) > 0 && a.pullsAsking {
-				turning(c, t.TextMuted) // more of them may be on their way
-			}
 			if len(a.pulls) > 0 {
 				a.finderField(c, &a.pullFind, "find-pulls", locales.PullsFind(kind), a.pullsFound, a.pullAt, func(row int) {
 					a.pullAt = row
