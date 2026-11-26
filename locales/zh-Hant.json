@@ -412,5 +412,6 @@
   "reviewSending": "送出中…",
   "reviewSaidApproved": "已核准",
   "reviewSaidChanges": "要求修改",
-  "previewTitle": "預覽"
+  "previewTitle": "預覽",
+  "previewEdit": "編輯"
 }

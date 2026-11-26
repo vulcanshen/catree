@@ -6197,3 +6197,19 @@ func PreviewTitle() string { return In(i18n.Locale()).PreviewTitle() }
 func (msgs Messages) PreviewTitle() string {
 	return Catalog.Format(msgs.locale, "previewTitle", nil)
 }
+
+// PreviewEdit says "Edit"
+// in the language the app shows.
+//
+// Button that goes back from the rendered Markdown preview to the field
+// where the text is typed.
+func PreviewEdit() string { return In(i18n.Locale()).PreviewEdit() }
+
+// PreviewEdit says "Edit"
+// in the language of msgs.
+//
+// Button that goes back from the rendered Markdown preview to the field
+// where the text is typed.
+func (msgs Messages) PreviewEdit() string {
+	return Catalog.Format(msgs.locale, "previewEdit", nil)
+}
