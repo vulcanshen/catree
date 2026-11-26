@@ -257,7 +257,10 @@ func (a *App) historyList(c *ui.Context) {
 				ui.Text(rc, locales.DiffRenamedFrom(rev.OldPath)).FontSize(fs(12)).Shrink(2).MaxLines(1).TextColor(muted)
 			}
 			if author {
-				ui.Text(rc, rev.Author).Width(fs(130)).Shrink(0).MaxLines(1).TextColor(muted)
+				ui.Row(rc).Width(fs(130)).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
+					a.avatar(rc, rev.Author, rev.Email, rev.Hash, fs(16))
+					ui.Text(rc, rev.Author).Grow(1).Shrink(1).Basis(0).SingleLine().TextColor(muted)
+				})
 			}
 			if date {
 				ui.Text(rc, rev.When.Format("2006-01-02")).Width(fs(86)).Shrink(0).MaxLines(1).TextColor(muted)

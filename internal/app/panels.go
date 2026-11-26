@@ -260,7 +260,11 @@ func (a *App) graphView(c *ui.Context) {
 			// Narrow, the row gives up the author first, then the date: the
 			// subject and the hash keep their room.
 			if author {
-				found(rc, cm.Author, query, false, swell).Width(fs(130)).Shrink(0).MaxLines(1).TextColor(muted)
+				// Who, with their picture before their name.
+				ui.Row(rc).Width(fs(130)).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
+					a.avatar(rc, cm.Author, cm.Email, cm.Hash, fs(16))
+					found(rc, cm.Author, query, false, swell).Grow(1).Shrink(1).Basis(0).SingleLine().TextColor(muted)
+				})
 			}
 			if date {
 				ui.Text(rc, cm.When.Format("2006-01-02")).Width(fs(86)).Shrink(0).MaxLines(1).TextColor(muted)
@@ -567,7 +571,12 @@ func (a *App) avatar(c *ui.Context, name, email, commit string, size float32) {
 		color = lanes[int(h.Sum32()%uint32(len(lanes)))]
 	}
 	ui.Row(c).Size(size, size).Shrink(0).Radius(size / 2).Center().Background(theme.Mix(t.Background, color, 0.85)).Children(func() {
-		ui.Text(c, initials(name)).FontSize(size * 0.4).Bold().TextColor(t.Background).SingleLine()
+		// Small, it has room for one letter.
+		letters, scale := initials(name), float32(0.4)
+		if size < fs(24) {
+			letters, scale = string([]rune(letters)[:1]), 0.58
+		}
+		ui.Text(c, letters).FontSize(size * scale).Bold().TextColor(t.Background).SingleLine()
 	})
 }
 
