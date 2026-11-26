@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -15,6 +16,9 @@ import (
 func (a *App) fetch() {
 	a.fetchFailed = false
 	a.working = locales.Fetching()
+	// What the host has is asked again too: its requests, and the one shown.
+	a.pullsAt = time.Time{}
+	a.refreshPull()
 	a.operate("fetch", "", a.chosenHash(), a.repo.Fetch)
 }
 

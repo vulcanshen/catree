@@ -76,6 +76,31 @@ func (a *App) showPull(p *forge.Pull) {
 	})
 }
 
+// refreshPull asks the host again for the request shown, which stays
+// as it is until the host answers: with a fetch, what it has become
+// since shows without choosing it again.
+func (a *App) refreshPull() {
+	v, acc := a.viewing, a.Accounts
+	if v == nil || v.detail == nil || v.merging || acc == nil || acc.Detail == nil {
+		return
+	}
+	repo, number := a.forge, v.pull.Number
+	a.Go(func() {
+		d, err := acc.Detail(repo, number)
+		a.Post(func() {
+			if a.viewing != v || err != nil {
+				return
+			}
+			if d.Head != v.detail.Head {
+				// Other commits: other files, read as for one chosen anew.
+				a.showPull(&d.Pull)
+				return
+			}
+			v.detail, v.pull = d, d.Pull
+		})
+	})
+}
+
 // forgeError says in the user's words why a host did not do what it was
 // asked.
 func (a *App) forgeError(err error) string {

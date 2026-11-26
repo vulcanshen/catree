@@ -359,6 +359,21 @@ func TestARequestInTheApp(t *testing.T) {
 		t.Errorf("browsed %q", browsed)
 	}
 
+	// A fetch asks the host again for the request shown: what it has
+	// become shows without choosing it again.
+	ready = forge.MergeConflict
+	click(t, tt, locales.FetchButton())
+	tt.Frame()
+	tt.Frame()
+	if a.viewing != v || v.detail.Merge != forge.MergeConflict {
+		t.Fatalf("after a fetch: %+v", a.viewing.detail)
+	}
+	wantTexts(t, tt, locales.ReviewConflicts("main"), "remote.txt")
+	ready = forge.MergeReady
+	click(t, tt, locales.FetchButton())
+	tt.Frame()
+	tt.Frame()
+
 	// Merged, asked first: on the host, then what is shown is read again.
 	click(t, tt, locales.ReviewMerge())
 	if err := tt.ChooseMenuItem(locales.ReviewBySquash()); err != nil {
