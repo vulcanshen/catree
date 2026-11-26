@@ -5813,3 +5813,69 @@ func ReflogFind() string { return In(i18n.Locale()).ReflogFind() }
 func (msgs Messages) ReflogFind() string {
 	return Catalog.Format(msgs.locale, "reflogFind", nil)
 }
+
+// MenuPull says "Pull {name}"
+// in the language the app shows.
+//
+// Menu item of a local branch: bring the commits of its upstream into that
+// branch only, checked out or not. {name} is the branch.
+func MenuPull(name string) string { return In(i18n.Locale()).MenuPull(name) }
+
+// MenuPull says "Pull {name}"
+// in the language of msgs.
+//
+// Menu item of a local branch: bring the commits of its upstream into that
+// branch only, checked out or not. {name} is the branch.
+func (msgs Messages) MenuPull(name string) string {
+	return Catalog.Format(msgs.locale, "menuPull", map[string]any{"name": name})
+}
+
+// MenuPush says "Push {name}"
+// in the language the app shows.
+//
+// Menu item of a local branch: push that branch only to its remote, checked
+// out or not. {name} is the branch.
+func MenuPush(name string) string { return In(i18n.Locale()).MenuPush(name) }
+
+// MenuPush says "Push {name}"
+// in the language of msgs.
+//
+// Menu item of a local branch: push that branch only to its remote, checked
+// out or not. {name} is the branch.
+func (msgs Messages) MenuPush(name string) string {
+	return Catalog.Format(msgs.locale, "menuPush", map[string]any{"name": name})
+}
+
+// SyncBranchDiverged says "This branch and its upstream both have commits, so it cannot simply move forward. Check it out, then pull."
+// in the language the app shows.
+//
+// Notice after pulling a branch that is not checked out, when both it and
+// its upstream have commits of their own: merging or rebasing takes
+// checking it out.
+func SyncBranchDiverged() string { return In(i18n.Locale()).SyncBranchDiverged() }
+
+// SyncBranchDiverged says "This branch and its upstream both have commits, so it cannot simply move forward. Check it out, then pull."
+// in the language of msgs.
+//
+// Notice after pulling a branch that is not checked out, when both it and
+// its upstream have commits of their own: merging or rebasing takes
+// checking it out.
+func (msgs Messages) SyncBranchDiverged() string {
+	return Catalog.Format(msgs.locale, "syncBranchDiverged", nil)
+}
+
+// SyncBranchRejected says "The remote has commits this branch has not. Pull the branch first, then push."
+// in the language the app shows.
+//
+// Notice after pushing a branch that is not checked out, when the remote
+// refused it for having commits the branch has not.
+func SyncBranchRejected() string { return In(i18n.Locale()).SyncBranchRejected() }
+
+// SyncBranchRejected says "The remote has commits this branch has not. Pull the branch first, then push."
+// in the language of msgs.
+//
+// Notice after pushing a branch that is not checked out, when the remote
+// refused it for having commits the branch has not.
+func (msgs Messages) SyncBranchRejected() string {
+	return Catalog.Format(msgs.locale, "syncBranchRejected", nil)
+}

@@ -272,6 +272,14 @@ func (a *App) branchMenu(m *ui.Menu, ref git.Ref) {
 	if m.Item(locales.MenuCheckout(name)).Disabled(ref.Head).Chosen() {
 		a.later(func() { a.checkout(name) })
 	}
+	// Of this branch alone, checked out or not.
+	if m.Item(locales.MenuPull(name)).Disabled(a.busy || ref.Upstream == "").Chosen() {
+		a.later(func() { a.pullBranch(ref) })
+	}
+	if m.Item(locales.MenuPush(name)).Disabled(a.busy).Chosen() {
+		a.later(func() { a.pushBranch(ref) })
+	}
+	m.Separator()
 	if m.Item(locales.MenuRename()).Chosen() {
 		a.later(func() { a.askRename(name) })
 	}

@@ -109,6 +109,39 @@ func (a *App) push() {
 	})
 }
 
+// told is a failure already in the user's words.
+type told string
+
+func (t told) Error() string { return string(t) }
+
+// pullBranch brings the upstream's commits into one branch: as pull for
+// the one checked out, else forward only, which touches no file.
+func (a *App) pullBranch(ref git.Ref) {
+	if ref.Head {
+		a.pull()
+		return
+	}
+	a.working = locales.Pulling()
+	a.operate("pull", ref.Name, a.chosenHash(), func() error { return a.repo.PullBranch(ref.Name) })
+}
+
+// pushBranch sends one branch to its remote: as push for the one checked
+// out, which can ask to push over what is there.
+func (a *App) pushBranch(ref git.Ref) {
+	if ref.Head {
+		a.push()
+		return
+	}
+	a.working = locales.Pushing()
+	a.operate("", "", a.chosenHash(), func() error {
+		err := a.repo.PushBranch(ref.Name)
+		if errors.Is(err, git.ErrRejected) {
+			return told(locales.SyncBranchRejected())
+		}
+		return err
+	})
+}
+
 // forcePush pushes the branch checked out over what its upstream has.
 func (a *App) forcePush() {
 	a.working = locales.Pushing()
@@ -153,6 +186,11 @@ func (a *App) explain(err error) string {
 		return locales.SyncNoUpstream()
 	case errors.Is(err, git.ErrRejected):
 		return locales.ForceStale()
+	case errors.Is(err, git.ErrDiverged):
+		return locales.SyncBranchDiverged()
+	}
+	if said, ok := err.(told); ok {
+		return string(said)
 	}
 	// Git's own words for the commonest refusal of all.
 	if strings.Contains(err.Error(), "would be overwritten") {

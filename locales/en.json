@@ -1833,5 +1833,21 @@
   "reflogFind": "Search the reflog",
   "@reflogFind": {
     "description": "Placeholder and label of the search field over the reflog: it looks in what git noted, the entry's number and the start of its commit hash."
+  },
+  "menuPull": "Pull {name}",
+  "@menuPull": {
+    "description": "Menu item of a local branch: bring the commits of its upstream into that branch only, checked out or not. {name} is the branch."
+  },
+  "menuPush": "Push {name}",
+  "@menuPush": {
+    "description": "Menu item of a local branch: push that branch only to its remote, checked out or not. {name} is the branch."
+  },
+  "syncBranchDiverged": "This branch and its upstream both have commits, so it cannot simply move forward. Check it out, then pull.",
+  "@syncBranchDiverged": {
+    "description": "Notice after pulling a branch that is not checked out, when both it and its upstream have commits of their own: merging or rebasing takes checking it out."
+  },
+  "syncBranchRejected": "The remote has commits this branch has not. Pull the branch first, then push.",
+  "@syncBranchRejected": {
+    "description": "Notice after pushing a branch that is not checked out, when the remote refused it for having commits the branch has not."
   }
 }

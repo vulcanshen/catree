@@ -228,3 +228,44 @@ func TestAFetchSaysHowFarItIs(t *testing.T) {
 	}
 	wantTexts(t, tt, "Fix it elsewhere")
 }
+
+func TestPullAndPushABranchNotCheckedOut(t *testing.T) {
+	s := gittest.WithRemote(t)
+	s.Git("push", "-q", "-u", "origin", "feature")
+	tip := s.Git("rev-parse", "feature")
+	s.Git("update-ref", "refs/heads/feature", "feature~1")
+	a, tt := open(t, s)
+
+	// Pulled, it is where the remote has it; main stays checked out.
+	choose(t, tt, "feature", locales.MenuPull("feature"))
+	if got := s.Git("rev-parse", "feature"); got != tip || a.notice != "" {
+		t.Fatalf("feature at %s, want %s; notice %q", got, tip, a.notice)
+	}
+	if got := s.Git("symbolic-ref", "--short", "HEAD"); got != "main" {
+		t.Errorf("checked out %s", got)
+	}
+
+	// Pushed, the remote has what it has.
+	s.Git("checkout", "-q", "feature")
+	made := s.Commit("On feature", "f.txt", "f")
+	s.Git("checkout", "-q", "main")
+	a.Load()
+	tt.Frame()
+	choose(t, tt, "feature", locales.MenuPush("feature"))
+	if got := s.Git("ls-remote", "origin", "refs/heads/feature"); got[:40] != made || a.notice != "" {
+		t.Errorf("the remote has %q, want %s; notice %q", got, made, a.notice)
+	}
+
+	// With commits on both sides neither goes through, and each says why.
+	s.Git("update-ref", "refs/heads/feature", s.Git("commit-tree", "-m", "Other", "-p", tip, tip+"^{tree}"))
+	a.Load()
+	tt.Frame()
+	choose(t, tt, "feature", locales.MenuPull("feature"))
+	if a.notice != locales.SyncBranchDiverged() {
+		t.Errorf("pull: notice %q", a.notice)
+	}
+	choose(t, tt, "feature", locales.MenuPush("feature"))
+	if a.notice != locales.SyncBranchRejected() {
+		t.Errorf("push: notice %q", a.notice)
+	}
+}

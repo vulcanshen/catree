@@ -387,5 +387,9 @@
   "reviewIsDraft": "這還是草稿：要先到 {host} 把它轉成正式的 {kind}，才能合併。",
   "findNone": "找不到",
   "pullsFind": "搜尋 {kind}",
-  "reflogFind": "搜尋 reflog"
+  "reflogFind": "搜尋 reflog",
+  "menuPull": "拉取 {name}",
+  "menuPush": "推送 {name}",
+  "syncBranchDiverged": "這個分支和遠端分支各有對方沒有的 commit，沒辦法直接往前移。請先切換到這個分支再拉取。",
+  "syncBranchRejected": "遠端有這個分支還沒有的 commit。請先拉取這個分支，再推送。"
 }
