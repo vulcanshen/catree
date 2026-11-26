@@ -93,11 +93,19 @@ func (a *App) sidebar(c *ui.Context) {
 				if r.ref.Ahead > 0 || r.ref.Behind > 0 {
 					ui.Spacer(rc)
 					pull, push := a.pullColor(t), t.Success
+					// The arrow alone moves while the branch is pulled or
+					// pushed: the number stays to be read.
+					count := func(working, arrow string, n int, color ui.Color, far float32) {
+						ui.Row(rc).Label(arrow + strconv.Itoa(n)).Shrink(0).Children(func() {
+							a.movingOf(*r.ref, working, ui.Text(rc, arrow).FontSize(fs(11)).SingleLine().TextColor(color), far)
+							ui.Text(rc, strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(color)
+						})
+					}
 					if n := r.ref.Behind; n > 0 {
-						a.movingOf(*r.ref, locales.Pulling(), ui.Text(rc, "↓"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(pull), fs(3))
+						count(locales.Pulling(), "↓", n, pull, fs(3))
 					}
 					if n := r.ref.Ahead; n > 0 {
-						a.movingOf(*r.ref, locales.Pushing(), ui.Text(rc, "↑"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(push), -fs(3))
+						count(locales.Pushing(), "↑", n, push, -fs(3))
 					}
 				}
 				if r.ref.Note != "" {
