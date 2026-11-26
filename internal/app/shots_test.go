@@ -96,6 +96,11 @@ func TestShots(t *testing.T) {
 	waiting.busy, waiting.code, waiting.address = true, "WDJB-MJHT", "https://gitlab.com/oauth/device"
 	st.Frame()
 	shot(st, "settings-signin")
+	waiting.busy, waiting.code = false, ""
+	sa.Settings.Hosts = map[string]string{"git.example.org": "gitlab"}
+	st.Frame()
+	st.Frame()
+	shot(st, "settings-token")
 
 	// A tab held by the pointer.
 	one, two := gittest.Sample(t), gittest.Sample(t)

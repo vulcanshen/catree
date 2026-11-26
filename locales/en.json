@@ -1458,7 +1458,7 @@
   "@accountHost": {
     "description": "Accessible label of the field where the name of a self-hosted GitLab or GitHub Enterprise is typed."
   },
-  "accountHostPlaceholder": "Your own host, such as git.example.com",
+  "accountHostPlaceholder": "git.example.com",
   "@accountHostPlaceholder": {
     "description": "Placeholder of the field where the name of a self-hosted GitLab or GitHub Enterprise is typed."
   },
@@ -1526,8 +1526,32 @@
   "@accountClient": {
     "description": "Label and placeholder of the field for the ID of the OAuth application registered on a self-hosted GitLab or GitHub Enterprise."
   },
-  "accountOwnHint": "For a host of your own, register an OAuth application on it with the device authorization flow enabled, and enter its application ID (client ID) here.",
+  "accountOwnHint": "For a host of your own. If an OAuth application with the device authorization flow is registered on it, enter its application ID to sign in from the browser. Otherwise leave it empty and Catree shows how to make a token.",
   "@accountOwnHint": {
     "description": "Under the row that adds a self-hosted host on the Accounts page."
+  },
+  "accountTokenSteps": "This host has no browser sign-in set up, so Catree needs a token you make on it:\n1. Press “Open the token page”. {host} opens in your browser with the name and the scopes ({scopes}) already filled in.\n2. Pick an expiry date if the page asks for one, then create the token.\n3. Copy the token right away: the host shows it only once.\n4. Paste it here and press Save.",
+  "@accountTokenSteps": {
+    "description": "Step-by-step instructions on the Accounts page for a self-hosted host without an application ID: how to create a personal access token and give it to the app. {host} is the host, {scopes} the scope names as the host spells them."
+  },
+  "accountTokenOpen": "Open the token page",
+  "@accountTokenOpen": {
+    "description": "Button on the Accounts page: open the self-hosted host's page that creates a personal access token, in the web browser."
+  },
+  "accountToken": "Token for {host}",
+  "@accountToken": {
+    "description": "Accessible label of the field where a personal access token is pasted. {host} is the host."
+  },
+  "accountTokenPlaceholder": "Paste the token here",
+  "@accountTokenPlaceholder": {
+    "description": "Placeholder of the field where a personal access token is pasted."
+  },
+  "accountSave": "Save",
+  "@accountSave": {
+    "description": "Button on the Accounts page: keep the token pasted. Verb, short."
+  },
+  "accountClientOptional": "Application ID (optional)",
+  "@accountClientOptional": {
+    "description": "Placeholder of the field for the ID of the OAuth application registered on a self-hosted host, which may be left empty."
   }
 }

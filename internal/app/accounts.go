@@ -30,6 +30,9 @@ type Accounts struct {
 	// wants and the page to give it on, waits for the user, and keeps the
 	// token. Ending ctx gives up.
 	SignIn func(ctx context.Context, kind forge.Kind, host, clientID string, show func(code, address string)) error
+	// Save keeps a token the user made on a host of their own, where
+	// nobody registered the app for them to sign in.
+	Save func(kind forge.Kind, host, token string) error
 	// SignOut forgets the token of a host.
 	SignOut func(host string) error
 	// Login returns the name of the account a token is of.
@@ -54,6 +57,7 @@ type account struct {
 	code, address string
 	open          bool
 	cancel        context.CancelFunc
+	input         string // a token being pasted, for a host without sign-in
 }
 
 // kinds are the hosts of one's own and what they are, for forge.Parse.
@@ -187,6 +191,48 @@ func (a *App) signIn(host string) {
 	})
 }
 
+// pastes reports whether the user gives a host a token they made there:
+// a host of their own that knows no application of the app's to sign in
+// with.
+func (a *App) pastes(host string) bool {
+	_, own := a.Settings.Hosts[host]
+	return own && a.clientID(host) == ""
+}
+
+// newToken is the page of a host where the user makes a token, with its
+// name and what the app needs of it already chosen, and scopes are those
+// as the host spells them.
+func newToken(kind forge.Kind, host string) (address, scopes string) {
+	if kind == forge.GitLab {
+		return "https://" + host + "/-/user_settings/personal_access_tokens?name=Catree&scopes=api", "api"
+	}
+	return "https://" + host + "/settings/tokens/new?description=Catree&scopes=repo,read:user", "repo, read:user"
+}
+
+// saveToken keeps the token pasted for a host, then asks whose it is.
+func (a *App) saveToken(host string) {
+	acc, row := a.Accounts, a.account(host)
+	token := strings.TrimSpace(row.input)
+	if acc.Save == nil || row.busy || token == "" {
+		return
+	}
+	row.busy = true
+	kind := a.kindOf(host)
+	a.Go(func() {
+		err := acc.Save(kind, host, token)
+		a.Post(func() {
+			if err != nil {
+				row.busy, row.err = false, err.Error()
+				return
+			}
+			row.input = ""
+			a.check(host, row)
+			a.pullsAt = a.pullsAt.Add(-pullsFor)
+			a.loadPulls()
+		})
+	})
+}
+
 // signOut forgets the token of a host.
 func (a *App) signOut(host string) {
 	acc, row := a.Accounts, a.account(host)
@@ -253,6 +299,7 @@ func (a *App) accountSettings(c *ui.Context) {
 					if ui.Button(hc.Key("out"), locales.AccountSignOut()).Disabled(row.busy).Clicked() {
 						a.later(func() { a.signOut(host) })
 					}
+				case a.pastes(host):
 				default:
 					if ui.PrimaryButton(hc.Key("in"), locales.AccountSignIn()).Disabled(row.busy || a.clientID(host) == "").Clicked() {
 						a.later(func() { a.signIn(host) })
@@ -288,8 +335,25 @@ func (a *App) accountSettings(c *ui.Context) {
 				if link.Clicked() {
 					a.browse(address)
 				}
-			case row.err != "":
+			case row.err != "" && !a.pastes(host):
 				ui.Text(hc, row.err).FontSize(fs(12)).TextColor(t.Danger)
+			case a.pastes(host) && (!row.has || row.err != ""):
+				// How to make a token, step by step, then where it goes.
+				if row.err != "" {
+					ui.Text(hc, row.err).FontSize(fs(12)).TextColor(t.Danger)
+				}
+				address, scopes := newToken(a.kindOf(host), host)
+				ui.Text(hc, locales.AccountTokenSteps(host, scopes)).FontSize(fs(12)).TextColor(t.TextMuted)
+				ui.Row(hc).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+					if ui.Button(hc.Key("make"), locales.AccountTokenOpen()).Clicked() {
+						a.browse(address)
+					}
+					ui.TextInput(hc, &row.input).Password().Label(locales.AccountToken(host)).Placeholder(locales.AccountTokenPlaceholder()).
+						Font(mono()).Grow(1).Shrink(1).Basis(0)
+					if ui.PrimaryButton(hc.Key("save"), locales.AccountSave()).Disabled(strings.TrimSpace(row.input) == "" || row.busy).Clicked() {
+						a.later(func() { a.saveToken(host) })
+					}
+				})
 			case !row.has && a.clientID(host) == "":
 				ui.Text(hc, locales.AccountNoClient(host)).FontSize(fs(12)).TextColor(t.TextMuted)
 			}
@@ -304,11 +368,11 @@ func (a *App) accountSettings(c *ui.Context) {
 			acc.kind = kinds[0]
 		}
 		ui.Select(c, &acc.kind, kinds).Label(locales.AccountKind()).Width(fs(150))
-		ui.TextInput(c.Key("client"), &acc.client).Label(locales.AccountClient()).Placeholder(locales.AccountClient()).Font(mono()).Width(fs(150))
+		ui.TextInput(c.Key("client"), &acc.client).Label(locales.AccountClient()).Placeholder(locales.AccountClientOptional()).Width(fs(170))
 		host := strings.ToLower(strings.TrimSpace(acc.host))
 		host = strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(host, "https://"), "http://"), "/")
 		client := strings.TrimSpace(acc.client)
-		bad := host == "" || client == "" || strings.ContainsAny(host, "/ ") || slices.Contains(a.hosts(), host)
+		bad := host == "" || strings.ContainsAny(host, "/ ") || slices.Contains(a.hosts(), host)
 		if ui.Button(c, locales.AccountAddHost()).Disabled(bad).Clicked() {
 			kind := forge.GitLab
 			if acc.kind != kinds[0] {
@@ -321,7 +385,10 @@ func (a *App) accountSettings(c *ui.Context) {
 				if a.Settings.Clients == nil {
 					a.Settings.Clients = map[string]string{}
 				}
-				a.Settings.Hosts[host], a.Settings.Clients[host] = string(kind), client
+				a.Settings.Hosts[host] = string(kind)
+				if client != "" {
+					a.Settings.Clients[host] = client
+				}
 				acc.host, acc.client = "", ""
 				a.changed()
 			})

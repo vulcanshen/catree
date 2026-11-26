@@ -267,3 +267,66 @@ func TestTheAccountsOfTheHosts(t *testing.T) {
 		t.Errorf("given up: row %+v, tokens %q", row, tokens)
 	}
 }
+
+// A host of one's own that nobody registered the app on takes a token
+// the user makes there: the page says how, and opens where.
+func TestATokenForAHostOfOnesOwn(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	tokens := map[string]string{}
+	var opened []string
+	a.OpenURL = func(address string) { opened = append(opened, address) }
+	a.Accounts = &Accounts{
+		Token: func(host string) string { return tokens[host] },
+		Save: func(kind forge.Kind, host, token string) error {
+			tokens[host] = string(kind) + ":" + token
+			return nil
+		},
+		SignOut: func(host string) error {
+			delete(tokens, host)
+			return nil
+		},
+		Login: func(kind forge.Kind, host, token string) (string, error) {
+			if token == "gitlab:bad" {
+				return "", forge.ErrRefused
+			}
+			return "grace", nil
+		},
+	}
+	a.OpenSettings()
+	tt.Frame()
+	click(t, tt, locales.SettingsAccounts())
+	// The two everybody uses never ask for a token.
+	if tt.HasText(locales.AccountTokenOpen()) {
+		t.Fatal("a token is asked for on github.com or gitlab.com")
+	}
+	a.Accounts.host = "git.example.org"
+	tt.Frame()
+	click(t, tt, locales.AccountAddHost())
+	tt.Frame()
+	if a.Settings.Hosts["git.example.org"] != "gitlab" || a.Settings.Clients["git.example.org"] != "" {
+		t.Fatalf("settings %+v %+v", a.Settings.Hosts, a.Settings.Clients)
+	}
+	wantTexts(t, tt, locales.AccountTokenSteps("git.example.org", "api"))
+	click(t, tt, locales.AccountTokenOpen())
+	if len(opened) != 1 || opened[0] != "https://git.example.org/-/user_settings/personal_access_tokens?name=Catree&scopes=api" {
+		t.Errorf("opened %q", opened)
+	}
+	row := a.account("git.example.org")
+	// One the host refuses says so, and the way to make another stays.
+	row.input = "bad"
+	tt.Frame()
+	click(t, tt, locales.AccountSave())
+	tt.Frame()
+	wantTexts(t, tt, locales.AccountRefused(), locales.AccountTokenOpen())
+	row.input = " good "
+	tt.Frame()
+	click(t, tt, locales.AccountSave())
+	tt.Frame()
+	if tokens["git.example.org"] != "gitlab:good" || row.login != "grace" || row.input != "" {
+		t.Fatalf("tokens %q, row %+v", tokens, row)
+	}
+	wantTexts(t, tt, locales.AccountSignedIn("grace"), locales.AccountSignOut())
+	if tt.HasText(locales.AccountTokenOpen()) {
+		t.Error("signed in, the way to make a token still shows")
+	}
+}

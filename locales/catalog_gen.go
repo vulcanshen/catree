@@ -4340,14 +4340,14 @@ func (msgs Messages) AccountHost() string {
 	return Catalog.Format(msgs.locale, "accountHost", nil)
 }
 
-// AccountHostPlaceholder says "Your own host, such as git.example.com"
+// AccountHostPlaceholder says "git.example.com"
 // in the language the app shows.
 //
 // Placeholder of the field where the name of a self-hosted GitLab or GitHub
 // Enterprise is typed.
 func AccountHostPlaceholder() string { return In(i18n.Locale()).AccountHostPlaceholder() }
 
-// AccountHostPlaceholder says "Your own host, such as git.example.com"
+// AccountHostPlaceholder says "git.example.com"
 // in the language of msgs.
 //
 // Placeholder of the field where the name of a self-hosted GitLab or GitHub
@@ -4612,16 +4612,114 @@ func (msgs Messages) AccountClient() string {
 	return Catalog.Format(msgs.locale, "accountClient", nil)
 }
 
-// AccountOwnHint says "For a host of your own, register an OAuth application on it with the device authorization flow enabled, and enter its…"
+// AccountOwnHint says "For a host of your own. If an OAuth application with the device authorization flow is registered on it, enter its app…"
 // in the language the app shows.
 //
 // Under the row that adds a self-hosted host on the Accounts page.
 func AccountOwnHint() string { return In(i18n.Locale()).AccountOwnHint() }
 
-// AccountOwnHint says "For a host of your own, register an OAuth application on it with the device authorization flow enabled, and enter its…"
+// AccountOwnHint says "For a host of your own. If an OAuth application with the device authorization flow is registered on it, enter its app…"
 // in the language of msgs.
 //
 // Under the row that adds a self-hosted host on the Accounts page.
 func (msgs Messages) AccountOwnHint() string {
 	return Catalog.Format(msgs.locale, "accountOwnHint", nil)
+}
+
+// AccountTokenSteps says "This host has no browser sign-in set up, so Catree needs a token you make on it:\n1. Press “Open the token page”. …"
+// in the language the app shows.
+//
+// Step-by-step instructions on the Accounts page for a self-hosted host
+// without an application ID: how to create a personal access token and give
+// it to the app. {host} is the host, {scopes} the scope names as the host
+// spells them.
+func AccountTokenSteps(host string, scopes string) string {
+	return In(i18n.Locale()).AccountTokenSteps(host, scopes)
+}
+
+// AccountTokenSteps says "This host has no browser sign-in set up, so Catree needs a token you make on it:\n1. Press “Open the token page”. …"
+// in the language of msgs.
+//
+// Step-by-step instructions on the Accounts page for a self-hosted host
+// without an application ID: how to create a personal access token and give
+// it to the app. {host} is the host, {scopes} the scope names as the host
+// spells them.
+func (msgs Messages) AccountTokenSteps(host string, scopes string) string {
+	return Catalog.Format(msgs.locale, "accountTokenSteps", map[string]any{"host": host, "scopes": scopes})
+}
+
+// AccountTokenOpen says "Open the token page"
+// in the language the app shows.
+//
+// Button on the Accounts page: open the self-hosted host's page that
+// creates a personal access token, in the web browser.
+func AccountTokenOpen() string { return In(i18n.Locale()).AccountTokenOpen() }
+
+// AccountTokenOpen says "Open the token page"
+// in the language of msgs.
+//
+// Button on the Accounts page: open the self-hosted host's page that
+// creates a personal access token, in the web browser.
+func (msgs Messages) AccountTokenOpen() string {
+	return Catalog.Format(msgs.locale, "accountTokenOpen", nil)
+}
+
+// AccountToken says "Token for {host}"
+// in the language the app shows.
+//
+// Accessible label of the field where a personal access token is pasted.
+// {host} is the host.
+func AccountToken(host string) string { return In(i18n.Locale()).AccountToken(host) }
+
+// AccountToken says "Token for {host}"
+// in the language of msgs.
+//
+// Accessible label of the field where a personal access token is pasted.
+// {host} is the host.
+func (msgs Messages) AccountToken(host string) string {
+	return Catalog.Format(msgs.locale, "accountToken", map[string]any{"host": host})
+}
+
+// AccountTokenPlaceholder says "Paste the token here"
+// in the language the app shows.
+//
+// Placeholder of the field where a personal access token is pasted.
+func AccountTokenPlaceholder() string { return In(i18n.Locale()).AccountTokenPlaceholder() }
+
+// AccountTokenPlaceholder says "Paste the token here"
+// in the language of msgs.
+//
+// Placeholder of the field where a personal access token is pasted.
+func (msgs Messages) AccountTokenPlaceholder() string {
+	return Catalog.Format(msgs.locale, "accountTokenPlaceholder", nil)
+}
+
+// AccountSave says "Save"
+// in the language the app shows.
+//
+// Button on the Accounts page: keep the token pasted. Verb, short.
+func AccountSave() string { return In(i18n.Locale()).AccountSave() }
+
+// AccountSave says "Save"
+// in the language of msgs.
+//
+// Button on the Accounts page: keep the token pasted. Verb, short.
+func (msgs Messages) AccountSave() string {
+	return Catalog.Format(msgs.locale, "accountSave", nil)
+}
+
+// AccountClientOptional says "Application ID (optional)"
+// in the language the app shows.
+//
+// Placeholder of the field for the ID of the OAuth application registered
+// on a self-hosted host, which may be left empty.
+func AccountClientOptional() string { return In(i18n.Locale()).AccountClientOptional() }
+
+// AccountClientOptional says "Application ID (optional)"
+// in the language of msgs.
+//
+// Placeholder of the field for the ID of the OAuth application registered
+// on a self-hosted host, which may be left empty.
+func (msgs Messages) AccountClientOptional() string {
+	return Catalog.Format(msgs.locale, "accountClientOptional", nil)
 }

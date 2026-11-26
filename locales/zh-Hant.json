@@ -294,7 +294,7 @@
   "accountRefused": "平台不再接受這次的登入，請重新登入。",
   "accountUnreachable": "連不上這個平台：{reason}",
   "accountHost": "主機",
-  "accountHostPlaceholder": "自架的主機，例如 git.example.com",
+  "accountHostPlaceholder": "git.example.com",
   "accountKind": "主機的種類",
   "accountAddHost": "加入",
   "accountRemoveHost": "把 {host} 從清單移除",
@@ -311,5 +311,11 @@
   "accountNoDevice": "{host} 不接受這種登入方式，或是不認得這個應用程式 ID。請確認 ID 沒有貼錯，而且那個應用程式有開啟 device authorization flow。",
   "accountNoClient": "這個版本還不能登入 {host}。",
   "accountClient": "應用程式 ID",
-  "accountOwnHint": "自架的主機要先在上面註冊一個 OAuth 應用程式，並開啟 device authorization flow，再把它的應用程式 ID（client ID）填在這裡。"
+  "accountOwnHint": "自架的主機用。如果上面已經註冊了開啟 device authorization flow 的 OAuth 應用程式，填它的應用程式 ID 就能從瀏覽器登入；沒有的話留空，Catree 會教你怎麼產生 token。",
+  "accountTokenSteps": "這台主機沒有設定瀏覽器登入，所以要請你在上面產生一個 token 給 Catree：\n1. 按「開啟產生 token 的頁面」。瀏覽器會開啟 {host}，名稱和權限（{scopes}）已經幫你填好。\n2. 頁面如果要你選到期日就選一個，然後按建立。\n3. 馬上把 token 複製起來：主機只會顯示這一次。\n4. 貼到這裡，按「儲存」。",
+  "accountTokenOpen": "開啟產生 token 的頁面",
+  "accountToken": "{host} 的 token",
+  "accountTokenPlaceholder": "把 token 貼在這裡",
+  "accountSave": "儲存",
+  "accountClientOptional": "應用程式 ID（可不填）"
 }

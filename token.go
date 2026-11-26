@@ -116,6 +116,19 @@ func signIn(ctx context.Context, kind forge.Kind, host, clientID string, show fu
 	return store(host, k)
 }
 
+// saveToken keeps a token the user made on a host, which lasts as long
+// as they made it for.
+func saveToken(kind forge.Kind, host, token string) error {
+	k := kept{Token: forge.Token{Access: token}, Kind: kind}
+	tokens.Lock()
+	defer tokens.Unlock()
+	if tokens.of == nil {
+		tokens.of = map[string]kept{}
+	}
+	tokens.of[host] = k
+	return store(host, k)
+}
+
 // signOut forgets the token of a host.
 func signOut(host string) error {
 	tokens.Lock()

@@ -60,6 +60,7 @@ func main() {
 		// to keep.
 		s.Accounts.ClientIDs = clientIDs
 		s.Accounts.Token, s.Accounts.SignIn, s.Accounts.SignOut = token, signIn, signOut
+		s.Accounts.Save = saveToken
 		s.Accounts.Login = func(kind forge.Kind, host, token string) (string, error) {
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 			defer cancel()
