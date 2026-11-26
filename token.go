@@ -28,13 +28,42 @@ type kept struct {
 	Client string     `json:"client"`
 }
 
-// tokens are those of the hosts, each read from the system once.
+// The sign-ins are one secret of the system, all the hosts in it: the
+// system asks the user whether the app may read each secret, so one is
+// one question at most. They are read the first time one is wanted.
+const secretName = "sign-ins"
+
 var tokens struct {
 	sync.Mutex
-	of map[string]kept
+	read bool
+	of   map[string]kept
+	// Hosts whose own secret, as the app kept them before, was looked for.
+	old map[string]bool
 }
 
-func secret(host string) string { return "token:" + host }
+// load reads the sign-ins from the system, once. The caller holds the lock.
+func load() {
+	if tokens.read {
+		return
+	}
+	tokens.read, tokens.of, tokens.old = true, map[string]kept{}, map[string]bool{}
+	if data, err := mygo.Secrets.Get(secretName); err == nil {
+		json.Unmarshal(data, &tokens.of)
+	}
+}
+
+// save keeps the sign-ins with the system's passwords. The caller holds
+// the lock.
+func save() error {
+	if len(tokens.of) == 0 {
+		return mygo.Secrets.Delete(secretName)
+	}
+	data, err := json.Marshal(tokens.of)
+	if err != nil {
+		return err
+	}
+	return mygo.Secrets.Set(secretName, data)
+}
 
 // token returns what a host lets the user in with: that of a sign-in in
 // the settings, "" for none. The app reads no other program's. One that
@@ -44,10 +73,16 @@ func secret(host string) string { return "token:" + host }
 func token(host string) string {
 	tokens.Lock()
 	defer tokens.Unlock()
+	load()
 	k, ok := tokens.of[host]
-	if !ok {
-		if data, err := mygo.Secrets.Get(secret(host)); err == nil {
-			json.Unmarshal(data, &k)
+	if !ok && !tokens.old[host] {
+		// A secret of its own, as each host had: it joins the others.
+		tokens.old[host] = true
+		if data, err := mygo.Secrets.Get("token:" + host); err == nil && json.Unmarshal(data, &k) == nil && k.Access != "" {
+			tokens.of[host] = k
+			if save() == nil {
+				mygo.Secrets.Delete("token:" + host)
+			}
 		}
 	}
 	if k.Refresh != "" && time.Until(k.Expires) < time.Minute {
@@ -57,27 +92,25 @@ func token(host string) string {
 		switch {
 		case err == nil:
 			k.Token = fresh
-			store(host, k)
+			tokens.of[host] = k
+			save()
 		case errors.Is(err, forge.ErrRefused):
 			// No longer taken at all: signed out, until signed in again.
 			k = kept{}
-			mygo.Secrets.Delete(secret(host))
+			delete(tokens.of, host)
+			save()
 		}
 	}
-	if tokens.of == nil {
-		tokens.of = map[string]kept{}
-	}
-	tokens.of[host] = k
 	return k.Access
 }
 
-// store keeps a sign-in with the system's passwords.
-func store(host string, k kept) error {
-	data, err := json.Marshal(k)
-	if err != nil {
-		return err
-	}
-	return mygo.Secrets.Set(secret(host), data)
+// keep keeps a sign-in on a host.
+func keep(host string, k kept) error {
+	tokens.Lock()
+	defer tokens.Unlock()
+	load()
+	tokens.of[host] = k
+	return save()
 }
 
 // signIn signs the user in on a host and keeps the token.
@@ -106,33 +139,22 @@ func signIn(ctx context.Context, kind forge.Kind, host, clientID string, show fu
 	if err != nil {
 		return err
 	}
-	k := kept{Token: got, Kind: kind, Client: clientID}
-	tokens.Lock()
-	defer tokens.Unlock()
-	if tokens.of == nil {
-		tokens.of = map[string]kept{}
-	}
-	tokens.of[host] = k
-	return store(host, k)
+	return keep(host, kept{Token: got, Kind: kind, Client: clientID})
 }
 
 // saveToken keeps a token the user made on a host, which lasts as long
 // as they made it for.
 func saveToken(kind forge.Kind, host, token string) error {
-	k := kept{Token: forge.Token{Access: token}, Kind: kind}
-	tokens.Lock()
-	defer tokens.Unlock()
-	if tokens.of == nil {
-		tokens.of = map[string]kept{}
-	}
-	tokens.of[host] = k
-	return store(host, k)
+	return keep(host, kept{Token: forge.Token{Access: token}, Kind: kind})
 }
 
 // signOut forgets the token of a host.
 func signOut(host string) error {
 	tokens.Lock()
 	defer tokens.Unlock()
+	load()
 	delete(tokens.of, host)
-	return mygo.Secrets.Delete(secret(host))
+	tokens.old[host] = true
+	mygo.Secrets.Delete("token:" + host)
+	return save()
 }
