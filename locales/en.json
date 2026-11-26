@@ -1929,5 +1929,9 @@
   "reviewSaidChanges": "changes requested",
   "@reviewSaidChanges": {
     "description": "Small mark beside a comment that came with a review asking for changes."
+  },
+  "previewTitle": "Preview",
+  "@previewTitle": {
+    "description": "Small heading over the live rendering of the Markdown the user is typing in a comment or a pull request description."
   }
 }

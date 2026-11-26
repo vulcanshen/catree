@@ -165,6 +165,7 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 	ui.Divider(c)
 	ui.Column(c).Padding(8, 12, 12, 12).Gap(6).FillWidth().Children(func() {
 		busy := v.sending != ""
+		a.preview(c, v.saying, fs(120))
 		ui.TextArea(c.Key("saying"), &v.saying).Label(locales.ReviewSay()).Placeholder(locales.ReviewSay()).Disabled(busy).Height(fs(64)).FillWidth()
 		if v.sayErr != "" {
 			ui.Text(c, v.sayErr).FontSize(fs(12)).TextColor(t.Danger).Selectable()
@@ -664,6 +665,24 @@ func turning(c *ui.Context, color ui.Color) {
 	e.Rotate(-e.Loop("turn", time.Second, ui.Linear) * 360)
 }
 
+// preview shows what is being written as it will read once sent, while
+// it is written: nothing while there is nothing. It is no higher than
+// high, and scrolls beyond.
+func (a *App) preview(c *ui.Context, text string, high float32) {
+	if strings.TrimSpace(text) == "" {
+		return
+	}
+	t := c.Theme()
+	ui.Column(c.Key("preview")).Gap(3).FillWidth().Label(locales.PreviewTitle()).Children(func() {
+		ui.Text(c, locales.PreviewTitle()).FontSize(fs(10)).Bold().TextColor(t.TextMuted)
+		ui.Scroll(c).MaxHeight(high).FillWidth().Radius(6).Background(theme.Mix(t.Background, t.Text, 0.05)).Children(func() {
+			ui.Column(c).Padding(6, 10).FillWidth().Children(func() {
+				a.prose(c, text)
+			})
+		})
+	})
+}
+
 // busyButton stands for a button while what it started is under way: it
 // turns as the icon of Fetch does, and says what is being done.
 func busyButton(c *ui.Context, key, doing string) {
@@ -793,6 +812,7 @@ func (a *App) draftView(c *ui.Context) {
 			})
 			setting(c, locales.DraftBody(), func() {
 				ui.TextArea(c, &d.body).Label(locales.DraftBody()).Placeholder(locales.DraftBodyHint()).Disabled(d.busy).Height(fs(150)).FillWidth()
+				a.preview(c, d.body, fs(150))
 				ui.Checkbox(c, &d.draft, locales.DraftAsDraft()).Disabled(d.busy)
 			})
 			if d.push {

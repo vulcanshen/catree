@@ -468,6 +468,13 @@ func TestARequestInTheApp(t *testing.T) {
 	if tt.Click(locales.ReviewComment()) == nil && len(sent) != 0 {
 		t.Errorf("nothing written was sent: %q", sent)
 	}
+	// What is written shows as it will read, while it is written.
+	if tt.HasText(locales.PreviewTitle()) {
+		t.Error("nothing written is shown as it will read")
+	}
+	v.saying = "A **bold** word"
+	tt.Frame()
+	wantTexts(t, tt, locales.PreviewTitle(), "A bold word")
 	v.saying = "no"
 	tt.Frame()
 	click(t, tt, locales.ReviewComment())

@@ -6181,3 +6181,19 @@ func ReviewSaidChanges() string { return In(i18n.Locale()).ReviewSaidChanges() }
 func (msgs Messages) ReviewSaidChanges() string {
 	return Catalog.Format(msgs.locale, "reviewSaidChanges", nil)
 }
+
+// PreviewTitle says "Preview"
+// in the language the app shows.
+//
+// Small heading over the live rendering of the Markdown the user is typing
+// in a comment or a pull request description.
+func PreviewTitle() string { return In(i18n.Locale()).PreviewTitle() }
+
+// PreviewTitle says "Preview"
+// in the language of msgs.
+//
+// Small heading over the live rendering of the Markdown the user is typing
+// in a comment or a pull request description.
+func (msgs Messages) PreviewTitle() string {
+	return Catalog.Format(msgs.locale, "previewTitle", nil)
+}
