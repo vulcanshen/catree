@@ -91,19 +91,33 @@ func (a *App) browse(address string) {
 	}
 }
 
-// pullRow is a request in the sidebar: its number, its title and who
-// asks. A click shows its branch in the graph; two open its page.
-func (a *App) pullRow(row ui.ListRow, p *forge.Pull) {
+// pullRow is a request in the list of them: its number, its title, the
+// branches it is between and who asks. A click shows it in the panel,
+// and its branch in the graph; two open its page.
+func (a *App) pullRow(row ui.ListRow, p *forge.Pull, width float32) {
 	rc := row.Context
 	t := rc.Theme()
-	line := ui.Row(rc).Padding(4, 12, 4, 6).Gap(6).AlignItems(ui.Center).FillWidth().
-		Tooltip(locales.RequestTooltip(p.Title, p.Author, p.Branch, p.Base)).Children(func() {
-		color := t.Accent
-		if p.Draft {
-			color = t.TextMuted
-		}
-		ui.Text(rc, "#"+strconv.Itoa(p.Number)).Font(mono()).FontSize(fs(11)).TextColor(color).Shrink(0).Margin(0, 0, 0, fs(17))
+	muted := t.TextMuted
+	if row.Selected() {
+		muted = t.AccentText
+	}
+	author, branches, _ := columns(width)
+	line := ui.Row(rc).Height(rowH()).Padding(0, 12).Gap(8).AlignItems(ui.Center)
+	if w := width - 2*listInset; w > 0 {
+		line.Width(w)
+	}
+	line.Children(func() {
+		ui.Text(rc, "#"+strconv.Itoa(p.Number)).Font(mono()).FontSize(fs(12)).TextColor(muted).Width(fs(52)).Shrink(0).SingleLine()
 		ui.Text(rc, p.Title).SingleLine().Grow(1).Shrink(1).Basis(0)
+		if p.Draft {
+			ui.Text(rc, locales.ReviewDraft()).FontSize(fs(11)).TextColor(muted).Shrink(0).SingleLine()
+		}
+		if branches {
+			ui.Text(rc, p.Branch+" → "+p.Base).FontSize(fs(12)).TextColor(muted).Width(fs(190)).Shrink(1).SingleLine()
+		}
+		if author {
+			ui.Text(rc, p.Author).TextColor(muted).Width(fs(110)).Shrink(0).SingleLine()
+		}
 	})
 	ref := a.pullRef(p)
 	if line.RowClicked() {

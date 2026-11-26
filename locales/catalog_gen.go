@@ -4405,15 +4405,17 @@ func (msgs Messages) AccountRemoveHost(host string) string {
 // SidebarPulls says "Open {kind}s"
 // in the language the app shows.
 //
-// Sidebar section: the pull requests (GitHub) or merge requests (GitLab)
-// that are open. {kind} is PR or MR.
+// Title of the screen that lists the pull requests (GitHub) or merge
+// requests (GitLab) that are open, and label of that list. {kind} is PR or
+// MR.
 func SidebarPulls(kind string) string { return In(i18n.Locale()).SidebarPulls(kind) }
 
 // SidebarPulls says "Open {kind}s"
 // in the language of msgs.
 //
-// Sidebar section: the pull requests (GitHub) or merge requests (GitLab)
-// that are open. {kind} is PR or MR.
+// Title of the screen that lists the pull requests (GitHub) or merge
+// requests (GitLab) that are open, and label of that list. {kind} is PR or
+// MR.
 func (msgs Messages) SidebarPulls(kind string) string {
 	return Catalog.Format(msgs.locale, "sidebarPulls", map[string]any{"kind": kind})
 }
@@ -4727,17 +4729,17 @@ func (msgs Messages) AccountClientOptional() string {
 // SidebarSignIn says "Sign in to {host}…"
 // in the language the app shows.
 //
-// Row at the end of the sidebar when the repository is on a host the user
-// is not signed in to: a click opens the Accounts page of the settings.
-// {host} is the host, such as github.com.
+// Button over the list of PRs or MRs when the repository is on a host the
+// user is not signed in to: a click opens the Accounts page of the
+// settings. {host} is the host, such as github.com.
 func SidebarSignIn(host string) string { return In(i18n.Locale()).SidebarSignIn(host) }
 
 // SidebarSignIn says "Sign in to {host}…"
 // in the language of msgs.
 //
-// Row at the end of the sidebar when the repository is on a host the user
-// is not signed in to: a click opens the Accounts page of the settings.
-// {host} is the host, such as github.com.
+// Button over the list of PRs or MRs when the repository is on a host the
+// user is not signed in to: a click opens the Accounts page of the
+// settings. {host} is the host, such as github.com.
 func (msgs Messages) SidebarSignIn(host string) string {
 	return Catalog.Format(msgs.locale, "sidebarSignIn", map[string]any{"host": host})
 }
@@ -4745,15 +4747,15 @@ func (msgs Messages) SidebarSignIn(host string) string {
 // SidebarSignInTooltip says "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings."
 // in the language the app shows.
 //
-// Tooltip of the sidebar row that opens the Accounts page. {kind} is PR or
-// MR.
+// Text beside the button that opens the Accounts page, over the list of PRs
+// or MRs. {kind} is PR or MR.
 func SidebarSignInTooltip(kind string) string { return In(i18n.Locale()).SidebarSignInTooltip(kind) }
 
 // SidebarSignInTooltip says "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings."
 // in the language of msgs.
 //
-// Tooltip of the sidebar row that opens the Accounts page. {kind} is PR or
-// MR.
+// Text beside the button that opens the Accounts page, over the list of PRs
+// or MRs. {kind} is PR or MR.
 func (msgs Messages) SidebarSignInTooltip(kind string) string {
 	return Catalog.Format(msgs.locale, "sidebarSignInTooltip", map[string]any{"kind": kind})
 }
@@ -5522,4 +5524,156 @@ func DraftOpen(kind string) string { return In(i18n.Locale()).DraftOpen(kind) }
 // PR or MR.
 func (msgs Messages) DraftOpen(kind string) string {
 	return Catalog.Format(msgs.locale, "draftOpen", map[string]any{"kind": kind})
+}
+
+// PullsTooltip says "The open {kind}s of this repository, in place of the graph. Click again for the graph."
+// in the language the app shows.
+//
+// Tooltip of the toolbar button that shows the list of open pull or merge
+// requests. {kind} is PR, MR, or PR/MR.
+func PullsTooltip(kind string) string { return In(i18n.Locale()).PullsTooltip(kind) }
+
+// PullsTooltip says "The open {kind}s of this repository, in place of the graph. Click again for the graph."
+// in the language of msgs.
+//
+// Tooltip of the toolbar button that shows the list of open pull or merge
+// requests. {kind} is PR, MR, or PR/MR.
+func (msgs Messages) PullsTooltip(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsTooltip", map[string]any{"kind": kind})
+}
+
+// PullsNoHost says "This repository's remote is not on GitHub or GitLab, so there is nothing to list here.\nA self-hosted GitLab can be ad…"
+// in the language the app shows.
+//
+// Shown in place of the list of PRs/MRs when the remote of the repository
+// is on no known host.
+func PullsNoHost() string { return In(i18n.Locale()).PullsNoHost() }
+
+// PullsNoHost says "This repository's remote is not on GitHub or GitLab, so there is nothing to list here.\nA self-hosted GitLab can be ad…"
+// in the language of msgs.
+//
+// Shown in place of the list of PRs/MRs when the remote of the repository
+// is on no known host.
+func (msgs Messages) PullsNoHost() string {
+	return Catalog.Format(msgs.locale, "pullsNoHost", nil)
+}
+
+// PullsLoading says "Asking for the open {kind}s…"
+// in the language the app shows.
+//
+// Shown while the list of open pull or merge requests is being fetched.
+// {kind} is PR or MR.
+func PullsLoading(kind string) string { return In(i18n.Locale()).PullsLoading(kind) }
+
+// PullsLoading says "Asking for the open {kind}s…"
+// in the language of msgs.
+//
+// Shown while the list of open pull or merge requests is being fetched.
+// {kind} is PR or MR.
+func (msgs Messages) PullsLoading(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsLoading", map[string]any{"kind": kind})
+}
+
+// PullsNone says "No {kind} is open"
+// in the language the app shows.
+//
+// Shown in place of the list when the repository has no open pull or merge
+// request. {kind} is PR or MR.
+func PullsNone(kind string) string { return In(i18n.Locale()).PullsNone(kind) }
+
+// PullsNone says "No {kind} is open"
+// in the language of msgs.
+//
+// Shown in place of the list when the repository has no open pull or merge
+// request. {kind} is PR or MR.
+func (msgs Messages) PullsNone(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsNone", map[string]any{"kind": kind})
+}
+
+// ReflogButton says "Reflog"
+// in the language the app shows.
+//
+// Toolbar button: shows the reflog, the list of where HEAD has been. Reflog
+// is git's own word; keep it.
+func ReflogButton() string { return In(i18n.Locale()).ReflogButton() }
+
+// ReflogButton says "Reflog"
+// in the language of msgs.
+//
+// Toolbar button: shows the reflog, the list of where HEAD has been. Reflog
+// is git's own word; keep it.
+func (msgs Messages) ReflogButton() string {
+	return Catalog.Format(msgs.locale, "reflogButton", nil)
+}
+
+// ReflogTooltip says "Where HEAD has been, in place of the graph: find what a reset or a rebase left behind. Click again for the graph."
+// in the language the app shows.
+//
+// Tooltip of the Reflog toolbar button.
+func ReflogTooltip() string { return In(i18n.Locale()).ReflogTooltip() }
+
+// ReflogTooltip says "Where HEAD has been, in place of the graph: find what a reset or a rebase left behind. Click again for the graph."
+// in the language of msgs.
+//
+// Tooltip of the Reflog toolbar button.
+func (msgs Messages) ReflogTooltip() string {
+	return Catalog.Format(msgs.locale, "reflogTooltip", nil)
+}
+
+// ReflogTitle says "Reflog"
+// in the language the app shows.
+//
+// Title of the screen that lists where HEAD has been, and label of that
+// list.
+func ReflogTitle() string { return In(i18n.Locale()).ReflogTitle() }
+
+// ReflogTitle says "Reflog"
+// in the language of msgs.
+//
+// Title of the screen that lists where HEAD has been, and label of that
+// list.
+func (msgs Messages) ReflogTitle() string {
+	return Catalog.Format(msgs.locale, "reflogTitle", nil)
+}
+
+// ReflogAbout says "Where HEAD has been, newest first. Right-click an entry to go back to it."
+// in the language the app shows.
+//
+// Line under the title of the reflog screen.
+func ReflogAbout() string { return In(i18n.Locale()).ReflogAbout() }
+
+// ReflogAbout says "Where HEAD has been, newest first. Right-click an entry to go back to it."
+// in the language of msgs.
+//
+// Line under the title of the reflog screen.
+func (msgs Messages) ReflogAbout() string {
+	return Catalog.Format(msgs.locale, "reflogAbout", nil)
+}
+
+// ReflogLoading says "Reading the reflog…"
+// in the language the app shows.
+//
+// Shown while the reflog is being read.
+func ReflogLoading() string { return In(i18n.Locale()).ReflogLoading() }
+
+// ReflogLoading says "Reading the reflog…"
+// in the language of msgs.
+//
+// Shown while the reflog is being read.
+func (msgs Messages) ReflogLoading() string {
+	return Catalog.Format(msgs.locale, "reflogLoading", nil)
+}
+
+// ReflogNone says "The reflog is empty"
+// in the language the app shows.
+//
+// Shown when git has no record of where HEAD has been.
+func ReflogNone() string { return In(i18n.Locale()).ReflogNone() }
+
+// ReflogNone says "The reflog is empty"
+// in the language of msgs.
+//
+// Shown when git has no record of where HEAD has been.
+func (msgs Messages) ReflogNone() string {
+	return Catalog.Format(msgs.locale, "reflogNone", nil)
 }

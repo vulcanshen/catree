@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/theme"
 )
 
 // The toolbar's icons, drawn for the app: outlines in a square of 24,
@@ -37,6 +39,8 @@ var (
 	iconAppearance = icon(`<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>`)
 	// A branch that comes back into another: a request to merge.
 	iconPull2 = icon(`<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/>`)
+	// A clock that an arrow turns back: where HEAD has been.
+	iconReflog = icon(`<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>`)
 	// A head and shoulders.
 	iconAccount = icon(`<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>`)
 	// A sheet over another, and a tick.
@@ -58,6 +62,23 @@ const (
 )
 
 func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled bool, moving ...string) bool {
+	return tool(c, icon, label, tooltip, enabled, false, moving...)
+}
+
+// screenButton is a button of the toolbar that shows a screen in place
+// of the graph, and the graph again: it is filled while its screen shows.
+func screenButton(c *ui.Context, icon *ui.SVG, label, tooltip string, on bool) bool {
+	return tool(c, icon, label, tooltip, true, on)
+}
+
+func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, moving ...string) bool {
+	t := c.Theme()
+	fill := func(b ui.Element) ui.Element {
+		if on {
+			b.Background(theme.Mix(t.Background, t.Accent, 0.28))
+		}
+		return b
+	}
 	// The icon itself moves: it says what is under way, not only that
 	// something is.
 	mark := func() {
@@ -85,11 +106,11 @@ func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled bool
 		} else {
 			tooltip = label + ": " + tooltip
 		}
-		return ui.Button(c, "").Label(label).Tooltip(tooltip).Disabled(!enabled).Padding(7, 9).Shrink(0).Children(func() {
+		return fill(ui.Button(c, "").Label(label).Tooltip(tooltip).Disabled(!enabled).Padding(7, 9).Shrink(0)).Children(func() {
 			mark()
 		}).Clicked()
 	}
-	return ui.Button(c, "").Label(label).Tooltip(tooltip).Disabled(!enabled).Padding(5, 10).MinWidth(58).Shrink(0).Children(func() {
+	return fill(ui.Button(c, "").Label(label).Tooltip(tooltip).Disabled(!enabled).Padding(5, 10).MinWidth(58).Shrink(0)).Children(func() {
 		ui.Column(c).AlignItems(ui.Center).Gap(2).Grow(1).Children(func() {
 			mark()
 			ui.Text(c, label).FontSize(fs(11)).SingleLine()

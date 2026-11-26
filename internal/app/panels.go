@@ -11,30 +11,20 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
-	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/graph"
 	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
-// A sideRow is a row of the sidebar: a section's title, a ref, or a
-// request to merge.
+// A sideRow is a row of the sidebar: a section's title, or a ref.
 type sideRow struct {
-	kind  git.RefKind // of a section's refs
-	label string      // the title of a section that is not of refs
-	ref   *git.Ref
-	pull  *forge.Pull
-	// signIn is the row that leads to the accounts of the settings, for
-	// a repository on a host the user is not signed in on.
-	signIn bool
+	kind git.RefKind // of a section's refs
+	ref  *git.Ref
 }
 
 // title is that of a section, in the language shown.
 func (r sideRow) title() string {
-	if r.label != "" {
-		return r.label
-	}
 	switch r.kind {
 	case git.Branch:
 		return locales.SidebarBranches()
@@ -49,45 +39,22 @@ func (r sideRow) title() string {
 func (a *App) sidebar(c *ui.Context) {
 	t := c.Theme()
 	a.sideUI.Selected = &a.sideRow
-	a.sideUI.Header = func(i int) bool { return a.side[i].ref == nil && a.side[i].pull == nil && !a.side[i].signIn }
+	a.sideUI.Header = func(i int) bool { return a.side[i].ref == nil }
 	a.sideUI.Label = func(i int) string {
 		if r := a.side[i].ref; r != nil {
 			return r.Name
-		}
-		if p := a.side[i].pull; p != nil {
-			return "#" + strconv.Itoa(p.Number) + " " + p.Title
-		}
-		if a.side[i].signIn {
-			return locales.SidebarSignIn(a.forge.Host)
 		}
 		return a.side[i].title()
 	}
 	ui.List(c.Key("sidebar"), &a.sideUI, len(a.side)).Fill().Padding(0, listInset).Label(locales.SidebarLabel()).Background(a.look.sidebar).
 		Rows(func(row ui.ListRow) {
 			rc, r := row.Context, a.side[row.Index]
-			if r.pull != nil {
-				a.pullRow(row, r.pull)
-				return
-			}
-			if r.signIn {
-				line := ui.Row(rc).Padding(4, 12, 4, 6).Margin(8, 0, 0, 0).Gap(6).AlignItems(ui.Center).FillWidth().
-					Tooltip(locales.SidebarSignInTooltip(a.pullKind())).Cursor(ui.CursorPointer).Children(func() {
-					ui.Icon(rc, iconAccount).FontSize(fs(13)).TextColor(t.Accent)
-					ui.Text(rc, locales.SidebarSignIn(a.forge.Host)).SingleLine().Grow(1).Shrink(1).Basis(0).TextColor(t.Accent)
-				})
-				if line.RowClicked() {
-					a.settingsUI, a.settingsTab = true, settingsAccounts
-				}
-				return
-			}
 			if r.ref == nil {
 				// The title of a section, after its mark: a trail of paw
 				// prints for the branches, the tag of the graph for tags.
 				ui.Row(rc).Padding(10, 12, 4, 10).Gap(5).AlignItems(ui.Center).FillWidth().
 					Background(a.look.sidebar).Children(func() {
 					switch {
-					case r.label != "":
-						ui.Icon(rc, iconPull2).FontSize(fs(13)).TextColor(t.TextMuted)
 					case r.kind == git.Branch:
 						ui.Box(rc).Size(fs(14), fs(14)).Draw(func(p *ui.Painter, b ui.Rect) {
 							drawTrail(p, b.X+b.W/2, b.Y+b.H/2, b.W, t.TextMuted)
@@ -290,7 +257,7 @@ func (a *App) graphView(c *ui.Context) {
 		})
 	})
 	if list.Changed() {
-		a.viewing = nil // a commit the user chose is what shows now
+		a.viewing, a.peek = nil, "" // a commit the user chose is what shows now
 		a.showDetail()
 	}
 }

@@ -1476,7 +1476,7 @@
   },
   "sidebarPulls": "Open {kind}s",
   "@sidebarPulls": {
-    "description": "Sidebar section: the pull requests (GitHub) or merge requests (GitLab) that are open. {kind} is PR or MR."
+    "description": "Title of the screen that lists the pull requests (GitHub) or merge requests (GitLab) that are open, and label of that list. {kind} is PR or MR."
   },
   "requestTooltip": "{title}\nby {author}: {branch} → {base}",
   "@requestTooltip": {
@@ -1556,11 +1556,11 @@
   },
   "sidebarSignIn": "Sign in to {host}…",
   "@sidebarSignIn": {
-    "description": "Row at the end of the sidebar when the repository is on a host the user is not signed in to: a click opens the Accounts page of the settings. {host} is the host, such as github.com."
+    "description": "Button over the list of PRs or MRs when the repository is on a host the user is not signed in to: a click opens the Accounts page of the settings. {host} is the host, such as github.com."
   },
   "sidebarSignInTooltip": "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings.",
   "@sidebarSignInTooltip": {
-    "description": "Tooltip of the sidebar row that opens the Accounts page. {kind} is PR or MR."
+    "description": "Text beside the button that opens the Accounts page, over the list of PRs or MRs. {kind} is PR or MR."
   },
   "accountPlain": "This host is reached over plain http, not https: your token and your code travel unencrypted, readable by anyone on the network between. Use it only on a network you trust.",
   "@accountPlain": {
@@ -1761,5 +1761,45 @@
   "draftOpen": "Open the {kind}",
   "@draftOpen": {
     "description": "Button of that dialog that creates the pull or merge request. {kind} is PR or MR."
+  },
+  "pullsTooltip": "The open {kind}s of this repository, in place of the graph. Click again for the graph.",
+  "@pullsTooltip": {
+    "description": "Tooltip of the toolbar button that shows the list of open pull or merge requests. {kind} is PR, MR, or PR/MR."
+  },
+  "pullsNoHost": "This repository's remote is not on GitHub or GitLab, so there is nothing to list here.\nA self-hosted GitLab can be added in Settings › Accounts.",
+  "@pullsNoHost": {
+    "description": "Shown in place of the list of PRs/MRs when the remote of the repository is on no known host."
+  },
+  "pullsLoading": "Asking for the open {kind}s…",
+  "@pullsLoading": {
+    "description": "Shown while the list of open pull or merge requests is being fetched. {kind} is PR or MR."
+  },
+  "pullsNone": "No {kind} is open",
+  "@pullsNone": {
+    "description": "Shown in place of the list when the repository has no open pull or merge request. {kind} is PR or MR."
+  },
+  "reflogButton": "Reflog",
+  "@reflogButton": {
+    "description": "Toolbar button: shows the reflog, the list of where HEAD has been. Reflog is git's own word; keep it."
+  },
+  "reflogTooltip": "Where HEAD has been, in place of the graph: find what a reset or a rebase left behind. Click again for the graph.",
+  "@reflogTooltip": {
+    "description": "Tooltip of the Reflog toolbar button."
+  },
+  "reflogTitle": "Reflog",
+  "@reflogTitle": {
+    "description": "Title of the screen that lists where HEAD has been, and label of that list."
+  },
+  "reflogAbout": "Where HEAD has been, newest first. Right-click an entry to go back to it.",
+  "@reflogAbout": {
+    "description": "Line under the title of the reflog screen."
+  },
+  "reflogLoading": "Reading the reflog…",
+  "@reflogLoading": {
+    "description": "Shown while the reflog is being read."
+  },
+  "reflogNone": "The reflog is empty",
+  "@reflogNone": {
+    "description": "Shown when git has no record of where HEAD has been."
   }
 }

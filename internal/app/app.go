@@ -116,9 +116,21 @@ type App struct {
 
 	detail    *git.Detail
 	detailFor string // the commit the right panel shows, or is reading
-	detailErr error
-	files     ui.ListState
-	fileRow   int
+	// peek is a commit the right panel shows that is not the one chosen
+	// in the graph: one of the reflog, which the graph may not have.
+	peek string
+	// screen is what shows in place of the graph: "" for the graph.
+	screen     string
+	pullList   ui.ListState
+	pullAt     int
+	reflog     []git.ReflogEntry
+	reflogErr  error
+	reflogRead bool
+	reflogList ui.ListState
+	reflogAt   int
+	detailErr  error
+	files      ui.ListState
+	fileRow    int
 
 	unstaged, staged       ui.ListState
 	unstagedRow, stagedRow int
@@ -233,6 +245,9 @@ func (a *App) Load(then ...func()) {
 			a.head, a.status, a.wip = head, status, len(status) > 0 || doing.Kind != ""
 			a.setDoing(doing)
 			a.layout()
+			if a.screen == screenReflog {
+				a.loadReflog()
+			}
 		})
 		err = a.repo.Log(func(cs []git.Commit) bool {
 			a.Post(func() {
@@ -461,15 +476,6 @@ func (a *App) setRefs(refs []git.Ref) {
 		}
 		a.side = append(a.side, sideRow{ref: ref})
 	}
-	if len(a.pulls) > 0 {
-		a.side = append(a.side, sideRow{label: locales.SidebarPulls(a.pullKind())})
-		for i := range a.pulls {
-			a.side = append(a.side, sideRow{pull: &a.pulls[i]})
-		}
-	}
-	if a.signedOut() {
-		a.side = append(a.side, sideRow{signIn: true})
-	}
 }
 
 // Refresh reads the uncommitted changes again, as when the window comes
@@ -565,19 +571,24 @@ func (a *App) reveal(hash string) {
 		return
 	}
 	a.closeDiff()
+	a.peek = ""
 	a.choose(i + a.offset())
 	a.list.ScrollTo(a.chosen, ui.Center)
 	a.showDetail()
 }
 
-// showDetail reads the selected commit for the right panel.
+// showDetail reads the selected commit for the right panel, or the one
+// looked at from outside the graph.
 func (a *App) showDetail() {
-	c := a.commitAt(a.chosen)
-	if c == nil {
-		a.detail, a.detailFor, a.detailErr = nil, "", nil
-		return
+	hash := a.peek
+	if hash == "" {
+		c := a.commitAt(a.chosen)
+		if c == nil {
+			a.detail, a.detailFor, a.detailErr = nil, "", nil
+			return
+		}
+		hash = c.Hash
 	}
-	hash := c.Hash
 	if hash == a.detailFor {
 		return
 	}
@@ -945,9 +956,9 @@ func (a *App) toolbar(c *ui.Context) {
 		a.later(a.maximizeTerminal)
 	}
 	bar := ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).FillWidth()
-	// Ten buttons with their words, and what the bar says between them.
+	// Its buttons with their words, and what the bar says between them.
 	if w := a.widthOf(c, bar, "toolbar"); w > 0 {
-		compactTools = w < fs(10*78+160)
+		compactTools = w < fs(12*78+160)
 	}
 	bar.Children(func() {
 		undo, redo := locales.UndoNothing(), locales.RedoNothing()
@@ -982,6 +993,14 @@ func (a *App) toolbar(c *ui.Context) {
 		last := a.lastStash()
 		if toolButton(c, iconPop, locales.PopButton(), locales.PopTooltip(), last != "" && !a.busy) {
 			a.popStash(last)
+		}
+		ui.Divider(c).Vertical()
+		// What shows in place of the graph, and the graph again.
+		if screenButton(c, iconPull2, a.pullsName(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls) {
+			a.later(func() { a.show(screenPulls) })
+		}
+		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog) {
+			a.later(func() { a.show(screenReflog) })
 		}
 		if a.notice != "" {
 			ui.Text(c, a.notice).TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(2)
@@ -1118,6 +1137,8 @@ func (a *App) body(c *ui.Context) {
 	// Escape in the terminal is its program's.
 	if (a.open != nil || a.history != nil || a.blame != nil) && !a.terminal.focused && c.Shortcut(0, ui.KeyEscape) {
 		a.closeDiff()
+	} else if a.screen != "" && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
+		a.screen = ""
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.toolbar(c)
@@ -1162,6 +1183,10 @@ func (a *App) panels(c *ui.Context) ui.Element {
 						a.blameView(c)
 					case a.open != nil:
 						a.diffView(c)
+					case a.screen == screenPulls:
+						a.pullsView(c)
+					case a.screen == screenReflog:
+						a.reflogView(c)
 					default:
 						ui.Column(c).Fill().Children(func() {
 							a.graphBar(c)
@@ -1172,7 +1197,7 @@ func (a *App) panels(c *ui.Context) ui.Element {
 				func() {
 					if a.viewing != nil {
 						a.pullView(c)
-					} else if a.onWIP() {
+					} else if a.peek == "" && a.onWIP() {
 						a.stagingView(c)
 					} else {
 						a.detailView(c)

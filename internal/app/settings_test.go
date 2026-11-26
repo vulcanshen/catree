@@ -373,6 +373,8 @@ func TestTheSidebarLeadsToTheSignIn(t *testing.T) {
 	}
 	a.Load()
 	tt.Frame()
+	a.show(screenPulls)
+	tt.Frame()
 	click(t, tt, locales.SidebarSignIn("github.com"))
 	tt.Frame()
 	if !a.settingsUI || a.settingsTab != settingsAccounts {
@@ -384,6 +386,6 @@ func TestTheSidebarLeadsToTheSignIn(t *testing.T) {
 	a.settingsUI = false
 	tt.Frame()
 	if tt.HasText(locales.SidebarSignIn("github.com")) {
-		t.Error("signed in, the sidebar still says to sign in")
+		t.Error("signed in, the screen still says to sign in")
 	}
 }

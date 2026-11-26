@@ -234,6 +234,13 @@ func TestTheRequestsToMerge(t *testing.T) {
 	a.OpenURL = func(address string) { opened = append(opened, address) }
 	a.Load()
 	tt.Frame()
+	// Not in the sidebar: on their own screen, by the toolbar's button.
+	if tt.HasText("Parse it all") {
+		t.Error("the requests show before they are asked for")
+	}
+	click(t, tt, "PR")
+	tt.Frame()
+	tt.Frame()
 	wantTexts(t, tt, locales.SidebarPulls("PR"), "Parse it all")
 	if n := strings.Count(strings.Join(tt.Texts(), "\n"), "#12"); n < 2 {
 		t.Errorf("#12 shows %d times: on the request and on its branch", n)
@@ -241,7 +248,8 @@ func TestTheRequestsToMerge(t *testing.T) {
 	// Read again right after, the host is not asked again.
 	a.Load()
 	tt.Frame()
-	if asked != 1 {
+	// Once when the repository was read, once when the screen was shown.
+	if asked != 2 {
 		t.Errorf("asked %d times", asked)
 	}
 
@@ -325,6 +333,9 @@ func TestARequestInTheApp(t *testing.T) {
 	a.OpenURL = func(address string) { browsed = append(browsed, address) }
 	a.Load()
 	tt.Frame()
+	a.show(screenPulls)
+	tt.Frame()
+	tt.Frame()
 
 	click(t, tt, "Parse it all")
 	tt.Frame()
@@ -368,7 +379,9 @@ func TestARequestInTheApp(t *testing.T) {
 	}
 	wantTexts(t, tt, locales.ReviewMerged())
 
-	// A commit chosen, the panel is the commit's again.
+	// Back at the graph, a commit chosen, the panel is the commit's again.
+	click(t, tt, locales.DiffBack())
+	tt.Frame()
 	click(t, tt, "Merge feature")
 	tt.Frame()
 	if a.viewing != nil {

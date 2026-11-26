@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
@@ -90,9 +91,20 @@ func TestShots(t *testing.T) {
 				{Name: "build (macos)", State: forge.CheckRunning, URL: "u"}, {Name: "docs", State: forge.CheckSkipped}},
 			Reviews: []forge.Review{{User: "ada", State: forge.ReviewApproved}, {User: "bob", State: forge.ReviewChanges}}},
 		files: []git.FileChange{{Status: 'M', Path: "parser.go"}, {Status: 'A', Path: "parser_test.go"}, {Status: 'D', Path: "old/reader.go"}}}
+	pa.pulls = []forge.Pull{pull, {Number: 9, Title: "Draw the lanes of a merge", Author: "ada", Branch: "lanes", Base: "main", Draft: true},
+		{Number: 7, Title: "Say why a push was refused", Author: "bob", Branch: "push-errors", Base: "release/1.2"}}
+	pa.pullsAt = time.Now()
+	pa.screen, pa.pullAt = screenPulls, 0
 	pt.Frame()
 	pt.Frame()
 	shot(pt, "request")
+
+	// Where HEAD has been.
+	fa, ft := open(t, gittest.Sample(t))
+	fa.show(screenReflog)
+	ft.Frame()
+	ft.Frame()
+	shot(ft, "reflog")
 
 	// The pages of the settings.
 	sa, st := open(t, gittest.Sample(t))
