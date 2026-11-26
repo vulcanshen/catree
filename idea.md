@@ -9,6 +9,53 @@
 - 原本想逆向 GitKraken，但它的使用條款明文禁止（見 Brainstorm 筆記），所以改成「實際用 GitKraken、看畫面和操作流程，程式全部自己寫」，跟 gittu 參考 SourceTree 的方式一樣。
 - 名字：cat + tree，共用 t。cat tree 是貓跳台，上面的貓抓柱布滿爪痕；git 的 commit 也是一棵 tree。icon 是一根貓抓柱，上面的爪痕分岔成分支（不要出現貓頭或觸手，免得像 GitHub 的 Octocat）。
 
+## 現況（2026-11-27）
+
+下面「核心功能」的勾選框是當初定案的設計，沒有逐項回填。這一節記目前做到哪裡，依據是程式裡的自動測試與實際在視窗、在真平台上試過的結果；沒列到的項目代表還沒逐項核對，不代表沒做。
+
+### 已經能用
+
+- **分頁與主畫面**：一個分頁一個 repo、重開時還原分頁、拖曳排序；三欄主畫面；背景定時 fetch、分頁上標 ↓ 數字與未 commit 的點；檔案監看自動更新，linked worktree 也會監看它放在原 repo 的 `.git`。
+- **線圖**：腳印或圓點兩種節點（合併的比較大）、分支各有顏色、Current／All 切換、搜尋 commit；點 commit 看內容與檔案 diff。
+- **日常操作**：stage／unstage（整檔、單一區塊、單行）、commit、amend、改上一個訊息、discard；分支的建立、改名、刪除、checkout；tag；stash、pop、apply、drop；merge、rebase、互動式 rebase、cherry-pick、revert、reset（soft／mixed／hard）；fetch、pull（分歧時可選 merge 或 rebase）、push、強制 push；分支選單可以只推拉那一條分支。
+- **Undo／redo**：操作紀錄放 `.catree/`，discard 有備份；工作目錄在 app 外被改過、目標 commit 不在了都會拒絕並說明原因。
+- **解衝突**：三欄畫面、逐段選用、可以直接打字；merge、rebase、cherry-pick 停在衝突時可以繼續或放棄。
+- **檔案歷史與 blame**：跟著改名往前找、未 commit 的修改排在最上面。
+- **Reflog 畫面、command palette、內建終端機、設定（外觀、字型、終端機、帳號）、英文與繁體中文介面。**
+- **Clone**：貼網址，或從已登入帳號的 repo 清單直接選。
+- **GitHub、GitLab**
+  - 登入：`github.com`、`gitlab.com` 走 device flow；自架主機貼 personal access token，有填應用程式 ID 才走 device flow；`http://` 與帶埠號的主機可用。token 放系統鑰匙圈，不讀 `gh`／`glab` 的登入。
+  - PR／MR：清單（逐頁讀、可搜尋）、開 PR／MR（分支沒推會先推）、說明以 Markdown 顯示、CI 檢查與誰核准、改了哪些檔案與 diff、merge（merge／squash／rebase）、草稿與正式互轉、沒有合併權限時停用。
+  - 討論：看留言、留言、核准、收回核准、要求修改（GitHub）；diff 上的行內留言可以看、寫、回覆。
+  - 作者頭像：GitHub、GitLab、自架主機、Gravatar，可關掉外部查詢。
+  - 側邊欄 Remotes 依 remote 分層，旁邊用文字標出主機（GitHub、GitLab、Bitbucket、Gitee）。
+- **輸入框**：commit 訊息、PR 說明、留言都是 Markdown 上色的編輯器，可以拉高，可以切到預覽。
+
+### 在真平台上確認過的範圍
+
+- `github.com`：登入、PR 清單、開 PR、merge、草稿互轉、留言。
+- `gitlab.com`：登入。
+- 自架 GitLab（`https` 一台；本機 `http://localhost:8929` 一台）：登入、clone、MR 清單與內容、留言、行內留言、核准。
+- 還沒確認：GitHub 上的行內留言、核准、要求修改、收回核准；GitLab 上的收回核准；Bitbucket、Gitee 只做了名稱標示，沒有整合。
+
+### 設計裡有、還沒做
+
+- 線圖：Cmd／Ctrl 點兩個 commit 比較、分支拖曳（merge、rebase、開 PR）、隱藏分支與 solo、分支標籤上的 PR 與 CI 小圖示（PR 編號做過又拿掉，理由是不直觀）。
+- 側邊欄：submodule、worktree 的清單與右鍵操作。
+- 解衝突：改用外部 `mergetool`、fetch 後用 `merge-tree` 事先預警。
+- Blame：忽略空白、`.git-blame-ignore-revs`、邊算邊顯示。
+- PR／MR review：多行留言、標成已解決、先存草稿最後一次送出、suggestion 區塊、已過時的留言（目前不顯示）。
+- Issue 清單與從 issue 開分支。
+- 多個 profile、LFS 標示、`git log -S` 搜尋、`init` 新 repo。
+- AI 功能整塊。
+- Markdown 輸入框的所見即所得（邊打邊變）：評估過，MyGo 的編輯器有現成的行樣式與替換可用，決定先不做。
+
+### 發布前要處理
+
+- app 用什麼開源授權、自帶 git 的授權聲明。
+- 商標：規則與各家規範的網址在 `TRADEMARKS.md`；app 內不放任何平台的 logo，只用文字名稱。
+- 三個平台的打包、簽名、公證還沒跑過完整流程；Windows 與 Linux 沒有實測。
+
 ## 核心功能（已定）
 
 ### 主畫面
