@@ -538,14 +538,14 @@ func (msgs Messages) UndoGone() string {
 	return Catalog.Format(msgs.locale, "undoGone", nil)
 }
 
-// UndoLocalChanges says "Can't do that: it would overwrite changes you haven't committed. Commit or stash them first."
+// UndoLocalChanges says "Your uncommitted changes are in the way, so nothing was changed. Press Stash to put them aside, then try again. After…"
 // in the language the app shows.
 //
 // Shown in the toolbar when an undo or redo is refused because uncommitted
 // changes are in the way.
 func UndoLocalChanges() string { return In(i18n.Locale()).UndoLocalChanges() }
 
-// UndoLocalChanges says "Can't do that: it would overwrite changes you haven't committed. Commit or stash them first."
+// UndoLocalChanges says "Your uncommitted changes are in the way, so nothing was changed. Press Stash to put them aside, then try again. After…"
 // in the language of msgs.
 //
 // Shown in the toolbar when an undo or redo is refused because uncommitted

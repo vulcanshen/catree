@@ -206,7 +206,7 @@
   "@undoGone": {
     "description": "Shown in the toolbar when an undo or redo is refused because git gc removed a commit."
   },
-  "undoLocalChanges": "Can't do that: it would overwrite changes you haven't committed. Commit or stash them first.",
+  "undoLocalChanges": "Your uncommitted changes are in the way, so nothing was changed. Press Stash to put them aside, then try again. Afterwards, Pop brings them back.",
   "@undoLocalChanges": {
     "description": "Shown in the toolbar when an undo or redo is refused because uncommitted changes are in the way."
   },

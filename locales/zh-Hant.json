@@ -35,7 +35,7 @@
   "opCommit": "：commit「{subject}」",
   "undoChangedOutside": "沒辦法這樣做：那一步之後，這個 repo 在 Catree 外面被改過了。",
   "undoGone": "沒辦法這樣做：需要用到的 commit 已經不在了，被 git 清掉了。",
-  "undoLocalChanges": "沒辦法這樣做：會蓋掉你還沒 commit 的修改。請先 commit，或先暫存起來。",
+  "undoLocalChanges": "還沒 commit 的修改擋住了這一步，所以什麼都沒動。請先按「暫存」把它們收起來，再做一次；做完後按「取回」就能把它們拿回來。",
   "menuCheckout": "切換到 {name}",
   "menuCheckoutCommit": "切換到這個 commit",
   "menuCreateBranch": "從這裡開分支…",
