@@ -181,8 +181,17 @@ func (a *App) pullView(c *ui.Context) {
 				a.face(c, p.Author, a.accountKey(p.Author), a.pictureOf(p), fs(20))
 				ui.Text(c, p.Author).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).SingleLine()
 			})
-			// From which branch into which, as its row in the list says it.
-			ui.Text(c, p.Branch+" → "+p.Base).Font(mono()).FontSize(fs(12)).MaxLines(2).Selectable()
+			// From which branch into which: a label each, as branches have
+			// in the graph, so that they are not read as what is written.
+			ui.Row(c).Gap(6).AlignItems(ui.Center).FillWidth().Wrap().Label(p.Branch + " → " + p.Base).Children(func() {
+				for i, name := range []string{p.Branch, p.Base} {
+					if i > 0 {
+						ui.Text(c, "→").TextColor(t.TextMuted).Shrink(0)
+					}
+					ui.Text(c.Key(i), name).Font(mono()).FontSize(fs(11)).Padding(2, 7).Radius(4).Shrink(1).SingleLine().
+						Background(theme.Mix(t.Background, t.Accent, 0.22))
+				}
+			})
 			if v.err != "" {
 				ui.Text(c, v.err).TextColor(t.Danger).Selectable()
 			}
@@ -196,6 +205,7 @@ func (a *App) pullView(c *ui.Context) {
 				return
 			}
 			if d.Body != "" {
+				ui.Divider(c) // under what the request is, over what was written of it
 				ui.Scroll(c).MaxHeight(fs(200)).FillWidth().Children(func() {
 					a.prose(c, d.Body)
 				})
