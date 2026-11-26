@@ -1,0 +1,267 @@
+package app
+
+import (
+	"slices"
+	"strconv"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/settings"
+	"github.com/vulcanshen/catree/internal/theme"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// The pages of the settings, in the order of their tabs.
+const (
+	settingsGeneral = iota
+	settingsAppearance
+	settingsOfTerminal
+	settingsAccounts
+)
+
+// settingsView is the dialog of the user's choices, which Cmd+, opens
+// too: tabs across its top, and under them the page of the one chosen, a
+// setting a line, its name before it.
+func (a *App) settingsView(c *ui.Context) {
+	if c.Shortcut(ui.Cmd, ui.KeyComma) {
+		a.settingsUI = true
+	}
+	ui.Modal(c, &a.settingsUI, func() {
+		t := c.Theme()
+		ui.Column(c).Width(fs(560)).Label(locales.SettingsTitle()).Children(func() {
+			ui.Row(c).FillWidth().Justify(ui.Center).Gap(4).Children(func() {
+				for i, tab := range []struct {
+					icon *ui.SVG
+					name string
+				}{
+					{iconSettings, locales.SettingsGeneral()},
+					{iconAppearance, locales.SettingsAppearance()},
+					{iconTerminal, locales.SettingsTerminal()},
+					{iconAccount, locales.SettingsAccounts()},
+				} {
+					if i == settingsAccounts && a.Accounts == nil {
+						continue
+					}
+					chosen := i == a.settingsTab
+					b := ui.Column(c).Role(ui.RoleButton).Label(tab.name).AlignItems(ui.Center).Gap(3).
+						Padding(7, 16).MinWidth(fs(84)).Radius(8).Cursor(ui.CursorPointer)
+					color := t.TextMuted
+					switch {
+					case chosen:
+						b.Background(theme.Mix(t.Background, t.Accent, 0.18))
+						color = t.Accent
+					case b.Hovered():
+						b.Background(theme.Mix(t.Background, t.Text, 0.08))
+					}
+					b.Children(func() {
+						ui.Icon(c, tab.icon).FontSize(fs(20)).TextColor(color)
+						ui.Text(c, tab.name).FontSize(fs(11)).TextColor(color).SingleLine()
+					})
+					if b.Clicked() {
+						a.settingsTab = i
+					}
+				}
+			})
+			ui.Divider(c).Margin(10, 0, 0, 0)
+			// As high for every page: the dialog keeps its size from one
+			// to the next.
+			ui.Column(c).Gap(14).FillWidth().MinHeight(fs(330)).Padding(20, 12, 8, 12).Children(func() {
+				switch a.settingsTab {
+				case settingsAppearance:
+					a.appearanceSettings(c)
+				case settingsOfTerminal:
+					a.terminalSettings(c)
+				case settingsAccounts:
+					a.accountSettings(c)
+				default:
+					a.generalSettings(c)
+				}
+			})
+			ui.Row(c).Justify(ui.End).FillWidth().Children(func() {
+				if ui.PrimaryButton(c, locales.SettingsDone()).Clicked() {
+					a.settingsUI = false
+				}
+			})
+		})
+	})
+}
+
+// setting is a line of a page: the name of a setting, and after it what
+// sets it, which field builds.
+func setting(c *ui.Context, name string, field func()) {
+	t := c.Theme()
+	ui.Row(c).Gap(14).FillWidth().AlignItems(ui.Start).Children(func() {
+		// As low as a field of one line, so that the two read as a line.
+		ui.Row(c).Width(fs(150)).Shrink(0).MinHeight(fs(28)).AlignItems(ui.Center).Justify(ui.End).Children(func() {
+			ui.Text(c, name).TextColor(t.TextMuted).TextAlign(ui.End)
+		})
+		ui.Column(c).Gap(6).Grow(1).Basis(0).Shrink(1).Children(field)
+	})
+}
+
+// group is a line between the settings of one kind and those of the next.
+func group(c *ui.Context) { ui.Divider(c).Margin(2, 0) }
+
+// among is a setting chosen among names, the first of which is no choice:
+// the system's, or what the setting follows. Value is the setting, "" for
+// the first. A long list is one that typing filters.
+func (a *App) among(c *ui.Context, name, first string, names []string, value *string, long bool) {
+	setting(c, name, func() {
+		options := append([]string{first}, names...)
+		chosen := first
+		if *value != "" {
+			chosen = *value
+		}
+		field := ui.Select
+		if long {
+			field = ui.Combobox
+		}
+		if field(c, &chosen, options).Label(name).FillWidth().Changed() {
+			*value = chosen
+			if chosen == first {
+				*value = ""
+			}
+			a.changed()
+		}
+	})
+}
+
+// size is a setting of a size of text, among those offered: 0 for the
+// first, which is no size of its own.
+func (a *App) size(c *ui.Context, name, first string, value *float32) {
+	setting(c, name, func() {
+		options, chosen := []string{first}, first
+		for _, size := range fontSizes {
+			n := strconv.Itoa(int(size))
+			options = append(options, n)
+			if size == *value {
+				chosen = n
+			}
+		}
+		if ui.Select(c, &chosen, options).Label(name).Width(fs(160)).Changed() {
+			n, _ := strconv.Atoi(chosen) // 0 for the first
+			*value = float32(n)
+			a.changed()
+		}
+	})
+}
+
+// either is a setting that is one of two, of which second says whether
+// it is the second.
+func (a *App) either(c *ui.Context, name string, second bool, first, other string, set func(second bool)) {
+	setting(c, name, func() {
+		chosen := 0
+		if second {
+			chosen = 1
+		}
+		if ui.Segmented(c, &chosen, first, other).Label(name).AlignSelf(ui.Start).Changed() {
+			set(chosen == 1)
+			a.changed()
+		}
+	})
+}
+
+// generalSettings are the language and what the app does by itself.
+func (a *App) generalSettings(c *ui.Context) {
+	setting(c, locales.SettingsLanguage(), func() {
+		options, chosen := []string{locales.SettingsLanguageSystem()}, locales.SettingsLanguageSystem()
+		for _, l := range languages {
+			options = append(options, l.name)
+			if l.tag == a.Settings.Language {
+				chosen = l.name
+			}
+		}
+		if ui.Select(c, &chosen, options).Label(locales.SettingsLanguage()).Width(fs(220)).Changed() {
+			a.Settings.Language = ""
+			for _, l := range languages {
+				if l.name == chosen {
+					a.Settings.Language = l.tag
+				}
+			}
+			if a.SetLocale != nil {
+				a.SetLocale(a.Settings.Language)
+			}
+			a.changed()
+		}
+	})
+	group(c)
+	setting(c, locales.SettingsFetch(), func() {
+		off := locales.SettingsFetchOff()
+		minutes := []int{1, 5, 15, 30, 60}
+		options, chosen := []string{off}, off
+		every := int(a.Settings.FetchEvery().Minutes())
+		for _, n := range minutes {
+			name := locales.SettingsFetchMinutes(n)
+			options = append(options, name)
+			if n == every {
+				chosen = name
+			}
+		}
+		if ui.Select(c, &chosen, options).Label(locales.SettingsFetch()).Width(fs(220)).Changed() {
+			a.Settings.FetchMinutes = -1
+			for _, n := range minutes {
+				if chosen == locales.SettingsFetchMinutes(n) {
+					a.Settings.FetchMinutes = n
+				}
+			}
+			a.changed()
+		}
+	})
+	group(c)
+	// Who is asked for the pictures of authors, and what they then learn.
+	setting(c, locales.SettingsAvatars(), func() {
+		modes := []string{"", settings.AvatarsAnywhere, settings.AvatarsOff}
+		options := []string{locales.SettingsAvatarsHost(), locales.SettingsAvatarsAnywhere(), locales.SettingsAvatarsOff()}
+		chosen := options[max(0, slices.Index(modes, a.Settings.Avatars))]
+		if ui.Select(c, &chosen, options).Label(locales.SettingsAvatars()).Width(fs(220)).Changed() {
+			a.Settings.Avatars = modes[slices.Index(options, chosen)]
+			a.changed()
+		}
+		ui.Text(c, locales.SettingsAvatarsHint()).FontSize(fs(11)).TextColor(c.Theme().TextMuted)
+	})
+}
+
+// appearanceSettings are the theme, the text and how the graph is drawn.
+func (a *App) appearanceSettings(c *ui.Context) {
+	var themes []string
+	for _, th := range a.Themes {
+		themes = append(themes, th.Name)
+	}
+	a.among(c, locales.SettingsTheme(), locales.SettingsThemeSystem(), themes, &a.Settings.Theme, false)
+	group(c)
+	all, code := a.families()
+	a.among(c, locales.SettingsFont(), locales.SettingsFontSystem(), all, &a.Settings.Font, true)
+	a.among(c, locales.SettingsCodeFont(), locales.SettingsFontSystem(), code, &a.Settings.CodeFont, true)
+	a.size(c, locales.SettingsFontSize(), locales.SettingsFontSizeSystem(), &a.Settings.FontSize)
+	group(c)
+	a.either(c, locales.SettingsNodes(), a.Settings.DotNodes(), locales.SettingsNodesPaws(), locales.SettingsNodesDots(),
+		func(dots bool) {
+			a.Settings.GraphNode = settings.NodePaw
+			if dots {
+				a.Settings.GraphNode = settings.NodeDot
+			}
+		})
+	a.either(c, locales.SettingsLines(), a.Settings.PlainLines(), locales.SettingsLinesTrail(), locales.SettingsLinesLines(),
+		func(lines bool) {
+			a.Settings.GraphLine = settings.LineTrail
+			if lines {
+				a.Settings.GraphLine = settings.LineLine
+			}
+		})
+}
+
+// terminalSettings are the terminal's text and the program it runs.
+func (a *App) terminalSettings(c *ui.Context) {
+	t := c.Theme()
+	_, code := a.families()
+	a.among(c, locales.SettingsTerminalFont(), locales.SettingsTerminalFontCode(), code, &a.Settings.TerminalFont, true)
+	a.size(c, locales.SettingsTerminalSize(), locales.SettingsTerminalSizeText(), &a.Settings.TerminalFontSize)
+	group(c)
+	setting(c, locales.SettingsTerminalShell(), func() {
+		if ui.TextInput(c, &a.Settings.TerminalShell).Label(locales.SettingsTerminalShell()).
+			Placeholder(locales.SettingsTerminalShellDefault(defaultShell())).Font(mono()).FillWidth().Changed() {
+			a.changed()
+		}
+		ui.Text(c, locales.SettingsTerminalShellHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+	})
+}

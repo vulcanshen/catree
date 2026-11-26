@@ -1,0 +1,447 @@
+package app
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// menu opens the context menu of the first element showing text and
+// chooses an item of it.
+func menu(t *testing.T, tt *ui.Tester, text, item string) {
+	t.Helper()
+	if err := tt.RightClick(text); err != nil {
+		t.Fatalf("right-click %q: %v", text, err)
+	}
+	if err := tt.ChooseMenuItem(item); err != nil {
+		t.Fatalf("choose %q of %q: %v\nthe menu has %q", item, text, err, tt.Menu())
+	}
+	tt.Frame()
+}
+
+func current(s *gittest.Repo) string { return s.Git("rev-parse", "--abbrev-ref", "HEAD") }
+
+func branches(s *gittest.Repo) string {
+	return strings.ReplaceAll(s.Git("branch", "--format=%(refname:short)"), "\n", " ")
+}
+
+func TestCheckoutFromTheSidebar(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+
+	// The branch checked out offers neither to check it out nor to delete it.
+	tt.RightClick("main")
+	if items := tt.Menu(); !slices.Equal(items, []string{locales.MenuCheckout("main"), locales.MenuRename(), "-", locales.MenuDelete("main")}) {
+		t.Errorf("menu of main: %q", items)
+	}
+	if err := tt.ChooseMenuItem(locales.MenuCheckout("main")); err == nil {
+		t.Error("the branch checked out can be checked out")
+	}
+	tt.CloseMenu()
+
+	menu(t, tt, "feature", locales.MenuCheckout("feature"))
+	if current(s) != "feature" {
+		t.Fatalf("on %s after the menu", current(s))
+	}
+	// HEAD's commit is selected, and the step can be undone.
+	if c := a.commitAt(a.chosen); c == nil || c.Subject != "Add the parser" {
+		t.Errorf("row %d chosen", a.chosen)
+	}
+	click(t, tt, locales.UndoButton())
+	if current(s) != "main" {
+		t.Errorf("on %s after undo", current(s))
+	}
+
+	// A double click checks out too.
+	click(t, tt, "feature")
+	click(t, tt, "feature")
+	if current(s) != "feature" {
+		t.Errorf("on %s after a double click", current(s))
+	}
+}
+
+func TestCheckoutFromTheGraph(t *testing.T) {
+	s := gittest.Sample(t)
+	_, tt := open(t, s)
+	// A commit with a branch offers the branch, then the commit itself.
+	menu(t, tt, "Add the parser", locales.MenuCheckout("feature"))
+	if current(s) != "feature" {
+		t.Fatalf("on %s", current(s))
+	}
+	menu(t, tt, "Start", locales.MenuCheckoutCommit())
+	if current(s) != "HEAD" || s.Git("log", "-1", "--format=%s") != "Start" {
+		t.Errorf("on %s at %q", current(s), s.Git("log", "-1", "--format=%s"))
+	}
+	click(t, tt, locales.UndoButton())
+	if current(s) != "feature" {
+		t.Errorf("on %s after undo", current(s))
+	}
+}
+
+func TestCheckoutRefusedSaysWhy(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Write("parser.go", "package changed\n")
+	a, tt := open(t, s)
+	menu(t, tt, "Start", locales.MenuCheckoutCommit()) // which has no parser.go
+	if current(s) != "main" || !strings.Contains(a.notice, "parser.go") {
+		t.Errorf("on %s, notice %q", current(s), a.notice)
+	}
+	if a.ops.Last() != nil {
+		t.Error("a step was recorded for an operation that failed")
+	}
+}
+
+func TestCreateBranch(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	menu(t, tt, "Describe the project", locales.MenuCreateBranch())
+	wantTexts(t, tt, locales.BranchCreateTitle(), locales.BranchCreateCheckout())
+
+	// A name git refuses, then one taken: the dialog stays and says why.
+	tt.Type("bad name")
+	click(t, tt, locales.BranchCreate())
+	wantTexts(t, tt, locales.BranchNameInvalid())
+	a.dialog.name = "feature"
+	click(t, tt, locales.BranchCreate())
+	wantTexts(t, tt, locales.BranchNameTaken())
+	if branches(s) != "feature main" {
+		t.Fatalf("branches %q", branches(s))
+	}
+
+	a.dialog.name = "topic"
+	click(t, tt, locales.BranchCreate())
+	if a.dialog.open || current(s) != "topic" || s.Git("rev-parse", "topic") != s.Git("rev-parse", "v1") {
+		t.Fatalf("open %v, on %s", a.dialog.open, current(s))
+	}
+	wantTexts(t, tt, "topic")
+	click(t, tt, locales.UndoButton())
+	if current(s) != "main" || branches(s) != "feature main" {
+		t.Errorf("after undo: on %s, branches %q", current(s), branches(s))
+	}
+
+	// Without checking it out, HEAD stays and the commit stays selected.
+	menu(t, tt, "Start", locales.MenuCreateBranch())
+	tt.Type("root")
+	click(t, tt, locales.BranchCreateCheckout())
+	click(t, tt, locales.BranchCreate())
+	if current(s) != "main" || branches(s) != "feature main root" {
+		t.Errorf("on %s, branches %q", current(s), branches(s))
+	}
+	if c := a.commitAt(a.chosen); c == nil || c.Subject != "Start" {
+		t.Errorf("row %d chosen", a.chosen)
+	}
+
+	// Enter in the name creates it too.
+	menu(t, tt, "Start", locales.MenuCreateBranch())
+	tt.Type("by-enter")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if current(s) != "by-enter" {
+		t.Errorf("on %s after Enter", current(s))
+	}
+}
+
+func TestDeletingABranchWithCommitsOfItsOwnAsks(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("checkout", "-q", "-b", "topic", "v1")
+	s.Commit("One", "one.txt", "1\n")
+	s.Commit("Two", "two.txt", "2\n")
+	s.Git("config", "branch.topic.remote", "origin")
+	s.Git("config", "branch.topic.merge", "refs/heads/topic")
+	s.Git("checkout", "-q", "main")
+	a, tt := open(t, s)
+
+	menu(t, tt, "topic", locales.MenuDelete("topic"))
+	wantTexts(t, tt, locales.DeleteAskTitle("topic"), locales.DeleteAskMessage(2))
+	if branches(s) != "feature main topic" {
+		t.Fatalf("deleted before the answer: %q", branches(s))
+	}
+	click(t, tt, locales.DialogCancel())
+	if a.deleting.open || branches(s) != "feature main topic" {
+		t.Fatalf("after Cancel: asking %v, branches %q", a.deleting.open, branches(s))
+	}
+
+	menu(t, tt, "topic", locales.MenuDelete("topic"))
+	click(t, tt, locales.DeleteAskConfirm())
+	if branches(s) != "feature main" || tt.HasText("Two") {
+		t.Fatalf("after Delete: branches %q", branches(s))
+	}
+	// Undone, the branch is back with its commits and its upstream.
+	click(t, tt, locales.UndoButton())
+	wantTexts(t, tt, "topic", "One", "Two")
+	if got := s.Git("config", "branch.topic.merge"); got != "refs/heads/topic" {
+		t.Errorf("upstream after undo: %q", got)
+	}
+}
+
+func TestRenameAndDeleteBranch(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	feature := s.Git("rev-parse", "feature")
+
+	menu(t, tt, "feature", locales.MenuRename())
+	wantTexts(t, tt, locales.BranchRenameTitle("feature"))
+	if a.dialog.name != "feature" {
+		t.Errorf("the dialog starts with %q", a.dialog.name)
+	}
+	a.dialog.name = "parser"
+	click(t, tt, locales.BranchRename())
+	if branches(s) != "main parser" {
+		t.Fatalf("branches %q", branches(s))
+	}
+
+	// Merged into main, it goes without a question.
+	menu(t, tt, "parser", locales.MenuDelete("parser"))
+	if a.deleting.open || branches(s) != "main" {
+		t.Fatalf("asking %v, branches %q after deleting", a.deleting.open, branches(s))
+	}
+	click(t, tt, locales.UndoButton())
+	if branches(s) != "main parser" || s.Git("rev-parse", "parser") != feature {
+		t.Errorf("branches %q after undoing the deletion", branches(s))
+	}
+	click(t, tt, locales.UndoButton())
+	if branches(s) != "feature main" {
+		t.Errorf("branches %q after undoing the renaming", branches(s))
+	}
+}
+
+// The requests to merge that are open on the host show in the sidebar and
+// on their branches, whose menus open their pages, or the page that opens
+// one for a branch the remote has.
+func TestTheRequestsToMerge(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "https://github.com/ada/engine.git")
+	s.Git("branch", "pushed", "v1")
+	s.Git("update-ref", "refs/remotes/origin/pushed", "v1")
+	s.Git("branch", "-q", "--set-upstream-to=origin/pushed", "pushed")
+	a, tt := open(t, s)
+	asked := 0
+	a.Accounts = &Accounts{Pulls: func(repo forge.Repo) ([]forge.Pull, error) {
+		asked++
+		if repo.Path() != "ada/engine" {
+			t.Errorf("asked for %+v", repo)
+		}
+		return []forge.Pull{{Number: 12, Title: "Parse it all", Author: "grace", Branch: "feature", Base: "main", URL: "https://github.com/ada/engine/pull/12"}}, nil
+	}}
+	var opened []string
+	a.OpenURL = func(address string) { opened = append(opened, address) }
+	a.Load()
+	tt.Frame()
+	// Not in the sidebar: on their own screen, by the toolbar's button.
+	if tt.HasText("Parse it all") {
+		t.Error("the requests show before they are asked for")
+	}
+	click(t, tt, "PR")
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, locales.SidebarPulls("PR"), "Parse it all")
+	if n := strings.Count(strings.Join(tt.Texts(), "\n"), "#12"); n < 2 {
+		t.Errorf("#12 shows %d times: on the request and on its branch", n)
+	}
+	// Read again right after, the host is not asked again.
+	a.Load()
+	tt.Frame()
+	// Once when the repository was read, once when the screen was shown.
+	if asked != 2 {
+		t.Errorf("asked %d times", asked)
+	}
+
+	// A click shows the branch of the request; its menu opens its page.
+	click(t, tt, "Parse it all")
+	tt.Frame()
+	if got := a.chosenHash(); got != s.Git("rev-parse", "feature") {
+		t.Errorf("chosen %s", got)
+	}
+	choose(t, tt, "Parse it all", locales.MenuPullBrowse("PR", "12"))
+	// The branch has the same item; one without a request, on the remote,
+	// has the page that opens one; one not there has neither.
+	if err := tt.RightClick("feature"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.MenuPullBrowse("PR", "12")); err != nil {
+		t.Fatal(err, tt.Menu())
+	}
+	tt.Frame()
+	if err := tt.RightClick("pushed"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.MenuPullNew("PR", "pushed")); err != nil {
+		t.Fatal(err, tt.Menu())
+	}
+	tt.Frame()
+	want := []string{"https://github.com/ada/engine/pull/12", "https://github.com/ada/engine/pull/12", "https://github.com/ada/engine/compare/pushed?expand=1"}
+	if !slices.Equal(opened, want) {
+		t.Errorf("opened %q", opened)
+	}
+	if err := tt.RightClick("main"); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range tt.Menu() {
+		if strings.Contains(item, "PR") {
+			t.Errorf("main, which is on no remote, has %q", item)
+		}
+	}
+}
+
+// A request shows in the right panel: what the host says of it, and the
+// files it changes, each with its diff. It is opened from a branch, and
+// merged, asked first.
+func TestARequestInTheApp(t *testing.T) {
+	s := gittest.WithRemote(t)
+	// The remote is a directory: only its name is GitHub's, and git is
+	// told to go to the directory for it. Nothing leaves the computer.
+	local := s.Git("remote", "get-url", "origin")
+	s.Git("config", "url."+local+".insteadOf", "https://github.com/ada/engine.git")
+	s.Git("remote", "set-url", "origin", "https://github.com/ada/engine.git")
+	if got := s.Git("remote", "get-url", "origin"); got != local {
+		t.Fatalf("git would go to %s", got)
+	}
+	head := s.Git("rev-parse", "origin/topic/remote-only")
+	a, tt := open(t, s)
+	pull := forge.Pull{Number: 12, Title: "Parse it all", Author: "grace", Branch: "topic/remote-only", Base: "main", URL: "https://github.com/ada/engine/pull/12"}
+	var opened []forge.NewPull
+	var merged []string
+	state, ready := "open", forge.MergeReady
+	a.Accounts = &Accounts{
+		Pulls: func(forge.Repo) ([]forge.Pull, error) { return []forge.Pull{pull}, nil },
+		Detail: func(repo forge.Repo, number int) (*forge.PullDetail, error) {
+			return &forge.PullDetail{Pull: pull, Body: "Because it must.", State: state, Head: head, Merge: ready,
+				Checks:  []forge.Check{{Name: "unit tests", State: forge.CheckPassed, URL: "https://ci/1"}, {Name: "lint", State: forge.CheckFailed}},
+				Reviews: []forge.Review{{User: "ada", State: forge.ReviewApproved}}}, nil
+		},
+		Open: func(repo forge.Repo, n forge.NewPull) (*forge.Pull, error) {
+			opened = append(opened, n)
+			if n.Title == "refused" {
+				return nil, &forge.ErrNotAllowed{Why: "A pull request already exists."}
+			}
+			return &forge.Pull{Number: 13, Title: n.Title, Author: "ada", Branch: n.Branch, Base: n.Base}, nil
+		},
+		Merge: func(repo forge.Repo, number int, how string) error {
+			merged = append(merged, fmt.Sprint(number, " ", how))
+			state = "merged"
+			return nil
+		},
+	}
+	var browsed []string
+	a.OpenURL = func(address string) { browsed = append(browsed, address) }
+	a.Load()
+	tt.Frame()
+	a.show(screenPulls)
+	tt.Frame()
+	tt.Frame()
+
+	click(t, tt, "Parse it all")
+	tt.Frame()
+	tt.Frame()
+	v := a.viewing
+	if v == nil || v.detail == nil || !v.filesOf || v.noFiles != "" {
+		t.Fatalf("viewing %+v", v)
+	}
+	wantTexts(t, tt, "PR #12", locales.ReviewOpen(), locales.ReviewWants("grace", "topic/remote-only", "main"), "Because it must.",
+		locales.ReviewCanMerge(), "unit tests", "lint", locales.ReviewApprovedBy("ada"), locales.DetailFiles(1), "remote.txt")
+	// A file of it shows what the request changes in it.
+	click(t, tt, "remote.txt")
+	tt.Frame()
+	if a.open == nil || a.diffNew != "r\n" || a.diffOld != "" {
+		t.Errorf("the diff: %+v, new %q", a.open, a.diffNew)
+	}
+	wantTexts(t, tt, locales.ReviewAfter("topic/remote-only"))
+	// A check leads to its page.
+	click(t, tt, "unit tests")
+	if len(browsed) != 1 || browsed[0] != "https://ci/1" {
+		t.Errorf("browsed %q", browsed)
+	}
+
+	// Merged, asked first: on the host, then what is shown is read again.
+	click(t, tt, locales.ReviewMerge())
+	if err := tt.ChooseMenuItem(locales.ReviewBySquash()); err != nil {
+		t.Fatal(err, tt.Menu())
+	}
+	tt.Frame()
+	if len(merged) != 0 || !v.asking {
+		t.Fatalf("merged without asking: %q", merged)
+	}
+	wantTexts(t, tt, locales.ReviewMergeAsk("PR", "12", "main"))
+	if err := tt.Click(locales.ReviewMerge()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if len(merged) != 1 || merged[0] != "12 squash" {
+		t.Fatalf("merged %q", merged)
+	}
+	wantTexts(t, tt, locales.ReviewMerged())
+
+	// Back at the graph, a commit chosen, the panel is the commit's again.
+	click(t, tt, locales.DiffBack())
+	tt.Frame()
+	click(t, tt, "Merge feature")
+	tt.Frame()
+	if a.viewing != nil {
+		t.Error("the request still shows")
+	}
+
+	// A branch of the remote without one opens one here: named after its
+	// last commit, into main.
+	if err := tt.RightClick("origin/feature"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.MenuPullNew("PR", "feature")); err != nil {
+		t.Fatal(err, tt.Menu())
+	}
+	tt.Frame()
+	d := &a.drafting
+	if !d.open || d.title != "Add the parser" || d.base != "main" {
+		t.Fatalf("the draft: %+v", d)
+	}
+	wantTexts(t, tt, locales.DraftTitle("PR", "feature"))
+	d.title = "refused"
+	tt.Frame()
+	click(t, tt, locales.DraftOpen("PR"))
+	tt.Frame()
+	if !d.open {
+		t.Fatal("the dialog closed on a request the host refused")
+	}
+	wantTexts(t, tt, locales.ForgeRefused("github.com", "A pull request already exists."))
+	d.title, d.body, d.draft = " Remote only ", "Why.", true
+	tt.Frame()
+	click(t, tt, locales.DraftOpen("PR"))
+	tt.Frame()
+	tt.Frame()
+	want := forge.NewPull{Title: "Remote only", Body: "Why.", Branch: "feature", Base: "main", Draft: true}
+	if d.open || len(opened) != 2 || opened[1] != want {
+		t.Fatalf("opened %+v", opened)
+	}
+	// It is in the list, and shown.
+	if a.viewing == nil || len(a.pulls) != 2 || a.pulls[0].Number != 13 {
+		t.Errorf("after opening: viewing %+v, pulls %+v", a.viewing, a.pulls)
+	}
+
+	// A branch the remote has not yet is pushed first, and says so; its
+	// title is its own last commit's.
+	s.Git("branch", "-q", "local-only", "v1")
+	a.Load()
+	tt.Frame()
+	choose(t, tt, "local-only", locales.MenuPullNew("PR", "local-only"))
+	tt.Frame()
+	if !d.open || !d.push || d.title != "Describe the project" || d.base != "main" {
+		t.Fatalf("the draft: %+v", d)
+	}
+	wantTexts(t, tt, locales.DraftPush("local-only", "PR"))
+	click(t, tt, locales.DraftOpen("PR"))
+	tt.Frame()
+	tt.Frame()
+	if d.open || opened[len(opened)-1].Branch != "local-only" {
+		t.Fatalf("the draft: %+v, opened %+v", d, opened)
+	}
+	if got := s.Git("rev-parse", "origin/local-only"); got != s.Git("rev-parse", "v1") {
+		t.Errorf("the remote has it at %s", got)
+	}
+}

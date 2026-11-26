@@ -1,0 +1,1813 @@
+{
+  "@@locale": "en",
+  "sidebarBranches": "Branches",
+  "@sidebarBranches": {
+    "description": "Sidebar section: the local branches."
+  },
+  "sidebarRemotes": "Remotes",
+  "@sidebarRemotes": {
+    "description": "Sidebar section: the branches of remotes."
+  },
+  "sidebarTags": "Tags",
+  "@sidebarTags": {
+    "description": "Sidebar section: the tags."
+  },
+  "sidebarStashes": "Stashes",
+  "@sidebarStashes": {
+    "description": "Sidebar section: the stashes."
+  },
+  "sidebarLabel": "Branches and tags",
+  "@sidebarLabel": {
+    "description": "The sidebar's name for screen readers."
+  },
+  "graphLabel": "Commits",
+  "@graphLabel": {
+    "description": "The commit graph's name for screen readers."
+  },
+  "graphLoading": "Loading commits…",
+  "@graphLoading": {
+    "description": "Shown in place of the graph until the first commits arrive."
+  },
+  "graphEmpty": "No commits yet",
+  "@graphEmpty": {
+    "description": "Shown in place of the graph in a repository without commits."
+  },
+  "detailNone": "Select a commit to see what it changed",
+  "@detailNone": {
+    "description": "The right panel, while no commit is selected."
+  },
+  "detailFiles": "{count, plural, =0 {No files changed} one {# file changed} other {# files changed}}",
+  "@detailFiles": {
+    "description": "Heading of the list of files a commit changed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "detailFilesLabel": "Changed files",
+  "@detailFilesLabel": {
+    "description": "The changed files list's name for screen readers."
+  },
+  "detailParents": "{count, plural, one {Parent} other {Parents}}",
+  "@detailParents": {
+    "description": "Label before the short hashes of a commit's parents.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "diffBack": "Back to the graph",
+  "@diffBack": {
+    "description": "Button that closes a file's diff and shows the graph again. Esc does the same."
+  },
+  "diffBinary": "Binary file: nothing to show",
+  "@diffBinary": {
+    "description": "Shown in place of a diff for a binary file."
+  },
+  "diffRenamedFrom": "Renamed from {path}",
+  "@diffRenamedFrom": {
+    "description": "Under a diff's file name, when the commit renamed the file.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "notes.txt"
+      }
+    }
+  },
+  "errorOpen": "Could not open the repository",
+  "@errorOpen": {
+    "description": "Heading above git's own error message."
+  },
+  "wipTitle": "Uncommitted changes",
+  "@wipTitle": {
+    "description": "The first row of the graph, for changes of the work tree not committed yet."
+  },
+  "wipFiles": "{count, plural, one {# file} other {# files}}",
+  "@wipFiles": {
+    "description": "After wipTitle in the graph: how many files have uncommitted changes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "stagingUnstaged": "Unstaged ({count})",
+  "@stagingUnstaged": {
+    "description": "Heading of the files with changes not staged; also the list's name for screen readers.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "stagingStaged": "Staged ({count})",
+  "@stagingStaged": {
+    "description": "Heading of the files with staged changes, which the next commit takes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "stagingStageAll": "Stage all",
+  "@stagingStageAll": {
+    "description": "Button: stage every unstaged change."
+  },
+  "stagingUnstageAll": "Unstage all",
+  "@stagingUnstageAll": {
+    "description": "Button: take every change out of the index."
+  },
+  "stagingStage": "Stage {path}",
+  "@stagingStage": {
+    "description": "Name, for screen readers, of the + button on an unstaged file.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "stagingUnstage": "Unstage {path}",
+  "@stagingUnstage": {
+    "description": "Name, for screen readers, of the − button on a staged file.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "commitMessage": "Commit message",
+  "@commitMessage": {
+    "description": "Placeholder and name of the text area for the commit message."
+  },
+  "commitButton": "Commit",
+  "@commitButton": {
+    "description": "Button: commit what is staged. Verb."
+  },
+  "undoButton": "Undo",
+  "@undoButton": {
+    "description": "Toolbar button: take back the last operation done in the app, as a commit."
+  },
+  "redoButton": "Redo",
+  "@redoButton": {
+    "description": "Toolbar button: do again the operation last undone."
+  },
+  "undoTooltip": "Undo {what}",
+  "@undoTooltip": {
+    "description": "Tooltip of the Undo button. {what} is one of the op… messages, as: the commit “Fix the parser”.",
+    "placeholders": {
+      "what": {
+        "type": "String",
+        "example": "the commit “Fix the parser”"
+      }
+    }
+  },
+  "redoTooltip": "Redo {what}",
+  "@redoTooltip": {
+    "description": "Tooltip of the Redo button. {what} is one of the op… messages.",
+    "placeholders": {
+      "what": {
+        "type": "String",
+        "example": "the commit “Fix the parser”"
+      }
+    }
+  },
+  "undoNothing": "Nothing to undo",
+  "@undoNothing": {
+    "description": "Tooltip of the Undo button while it is disabled."
+  },
+  "redoNothing": "Nothing to redo",
+  "@redoNothing": {
+    "description": "Tooltip of the Redo button while it is disabled."
+  },
+  "opCommit": "the commit “{subject}”",
+  "@opCommit": {
+    "description": "Names a commit made in the app, after “Undo” or “Redo”.",
+    "placeholders": {
+      "subject": {
+        "type": "String",
+        "example": "Fix the parser"
+      }
+    }
+  },
+  "undoChangedOutside": "Can't do that: the repository was changed outside Catree after that step.",
+  "@undoChangedOutside": {
+    "description": "Shown in the toolbar when an undo or redo is refused because the refs are not where the app left them."
+  },
+  "undoGone": "Can't do that: a commit it needs no longer exists. Git has cleaned it up.",
+  "@undoGone": {
+    "description": "Shown in the toolbar when an undo or redo is refused because git gc removed a commit."
+  },
+  "undoLocalChanges": "Your uncommitted changes are in the way, so nothing was changed. Press Stash to put them aside, then try again. Afterwards, Pop brings them back.",
+  "@undoLocalChanges": {
+    "description": "Shown in the toolbar when an undo or redo is refused because uncommitted changes are in the way."
+  },
+  "menuCheckout": "Check out {name}",
+  "@menuCheckout": {
+    "description": "Menu item of a branch: check it out.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main"
+      }
+    }
+  },
+  "menuCheckoutCommit": "Check out this commit",
+  "@menuCheckoutCommit": {
+    "description": "Menu item of a commit: check it out, leaving HEAD detached."
+  },
+  "menuCreateBranch": "Create branch here…",
+  "@menuCreateBranch": {
+    "description": "Menu item of a commit: opens the dialog that creates a branch at it."
+  },
+  "menuRename": "Rename…",
+  "@menuRename": {
+    "description": "Menu item of a branch: opens the dialog that renames it."
+  },
+  "menuDelete": "Delete {name}",
+  "@menuDelete": {
+    "description": "Menu item of a branch: delete it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "feature"
+      }
+    }
+  },
+  "branchCreateTitle": "Create a branch",
+  "@branchCreateTitle": {
+    "description": "Title of the dialog that creates a branch."
+  },
+  "branchRenameTitle": "Rename {name}",
+  "@branchRenameTitle": {
+    "description": "Title of the dialog that renames a branch.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "feature"
+      }
+    }
+  },
+  "branchName": "Branch name",
+  "@branchName": {
+    "description": "Placeholder and name of the text field for a branch's name."
+  },
+  "branchCreateCheckout": "Check it out",
+  "@branchCreateCheckout": {
+    "description": "Check box in the dialog that creates a branch: switch to the new branch once created."
+  },
+  "branchCreate": "Create",
+  "@branchCreate": {
+    "description": "Button of the dialog that creates a branch."
+  },
+  "branchRename": "Rename",
+  "@branchRename": {
+    "description": "Button of the dialog that renames a branch."
+  },
+  "dialogCancel": "Cancel",
+  "@dialogCancel": {
+    "description": "Button that closes a dialog without doing anything."
+  },
+  "branchNameInvalid": "Git doesn't accept this as a branch name.",
+  "@branchNameInvalid": {
+    "description": "Under the name field, for a name git refuses (spaces, .., a leading dash…)."
+  },
+  "branchNameTaken": "A branch with this name already exists.",
+  "@branchNameTaken": {
+    "description": "Under the name field, for the name of an existing branch."
+  },
+  "opCheckout": "the checkout of {name}",
+  "@opCheckout": {
+    "description": "Names a checkout done in the app, after “Undo” or “Redo”. {name} is a branch or a short hash.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main"
+      }
+    }
+  },
+  "opCreateBranch": "the new branch {name}",
+  "@opCreateBranch": {
+    "description": "Names the creation of a branch, after “Undo” or “Redo”.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "topic"
+      }
+    }
+  },
+  "opDeleteBranch": "the deletion of {name}",
+  "@opDeleteBranch": {
+    "description": "Names the deletion of a branch, after “Undo” or “Redo”.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "topic"
+      }
+    }
+  },
+  "opRenameBranch": "the renaming {names}",
+  "@opRenameBranch": {
+    "description": "Names the renaming of a branch, after “Undo” or “Redo”. {names} is: old → new.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "topic → fix/login"
+      }
+    }
+  },
+  "deleteAskTitle": "Delete {name}?",
+  "@deleteAskTitle": {
+    "description": "Title of the alert shown before deleting a branch that alone has commits.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "topic"
+      }
+    }
+  },
+  "deleteAskMessage": "{count, plural, one {# commit is} other {# commits are}} on this branch and nowhere else, and will leave the graph with it. Undo brings the branch back.",
+  "@deleteAskMessage": {
+    "description": "Message of that alert: how many commits no other branch or tag has.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "deleteAskConfirm": "Delete",
+  "@deleteAskConfirm": {
+    "description": "Button of that alert that deletes the branch."
+  },
+  "menuCreateTag": "Create tag here…",
+  "@menuCreateTag": {
+    "description": "Menu item of a commit: opens the dialog that tags it."
+  },
+  "menuCopySHA": "Copy SHA",
+  "@menuCopySHA": {
+    "description": "Menu item of a commit: copy its full hash to the clipboard."
+  },
+  "tagCreateTitle": "Create a tag",
+  "@tagCreateTitle": {
+    "description": "Title of the dialog that tags a commit."
+  },
+  "tagName": "Tag name",
+  "@tagName": {
+    "description": "Placeholder and name of the text field for a tag's name."
+  },
+  "tagMessage": "Message (optional: with one, the tag is annotated)",
+  "@tagMessage": {
+    "description": "Placeholder and name of the text area for a tag's message."
+  },
+  "tagNameInvalid": "Git doesn't accept this as a tag name.",
+  "@tagNameInvalid": {
+    "description": "Under the name field, for a name git refuses."
+  },
+  "tagNameTaken": "A tag with this name already exists.",
+  "@tagNameTaken": {
+    "description": "Under the name field, for the name of an existing tag."
+  },
+  "opCreateTag": "the new tag {name}",
+  "@opCreateTag": {
+    "description": "Names the creation of a tag, after “Undo” or “Redo”.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "v1.0"
+      }
+    }
+  },
+  "opDeleteTag": "the deletion of the tag {name}",
+  "@opDeleteTag": {
+    "description": "Names the deletion of a tag, after “Undo” or “Redo”.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "v1.0"
+      }
+    }
+  },
+  "settingsButton": "Settings",
+  "@settingsButton": {
+    "description": "Toolbar button that opens the settings. Cmd+, does the same."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the settings dialog."
+  },
+  "settingsDone": "Done",
+  "@settingsDone": {
+    "description": "Button that closes the settings dialog. The choices are already saved."
+  },
+  "terminalButton": "Terminal",
+  "@terminalButton": {
+    "description": "Toolbar button that will open the built-in terminal."
+  },
+  "settingsNodes": "Commits in the graph",
+  "@settingsNodes": {
+    "description": "Label of the choice of how a commit is drawn in the graph."
+  },
+  "settingsNodesPaws": "Paw prints",
+  "@settingsNodesPaws": {
+    "description": "Commits are drawn as cat's paw prints."
+  },
+  "settingsNodesDots": "Dots",
+  "@settingsNodesDots": {
+    "description": "Commits are drawn as dots."
+  },
+  "settingsLines": "Paths between commits",
+  "@settingsLines": {
+    "description": "Label of the choice of how the graph joins commits."
+  },
+  "settingsLinesTrail": "Paw trails",
+  "@settingsLinesTrail": {
+    "description": "Commits are joined by trails of small paw prints."
+  },
+  "settingsLinesLines": "Lines",
+  "@settingsLinesLines": {
+    "description": "Commits are joined by lines."
+  },
+  "settingsTheme": "Theme",
+  "@settingsTheme": {
+    "description": "Label of the choice of the app's colors."
+  },
+  "settingsThemeSystem": "Follow the system",
+  "@settingsThemeSystem": {
+    "description": "The first choice of theme: light or dark as the system is."
+  },
+  "graphScope": "Line kept on the left",
+  "@graphScope": {
+    "description": "Name, for screen readers, of the choice over the graph between Current and All."
+  },
+  "graphCurrent": "Current",
+  "@graphCurrent": {
+    "description": "Over the graph: the branch chosen in the sidebar, or the one checked out, is kept in the first lane. Short: it is a tab."
+  },
+  "graphAll": "All",
+  "@graphAll": {
+    "description": "Over the graph: the main branch is kept in the first lane. Short: it is a tab."
+  },
+  "fetchButton": "Fetch",
+  "@fetchButton": {
+    "description": "Toolbar button: fetch every remote. Verb, short."
+  },
+  "fetchTooltip": "Get what the remotes have, without moving your branches",
+  "@fetchTooltip": {
+    "description": "Tooltip of the Fetch button."
+  },
+  "pullButton": "Pull",
+  "@pullButton": {
+    "description": "Toolbar button: pull the branch checked out. Verb, short."
+  },
+  "pullTooltip": "Bring this branch up to its remote one",
+  "@pullTooltip": {
+    "description": "Tooltip of the Pull button."
+  },
+  "pushButton": "Push",
+  "@pushButton": {
+    "description": "Toolbar button: push the branch checked out. Verb, short."
+  },
+  "pushTooltip": "Send this branch to its remote",
+  "@pushTooltip": {
+    "description": "Tooltip of the Push button."
+  },
+  "fetching": "Fetching…",
+  "@fetching": {
+    "description": "Shown in the toolbar while a fetch runs."
+  },
+  "pulling": "Pulling…",
+  "@pulling": {
+    "description": "Shown in the toolbar while a pull runs."
+  },
+  "pushing": "Pushing…",
+  "@pushing": {
+    "description": "Shown in the toolbar while a push runs."
+  },
+  "syncNoRemote": "This repository has no remote to push to.",
+  "@syncNoRemote": {
+    "description": "Shown in the toolbar when Push finds no remote."
+  },
+  "syncDetached": "No branch is checked out. Check one out first.",
+  "@syncDetached": {
+    "description": "Shown in the toolbar when Pull or Push is pressed with HEAD detached."
+  },
+  "opFetch": "the fetch",
+  "@opFetch": {
+    "description": "Names a fetch that brought tags, after Undo or Redo."
+  },
+  "opPull": "the pull of {name}",
+  "@opPull": {
+    "description": "Names a pull, after Undo or Redo. {name} is the branch.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main"
+      }
+    }
+  },
+  "syncNoUpstream": "This branch isn't linked to a remote branch yet, so there is nothing to pull. Push it first.",
+  "@syncNoUpstream": {
+    "description": "Shown in the toolbar when Pull is pressed on a branch without an upstream."
+  },
+  "menuMerge": "Merge {name} into {into}",
+  "@menuMerge": {
+    "description": "Menu item of a branch: merge it into the branch checked out, {into}.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "topic"
+      },
+      "into": {
+        "type": "String",
+        "example": "topic"
+      }
+    }
+  },
+  "opMerge": "the merge of {name}",
+  "@opMerge": {
+    "description": "Names a merge, after Undo or Redo.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "topic"
+      }
+    }
+  },
+  "stashButton": "Stash",
+  "@stashButton": {
+    "description": "Toolbar button: put the uncommitted changes away in a stash. Verb, short."
+  },
+  "stashTooltip": "Put your uncommitted changes away, to bring back later",
+  "@stashTooltip": {
+    "description": "Tooltip of the Stash button."
+  },
+  "popButton": "Pop",
+  "@popButton": {
+    "description": "Toolbar button: bring the newest stash back and delete it. Verb, short."
+  },
+  "popTooltip": "Bring back the changes last stashed",
+  "@popTooltip": {
+    "description": "Tooltip of the Pop button."
+  },
+  "menuStashApply": "Apply, and keep the stash",
+  "@menuStashApply": {
+    "description": "Menu item of a stash: bring its changes back, keeping the stash."
+  },
+  "menuStashPop": "Pop: apply, then delete the stash",
+  "@menuStashPop": {
+    "description": "Menu item of a stash: bring its changes back and delete the stash."
+  },
+  "menuStashDrop": "Delete this stash…",
+  "@menuStashDrop": {
+    "description": "Menu item of a stash: delete it, after asking."
+  },
+  "stashDropAskTitle": "Delete this stash?",
+  "@stashDropAskTitle": {
+    "description": "Title of the alert shown before deleting a stash."
+  },
+  "stashDropAskMessage": "“{note}” will be gone for good. Undo can't bring a stash back.",
+  "@stashDropAskMessage": {
+    "description": "Message of that alert. {note} is the stash's description.",
+    "placeholders": {
+      "note": {
+        "type": "String",
+        "example": "On main: half a fix"
+      }
+    }
+  },
+  "menuDiscard": "Discard the changes to {path}",
+  "@menuDiscard": {
+    "description": "Menu item of an unstaged file: throw its changes away. Undo brings them back.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "menuDiscardAll": "Discard all unstaged changes",
+  "@menuDiscardAll": {
+    "description": "Menu item of an unstaged file: throw away the changes of every unstaged file."
+  },
+  "opDiscard": "the discard of {path}",
+  "@opDiscard": {
+    "description": "Names a discard, after Undo or Redo.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "main.go"
+      }
+    }
+  },
+  "opDiscardAll": "the discard of all changes",
+  "@opDiscardAll": {
+    "description": "Names a discard of every unstaged file, after Undo or Redo."
+  },
+  "menuCherryPick": "Cherry-pick this commit",
+  "@menuCherryPick": {
+    "description": "Menu item of a commit: commit its changes again on the branch checked out."
+  },
+  "menuRevert": "Revert this commit",
+  "@menuRevert": {
+    "description": "Menu item of a commit: make a new commit that undoes its changes."
+  },
+  "opCherryPick": "the cherry-pick of “{subject}”",
+  "@opCherryPick": {
+    "description": "Names a cherry-pick, after Undo or Redo.",
+    "placeholders": {
+      "subject": {
+        "type": "String",
+        "example": "Fix the parser"
+      }
+    }
+  },
+  "opRevert": "the revert of “{subject}”",
+  "@opRevert": {
+    "description": "Names a revert, after Undo or Redo.",
+    "placeholders": {
+      "subject": {
+        "type": "String",
+        "example": "Fix the parser"
+      }
+    }
+  },
+  "progressMerge": "A merge is under way",
+  "@progressMerge": {
+    "description": "Heading over the uncommitted changes while a merge is stopped at conflicts."
+  },
+  "progressCherryPick": "A cherry-pick is under way",
+  "@progressCherryPick": {
+    "description": "Heading over the uncommitted changes while a cherry-pick is stopped at conflicts."
+  },
+  "progressRevert": "A revert is under way",
+  "@progressRevert": {
+    "description": "Heading over the uncommitted changes while a revert is stopped at conflicts."
+  },
+  "progressConflicts": "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. Click one to pick a side for each conflict in it, or right-click it to take one side whole. Then commit.",
+  "@progressConflicts": {
+    "description": "Under that heading: how many files are in conflict and what to do.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "progressResolved": "No conflict is left. Commit to finish.",
+  "@progressResolved": {
+    "description": "Under that heading once every conflict is resolved."
+  },
+  "abortMerge": "Abort the merge",
+  "@abortMerge": {
+    "description": "Button: give the merge up; the repository goes back to before it."
+  },
+  "abortCherryPick": "Abort the cherry-pick",
+  "@abortCherryPick": {
+    "description": "Button: give the cherry-pick up."
+  },
+  "abortRevert": "Abort the revert",
+  "@abortRevert": {
+    "description": "Button: give the revert up."
+  },
+  "menuTakeOurs": "Keep the version of the branch you are on",
+  "@menuTakeOurs": {
+    "description": "Menu item of a file in conflict: resolve it with our side, whole."
+  },
+  "menuTakeTheirs": "Take the incoming version",
+  "@menuTakeTheirs": {
+    "description": "Menu item of a file in conflict: resolve it with their side, whole."
+  },
+  "localChangesInTheWay": "Can't do that: it would overwrite your uncommitted changes to {files}. Commit, stash or discard them first.",
+  "@localChangesInTheWay": {
+    "description": "Shown in the toolbar when git refuses an operation because uncommitted changes are in its way. {files} lists them.",
+    "placeholders": {
+      "files": {
+        "type": "String",
+        "example": "README.md, main.go"
+      }
+    }
+  },
+  "conflictOurs": "On your branch",
+  "@conflictOurs": {
+    "description": "Title of the left side of a conflict: what the branch checked out has."
+  },
+  "conflictTheirs": "Incoming, from {name}",
+  "@conflictTheirs": {
+    "description": "Title of the right side of a conflict: what is being merged in. {name} is a branch or a commit.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "feature"
+      }
+    }
+  },
+  "conflictUseOurs": "Use yours",
+  "@conflictUseOurs": {
+    "description": "Button on the left side of a conflict: resolve it with what the branch checked out has."
+  },
+  "conflictUseTheirs": "Use incoming",
+  "@conflictUseTheirs": {
+    "description": "Button on the right side of a conflict: resolve it with what is being merged in."
+  },
+  "conflictUseBoth": "Keep both, yours first",
+  "@conflictUseBoth": {
+    "description": "Button under a conflict: resolve it with both sides, one after the other."
+  },
+  "conflictNothing": "Nothing here: this side removed the lines",
+  "@conflictNothing": {
+    "description": "Shown in a side of a conflict that has no line."
+  },
+  "conflictProgress": "{picked} of {count, plural, one {# conflict} other {# conflicts}} decided",
+  "@conflictProgress": {
+    "description": "Under the name of a file being resolved.",
+    "placeholders": {
+      "picked": {
+        "type": "int",
+        "example": "1"
+      },
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "conflictSave": "Save and mark resolved",
+  "@conflictSave": {
+    "description": "Button: write the file with the sides picked and stage it."
+  },
+  "progressLoose": "Files are in conflict",
+  "@progressLoose": {
+    "description": "Heading over the uncommitted changes when files are in conflict with no merge under way, as after a stash that did not apply cleanly."
+  },
+  "progressLooseConflicts": "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. Click one to pick a side for each conflict in it, or right-click it to take one side whole. If this came from a stash, the stash is still there: delete it once you have what you need.",
+  "@progressLooseConflicts": {
+    "description": "Under that heading.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "commitAmend": "Amend the last commit",
+  "@commitAmend": {
+    "description": "Check box under the commit message: what is staged is added to the last commit instead of making a new one."
+  },
+  "menuReword": "Edit the commit message…",
+  "@menuReword": {
+    "description": "Menu item of the commit checked out: opens the dialog that changes its message."
+  },
+  "rewordTitle": "Edit the message of the last commit",
+  "@rewordTitle": {
+    "description": "Title of that dialog."
+  },
+  "rewordSave": "Save",
+  "@rewordSave": {
+    "description": "Button of that dialog."
+  },
+  "opAmend": "the amend of “{subject}”",
+  "@opAmend": {
+    "description": "Names an amend, after Undo or Redo.",
+    "placeholders": {
+      "subject": {
+        "type": "String",
+        "example": "Fix the parser"
+      }
+    }
+  },
+  "menuReset": "Reset {name} to this commit",
+  "@menuReset": {
+    "description": "Menu item of a commit that opens the three ways to reset the branch checked out to it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main"
+      }
+    }
+  },
+  "menuResetSoft": "Soft: keep the changes, staged",
+  "@menuResetSoft": {
+    "description": "Way to reset: the commits left behind become staged changes."
+  },
+  "menuResetMixed": "Mixed: keep the changes, not staged",
+  "@menuResetMixed": {
+    "description": "Way to reset: the commits left behind become unstaged changes."
+  },
+  "menuResetHard": "Hard: throw the changes away",
+  "@menuResetHard": {
+    "description": "Way to reset: the commits left behind and every uncommitted change are discarded."
+  },
+  "resetAskTitle": "Reset, and lose your uncommitted changes?",
+  "@resetAskTitle": {
+    "description": "Title of the alert shown before a hard reset over uncommitted changes."
+  },
+  "resetAskMessage": "{count, plural, one {# file has} other {# files have}} changes that are not committed. A hard reset throws them away. Undo brings them back with the branch, for as long as the reset is in its history.",
+  "@resetAskMessage": {
+    "description": "Message of that alert.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "resetAskConfirm": "Reset",
+  "@resetAskConfirm": {
+    "description": "Button of that alert that resets."
+  },
+  "opReset": "the reset to {hash}",
+  "@opReset": {
+    "description": "Names a reset, after Undo or Redo. {hash} is a short hash.",
+    "placeholders": {
+      "hash": {
+        "type": "String",
+        "example": "1a2b3c4"
+      }
+    }
+  },
+  "menuRebase": "Rebase {name} onto {onto}",
+  "@menuRebase": {
+    "description": "Menu item of a branch: rebase the branch checked out, {name}, onto it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "topic"
+      },
+      "onto": {
+        "type": "String",
+        "example": "main"
+      }
+    }
+  },
+  "opRebase": "the rebase {names}",
+  "@opRebase": {
+    "description": "Names a rebase, after Undo or Redo. {names} is: branch → onto.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "topic → main"
+      }
+    }
+  },
+  "progressRebase": "A rebase is under way",
+  "@progressRebase": {
+    "description": "Heading over the uncommitted changes while a rebase is stopped at conflicts."
+  },
+  "progressRebaseConflicts": "{count, plural, one {# file is} other {# files are}} in conflict, marked U below. Click one to pick a side for each conflict in it, or right-click it to take one side whole. Then continue: the rebase may stop again at a later commit.",
+  "@progressRebaseConflicts": {
+    "description": "Under that heading. In a rebase, the side of the branch checked out is the one being rebased onto.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "progressRebaseResolved": "No conflict is left. Continue the rebase.",
+  "@progressRebaseResolved": {
+    "description": "Under that heading once every conflict is resolved."
+  },
+  "rebaseContinue": "Continue the rebase",
+  "@rebaseContinue": {
+    "description": "Button: go on with the rebase, now that its conflicts are resolved."
+  },
+  "abortRebase": "Abort the rebase",
+  "@abortRebase": {
+    "description": "Button: give the rebase up; the branch goes back to where it was."
+  },
+  "hunkStage": "Stage this change",
+  "@hunkStage": {
+    "description": "Button on a change of a diff of an unstaged file: stage that change alone."
+  },
+  "hunkUnstage": "Unstage this change",
+  "@hunkUnstage": {
+    "description": "Button on a change of a diff of a staged file: take that change alone out of the index."
+  },
+  "settingsLanguage": "Language",
+  "@settingsLanguage": {
+    "description": "Label of the choice of the app's language."
+  },
+  "settingsLanguageSystem": "Follow the system",
+  "@settingsLanguageSystem": {
+    "description": "The first choice of language: the system's."
+  },
+  "settingsFont": "Font",
+  "@settingsFont": {
+    "description": "Label of the choice of the font of the app's text."
+  },
+  "settingsFontSystem": "System font",
+  "@settingsFontSystem": {
+    "description": "The first choice of font: the system's."
+  },
+  "settingsCodeFont": "Font for code",
+  "@settingsCodeFont": {
+    "description": "Label of the choice of the font of diffs, hashes and code."
+  },
+  "settingsFontSize": "Text size",
+  "@settingsFontSize": {
+    "description": "Label of the choice of the size of the app's text."
+  },
+  "settingsFontSizeSystem": "System size",
+  "@settingsFontSizeSystem": {
+    "description": "The first choice of text size: the system's."
+  },
+  "openRepository": "Open a repository…",
+  "@openRepository": {
+    "description": "Button and menu item: choose a directory to open as a repository."
+  },
+  "openRecent": "Opened before",
+  "@openRecent": {
+    "description": "Heading of the list of repositories opened before."
+  },
+  "openNotARepository": "{dir} is not a git repository.",
+  "tabClose": "Close {name}",
+  "@openNotARepository": {
+    "description": "Shown when the directory chosen is not in a repository.",
+    "placeholders": {
+      "dir": {
+        "type": "String",
+        "example": "/Users/ada/notes"
+      }
+    }
+  },
+  "@tabClose": {
+    "description": "Name, for screen readers, of the × button of a tab.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "catree"
+      }
+    }
+  },
+  "tabCloseThis": "Close this tab",
+  "@tabCloseThis": {
+    "description": "Menu item of a tab."
+  },
+  "tabCloseOthers": "Close the other tabs",
+  "@tabCloseOthers": {
+    "description": "Menu item of a tab."
+  },
+  "tabCopyPath": "Copy the path",
+  "@tabCopyPath": {
+    "description": "Menu item of a tab: copy the directory of its repository."
+  },
+  "tabFetchFailed": "The last background fetch failed: {reason}",
+  "@tabFetchFailed": {
+    "description": "Tooltip of the mark on a tab whose background fetch failed."
+  },
+  "settingsFetch": "Fetch in the background",
+  "@settingsFetch": {
+    "description": "Label of the choice of how often remotes are fetched without asking."
+  },
+  "settingsFetchOff": "Never",
+  "@settingsFetchOff": {
+    "description": "The choice that turns background fetching off."
+  },
+  "settingsFetchMinutes": "{count, plural, one {Every minute} other {Every # minutes}}",
+  "@settingsFetchMinutes": {
+    "description": "A choice of how often remotes are fetched in the background.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "welcomeOpen": "Open a repository…",
+  "@welcomeOpen": {
+    "description": "The button of the window without a repository."
+  },
+  "problemDismiss": "Dismiss",
+  "@problemDismiss": {
+    "description": "Button that hides the message saying a directory could not be opened."
+  },
+  "menuFile": "File",
+  "@menuFile": {
+    "description": "The File menu of the menu bar."
+  },
+  "menuCloseTab": "Close Tab",
+  "@menuCloseTab": {
+    "description": "Item of the File menu: close the tab shown, or the window when it has none."
+  },
+  "menuNextTab": "Show Next Tab",
+  "@menuNextTab": {
+    "description": "Item of the Window menu."
+  },
+  "menuPreviousTab": "Show Previous Tab",
+  "@menuPreviousTab": {
+    "description": "Item of the Window menu."
+  },
+  "searchPlaceholder": "Search commits",
+  "@searchPlaceholder": {
+    "description": "Placeholder of the search field over the graph."
+  },
+  "searchLabel": "Search commits by message, author, branch, tag or hash",
+  "@searchLabel": {
+    "description": "The search field's name for screen readers, and its tooltip."
+  },
+  "searchCount": "{at} of {count}",
+  "@searchCount": {
+    "description": "Beside the search field: which of the matching commits is selected, and how many match."
+  },
+  "searchFound": "{count, plural, one {# match} other {# matches}}",
+  "@searchFound": {
+    "description": "Beside the search field: how many commits match, when none of them is selected."
+  },
+  "searchNone": "No commit matches",
+  "@searchNone": {
+    "description": "Beside the search field, when no commit matches."
+  },
+  "searchPrevious": "Previous match",
+  "@searchPrevious": {
+    "description": "Button beside the search field: select the matching commit above."
+  },
+  "searchNext": "Next match",
+  "@searchNext": {
+    "description": "Button beside the search field: select the matching commit below."
+  },
+  "menuFileHistory": "File History",
+  "@menuFileHistory": {
+    "description": "Item of a file's menu: list the commits that changed the file."
+  },
+  "menuBlame": "Blame",
+  "@menuBlame": {
+    "description": "Item of a file's menu: show the file line by line with the commit that last changed each line."
+  },
+  "menuShowInGraph": "Show in the Graph",
+  "@menuShowInGraph": {
+    "description": "Item of the menu of a commit listed outside the graph: go back to the graph with this commit selected."
+  },
+  "historyButton": "File History",
+  "@historyButton": {
+    "description": "Button over a diff or a blame: list the commits that changed this file."
+  },
+  "blameButton": "Blame",
+  "@blameButton": {
+    "description": "Button over a diff or a file's history: show who last changed each line of this file."
+  },
+  "historyCount": "{count, plural, one {Changed by # commit} other {Changed by # commits}}",
+  "@historyCount": {
+    "description": "Under the file's name, over its history."
+  },
+  "historyLoading": "Reading the history…",
+  "@historyLoading": {
+    "description": "Shown while the commits of a file are being read."
+  },
+  "historyNone": "No commit has changed this file",
+  "@historyNone": {
+    "description": "Shown in place of a file's history when it has none."
+  },
+  "historyLabel": "Commits that changed the file",
+  "@historyLabel": {
+    "description": "The file history list's name for screen readers."
+  },
+  "blameNow": "As it is now",
+  "@blameNow": {
+    "description": "Under the file's name, over a blame of the file in the work tree."
+  },
+  "blameAt": "As of {hash}",
+  "@blameAt": {
+    "description": "Under the file's name, over a blame of the file at a commit."
+  },
+  "blameBefore": "As it was before it was deleted",
+  "@blameBefore": {
+    "description": "Under the file's name, over a blame of a deleted file."
+  },
+  "blameLoading": "Reading who wrote each line…",
+  "@blameLoading": {
+    "description": "Shown while a blame is being read."
+  },
+  "blameEmpty": "This file is empty",
+  "@blameEmpty": {
+    "description": "Shown in place of a blame when the file has no line."
+  },
+  "blameUncommitted": "Not committed yet",
+  "@blameUncommitted": {
+    "description": "In a blame, beside lines changed in the work tree."
+  },
+  "blameLabel": "Lines of the file",
+  "@blameLabel": {
+    "description": "The blame list's name for screen readers."
+  },
+  "paletteButton": "Commands",
+  "@paletteButton": {
+    "description": "Toolbar button, and the name of the field it opens: find a command by typing part of its name."
+  },
+  "paletteTooltip": "Type a few letters to find a command and run it (⌘P)",
+  "@paletteTooltip": {
+    "description": "Tooltip of the Commands button of the toolbar."
+  },
+  "palettePlaceholder": "Type a command, a branch or the start of a commit hash",
+  "@palettePlaceholder": {
+    "description": "Placeholder of the field of the command palette."
+  },
+  "paletteNone": "No command matches",
+  "@paletteNone": {
+    "description": "Shown in the command palette when nothing matches what was typed."
+  },
+  "cmdShowChanges": "Show the uncommitted changes",
+  "@cmdShowChanges": {
+    "description": "Command of the palette: select the row of uncommitted changes."
+  },
+  "cmdNewBranch": "New branch…",
+  "@cmdNewBranch": {
+    "description": "Command of the palette: create a branch at the commit checked out."
+  },
+  "cmdGraphCurrent": "Graph: keep the current branch on the left",
+  "@cmdGraphCurrent": {
+    "description": "Command of the palette: lay the graph out around the branch checked out."
+  },
+  "cmdGraphAll": "Graph: keep the main branch on the left",
+  "@cmdGraphAll": {
+    "description": "Command of the palette: lay the graph out around the main branch."
+  },
+  "cmdGoTo": "Show {name} in the graph",
+  "@cmdGoTo": {
+    "description": "Command of the palette: select the commit of a branch or tag, or a commit by its hash, in the graph."
+  },
+  "cmdTheme": "Theme: {name}",
+  "@cmdTheme": {
+    "description": "Command of the palette: use this theme."
+  },
+  "cmdSwitchTab": "Switch to the tab {name}",
+  "@cmdSwitchTab": {
+    "description": "Command of the palette: show another repository that is open."
+  },
+  "cmdOpenRecent": "Open {name}",
+  "@cmdOpenRecent": {
+    "description": "Command of the palette: open a repository that was opened before."
+  },
+  "diffBeforeCommit": "Before this commit",
+  "@diffBeforeCommit": {
+    "description": "Over the left side of a diff: the file as it was before the commit."
+  },
+  "diffAtCommit": "This commit ({hash})",
+  "@diffAtCommit": {
+    "description": "Over the right side of a diff: the file as the commit left it. hash is the short hash."
+  },
+  "diffLastCommit": "Last commit",
+  "@diffLastCommit": {
+    "description": "Over the left side of a diff: the file as of the last commit."
+  },
+  "diffStaged": "Staged",
+  "@diffStaged": {
+    "description": "Over a side of a diff: the file as it is staged."
+  },
+  "diffWorkFile": "The file now",
+  "@diffWorkFile": {
+    "description": "Over the right side of a diff: the file as it is on disk."
+  },
+  "blameAbout": "{what}: the commits that wrote the lines it has, the newest first",
+  "@blameAbout": {
+    "description": "Under the file name, over a blame. what says which version of the file it is, as in: As it is now."
+  },
+  "blameLines": "{count, plural, one {# line} other {# lines}}",
+  "@blameLines": {
+    "description": "In a blame, beside a commit: how many lines of the file as it is are that commit's."
+  },
+  "hunkDiscard": "Discard this change",
+  "@hunkDiscard": {
+    "description": "Button on a change of the diff of an unstaged file: throw that change away. It can be undone."
+  },
+  "linesHint": "Click a line, or drag over several, to choose only those",
+  "@linesHint": {
+    "description": "Over the diff of an uncommitted change, while no line is selected."
+  },
+  "linesSelected": "{count, plural, one {# changed line selected} other {# changed lines selected}}",
+  "@linesSelected": {
+    "description": "Over the diff of an uncommitted change: how many changed lines are selected by their numbers."
+  },
+  "linesStage": "Stage these lines",
+  "@linesStage": {
+    "description": "Button: stage only the selected lines."
+  },
+  "linesUnstage": "Unstage these lines",
+  "@linesUnstage": {
+    "description": "Button: take only the selected lines out of what is staged."
+  },
+  "linesDiscard": "Discard these lines",
+  "@linesDiscard": {
+    "description": "Button: throw away only the selected lines of the unstaged changes. It can be undone."
+  },
+  "amendPushed": "This commit is already pushed. Once changed, it takes a force push to send it again.",
+  "@amendPushed": {
+    "description": "Warning under the amend checkbox, and in the dialog that changes the last message, when the last commit is already on the remote."
+  },
+  "forceAskTitle": "The remote refused the push of {branch}",
+  "@forceAskTitle": {
+    "description": "Title of the dialog shown after a push was refused. branch is the branch pushed."
+  },
+  "forceAskRewritten": "Commits already pushed were changed here since, by an amend or a rebase. A force push replaces the remote's commits with yours.",
+  "@forceAskRewritten": {
+    "description": "Body of the dialog after a refused push, when the branch is not behind its upstream."
+  },
+  "forceAskBehind": "{count, plural, one {The remote has # commit that is not in your history: the one you changed since (amend or rebase), or one somebody else pushed. A force push replaces it with yours. If it may be somebody else’s, cancel and pull first.} other {The remote has # commits that are not in your history: those you changed since (amend or rebase), or some somebody else pushed. A force push replaces them with yours. If they may be somebody else’s, cancel and pull first.}}",
+  "@forceAskBehind": {
+    "description": "Body of the dialog after a refused push, when the remote has commits the branch has not."
+  },
+  "forceAskConfirm": "Force push",
+  "@forceAskConfirm": {
+    "description": "Button of the dialog after a refused push: push over what the remote has."
+  },
+  "forceStale": "The remote has changed since the last fetch. Fetch first, then look at what it has before pushing over it.",
+  "@forceStale": {
+    "description": "Said when a force push was refused because the remote moved since the last fetch."
+  },
+  "menuRework": "Rework the commits from here on… (interactive rebase)",
+  "@menuRework": {
+    "description": "Menu item of a commit: open the dialog that reorders, joins, rewords or drops the commits from this one to the one checked out."
+  },
+  "reworkTitle": "{count, plural, one {Rework # commit} other {Rework # commits}}",
+  "@reworkTitle": {
+    "description": "Title of the interactive rebase dialog."
+  },
+  "reworkAbout": "The newest commit is at the top. Move the commits, and choose what becomes of each. Undo takes it all back.",
+  "@reworkAbout": {
+    "description": "Explanation under the title of the interactive rebase dialog."
+  },
+  "reworkAction": "What becomes of the commit",
+  "@reworkAction": {
+    "description": "Name, for screen readers, of the drop-down of a commit in the interactive rebase dialog."
+  },
+  "reworkKeep": "Keep",
+  "@reworkKeep": {
+    "description": "Action of a commit in the interactive rebase dialog: keep it as it is."
+  },
+  "reworkReword": "Change the message",
+  "@reworkReword": {
+    "description": "Action: keep the commit with another message."
+  },
+  "reworkSquash": "Join to the one below",
+  "@reworkSquash": {
+    "description": "Action: make the commit one with the commit under it in the list, the older one, keeping both messages."
+  },
+  "reworkFixup": "Join to the one below, without its message",
+  "@reworkFixup": {
+    "description": "Action: make the commit one with the commit under it in the list, keeping only the message of that one."
+  },
+  "reworkDrop": "Drop",
+  "@reworkDrop": {
+    "description": "Action: leave the commit out, with its changes."
+  },
+  "reworkUp": "Move up: after the commit above",
+  "@reworkUp": {
+    "description": "Tooltip of the button that moves a commit up in the interactive rebase dialog."
+  },
+  "reworkDown": "Move down: before the commit below",
+  "@reworkDown": {
+    "description": "Tooltip of the button that moves a commit down."
+  },
+  "reworkStart": "Rework",
+  "@reworkStart": {
+    "description": "Button that runs the interactive rebase."
+  },
+  "reworkPushed": "{count, plural, one {The commit marked as pushed is already on the remote. Once changed, it takes a force push to send the branch again.} other {The # commits marked as pushed are already on the remote. Once changed, it takes a force push to send the branch again.}}",
+  "@reworkPushed": {
+    "description": "Warning in the interactive rebase dialog when some of its commits are on the remote."
+  },
+  "reworkNothingBelow": "A commit joined to the one below needs a commit below it that is kept.",
+  "@reworkNothingBelow": {
+    "description": "Error in the interactive rebase dialog."
+  },
+  "reworkNoMessage": "A commit whose message changes needs a message.",
+  "@reworkNoMessage": {
+    "description": "Error in the interactive rebase dialog."
+  },
+  "reworkNothingLeft": "Dropping every commit leaves nothing: reset the branch instead.",
+  "@reworkNothingLeft": {
+    "description": "Error in the interactive rebase dialog when every commit is dropped."
+  },
+  "reworkPushedMark": "pushed",
+  "@reworkPushedMark": {
+    "description": "Mark beside a commit of the interactive rebase dialog that is already on the remote."
+  },
+  "reworkDrag": "Drag to move the commit",
+  "@reworkDrag": {
+    "description": "Tooltip of the grip of a commit in the interactive rebase dialog."
+  },
+  "conflictType": "Edit manually",
+  "@conflictType": {
+    "description": "Button under a conflict: open a text field to type what the conflict becomes, starting from the sides."
+  },
+  "conflictTyped": "What this conflict becomes",
+  "@conflictTyped": {
+    "description": "Over the text field in which a conflict is resolved by typing."
+  },
+  "terminalTooltip": "Open a terminal in the repository, or hide it (⌃`)",
+  "@terminalTooltip": {
+    "description": "Tooltip of the Terminal button of the toolbar, with its shortcut Control+backquote."
+  },
+  "terminalHide": "Hide the terminal",
+  "@terminalHide": {
+    "description": "Label of the close button of the terminal pane: it hides the pane, the shell keeps running."
+  },
+  "terminalFailed": "The terminal could not start: {reason}",
+  "@terminalFailed": {
+    "description": "Shown in the terminal pane when the terminal could not be started, with the reason."
+  },
+  "settingsTerminal": "Terminal",
+  "@settingsTerminal": {
+    "description": "Heading of the settings of the built-in terminal."
+  },
+  "settingsTerminalFont": "Font",
+  "@settingsTerminalFont": {
+    "description": "Setting under the Terminal heading: the font of the built-in terminal."
+  },
+  "settingsTerminalFontCode": "Same as code",
+  "@settingsTerminalFontCode": {
+    "description": "First choice of the terminal's font: the font chosen for code."
+  },
+  "settingsTerminalSize": "Text size",
+  "@settingsTerminalSize": {
+    "description": "Setting under the Terminal heading: the size of the terminal's text."
+  },
+  "settingsTerminalSizeText": "Same as the app",
+  "@settingsTerminalSizeText": {
+    "description": "First choice of the terminal's text size: it follows the size of the app's text."
+  },
+  "settingsTerminalShell": "Shell",
+  "@settingsTerminalShell": {
+    "description": "Setting under the Terminal heading: the program the terminal runs."
+  },
+  "settingsTerminalShellDefault": "Your login shell ({shell})",
+  "@settingsTerminalShellDefault": {
+    "description": "Placeholder of the Shell setting while it is empty, with the shell that then runs, such as /bin/zsh."
+  },
+  "settingsTerminalShellHint": "A program and its arguments, such as /bin/bash -l. It applies to the next terminal you open.",
+  "@settingsTerminalShellHint": {
+    "description": "Under the Shell setting: what to type, and when it applies."
+  },
+  "terminalMaximize": "Maximize the terminal (⌃⇧`)",
+  "@terminalMaximize": {
+    "description": "Tooltip of the button of the terminal's bar that makes the terminal take all the room under the toolbar, with its shortcut Control+Shift+backquote."
+  },
+  "terminalRestore": "Restore the terminal's size (⌃⇧`)",
+  "@terminalRestore": {
+    "description": "Tooltip of the same button while the terminal is maximized."
+  },
+  "cmdTerminalMaximize": "Maximize or restore the terminal",
+  "@cmdTerminalMaximize": {
+    "description": "Command of the palette: toggles the terminal between all the room and its own pane."
+  },
+  "settingsGeneral": "General",
+  "@settingsGeneral": {
+    "description": "Tab of the settings dialog: the language and what the app does by itself."
+  },
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "Tab of the settings dialog: the theme, the fonts and how the graph is drawn."
+  },
+  "pullAskTitle": "{branch} and its remote branch both have new commits",
+  "@pullAskTitle": {
+    "description": "Title of the dialog shown when Pull finds commits on both sides. {branch} is the branch checked out."
+  },
+  "pullAskBody": "You have commits that are not on the remote, and the remote has commits you don’t have yet. Merge keeps both histories and joins them with a merge commit. Rebase puts your commits after the remote’s, so the history stays one line.",
+  "@pullAskBody": {
+    "description": "Body of the dialog shown when Pull finds commits on both sides: what each of its two buttons does."
+  },
+  "pullAskMerge": "Merge",
+  "@pullAskMerge": {
+    "description": "Button of the dialog shown when Pull finds commits on both sides: merge the remote branch in. Verb, short."
+  },
+  "pullAskRebase": "Rebase",
+  "@pullAskRebase": {
+    "description": "Button of the dialog shown when Pull finds commits on both sides: rebase the branch onto the remote one. Verb, short."
+  },
+  "reworkBody": "The rest of the message (optional)",
+  "@reworkBody": {
+    "description": "Placeholder and label of the field under the first line of a commit's message, in the dialog that reworks commits, when the commit's message is being changed."
+  },
+  "undoStashed": "The branch is back where it was. The changes the reset threw away could not be put back over the ones you made since, so they are kept as a stash: pop it when you are ready.",
+  "@undoStashed": {
+    "description": "Shown in the toolbar after undoing a hard reset, when the uncommitted changes it had thrown away could not be restored because the work tree has other changes now; they were saved as a stash instead."
+  },
+  "settingsTooltip": "Settings (⌘,)",
+  "@settingsTooltip": {
+    "description": "Tooltip of the settings button at the end of the tab bar, with its shortcut Command+comma."
+  },
+  "detailDate": "Date",
+  "@detailDate": {
+    "description": "Label before the date of the commit shown in the right panel. Short."
+  },
+  "detailCommit": "Commit",
+  "@detailCommit": {
+    "description": "Label before the full hash of the commit shown in the right panel. Short."
+  },
+  "detailParentShow": "Show {hash} in the graph",
+  "@detailParentShow": {
+    "description": "Tooltip of a parent's short hash in the right panel: a click selects that commit in the graph. {hash} is the short hash."
+  },
+  "settingsAvatars": "Author pictures",
+  "@settingsAvatars": {
+    "description": "Label of the setting that chooses where the pictures (avatars) of commit authors are looked up."
+  },
+  "settingsAvatarsHost": "From GitHub or GitLab",
+  "@settingsAvatarsHost": {
+    "description": "A choice of the Author pictures setting: ask only the host the repository's remote is on."
+  },
+  "settingsAvatarsAnywhere": "Also from Gravatar",
+  "@settingsAvatarsAnywhere": {
+    "description": "A choice of the Author pictures setting: after the repository's host, ask Gravatar too."
+  },
+  "settingsAvatarsOff": "Initials only",
+  "@settingsAvatarsOff": {
+    "description": "A choice of the Author pictures setting: look nothing up; show the author's initials."
+  },
+  "settingsAvatarsHint": "Looking up a picture sends the author’s email address to the host the repository is on. Gravatar receives a hash of the address instead. Pictures are kept on this computer once found.",
+  "@settingsAvatarsHint": {
+    "description": "Under the Author pictures setting: what is sent, and to whom, when pictures are looked up."
+  },
+  "settingsAccounts": "Accounts",
+  "@settingsAccounts": {
+    "description": "Tab of the settings dialog: the user's accounts on GitHub, GitLab and hosts of their own."
+  },
+  "accountsAbout": "One account per host, shared by every repository on it. You sign in on the host’s own page, in your browser; what the host then gives Catree is kept in your system’s password store, not in a file.",
+  "@accountsAbout": {
+    "description": "Explanation at the top of the Accounts page of the settings."
+  },
+  "accountNone": "Not signed in",
+  "@accountNone": {
+    "description": "Status of a host on the Accounts page: no token is known for it."
+  },
+  "accountHasToken": "Checking…",
+  "@accountHasToken": {
+    "description": "Status of a host on the Accounts page while the host is being asked whose the token is."
+  },
+  "accountSignedIn": "Signed in as {login}",
+  "@accountSignedIn": {
+    "description": "Status of a host on the Accounts page. {login} is the account's user name."
+  },
+  "accountRefused": "The host no longer accepts this sign-in. Sign in again.",
+  "@accountRefused": {
+    "description": "Status of a host on the Accounts page when the host answered that the token is not valid."
+  },
+  "accountUnreachable": "Could not reach the host: {reason}",
+  "@accountUnreachable": {
+    "description": "Status of a host on the Accounts page when asking it failed for another reason. {reason} is the error."
+  },
+  "accountHost": "Host",
+  "@accountHost": {
+    "description": "Accessible label of the field where the name of a self-hosted GitLab or GitHub Enterprise is typed."
+  },
+  "accountHostPlaceholder": "git.example.com or http://10.0.0.5:8080",
+  "@accountHostPlaceholder": {
+    "description": "Placeholder of the field where the name of a self-hosted GitLab or GitHub Enterprise is typed."
+  },
+  "accountKind": "Kind of host",
+  "@accountKind": {
+    "description": "Accessible label of the choice between GitLab and GitHub Enterprise for a host being added."
+  },
+  "accountAddHost": "Add",
+  "@accountAddHost": {
+    "description": "Button on the Accounts page: add the host typed to the list. Short."
+  },
+  "accountRemoveHost": "Remove {host} from the list",
+  "@accountRemoveHost": {
+    "description": "Tooltip of the button that removes a self-hosted host from the Accounts page. {host} is its name."
+  },
+  "sidebarPulls": "Open {kind}s",
+  "@sidebarPulls": {
+    "description": "Title of the screen that lists the pull requests (GitHub) or merge requests (GitLab) that are open, and label of that list. {kind} is PR or MR."
+  },
+  "requestTooltip": "{title}\nby {author}: {branch} → {base}",
+  "@requestTooltip": {
+    "description": "Tooltip of a pull or merge request: its title, who opened it, the branch to merge and the branch it goes into."
+  },
+  "menuPullBrowse": "Open {kind} #{number} in the browser",
+  "@menuPullBrowse": {
+    "description": "Menu item of a pull or merge request, or of its branch: open its page in the web browser. {kind} is PR or MR, {number} its number."
+  },
+  "menuPullNew": "Open a {kind} for {name}…",
+  "@menuPullNew": {
+    "description": "Menu item of a branch that has no pull or merge request yet: open the host's page that creates one, in the web browser. {kind} is PR or MR, {name} the branch."
+  },
+  "accountSignIn": "Sign in",
+  "@accountSignIn": {
+    "description": "Button on the Accounts page: start signing in on this host. Short."
+  },
+  "accountSignOut": "Sign out",
+  "@accountSignOut": {
+    "description": "Button on the Accounts page: forget the sign-in on this host. Short."
+  },
+  "accountWaiting": "A page of {host} is open in your browser, with this code filled in. Approve it there and Catree finishes by itself. If the page asks for the code, paste it: it is already copied.",
+  "@accountWaiting": {
+    "description": "Shown beside the code while a sign-in waits for the user to approve it in the web browser. {host} is the host, such as github.com."
+  },
+  "accountOpenAgain": "Open the page again",
+  "@accountOpenAgain": {
+    "description": "Link under the code while a sign-in waits: open the host's page in the web browser once more."
+  },
+  "accountDenied": "The sign-in was declined on the host’s page.",
+  "@accountDenied": {
+    "description": "Shown on the Accounts page when the user refused the sign-in in the browser."
+  },
+  "accountExpired": "The sign-in took too long and the code expired. Try again.",
+  "@accountExpired": {
+    "description": "Shown on the Accounts page when the user did not approve the sign-in in time."
+  },
+  "accountNoDevice": "{host} does not accept this way of signing in, or does not know the application ID. Check the ID, and that the application allows the device authorization flow.",
+  "@accountNoDevice": {
+    "description": "Shown on the Accounts page when the host rejected the start of the sign-in. {host} is the host."
+  },
+  "accountNoClient": "Signing in on {host} is not available in this build yet.",
+  "@accountNoClient": {
+    "description": "Shown on the Accounts page under a host for which the app has no application ID, so the Sign in button is disabled. {host} is the host."
+  },
+  "accountClient": "Application ID",
+  "@accountClient": {
+    "description": "Label and placeholder of the field for the ID of the OAuth application registered on a self-hosted GitLab or GitHub Enterprise."
+  },
+  "accountOwnHint": "For a host of your own. If an OAuth application with the device authorization flow is registered on it, enter its application ID to sign in from the browser. Otherwise leave it empty and Catree shows how to make a token.",
+  "@accountOwnHint": {
+    "description": "Under the row that adds a self-hosted host on the Accounts page."
+  },
+  "accountTokenSteps": "This host has no browser sign-in set up, so Catree needs a token you make on it:\n1. Press “Open the token page”. {host} opens in your browser with the name and the scopes ({scopes}) already filled in.\n2. Pick an expiry date if the page asks for one, then create the token.\n3. Copy the token right away: the host shows it only once.\n4. Paste it here and press Save.",
+  "@accountTokenSteps": {
+    "description": "Step-by-step instructions on the Accounts page for a self-hosted host without an application ID: how to create a personal access token and give it to the app. {host} is the host, {scopes} the scope names as the host spells them."
+  },
+  "accountTokenOpen": "Open the token page",
+  "@accountTokenOpen": {
+    "description": "Button on the Accounts page: open the self-hosted host's page that creates a personal access token, in the web browser."
+  },
+  "accountToken": "Token for {host}",
+  "@accountToken": {
+    "description": "Accessible label of the field where a personal access token is pasted. {host} is the host."
+  },
+  "accountTokenPlaceholder": "Paste the token here",
+  "@accountTokenPlaceholder": {
+    "description": "Placeholder of the field where a personal access token is pasted."
+  },
+  "accountSave": "Save",
+  "@accountSave": {
+    "description": "Button on the Accounts page: keep the token pasted. Verb, short."
+  },
+  "accountClientOptional": "Application ID (optional)",
+  "@accountClientOptional": {
+    "description": "Placeholder of the field for the ID of the OAuth application registered on a self-hosted host, which may be left empty."
+  },
+  "sidebarSignIn": "Sign in to {host}…",
+  "@sidebarSignIn": {
+    "description": "Button over the list of PRs or MRs when the repository is on a host the user is not signed in to: a click opens the Accounts page of the settings. {host} is the host, such as github.com."
+  },
+  "sidebarSignInTooltip": "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings.",
+  "@sidebarSignInTooltip": {
+    "description": "Text beside the button that opens the Accounts page, over the list of PRs or MRs. {kind} is PR or MR."
+  },
+  "accountPlain": "This host is reached over plain http, not https: your token and your code travel unencrypted, readable by anyone on the network between. Use it only on a network you trust.",
+  "@accountPlain": {
+    "description": "Warning on the Accounts page under a self-hosted host whose address starts with http:// rather than https://."
+  },
+  "cloneRepository": "Clone a repository…",
+  "@cloneRepository": {
+    "description": "Menu item, button and command: open the dialog that clones a repository from an address."
+  },
+  "cloneTitle": "Clone a repository",
+  "@cloneTitle": {
+    "description": "Title of the dialog that clones a repository."
+  },
+  "cloneAddress": "Address",
+  "@cloneAddress": {
+    "description": "Label of the field for the URL of the repository to clone."
+  },
+  "cloneInto": "Put it in",
+  "@cloneInto": {
+    "description": "Label of the field for the directory in which the directory of the repository is created."
+  },
+  "cloneBrowse": "Choose…",
+  "@cloneBrowse": {
+    "description": "Button beside the directory field of the clone dialog: pick a directory with the system dialog."
+  },
+  "cloneName": "Folder name",
+  "@cloneName": {
+    "description": "Label of the field for the name of the directory the clone creates."
+  },
+  "cloneMakes": "Creates {path}",
+  "@cloneMakes": {
+    "description": "Under the folder name in the clone dialog: the full path of the directory that will be created. {path} is the path."
+  },
+  "cloneStart": "Clone",
+  "@cloneStart": {
+    "description": "Button of the clone dialog that starts cloning. Verb, short."
+  },
+  "cloneStarting": "Connecting…",
+  "@cloneStarting": {
+    "description": "Shown in the clone dialog before git reports any progress."
+  },
+  "cloneNeedsSignIn": "The host wants you to sign in before it lets this repository be cloned, or your account has no access to it.",
+  "@cloneNeedsSignIn": {
+    "description": "Shown in the clone dialog when the host refused for lack of valid credentials."
+  },
+  "cloneOpenAccounts": "Open Accounts in the settings",
+  "@cloneOpenAccounts": {
+    "description": "Button under the sign-in error of the clone dialog: open the Accounts page of the settings."
+  },
+  "cloneNotFound": "There is no repository at this address. Check it for typos; a private repository also looks like this until you are signed in.",
+  "@cloneNotFound": {
+    "description": "Shown in the clone dialog when nothing was found at the address."
+  },
+  "cloneExists": "{path} already exists and is not empty. Choose another folder name.",
+  "@cloneExists": {
+    "description": "Shown in the clone dialog when the destination directory exists and is not empty. {path} is the path."
+  },
+  "cloneCloning": "Cloning…",
+  "@cloneCloning": {
+    "description": "Label of the button of the clone dialog while a clone runs, beside a spinner."
+  },
+  "forgeRefused": "{host} would not do that: {why}",
+  "@forgeRefused": {
+    "description": "Shown when the host (GitHub or GitLab) refused a request and said why. {host} is the host, {why} is its own message, usually in English."
+  },
+  "forgeSignIn": "{host} wants you to sign in again. Open the settings, then Accounts.",
+  "@forgeSignIn": {
+    "description": "Shown when the host no longer accepts the saved sign-in. {host} is the host."
+  },
+  "reviewOpen": "Open",
+  "@reviewOpen": {
+    "description": "State chip of a pull or merge request that is open. One word."
+  },
+  "reviewDraft": "Draft",
+  "@reviewDraft": {
+    "description": "State chip of a pull or merge request that is a draft. One word."
+  },
+  "reviewMerged": "Merged",
+  "@reviewMerged": {
+    "description": "State chip of a pull or merge request that was merged. One word."
+  },
+  "reviewClosed": "Closed",
+  "@reviewClosed": {
+    "description": "State chip of a pull or merge request closed without merging. One word."
+  },
+  "reviewClose": "Back to the commit",
+  "@reviewClose": {
+    "description": "Tooltip of the button that closes the pull or merge request shown in the right panel, which then shows the selected commit again."
+  },
+  "reviewWants": "{author} wants to merge {branch} into {base}",
+  "@reviewWants": {
+    "description": "Line under the title of a pull or merge request. {author} is a user name, {branch} and {base} are branch names."
+  },
+  "reviewLoading": "Asking the host…",
+  "@reviewLoading": {
+    "description": "Shown while the details of a pull or merge request are loading."
+  },
+  "reviewLoadingFiles": "Fetching what it changes…",
+  "@reviewLoadingFiles": {
+    "description": "Shown while git fetches the commits of a pull or merge request to list its files."
+  },
+  "reviewNoFiles": "The files it changes could not be read: {why}",
+  "@reviewNoFiles": {
+    "description": "Shown in place of the file list of a pull or merge request when fetching its commits failed. {why} is the reason."
+  },
+  "reviewBefore": "In {base}",
+  "@reviewBefore": {
+    "description": "Caption over the left side of a diff of a pull or merge request: the file as it is in the base branch. {base} is the branch."
+  },
+  "reviewAfter": "In {branch}",
+  "@reviewAfter": {
+    "description": "Caption over the right side of a diff of a pull or merge request: the file as it is in the branch to merge. {branch} is the branch."
+  },
+  "reviewCanMerge": "It can be merged.",
+  "@reviewCanMerge": {
+    "description": "Shown on a pull or merge request the host says is ready to merge."
+  },
+  "reviewConflicts": "It conflicts with {base}: the conflicts have to be resolved in its branch first.",
+  "@reviewConflicts": {
+    "description": "Shown on a pull or merge request that cannot be merged for conflicts. {base} is the base branch."
+  },
+  "reviewBlocked": "The rules of the repository are not met yet: an approval, a check, or its branch being up to date.",
+  "@reviewBlocked": {
+    "description": "Shown on a pull or merge request the host will not merge yet because of branch protection or similar rules."
+  },
+  "reviewMerge": "Merge",
+  "@reviewMerge": {
+    "description": "Button of a pull or merge request that merges it, and confirm button of the dialog that asks first. Verb, short."
+  },
+  "reviewByMerge": "With a merge commit",
+  "@reviewByMerge": {
+    "description": "A way of merging a pull or merge request: a merge commit joins the branches."
+  },
+  "reviewBySquash": "Squashed into one commit",
+  "@reviewBySquash": {
+    "description": "A way of merging a pull or merge request: all its commits become one."
+  },
+  "reviewByRebase": "Rebased onto the base",
+  "@reviewByRebase": {
+    "description": "A way of merging a pull or merge request: its commits are replayed on the base branch."
+  },
+  "reviewMergeAsk": "Merge {kind} #{number} into {base}?",
+  "@reviewMergeAsk": {
+    "description": "Title of the dialog asking before a pull or merge request is merged. {kind} is PR or MR."
+  },
+  "reviewMergeAbout": "{how}. This happens on {host}, where everybody sees it, and Undo here does not take it back.",
+  "@reviewMergeAbout": {
+    "description": "Body of that dialog. {how} is the chosen way of merging, a phrase such as With a merge commit. {host} is the host."
+  },
+  "reviewCheckout": "Check out",
+  "@reviewCheckout": {
+    "description": "Button of a pull or merge request: check out its branch. Short."
+  },
+  "reviewBrowse": "Open in the browser",
+  "@reviewBrowse": {
+    "description": "Button of a pull or merge request: open its page in the web browser."
+  },
+  "reviewApprovedBy": "{user} approved",
+  "@reviewApprovedBy": {
+    "description": "A line of a pull or merge request: who approved it. {user} is a user name."
+  },
+  "reviewChangesBy": "{user} wants changes",
+  "@reviewChangesBy": {
+    "description": "A line of a pull or merge request: who requested changes. {user} is a user name."
+  },
+  "reviewCheckBrowse": "Open this check in the browser",
+  "@reviewCheckBrowse": {
+    "description": "Tooltip of a CI check of a pull or merge request."
+  },
+  "menuPullShow": "Show {kind} #{number}",
+  "@menuPullShow": {
+    "description": "Menu item of a branch that has a pull or merge request: show it in the right panel. {kind} is PR or MR."
+  },
+  "draftTitle": "Open a {kind} for {branch}",
+  "@draftTitle": {
+    "description": "Title of the dialog that opens a pull or merge request. {kind} is PR or MR, {branch} the branch to merge."
+  },
+  "draftInto": "Merge into",
+  "@draftInto": {
+    "description": "Label of the choice of the base branch in that dialog."
+  },
+  "draftName": "Title",
+  "@draftName": {
+    "description": "Label of the title field in that dialog."
+  },
+  "draftBody": "Description",
+  "@draftBody": {
+    "description": "Label of the description field in that dialog."
+  },
+  "draftBodyHint": "What it changes, and why (Markdown)",
+  "@draftBodyHint": {
+    "description": "Placeholder of the description field in that dialog."
+  },
+  "draftAsDraft": "Open it as a draft",
+  "@draftAsDraft": {
+    "description": "Checkbox in that dialog: create the pull or merge request as a draft."
+  },
+  "draftOpen": "Open the {kind}",
+  "@draftOpen": {
+    "description": "Button of that dialog that creates the pull or merge request. {kind} is PR or MR."
+  },
+  "pullsTooltip": "The open {kind}s of this repository, in place of the graph. Click again for the graph.",
+  "@pullsTooltip": {
+    "description": "Tooltip of the toolbar button that shows the list of open pull or merge requests. {kind} is PR, MR, or PR/MR."
+  },
+  "pullsNoHost": "This repository's remote is not on GitHub or GitLab, so there is nothing to list here.\nA self-hosted GitLab can be added in Settings › Accounts.",
+  "@pullsNoHost": {
+    "description": "Shown in place of the list of PRs/MRs when the remote of the repository is on no known host."
+  },
+  "pullsLoading": "Asking for the open {kind}s…",
+  "@pullsLoading": {
+    "description": "Shown while the list of open pull or merge requests is being fetched. {kind} is PR or MR."
+  },
+  "pullsNone": "No {kind} is open",
+  "@pullsNone": {
+    "description": "Shown in place of the list when the repository has no open pull or merge request. {kind} is PR or MR."
+  },
+  "reflogButton": "Reflog",
+  "@reflogButton": {
+    "description": "Toolbar button: shows the reflog, the list of where HEAD has been. Reflog is git's own word; keep it."
+  },
+  "reflogTooltip": "Where HEAD has been, in place of the graph: find what a reset or a rebase left behind. Click again for the graph.",
+  "@reflogTooltip": {
+    "description": "Tooltip of the Reflog toolbar button."
+  },
+  "reflogTitle": "Reflog",
+  "@reflogTitle": {
+    "description": "Title of the screen that lists where HEAD has been, and label of that list."
+  },
+  "reflogAbout": "Where HEAD has been, newest first. Right-click an entry to go back to it.",
+  "@reflogAbout": {
+    "description": "Line under the title of the reflog screen."
+  },
+  "reflogLoading": "Reading the reflog…",
+  "@reflogLoading": {
+    "description": "Shown while the reflog is being read."
+  },
+  "reflogNone": "The reflog is empty",
+  "@reflogNone": {
+    "description": "Shown when git has no record of where HEAD has been."
+  },
+  "pullFork": "fork",
+  "@pullFork": {
+    "description": "Small tag on a row of the list of PRs or MRs: its branch is in a fork, a copy of the repository under another account, not in the repository itself. Keep the word fork."
+  },
+  "draftPush": "{branch} is not on the remote yet. It is pushed first, then the {kind} is opened.",
+  "@draftPush": {
+    "description": "Note in the dialog that opens a PR or MR, for a branch that only exists locally. {branch} is the branch, {kind} is PR or MR."
+  }
+}

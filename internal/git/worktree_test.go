@@ -1,0 +1,148 @@
+package git_test
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/git/gittest"
+)
+
+func statusOf(t *testing.T, r *git.Repo) []git.StatusEntry {
+	t.Helper()
+	st, err := r.Status()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return st
+}
+
+func TestStatus(t *testing.T) {
+	s := gittest.Sample(t)
+	r := open(t, s.Dir)
+	if st := statusOf(t, r); len(st) != 0 {
+		t.Fatalf("a clean tree has %+v", st)
+	}
+
+	s.Write("README.md", "# Changed\n")      // modified, not staged
+	s.Write("dir/new file.txt", "new\n")     // untracked, in a new directory
+	s.Write("parser.go", "package parser\n") // modified, staged, then modified again
+	s.Git("add", "parser.go")
+	s.Write("parser.go", "package parser // again\n")
+	s.Git("mv", "NOTES.txt", "notes.md") // renamed, staged
+	want := []git.StatusEntry{
+		{Path: "README.md", Unstaged: 'M'},
+		{Path: "notes.md", OldPath: "NOTES.txt", Staged: 'R'},
+		{Path: "parser.go", Staged: 'M', Unstaged: 'M'},
+		{Path: "dir/new file.txt", Unstaged: '?'},
+	}
+	if st := statusOf(t, r); !slices.Equal(st, want) {
+		t.Errorf("status\n%+v\nwant\n%+v", st, want)
+	}
+}
+
+func TestStageUnstageCommit(t *testing.T) {
+	s := gittest.Sample(t)
+	r := open(t, s.Dir)
+	s.Write("README.md", "# Changed\n")
+	s.Write("new.txt", "new\n")
+	if err := os.Remove(filepath.Join(s.Dir, "parser.go")); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := r.Stage("new.txt", "parser.go"); err != nil {
+		t.Fatal(err)
+	}
+	want := []git.StatusEntry{
+		{Path: "README.md", Unstaged: 'M'},
+		{Path: "new.txt", Staged: 'A'},
+		{Path: "parser.go", Staged: 'D'},
+	}
+	if st := statusOf(t, r); !slices.Equal(st, want) {
+		t.Fatalf("after staging\n%+v\nwant\n%+v", st, want)
+	}
+
+	if err := r.Unstage("parser.go"); err != nil {
+		t.Fatal(err)
+	}
+	if st := statusOf(t, r); st[2] != (git.StatusEntry{Path: "parser.go", Unstaged: 'D'}) {
+		t.Errorf("after unstaging: %+v", st)
+	}
+
+	head := r.Head()
+	if err := r.Commit("Add new\n\nWith a body."); err != nil {
+		t.Fatal(err)
+	}
+	if r.Head() == head || s.Git("log", "-1", "--format=%B") != "Add new\n\nWith a body." {
+		t.Errorf("commit: %s", s.Git("log", "-1", "--format=%B"))
+	}
+	if got := s.Git("show", "--name-only", "--format=", "HEAD"); got != "new.txt" {
+		t.Errorf("the commit has %q, want new.txt alone", got)
+	}
+
+	if err := r.StageAll(); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.UnstageAll(); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range statusOf(t, r) {
+		if e.Staged != 0 {
+			t.Errorf("%+v is staged after UnstageAll", e)
+		}
+	}
+}
+
+func TestUnstageBeforeTheFirstCommit(t *testing.T) {
+	s := gittest.New(t)
+	r := open(t, s.Dir)
+	if r.Head() != "" {
+		t.Fatal("an empty repository has a HEAD")
+	}
+	s.Write("a.txt", "a\n")
+	if err := r.Stage("a.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Unstage("a.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if st := statusOf(t, r); !slices.Equal(st, []git.StatusEntry{{Path: "a.txt", Unstaged: '?'}}) {
+		t.Errorf("status %+v", st)
+	}
+}
+
+func TestCommitSaysWhatAHookPrinted(t *testing.T) {
+	s := gittest.Sample(t)
+	r := open(t, s.Dir)
+	hook := filepath.Join(s.Dir, ".git", "hooks", "pre-commit")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\necho 'lint: trailing space'\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	s.Write("new.txt", "new\n")
+	r.Stage("new.txt")
+	head := r.Head()
+	err := r.Commit("Add new")
+	if err == nil || !strings.Contains(err.Error(), "lint: trailing space") {
+		t.Errorf("error %v", err)
+	}
+	if r.Head() != head {
+		t.Error("the commit was made")
+	}
+}
+
+func TestWorkAndIndexFiles(t *testing.T) {
+	s := gittest.Sample(t)
+	r := open(t, s.Dir)
+	s.Write("README.md", "staged\n")
+	s.Git("add", "README.md")
+	s.Write("README.md", "working\n")
+	if text, _, err := r.IndexFile("README.md"); err != nil || text != "staged\n" {
+		t.Errorf("index: %q, %v", text, err)
+	}
+	if text, _, err := r.WorkFile("README.md"); err != nil || text != "working\n" {
+		t.Errorf("work tree: %q, %v", text, err)
+	}
+}

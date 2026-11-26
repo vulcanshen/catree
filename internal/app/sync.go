@@ -1,0 +1,168 @@
+package app
+
+import (
+	"errors"
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// fetch gets what the remotes have. It moves none of the branches; the
+// tags it may bring are a step, so that undo still knows where it is.
+func (a *App) fetch() {
+	a.fetchFailed = false
+	a.working = locales.Fetching()
+	a.operate("fetch", "", a.chosenHash(), a.repo.Fetch)
+}
+
+// fetchQuietly fetches in the background: nothing shows but what the
+// remotes brought, and a failure is kept for the tab to tell, not said.
+func (a *App) fetchQuietly() {
+	if a.busy || a.doing.Kind != "" {
+		return
+	}
+	a.Go(func() {
+		err := a.repo.Fetch()
+		a.Post(func() {
+			a.fetchFailed, a.fetchErr = err != nil, ""
+			if err != nil {
+				a.fetchErr = a.explain(err)
+			}
+			a.Refresh()
+		})
+	})
+}
+
+// behind is how many commits the upstream of the branch checked out has
+// that it has not, as of the last fetch.
+func (a *App) behind() int {
+	for _, ref := range a.refs {
+		if ref.Kind == git.Branch && ref.Head {
+			return ref.Behind
+		}
+	}
+	return 0
+}
+
+// pull brings the upstream's commits into the branch checked out. With
+// commits on both sides it asks how, moving nothing yet.
+func (a *App) pull() {
+	a.working = locales.Pulling()
+	a.operate("pull", a.repo.Branch(), "", func() error {
+		err := a.repo.Pull()
+		if errors.Is(err, git.ErrDiverged) {
+			a.Post(func() { a.diverged = true })
+			return nil
+		}
+		return stopped(err)
+	})
+}
+
+// pullMerge merges the upstream in, after a pull found commits on both
+// sides.
+func (a *App) pullMerge() {
+	a.working = locales.Pulling()
+	a.operate("pull", a.repo.Branch(), "", func() error { return stopped(a.repo.PullMerge()) })
+}
+
+// pullRebase rebases the branch onto its upstream instead: a rebase like
+// any other, which stops at conflicts and is one step.
+func (a *App) pullRebase() {
+	for _, ref := range a.refs {
+		if ref.Kind == git.Branch && ref.Head && ref.Upstream != "" {
+			a.rebase(ref.Upstream)
+		}
+	}
+}
+
+// divergedView asks, after a pull found commits on both sides, how to
+// bring them together.
+func (a *App) divergedView(c *ui.Context) {
+	switch ui.AlertDialog(c, &a.diverged, locales.PullAskTitle(a.current()), locales.PullAskBody(),
+		locales.DialogCancel(), locales.PullAskRebase(), locales.PullAskMerge()) {
+	case 1:
+		a.later(a.pullRebase)
+	case 2:
+		a.later(a.pullMerge)
+	}
+}
+
+// push sends the branch checked out to its remote. Nothing here moves,
+// so there is no step: a push is not taken back.
+func (a *App) push() {
+	a.working = locales.Pushing()
+	a.operate("", "", a.chosenHash(), func() error {
+		err := a.repo.Push()
+		if errors.Is(err, git.ErrRejected) {
+			// Asked rather than said: it can be pushed over what is there.
+			a.Post(func() { a.forcing = true })
+			return nil
+		}
+		return err
+	})
+}
+
+// forcePush pushes the branch checked out over what its upstream has.
+func (a *App) forcePush() {
+	a.working = locales.Pushing()
+	a.operate("", "", a.chosenHash(), a.repo.ForcePush)
+}
+
+// forceView asks, after the remote refused a push, whether to push over
+// what it has: with how many commits of others would be lost, when the
+// branch is behind, or none, when it only made its own again.
+func (a *App) forceView(c *ui.Context) {
+	message := locales.ForceAskRewritten()
+	if n := a.behind(); n > 0 {
+		message = locales.ForceAskBehind(n)
+	}
+	answer := ui.AlertDialog(c, &a.forcing, locales.ForceAskTitle(a.current()), message,
+		locales.DialogCancel(), locales.ForceAskConfirm())
+	if answer == 1 {
+		a.later(a.forcePush)
+	}
+}
+
+// pushed reports whether the commit checked out is on the upstream of its
+// branch, as of the last fetch: changing it there takes a push over it.
+func (a *App) pushed() bool {
+	for _, ref := range a.refs {
+		if ref.Kind == git.Branch && ref.Head {
+			return ref.Upstream != "" && ref.Ahead == 0
+		}
+	}
+	return false
+}
+
+// explain says in the user's words why an operation did not start, or
+// what git said.
+func (a *App) explain(err error) string {
+	switch {
+	case errors.Is(err, git.ErrNoRemote):
+		return locales.SyncNoRemote()
+	case errors.Is(err, git.ErrDetached):
+		return locales.SyncDetached()
+	case errors.Is(err, git.ErrNoUpstream):
+		return locales.SyncNoUpstream()
+	case errors.Is(err, git.ErrRejected):
+		return locales.ForceStale()
+	}
+	// Git's own words for the commonest refusal of all.
+	if strings.Contains(err.Error(), "would be overwritten") {
+		// It lists the files, each on a line after a tab.
+		var files []string
+		for _, line := range strings.Split(err.Error(), "\n") {
+			if file, ok := strings.CutPrefix(line, "\t"); ok {
+				files = append(files, file)
+			}
+		}
+		if len(files) == 0 {
+			return locales.UndoLocalChanges()
+		}
+		return locales.LocalChangesInTheWay(strings.Join(files, ", "))
+	}
+	return err.Error()
+}

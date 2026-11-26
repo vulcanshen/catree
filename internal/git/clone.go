@@ -1,0 +1,134 @@
+package git
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"strings"
+)
+
+// A Cred is what lets git in at a host over http or https, for the user:
+// a name and a password, which for the hosts of repositories is a token.
+type Cred struct {
+	Origin   string // https://github.com, or http://10.0.0.5:8080
+	User     string
+	Password string
+}
+
+// The helper git asks for a name and a password, which reads them from
+// its environment: they are in no file and on no command line.
+const credHelper = `!f() { test "$1" = get && printf 'username=%%s\npassword=%%s\n' "$CATREE_USER_%d" "$CATREE_PASSWORD_%d"; }; f`
+
+// withCreds returns an environment in which git, asked for a name and a
+// password at one of the origins, gives those of creds, and asks nothing
+// else for them: not a helper of the user's, nor the user at a terminal.
+// Elsewhere it does as it is configured.
+func withCreds(env []string, creds []Cred) []string {
+	env = append(env, "GIT_TERMINAL_PROMPT=0")
+	n := 0
+	set := func(key, value string) {
+		env = append(env, fmt.Sprintf("GIT_CONFIG_KEY_%d=%s", n, key), fmt.Sprintf("GIT_CONFIG_VALUE_%d=%s", n, value))
+		n++
+	}
+	for i, c := range creds {
+		if c.Origin == "" || c.Password == "" {
+			continue
+		}
+		key := "credential." + c.Origin + ".helper"
+		set(key, "") // those configured before, for this origin, are not asked
+		set(key, fmt.Sprintf(credHelper, i, i))
+		env = append(env, fmt.Sprintf("CATREE_USER_%d=%s", i, c.User), fmt.Sprintf("CATREE_PASSWORD_%d=%s", i, c.Password))
+	}
+	if n > 0 {
+		env = append(env, fmt.Sprintf("GIT_CONFIG_COUNT=%d", n))
+	}
+	return env
+}
+
+// Why a clone did not begin, or end.
+var (
+	// ErrAuth: the host wants a name and a password it was not given, or
+	// does not take those it was.
+	ErrAuth = errors.New("the host wants the user to sign in")
+	// ErrNoRepo: there is no repository at the address, for who asks.
+	ErrNoRepo = errors.New("no repository at this address")
+	// ErrExists: the directory to clone into is there and not empty.
+	ErrExists = errors.New("the directory exists and is not empty")
+)
+
+// Clone copies the repository at an address into a directory, which it
+// makes: git's clone. Progress is told what git says of how far it is,
+// a line at a time. Ending ctx gives up, and what was copied is removed,
+// as git does when it fails.
+func Clone(ctx context.Context, address, dir string, creds []Cred, progress func(string)) error {
+	if entries, err := os.ReadDir(dir); err == nil && len(entries) > 0 {
+		return ErrExists
+	}
+	cmd := exec.CommandContext(ctx, "git", "clone", "--progress", "--", address, dir)
+	cmd.Env = withCreds(os.Environ(), creds)
+	all, err := follow(cmd, progress)
+	if err == nil {
+		return nil
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	switch low := strings.ToLower(all); {
+	case strings.Contains(low, "authentication failed"), strings.Contains(low, "could not read username"),
+		strings.Contains(low, "could not read password"), strings.Contains(low, "permission denied"),
+		strings.Contains(low, "terminal prompts disabled"), strings.Contains(low, "http basic: access denied"):
+		return ErrAuth
+	case strings.Contains(low, "not found"), strings.Contains(low, "does not appear to be a git repository"),
+		strings.Contains(low, "does not exist"):
+		return ErrNoRepo
+	case all != "":
+		return errors.New(all)
+	}
+	return err
+}
+
+// follow runs a git command that tells how far it is, as those that talk
+// to a remote do with --progress, and tells progress each line of that.
+// It returns the rest of what git said, which is why it failed when it
+// did. Git writes over its line of progress with a carriage return: each
+// is a line here.
+func follow(cmd *exec.Cmd, progress func(string)) (said string, err error) {
+	stderr, err := cmd.StderrPipe()
+	if err != nil {
+		return "", err
+	}
+	if err := cmd.Start(); err != nil {
+		return "", err
+	}
+	var lines []string
+	scan := bufio.NewScanner(stderr)
+	scan.Split(func(data []byte, atEOF bool) (int, []byte, error) {
+		if i := bytes.IndexAny(data, "\r\n"); i >= 0 {
+			return i + 1, data[:i], nil
+		}
+		if atEOF && len(data) > 0 {
+			return len(data), data, nil
+		}
+		return 0, nil, nil
+	})
+	for scan.Scan() {
+		line := strings.TrimSpace(scan.Text())
+		if line == "" {
+			continue
+		}
+		if strings.Contains(line, "%") || strings.HasPrefix(line, "Cloning into") {
+			if progress != nil {
+				progress(line)
+			}
+			continue
+		}
+		lines = append(lines, line)
+	}
+	io.Copy(io.Discard, stderr)
+	return strings.Join(lines, "\n"), cmd.Wait()
+}

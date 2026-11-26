@@ -1,0 +1,1209 @@
+// Package app is Catree's window for one repository: the refs on the
+// left, the commit graph in the middle, and the commit selected on the
+// right, whose files open as diffs in place of the graph. The graph's
+// first row is the changes not yet committed, when there are any, and
+// selecting it turns the right panel into the staging area. What the app
+// does to the repository is kept in a log, and undone from the toolbar.
+package app
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo/i18n"
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
+
+	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/graph"
+	"github.com/vulcanshen/catree/internal/oplog"
+	"github.com/vulcanshen/catree/internal/settings"
+	"github.com/vulcanshen/catree/internal/theme"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// wipKey names the row of uncommitted changes, where commits have hashes.
+const wipKey = "\x00wip"
+
+// An App is the state of the window.
+type App struct {
+	// Go runs work off the UI thread, and Post runs what it found on it.
+	// Both run at once by default, as tests want; the window sets them.
+	Go   func(func())
+	Post func(func())
+
+	// Settings are the user's choices, and OnSettings is called when the
+	// window changes them, to keep them.
+	Settings    settings.Settings
+	OnSettings  func(settings.Settings)
+	settingsUI  bool // the dialog is open
+	settingsTab int  // the page of the dialog shown
+	// Pictures are those of the authors, nil for none but their letters,
+	// and forge is where the repository is hosted, which is asked first.
+	Pictures *Pictures
+	forge    forge.Repo
+	// Accounts are the user's on the hosts, nil for none to set.
+	Accounts *Accounts
+	// OpenURL opens a page in the user's browser.
+	OpenURL func(address string)
+	// The requests to merge that are open on the host, when they were
+	// asked for, and whether they are being.
+	pulls       []forge.Pull
+	pullsAt     time.Time
+	pullsAsking bool
+	progress    string   // how far git says what is under way is
+	viewing     *viewing // the request shown in the right panel, nil for none
+	drafting    drafting // the dialog that opens one
+	// SetLocale shows the app in a language, the system's for "".
+	SetLocale        func(tag string)
+	fonts, codeFonts []string // the families of the system, once asked
+	// Themes are those to choose from: the ones that come with the app,
+	// and after them the user's.
+	Themes []theme.Theme
+	look   look // the theme in use, as the window draws with it
+
+	repo   *git.Repo
+	err    error      // of reading the repository
+	ops    *oplog.Log // what the app did, to undo; nil when it cannot be kept
+	notice string     // why the last undo or redo was refused
+
+	commits []git.Commit
+	rowOf   map[string]int // a commit's place in commits
+	loaded  bool           // every commit is read
+	loading int            // counts the loads, so that an older one stops
+	graph   graph.Graph    // of the uncommitted changes, if any, then the commits
+	namer   graph.Namer    // which branch each commit is on
+	// The line the graph keeps in its first lane: that of the main branch
+	// when all, else that of the ref last chosen in the sidebar, by name,
+	// or of the commit checked out when none was.
+	all    bool
+	pinned string
+	tags   []string // the branches of the graph's tags, by number
+	tagOf  map[string]int32
+	// The color of each branch is its place among the lanes of the theme,
+	// taken as the branch first shows and kept while the window is open:
+	// no two branches have the same, whatever comes and goes.
+	place  map[string]int
+	lanes  []ui.Color // the colors of the theme for branches, as many as places
+	theme  *theme.Theme
+	list   ui.ListState
+	chosen int // the row selected, -1 for none
+
+	head   string            // the commit checked out
+	status []git.StatusEntry // the uncommitted changes
+	wip    bool              // they have a row, the graph's first
+	// Of the fetch in the background: when the last one began, and that
+	// it failed, as for want of a password, which it does not ask for.
+	fetched     time.Time
+	fetchFailed bool
+	fetchErr    string // why, as explain says it
+	refreshing  bool   // Refresh is reading the repository
+	stale       bool   // files changed while it could not read it
+	unwatch     func() // stops the watch of its files, nil without one
+	// doing is the merge, or the like, stopped at conflicts; it has the
+	// row of the changes too, where it is concluded or given up.
+	doing git.Progress
+
+	refs    []git.Ref
+	refsAt  map[string][]git.Ref
+	side    []sideRow
+	sideUI  ui.ListState
+	sideRow int
+
+	detail    *git.Detail
+	detailFor string // the commit the right panel shows, or is reading
+	// peek is a commit the right panel shows that is not the one chosen
+	// in the graph: one of the reflog, which the graph may not have.
+	peek string
+	// screen is what shows in place of the graph: "" for the graph.
+	screen     string
+	pullList   ui.ListState
+	pullAt     int
+	reflog     []git.ReflogEntry
+	reflogErr  error
+	reflogRead bool
+	reflogList ui.ListState
+	reflogAt   int
+	detailErr  error
+	files      ui.ListState
+	fileRow    int
+
+	unstaged, staged       ui.ListState
+	unstagedRow, stagedRow int
+	message                string
+	commitErr              string // what git, or a hook, said of a commit that failed
+	busy                   bool   // staging or committing
+	working                string // what a slow operation is doing, for the toolbar
+	amend, amendWas        bool   // the next commit replaces the last; as of the frame before
+	rewording              reword
+	resetting              hardReset
+	rebasing               *rebaseStep // of the rebase stopped at conflicts
+
+	dialog   branchDialog
+	deleting deletion
+	dropping dropping
+	pending  []func() // what the view chose, to do once it is built
+
+	resolve     *resolving // the file in conflict that replaces the graph
+	resolveLoad int
+	open        *openFile // the file whose diff replaces the graph
+	diff        *editor.DiffState
+	diffBinary  bool
+	// The uncommitted change the diff shows, and its two texts: a part
+	// of it can be staged, or unstaged.
+	openEntry        *git.StatusEntry
+	openStaged       bool
+	diffOld, diffNew string
+	openLoad         func() (before, after string, binary bool, err error)
+	diffErr          error
+
+	copied    string // the commit whose hash the detail's button copied last
+	forcing   bool   // asking whether to push over what the remote has
+	diverged  bool   // asking how to pull, with commits on both sides
+	reworking rework
+	lines     linePick           // of the diff shown
+	widths    map[string]float32 // of what is built by its width, as last laid out
+	search    search             // of the graph
+	palette   palette
+	// Commands are those of the window around the repository, for the
+	// palette, after the repository's own.
+	Commands func() []Command
+	// What replaces the graph, as a diff does: the commits of a file,
+	// over the diff of one, or its lines and who wrote them.
+	history    *history
+	historyPct float32
+	blame      *blame
+
+	sidebarW  float32
+	terminal  termPane
+	centerPct float32
+}
+
+// An openFile is the file a diff shows, and where it is seen from.
+type openFile struct {
+	path, oldPath string
+	at            fileAt
+	// What the diff has on its left and on its right, said over them.
+	before, after string
+}
+
+// New returns the window's state for a repository. Load reads it.
+func New(repo *git.Repo) *App {
+	ops, _ := oplog.Open(repo)
+	a := &App{
+		ops: ops, Themes: theme.Builtin(),
+		Go: func(f func()) { f() }, Post: func(f func()) { f() },
+		repo: repo, rowOf: map[string]int{}, refsAt: map[string][]git.Ref{},
+		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1,
+		sidebarW: defaultSidebarW, centerPct: defaultCenterPct, historyPct: defaultHistoryPct, terminal: termPane{pct: defaultTerminalPct},
+	}
+	// How far a fetch, a pull or a push is shows beside what it is.
+	repo.Told = func(line string) {
+		a.Post(func() {
+			if a.working != "" {
+				a.progress = line
+			}
+		})
+	}
+	return a
+}
+
+// Load reads the refs and the uncommitted changes, then the commits,
+// which show as they arrive. Then runs once they are all there.
+func (a *App) Load(then ...func()) {
+	a.loading++
+	load := a.loading
+	a.commits, a.loaded = nil, false
+	clear(a.rowOf)
+	kinds := a.kinds()
+	a.Go(func() {
+		refs, err := a.repo.Refs()
+		status, statusErr := a.repo.Status()
+		head, doing := a.repo.Head(), a.repo.Progress()
+		hosted, _ := forge.Parse(a.repo.RemoteURL(), kinds)
+		a.Post(func() {
+			if load != a.loading {
+				return
+			}
+			if a.forge != hosted {
+				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
+			}
+			a.loadPulls()
+			if a.forge.Host != "" && a.Accounts != nil {
+				a.account(a.forge.Host) // whether the user is signed in there
+			}
+			if err = firstError(err, statusErr); err != nil {
+				a.err = err
+				return
+			}
+			a.err = nil
+			a.setRefs(refs)
+			a.head, a.status, a.wip = head, status, len(status) > 0 || doing.Kind != ""
+			a.setDoing(doing)
+			a.layout()
+			if a.screen == screenReflog {
+				a.loadReflog()
+			}
+		})
+		err = a.repo.Log(func(cs []git.Commit) bool {
+			a.Post(func() {
+				if load != a.loading {
+					return
+				}
+				for _, c := range cs {
+					a.rowOf[c.Hash] = len(a.commits)
+					a.commits = append(a.commits, c)
+					a.addToGraph(c)
+				}
+			})
+			return load == a.loading
+		})
+		a.Post(func() {
+			if load != a.loading {
+				return
+			}
+			a.loaded = true
+			if err != nil {
+				a.err = err
+			}
+			for _, fn := range then {
+				fn()
+			}
+		})
+	})
+}
+
+func firstError(errs ...error) error {
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// layout lays the graph out anew: the uncommitted changes, as a commit to
+// come on HEAD, then the commits.
+func (a *App) layout() {
+	a.graph, a.namer = graph.Graph{}, graph.Namer{}
+	a.tags, a.tagOf = nil, map[string]int32{}
+	a.graph.Pin(a.pin())
+	for _, ref := range a.refs {
+		if ref.Kind == git.Branch || ref.Kind == git.Remote {
+			a.namer.Tip(ref.Hash, ref.Name, ref.Kind == git.Remote)
+		}
+	}
+	if a.wip {
+		// On the branch of the commit they will be committed on.
+		var parents []string
+		key := graph.Unnamed(wipKey)
+		if a.head != "" {
+			parents = []string{a.head}
+			if on := a.namer.Of(a.head); on != "" {
+				key = on
+			} else {
+				key = graph.Unnamed(a.head)
+			}
+		}
+		tag := a.tagFor(key)
+		a.graph.Add(wipKey, parents, tag, []int32{tag})
+	}
+	for _, c := range a.commits {
+		a.addToGraph(c)
+	}
+}
+
+// pin returns the commit whose line the graph keeps in its first lane:
+// the uncommitted changes, when they are on top of it.
+func (a *App) pin() string {
+	hash := a.head
+	if a.all {
+		hash = ""
+		// The main branch, or a remote's when there is none here.
+		for _, kind := range []git.RefKind{git.Remote, git.Branch} {
+			for _, ref := range a.refs {
+				name := ref.Name
+				if kind == git.Remote {
+					_, name, _ = strings.Cut(name, "/")
+				}
+				if ref.Kind == kind && theme.Trunk(name) {
+					hash = ref.Hash
+				}
+			}
+		}
+	} else if a.pinned != "" {
+		for _, ref := range a.refs {
+			if ref.Name == a.pinned && ref.Kind != git.Stash {
+				hash = ref.Hash
+			}
+		}
+	}
+	if a.wip && hash != "" && hash == a.head {
+		return wipKey
+	}
+	return hash
+}
+
+// showLine keeps the line of a ref in the first lane of the graph, as
+// the sidebar chooses it.
+func (a *App) showLine(ref git.Ref) {
+	if ref.Kind == git.Stash || a.pinned == ref.Name {
+		return
+	}
+	a.pinned = ref.Name
+	if !a.all {
+		a.layout()
+	}
+}
+
+// setAll shows the graph with the main branch in its first lane, or with
+// the line chosen in the sidebar.
+func (a *App) setAll(all bool) {
+	if a.all != all {
+		a.all = all
+		a.layout()
+	}
+}
+
+// addToGraph lays a commit out below those of the graph, on its branch.
+func (a *App) addToGraph(c git.Commit) {
+	key, paths := a.namer.Next(c.Hash, c.Parents, c.Subject)
+	tags := make([]int32, len(paths))
+	for i, p := range paths {
+		tags[i] = a.tagFor(p)
+	}
+	a.graph.Add(c.Hash, c.Parents, a.tagFor(key), tags)
+}
+
+// tagFor returns the number the graph knows a branch by.
+func (a *App) tagFor(key string) int32 {
+	if tag, ok := a.tagOf[key]; ok {
+		return tag
+	}
+	if a.tagOf == nil {
+		a.tagOf = map[string]int32{}
+	}
+	tag := int32(len(a.tags))
+	a.tags, a.tagOf[key] = append(a.tags, key), tag
+	return tag
+}
+
+// color returns the color of a tag of the graph: that of its branch.
+func (a *App) color(tag int32) ui.Color {
+	if tag < 0 || int(tag) >= len(a.tags) {
+		return a.branchColor("")
+	}
+	return a.branchColor(a.tags[tag])
+}
+
+// branchColor returns the color of a branch: one no other branch has,
+// the next of the theme the first time the branch is asked for, and made
+// then if the theme has not that many. The main branch has the first.
+func (a *App) branchColor(key string) ui.Color {
+	if a.theme == nil {
+		return ui.Hex("#4c9aff")
+	}
+	if a.place == nil {
+		a.place = map[string]int{"": 0}
+	}
+	at, ok := a.place[key]
+	if !ok {
+		if theme.Trunk(key) {
+			at = 0
+		} else {
+			// The first is the main branch's, whether there is one or not.
+			at = 1
+			for _, used := range a.place {
+				at = max(at, used+1)
+			}
+		}
+		a.place[key] = at
+	}
+	if at >= len(a.lanes) {
+		a.lanes = a.theme.Lanes(at + 8) // some ahead, not to make them one by one
+	}
+	return a.lanes[at]
+}
+
+// refColor returns the color of a branch, a remote's being that of the
+// branch of its name.
+func (a *App) refColor(ref git.Ref) ui.Color {
+	name := ref.Name
+	if ref.Kind == git.Remote {
+		if _, rest, ok := strings.Cut(name, "/"); ok {
+			name = rest
+		}
+	}
+	return a.branchColor(name)
+}
+
+// offset is how many rows come before the commits'.
+func (a *App) offset() int {
+	if a.wip {
+		return 1
+	}
+	return 0
+}
+
+// commitAt returns the commit of a row, nil for the uncommitted changes'.
+func (a *App) commitAt(row int) *git.Commit {
+	if i := row - a.offset(); i >= 0 && i < len(a.commits) {
+		return &a.commits[i]
+	}
+	return nil
+}
+
+// onWIP reports whether the row of uncommitted changes is selected.
+func (a *App) onWIP() bool { return a.wip && a.chosen == 0 }
+
+func (a *App) setRefs(refs []git.Ref) {
+	a.refs = refs
+	clear(a.refsAt)
+	a.side = a.side[:0]
+	last := git.RefKind(255)
+	for i := range refs {
+		ref := &refs[i]
+		if ref.Kind != git.Stash {
+			a.refsAt[ref.Hash] = append(a.refsAt[ref.Hash], *ref)
+		}
+		if ref.Kind != last {
+			last = ref.Kind
+			a.side = append(a.side, sideRow{kind: ref.Kind})
+		}
+		a.side = append(a.side, sideRow{ref: ref})
+	}
+}
+
+// Refresh reads the uncommitted changes again, as when the window comes
+// to the front after files changed outside it.
+func (a *App) Refresh() {
+	if a.refreshing || a.busy {
+		// What changed meanwhile is read at the next tick.
+		a.stale = true
+		return
+	}
+	a.refreshing, a.stale = true, false
+	a.Go(func() {
+		status, err := a.repo.Status()
+		head, doing := a.repo.Head(), a.repo.Progress()
+		refs, refsErr := a.repo.Refs()
+		a.Post(func() {
+			a.refreshing = false
+			if err != nil || a.busy {
+				return
+			}
+			if head != a.head || (refsErr == nil && a.loaded && !slices.Equal(refs, a.refs)) {
+				// Commits were made, or branches moved, outside the app.
+				a.reload(a.chosenHash())
+				return
+			}
+			a.setDoing(doing)
+			a.setStatus(status)
+			a.followFile()
+		})
+	})
+}
+
+// followFile shows again the diff of an uncommitted change whose file
+// was written since, as in an editor: with what it holds now, or closed
+// when the change is no more.
+func (a *App) followFile() {
+	e, load, file := a.openEntry, a.openLoad, a.open
+	if e == nil || load == nil || a.diff == nil {
+		return
+	}
+	still := false
+	for _, now := range a.status {
+		if now.Path == e.Path && ((a.openStaged && now.Staged != 0) || (!a.openStaged && now.Unstaged != 0)) {
+			still = true
+		}
+	}
+	if !still {
+		a.closeDiff()
+		return
+	}
+	a.Go(func() {
+		before, after, _, err := load()
+		a.Post(func() {
+			if err != nil || a.open != file || (before == a.diffOld && after == a.diffNew) {
+				return
+			}
+			a.reopen(e.Path, a.openStaged)
+		})
+	})
+}
+
+// setStatus shows the uncommitted changes, whose row comes and goes with
+// them, the selection staying on the commit it was on.
+func (a *App) setStatus(status []git.StatusEntry) {
+	a.status = status
+	if wip := len(status) > 0 || a.doing.Kind != ""; wip != a.wip {
+		switch {
+		case wip && a.chosen >= 0:
+			a.choose(a.chosen + 1)
+		case !wip && a.chosen == 0:
+			a.choose(-1)
+			a.closeDiff()
+		case !wip:
+			a.choose(a.chosen - 1)
+		}
+		a.wip = wip
+		a.layout()
+		a.showDetail()
+	}
+}
+
+// choose selects a row, -1 for none, telling the list that the app chose
+// it: the list otherwise keeps the choice on the item it chose last.
+func (a *App) choose(row int) {
+	a.chosen = row
+	a.list.Choose(row)
+}
+
+// reveal selects a commit and scrolls the graph to it, if it is loaded.
+func (a *App) reveal(hash string) {
+	i, ok := a.rowOf[hash]
+	if !ok {
+		return
+	}
+	a.closeDiff()
+	a.peek = ""
+	a.choose(i + a.offset())
+	a.list.ScrollTo(a.chosen, ui.Center)
+	a.showDetail()
+}
+
+// showDetail reads the selected commit for the right panel, or the one
+// looked at from outside the graph.
+func (a *App) showDetail() {
+	hash := a.peek
+	if hash == "" {
+		c := a.commitAt(a.chosen)
+		if c == nil {
+			a.detail, a.detailFor, a.detailErr = nil, "", nil
+			return
+		}
+		hash = c.Hash
+	}
+	if hash == a.detailFor {
+		return
+	}
+	a.detail, a.detailFor, a.detailErr = nil, hash, nil
+	a.files, a.fileRow = ui.ListState{}, -1
+	a.Go(func() {
+		d, err := a.repo.Detail(hash)
+		a.Post(func() {
+			if a.detailFor == hash {
+				a.detail, a.detailErr = d, err
+			}
+		})
+	})
+}
+
+// openCommitFile shows the diff of a file of the selected commit.
+func (a *App) openCommitFile(fc git.FileChange) {
+	d := a.detail
+	a.openEntry, a.history, a.blame = nil, nil, nil
+	a.openDiff(openFile{fc.Path, fc.OldPath, commitFile(d.Hash, fc), locales.DiffBeforeCommit(), locales.DiffAtCommit(d.Hash[:7])}, func() (before, after string, binary bool, err error) {
+		var binBefore, binAfter bool
+		if fc.Status != 'A' && len(d.Parents) > 0 {
+			path := fc.Path
+			if fc.OldPath != "" {
+				path = fc.OldPath
+			}
+			before, binBefore, err = a.repo.File(d.Parents[0], path)
+		}
+		if err == nil && fc.Status != 'D' {
+			after, binAfter, err = a.repo.File(d.Hash, fc.Path)
+		}
+		return before, after, binBefore || binAfter, err
+	})
+}
+
+// openChange shows the diff of an uncommitted change: what is staged
+// against HEAD, or the work tree against what is staged.
+func (a *App) openChange(e git.StatusEntry, staged bool) {
+	if e.Unstaged == 'U' && !staged {
+		a.openConflict(e)
+		return
+	}
+	a.openChangeDiff(e, staged)
+}
+
+func (a *App) openChangeDiff(e git.StatusEntry, staged bool) {
+	a.resolve, a.history, a.blame = nil, nil, nil
+	a.openEntry, a.openStaged = &e, staged
+	head := a.head
+	// The work tree against what is staged, which is the last commit's
+	// when nothing of the file is.
+	before, after := locales.DiffLastCommit(), locales.DiffWorkFile()
+	switch {
+	case staged:
+		after = locales.DiffStaged()
+	case e.Staged != 0:
+		before = locales.DiffStaged()
+	}
+	a.openDiff(openFile{e.Path, e.OldPath, changedFile(e), before, after}, func() (before, after string, binary bool, err error) {
+		var binBefore, binAfter bool
+		if staged {
+			if e.Staged != 'A' && head != "" {
+				path := e.Path
+				if e.OldPath != "" {
+					path = e.OldPath
+				}
+				before, binBefore, err = a.repo.File(head, path)
+			}
+			if err == nil && e.Staged != 'D' {
+				after, binAfter, err = a.repo.IndexFile(e.Path)
+			}
+		} else {
+			switch e.Unstaged {
+			case '?':
+			case 'U':
+				// In conflict: our side, against the file with both.
+				before, binBefore, _ = a.repo.File(":2", e.Path)
+			default:
+				before, binBefore, err = a.repo.IndexFile(e.Path)
+			}
+			if err == nil && e.Unstaged != 'D' {
+				after, binAfter, err = a.repo.WorkFile(e.Path)
+			}
+		}
+		return before, after, binBefore || binAfter, err
+	})
+}
+
+// openDiff shows a diff in place of the graph, of the texts load reads.
+func (a *App) openDiff(of openFile, load func() (before, after string, binary bool, err error)) {
+	file := &of
+	a.openLoad = load
+	a.lines = linePick{}
+	a.open, a.diff, a.diffBinary, a.diffErr = file, nil, false, nil
+	a.Go(func() {
+		before, after, binary, err := load()
+		a.Post(func() {
+			if a.open != file {
+				return // another file was opened meanwhile, or this one closed
+			}
+			switch {
+			case err != nil:
+				a.diffErr = err
+			case binary:
+				a.diffBinary = true
+			default:
+				lang := editor.LanguageFor(of.path)
+				buffer := func(text string) *editor.Buffer {
+					b := editor.NewBuffer(text)
+					b.SetLanguage(lang)
+					return b
+				}
+				a.diff = &editor.DiffState{Old: buffer(before), New: buffer(after)}
+				a.styleDiff()
+				a.diffOld, a.diffNew = before, after
+				if a.partly() {
+					a.diff.HunkActions, a.diff.RenderHunkActions = true, a.hunkActions
+				}
+			}
+		})
+	})
+}
+
+func (a *App) closeDiff() {
+	a.open, a.diff, a.diffBinary, a.diffErr = nil, nil, false, nil
+	a.openEntry = nil
+	a.resolve, a.history, a.blame = nil, nil, nil
+	a.resolveLoad++
+	a.fileRow, a.unstagedRow, a.stagedRow = -1, -1, -1
+}
+
+// change runs a git command that changes the index, then shows the
+// uncommitted changes as it left them.
+func (a *App) change(do func() error) {
+	if a.busy {
+		return
+	}
+	a.busy = true
+	a.closeDiff()
+	a.Go(func() {
+		err := do()
+		status, statusErr := a.repo.Status()
+		doing := a.repo.Progress()
+		a.Post(func() {
+			a.busy = false
+			a.commitErr = ""
+			if err = firstError(err, statusErr); err != nil {
+				a.commitErr = err.Error()
+				return
+			}
+			a.setDoing(doing)
+			a.setStatus(status)
+		})
+	})
+}
+
+// canCommit reports whether something is staged and the message says
+// something.
+func (a *App) canCommit() bool {
+	if a.doing.Kind == "rebase" {
+		return !a.busy && a.conflicts() == 0
+	}
+	if a.busy || strings.TrimSpace(a.message) == "" || a.conflicts() > 0 {
+		return false
+	}
+	for _, e := range a.status {
+		if e.Staged != 0 {
+			return true
+		}
+	}
+	// What is under way is concluded by a commit, even one of nothing;
+	// amending may change the message alone.
+	return a.doing.Kind != "" || (a.amend && a.head != "")
+}
+
+// conflicts counts the files still in conflict.
+func (a *App) conflicts() int {
+	n := 0
+	for _, e := range a.status {
+		if e.Unstaged == 'U' {
+			n++
+		}
+	}
+	return n
+}
+
+// setDoing notes what is stopped halfway, and offers git's message for
+// the commit that concludes it, once, if none is being written.
+func (a *App) setDoing(doing git.Progress) {
+	if doing.Kind != "" && a.doing.Kind == "" && strings.TrimSpace(a.message) == "" {
+		a.message = doing.Message
+	}
+	a.doing = doing
+}
+
+// abort gives up what is stopped halfway.
+func (a *App) abort() {
+	a.message, a.commitErr, a.rebasing = "", "", nil
+	a.operate("", "", "", a.repo.Abort)
+}
+
+// commit commits what is staged, then shows the new commit: selected,
+// unless changes are left, whose row stays selected.
+func (a *App) commit() {
+	if !a.canCommit() {
+		return
+	}
+	a.busy = true
+	message := a.message
+	subject, _, _ := strings.Cut(strings.TrimSpace(message), "\n")
+	// The commit that concludes a merge is undone as the merge is: back
+	// to before it, the work tree too, not with its result left staged.
+	kind, do := "commit", func() error { return a.repo.Commit(message) }
+	switch {
+	case a.doing.Kind != "":
+		kind = "conclude"
+	case a.amend && a.head != "":
+		kind, do = "amend", func() error { return a.repo.Amend(message, false) }
+	}
+	a.Go(func() {
+		err := a.record(kind, subject, do)
+		a.Post(func() {
+			a.busy = false
+			if err != nil {
+				a.commitErr = err.Error()
+				return
+			}
+			a.message, a.commitErr, a.amend = "", "", false
+			a.reload("")
+		})
+	})
+}
+
+// record runs an operation and keeps where it took the refs from and to,
+// so that it can be undone; an operation without a kind is not kept. It
+// runs off the UI thread.
+func (a *App) record(kind, label string, do func() error) error {
+	if a.ops == nil || kind == "" {
+		return do()
+	}
+	before, snapErr := oplog.Take(a.repo)
+	if err := do(); err != nil {
+		return err
+	}
+	if after, err := oplog.Take(a.repo); err == nil && snapErr == nil {
+		a.ops.Record(kind, label, before, after)
+	}
+	return nil
+}
+
+// reload reads the repository again after an operation, then selects the
+// commit to keep, if it is still there, or what the operation left: the
+// uncommitted changes if there are any, else HEAD.
+func (a *App) reload(keep string) {
+	a.closeDiff()
+	a.detailFor, a.notice = "", ""
+	a.Load(func() {
+		if _, ok := a.rowOf[keep]; ok {
+			a.reveal(keep)
+		} else if a.wip {
+			a.choose(0)
+			a.showDetail()
+		} else {
+			a.reveal(a.head)
+		}
+	})
+}
+
+// Undo takes back the last operation, and Redo does again the one last
+// undone.
+func (a *App) Undo() { a.step((*oplog.Log).Undo) }
+func (a *App) Redo() { a.step((*oplog.Log).Redo) }
+
+func (a *App) step(move func(*oplog.Log) error) {
+	if a.ops == nil || a.busy || a.doing.Kind != "" {
+		return
+	}
+	a.busy = true
+	a.Go(func() {
+		err := move(a.ops)
+		a.Post(func() {
+			a.busy = false
+			a.reload("")
+			switch {
+			case errors.Is(err, oplog.ErrChangedOutside):
+				a.notice = locales.UndoChangedOutside()
+			case errors.Is(err, oplog.ErrGone):
+				a.notice = locales.UndoGone()
+			case errors.Is(err, oplog.ErrLocalChanges):
+				a.notice = locales.UndoLocalChanges()
+			case errors.Is(err, oplog.ErrStashed):
+				a.notice = locales.UndoStashed()
+			case err != nil:
+				a.notice = err.Error()
+			}
+		})
+	})
+}
+
+// describe names a step for the buttons that undo and redo it.
+func describe(s *oplog.Step) string { return describeIn(locales.In(i18n.Locale()), s) }
+
+// describeIn names a step in a language.
+func describeIn(m locales.Messages, s *oplog.Step) string {
+	switch s.Kind {
+	case "commit", "conclude":
+		return m.OpCommit(s.Label)
+	case "amend":
+		return m.OpAmend(s.Label)
+	case "rebase":
+		return m.OpRebase(s.Label)
+	case "reset soft", "reset mixed", "reset hard":
+		return m.OpReset(s.Label)
+	case "checkout":
+		return m.OpCheckout(s.Label)
+	case "create branch":
+		return m.OpCreateBranch(s.Label)
+	case "delete branch":
+		return m.OpDeleteBranch(s.Label)
+	case "rename branch":
+		return m.OpRenameBranch(s.Label)
+	case "create tag":
+		return m.OpCreateTag(s.Label)
+	case "delete tag":
+		return m.OpDeleteTag(s.Label)
+	case "pull":
+		return m.OpPull(s.Label)
+	case "merge":
+		return m.OpMerge(s.Label)
+	case "cherry-pick":
+		return m.OpCherryPick(s.Label)
+	case "revert":
+		return m.OpRevert(s.Label)
+	case "discard":
+		if s.Label == "" {
+			return m.OpDiscardAll()
+		}
+		return m.OpDiscard(s.Label)
+	case "fetch":
+		return m.OpFetch()
+	}
+	return s.Kind
+}
+
+// toolbar is the row over the panels.
+func (a *App) toolbar(c *ui.Context) {
+	t := c.Theme()
+	var last, next *oplog.Step
+	if a.ops != nil {
+		last, next = a.ops.Last(), a.ops.Next()
+	}
+	// Not from the terminal: what is typed there is the shell's.
+	if !a.terminal.focused {
+		if c.Shortcut(ui.Cmd, ui.KeyZ) {
+			a.Undo()
+		}
+		if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyZ) {
+			a.Redo()
+		}
+	}
+	if c.Shortcut(ui.Ctrl, ui.KeyBackquote) {
+		a.later(a.toggleTerminal)
+	}
+	if c.Shortcut(ui.Ctrl|ui.Shift, ui.KeyBackquote) {
+		a.later(a.maximizeTerminal)
+	}
+	bar := ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).FillWidth()
+	// Its buttons with their words, and what the bar says between them.
+	if w := a.widthOf(c, bar, "toolbar"); w > 0 {
+		compactTools = w < fs(12*78+160)
+	}
+	bar.Children(func() {
+		undo, redo := locales.UndoNothing(), locales.RedoNothing()
+		if last != nil {
+			undo = locales.UndoTooltip(describe(last))
+		}
+		if next != nil {
+			redo = locales.RedoTooltip(describe(next))
+		}
+		// Not in the middle of a merge: it is concluded or given up first.
+		free := !a.busy && a.doing.Kind == ""
+		if toolButton(c, iconUndo, locales.UndoButton(), undo, last != nil && free) {
+			a.Undo()
+		}
+		if toolButton(c, iconRedo, locales.RedoButton(), redo, next != nil && free) {
+			a.Redo()
+		}
+		ui.Divider(c).Vertical()
+		if toolButton(c, iconFetch, locales.FetchButton(), locales.FetchTooltip(), !a.busy, a.moving(locales.Fetching(), moveTurn)) {
+			a.fetch()
+		}
+		if toolButton(c, iconPull, locales.PullButton(), locales.PullTooltip(), !a.busy, a.moving(locales.Pulling(), moveDown)) {
+			a.pull()
+		}
+		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), !a.busy, a.moving(locales.Pushing(), moveUp)) {
+			a.push()
+		}
+		ui.Divider(c).Vertical()
+		if toolButton(c, iconStash, locales.StashButton(), locales.StashTooltip(), a.wip && free) {
+			a.stash()
+		}
+		last := a.lastStash()
+		if toolButton(c, iconPop, locales.PopButton(), locales.PopTooltip(), last != "" && !a.busy) {
+			a.popStash(last)
+		}
+		ui.Divider(c).Vertical()
+		// What shows in place of the graph, and the graph again.
+		if screenButton(c, iconPull2, a.pullsName(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls) {
+			a.later(func() { a.show(screenPulls) })
+		}
+		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog) {
+			a.later(func() { a.show(screenReflog) })
+		}
+		if a.notice != "" {
+			ui.Text(c, a.notice).TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(2)
+		} else if a.working != "" {
+			// What is under way, and how far git says it is.
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).Shrink(1).Basis(0).Children(func() {
+				ui.Text(c, a.working).TextColor(t.TextMuted).Shrink(0).SingleLine()
+				if a.progress != "" {
+					ui.Text(c, a.progress).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).SingleLine()
+				}
+			})
+		} else {
+			ui.Spacer(c)
+		}
+		if toolButton(c, iconCommands, locales.PaletteButton(), locales.PaletteTooltip(), true) {
+			a.openPalette()
+		}
+		if toolButton(c, iconTerminal, locales.TerminalButton(), locales.TerminalTooltip(), true) {
+			a.later(a.toggleTerminal)
+		}
+	})
+	ui.Divider(c)
+}
+
+// Where the dividers between the panes are until they are dragged, and
+// after a double click on them: the width of the sidebar, and what the
+// graph, a file's commits and the panels above the terminal have of the
+// room they share, in hundredths.
+const (
+	defaultSidebarW    = 220
+	defaultCenterPct   = 70
+	defaultHistoryPct  = 38
+	defaultTerminalPct = 62
+)
+
+// moving is how the icon of a button moves: as move says while what is
+// under way is what the button started, and not at all otherwise.
+func (a *App) moving(working, move string) string {
+	if a.working == working {
+		return move
+	}
+	return ""
+}
+
+// OpenSettings opens the dialog of the settings.
+func (a *App) OpenSettings() { a.settingsUI = true }
+
+// A look is a theme as the window draws with it.
+type look struct {
+	name    string
+	text    string        // the font, the size and the font of code it was made for
+	ui      *ui.Theme     // of the widgets
+	list    *ui.Theme     // of the lists, whose chosen row is filled lightly
+	editor  *editor.Theme // of the diffs
+	sidebar ui.Color      // behind the sidebar
+}
+
+// useTheme makes the window draw with the theme of the settings, or the
+// one that follows the system's appearance, which the frame's own theme
+// tells until it is replaced.
+func (a *App) useTheme(c *ui.Context) {
+	th := theme.Find(a.Themes, a.Settings.Theme, c.Theme().Dark)
+	if th == nil {
+		return
+	}
+	set := a.Settings
+	text := fmt.Sprint(set.Font, "|", set.FontSize, "|", set.CodeFont)
+	if th.Name != a.look.name || text != a.look.text {
+		if th.Name != a.look.name {
+			a.theme, a.lanes = th, nil
+		}
+		a.look = look{name: th.Name, text: text, ui: th.UI(), list: th.List(), editor: th.Editor(), sidebar: th.Sidebar()}
+		// The text of the settings, in the widgets and the lists; what
+		// the app sizes itself follows by the same measure.
+		base := a.look.ui.FontSize
+		if base == 0 {
+			base = c.Theme().FontSize
+		}
+		textScale, codeFamily = 1, "monospace"
+		for _, u := range []*ui.Theme{a.look.ui, a.look.list} {
+			u.Font = set.Font
+			if set.FontSize > 0 {
+				u.FontSize = set.FontSize
+			}
+		}
+		if set.FontSize > 0 && base > 0 {
+			textScale = set.FontSize / base
+		}
+		if set.CodeFont != "" {
+			codeFamily = set.CodeFont
+		}
+		a.styleDiff()
+	}
+	c.SetTheme(a.look.ui)
+}
+
+// styleDiff gives the diff shown the theme's colors and the settings'
+// font for code, at the size of the text.
+func (a *App) styleDiff() {
+	if a.diff == nil {
+		return
+	}
+	a.diff.Theme = a.look.editor
+	a.diff.Font = ui.Font{}
+	if a.Settings.CodeFont != "" || a.Settings.FontSize > 0 {
+		a.diff.Font = ui.Font{Family: mono(), Size: a.Settings.FontSize}
+	}
+}
+
+// inList is a column with the lists' theme, for a list.
+func (a *App) inList(c *ui.Context) ui.Element {
+	if a.look.list == nil {
+		return ui.Column(c)
+	}
+	return ui.Themed(c, a.look.list)
+}
+
+// View builds the window of one repository.
+func (a *App) View(c *ui.Context) {
+	a.useTheme(c)
+	a.body(c)
+}
+
+// body builds the repository, in the theme set.
+func (a *App) body(c *ui.Context) {
+	if a.err != nil && len(a.commits) == 0 {
+		t := c.Theme()
+		ui.Column(c).Fill().Center().Gap(8).Padding(24).Children(func() {
+			ui.Text(c, locales.ErrorOpen()).FontSize(fs(16)).Bold()
+			ui.Text(c, a.err.Error()).TextColor(t.TextMuted).Selectable()
+		})
+		return
+	}
+	// Escape in the terminal is its program's.
+	if (a.open != nil || a.history != nil || a.blame != nil) && !a.terminal.focused && c.Shortcut(0, ui.KeyEscape) {
+		a.closeDiff()
+	} else if a.screen != "" && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
+		a.screen = ""
+	}
+	ui.Column(c).Fill().Children(func() {
+		a.toolbar(c)
+		if a.terminal.open && a.terminal.max {
+			ui.Column(c).Grow(1).FillWidth().Children(func() { a.terminalView(c) })
+		} else if a.terminal.open {
+			ui.SplitVerticalPercent(c, &a.terminal.pct,
+				func() { a.panels(c).Fill() },
+				func() { a.terminalView(c) },
+			).SplitReset(defaultTerminalPct).Grow(1).FillWidth()
+		} else {
+			a.panels(c).Grow(1).FillWidth()
+		}
+	})
+	a.branchDialogView(c)
+	a.deletionView(c)
+	a.reworkView(c)
+	a.forceView(c)
+	a.divergedView(c)
+	a.draftView(c)
+	a.rewordView(c)
+	a.hardResetView(c)
+	a.droppingView(c)
+	a.settingsView(c)
+	a.paletteView(c)
+	a.runPending()
+}
+
+// panels are the sidebar, the graph or a diff, and the right panel.
+func (a *App) panels(c *ui.Context) ui.Element {
+	return ui.Split(c, &a.sidebarW,
+		func() { a.inList(c).Fill().Background(a.look.sidebar).Children(func() { a.sidebar(c) }) },
+		func() {
+			ui.SplitPercent(c, &a.centerPct,
+				func() {
+					switch {
+					case a.resolve != nil:
+						a.conflictView(c)
+					case a.history != nil:
+						a.historyView(c)
+					case a.blame != nil:
+						a.blameView(c)
+					case a.open != nil:
+						a.diffView(c)
+					case a.screen == screenPulls:
+						a.pullsView(c)
+					case a.screen == screenReflog:
+						a.reflogView(c)
+					default:
+						ui.Column(c).Fill().Children(func() {
+							a.graphBar(c)
+							a.inList(c).Grow(1).FillWidth().Children(func() { a.graphView(c) })
+						})
+					}
+				},
+				func() {
+					if a.viewing != nil {
+						a.pullView(c)
+					} else if a.peek == "" && a.onWIP() {
+						a.stagingView(c)
+					} else {
+						a.detailView(c)
+					}
+				},
+			).SplitReset(defaultCenterPct).Fill()
+		},
+	).SplitReset(defaultSidebarW)
+}

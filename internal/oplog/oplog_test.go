@@ -1,0 +1,295 @@
+package oplog_test
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/internal/oplog"
+)
+
+type fixture struct {
+	t   *testing.T
+	s   *gittest.Repo
+	r   *git.Repo
+	log *oplog.Log
+}
+
+func open(t *testing.T, s *gittest.Repo) *fixture {
+	t.Helper()
+	r, err := git.Open(s.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l, err := oplog.Open(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &fixture{t, s, r, l}
+}
+
+// step records what do does to the repository as a step.
+func (f *fixture) step(kind string, do func()) {
+	f.t.Helper()
+	before, err := oplog.Take(f.r)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	do()
+	after, err := oplog.Take(f.r)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	if err := f.log.Record(kind, kind, before, after); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func (f *fixture) undo() {
+	f.t.Helper()
+	if err := f.log.Undo(); err != nil {
+		f.t.Fatalf("undo: %v", err)
+	}
+}
+
+func (f *fixture) redo() {
+	f.t.Helper()
+	if err := f.log.Redo(); err != nil {
+		f.t.Fatalf("redo: %v", err)
+	}
+}
+
+func (f *fixture) want(what, got, want string) {
+	f.t.Helper()
+	if got != want {
+		f.t.Errorf("%s: %q, want %q", what, got, want)
+	}
+}
+
+func TestUndoAndRedoACommit(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	s := f.s
+	old := s.Git("rev-parse", "HEAD")
+	s.Write("README.md", "# Not committed\n") // a change the step leaves alone
+	var made string
+	f.step("commit", func() {
+		s.Write("new.txt", "new\n")
+		s.Git("add", "new.txt")
+		s.Git("commit", "-q", "-m", "Add new")
+		made = s.Git("rev-parse", "HEAD")
+	})
+
+	// Undone, what it committed is staged again, as before it was made,
+	// and what was not committed is as it was.
+	f.undo()
+	f.want("HEAD after undo", s.Git("rev-parse", "HEAD"), old)
+	f.want("branch after undo", s.Git("symbolic-ref", "HEAD"), "refs/heads/main")
+	f.want("status after undo", s.Git("status", "--porcelain"), "M README.md\nA  new.txt")
+	if f.log.Last() != nil || f.log.Next() == nil {
+		t.Error("the step is not the one to redo")
+	}
+
+	f.redo()
+	f.want("HEAD after redo", s.Git("rev-parse", "HEAD"), made)
+	f.want("branch after redo", s.Git("symbolic-ref", "HEAD"), "refs/heads/main")
+	f.want("status after redo", s.Git("status", "--porcelain"), "M README.md")
+}
+
+func TestTheLogIsInvisibleToGit(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	f.step("commit", func() { f.s.Commit("Add new", "new.txt", "new\n") })
+	if got := f.s.Git("status", "--porcelain", "--ignored=no"); got != "" {
+		t.Errorf("status shows %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(f.s.Dir, ".catree", "oplog.json")); err != nil {
+		t.Error(err)
+	}
+	if entries, _ := os.ReadDir(filepath.Join(f.s.Dir, ".git")); len(entries) == 0 {
+		t.Fatal("no .git")
+	}
+	if got := f.s.Git("for-each-ref", "--format=%(refname)"); got != "refs/heads/feature\nrefs/heads/main\nrefs/tags/v1" {
+		t.Errorf("refs: %q", got)
+	}
+
+	// It is read back when the repository is opened again.
+	again := open(t, f.s)
+	if len(again.log.Steps) != 1 || again.log.Done != 1 || again.log.Last().Kind != "commit" {
+		t.Errorf("read back %+v", again.log.Steps)
+	}
+}
+
+func TestUndoRefusesToOverwriteChanges(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	s := f.s
+	f.step("reset", func() { s.Commit("Change the notes", "NOTES.txt", "changed\n") })
+	head := s.Git("rev-parse", "HEAD")
+	s.Write("NOTES.txt", "changed again, not committed\n")
+
+	if err := f.log.Undo(); !errors.Is(err, oplog.ErrLocalChanges) {
+		t.Fatalf("undo: %v", err)
+	}
+	f.want("HEAD", s.Git("rev-parse", "HEAD"), head)
+	f.want("branch", s.Git("symbolic-ref", "HEAD"), "refs/heads/main")
+	f.want("status", s.Git("status", "--porcelain"), "M NOTES.txt")
+	if f.log.Last() == nil {
+		t.Error("the step is no longer the one to undo")
+	}
+}
+
+// Changes made after a commit are no reason not to undo it: they stay,
+// on top of what the commit had, which is staged again.
+func TestUndoingACommitKeepsLaterChanges(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	s := f.s
+	f.step("commit", func() { s.Commit("Change the notes", "NOTES.txt", "changed\n") })
+	s.Write("NOTES.txt", "changed again, not committed\n")
+	f.undo()
+	f.want("status", s.Git("status", "--porcelain"), "MM NOTES.txt")
+	f.want("staged", s.Git("show", ":NOTES.txt"), "changed")
+	if text, _ := os.ReadFile(filepath.Join(s.Dir, "NOTES.txt")); string(text) != "changed again, not committed\n" {
+		t.Errorf("the work tree has %q", text)
+	}
+	f.redo()
+	f.want("status after redo", s.Git("status", "--porcelain"), "M NOTES.txt")
+}
+
+func TestUndoRefusesAfterChangesOutside(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	f.step("commit", func() { f.s.Commit("Add new", "new.txt", "new\n") })
+	f.s.Commit("Made in a terminal", "other.txt", "other\n")
+	if err := f.log.Undo(); !errors.Is(err, oplog.ErrChangedOutside) {
+		t.Errorf("undo: %v", err)
+	}
+}
+
+func TestUndoRefusesWhenACommitIsGone(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	now, _ := oplog.Take(f.r)
+	gone := oplog.Snapshot{Head: now.Head, Refs: map[string]string{"refs/heads/main": "0123456789012345678901234567890123456789"}}
+	if err := f.log.Record("reset", "", gone, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.log.Undo(); !errors.Is(err, oplog.ErrGone) {
+		t.Errorf("undo: %v", err)
+	}
+}
+
+func TestBranchesTagsAndCheckouts(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	s := f.s
+	feature := s.Git("rev-parse", "feature")
+	f.step("delete branch", func() { s.Git("branch", "-D", "feature") })
+	f.step("tag", func() { s.Git("tag", "-a", "-m", "annotated", "v2", "v1") })
+	f.step("checkout", func() { s.Git("checkout", "-q", "v1") }) // detached
+	f.step("new branch", func() { s.Git("checkout", "-q", "-b", "topic") })
+
+	f.undo()
+	f.want("HEAD after undoing the new branch", s.Git("rev-parse", "--abbrev-ref", "HEAD"), "HEAD")
+	f.want("branches", s.Git("branch", "--format=%(refname:short)", "--list", "topic"), "")
+	f.undo()
+	f.want("branch after undoing the checkout", s.Git("symbolic-ref", "HEAD"), "refs/heads/main")
+	f.want("status", s.Git("status", "--porcelain"), "")
+	f.undo()
+	f.want("tags", s.Git("tag"), "v1")
+	f.undo()
+	f.want("the branch deleted", s.Git("rev-parse", "feature"), feature)
+
+	for range 4 {
+		f.redo()
+	}
+	f.want("branch after redoing all", s.Git("symbolic-ref", "HEAD"), "refs/heads/topic")
+	f.want("tags", s.Git("tag"), "v1\nv2")
+	f.want("the tag is annotated still", s.Git("cat-file", "-t", "v2"), "tag")
+	f.want("branches", s.Git("branch", "--format=%(refname:short)"), "main\ntopic")
+}
+
+func TestABranchComesBackWithItsUpstream(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	s := f.s
+	s.Git("config", "branch.feature.remote", "origin")
+	s.Git("config", "branch.feature.merge", "refs/heads/feature")
+	upstream := func(branch string) string {
+		out, _ := f.r.Git("config", "--get-regexp", `^branch\.`+branch+`\.`)
+		lines := strings.Split(out, "\n")
+		slices.Sort(lines) // git lists them in the order they were set
+		return strings.Join(lines, "\n")
+	}
+	want := "branch.feature.merge refs/heads/feature\nbranch.feature.remote origin"
+
+	f.step("rename branch", func() { s.Git("branch", "-m", "feature", "parser") })
+	f.step("delete branch", func() { s.Git("branch", "-D", "parser") })
+	if upstream("parser") != "" {
+		t.Fatal("git kept the configuration of a deleted branch")
+	}
+	// Configured elsewhere meanwhile: no reason to refuse, and left alone.
+	s.Git("config", "branch.main.remote", "origin")
+
+	f.undo()
+	f.want("the upstream of the branch deleted", upstream("parser"),
+		"branch.parser.merge refs/heads/feature\nbranch.parser.remote origin")
+	f.undo()
+	f.want("the upstream under its first name", upstream("feature"), want)
+	f.want("nothing left under the other", upstream("parser"), "")
+	f.want("what was configured meanwhile", upstream("main"), "branch.main.remote origin")
+
+	f.redo()
+	f.redo()
+	f.want("after redoing both", upstream("feature")+upstream("parser"), "")
+}
+
+func TestTheFirstCommit(t *testing.T) {
+	f := open(t, gittest.New(t))
+	s := f.s
+	f.step("commit", func() { s.Commit("Start", "README.md", "# New\n") })
+	head := s.Git("rev-parse", "HEAD")
+
+	f.undo()
+	if f.r.Head() != "" {
+		t.Error("there is still a commit")
+	}
+	f.want("status", s.Git("status", "--porcelain"), "A  README.md") // staged again
+	f.redo()
+	f.want("HEAD", s.Git("rev-parse", "HEAD"), head)
+	f.want("status", s.Git("status", "--porcelain"), "")
+}
+
+func TestANewStepReplacesThoseUndone(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	f.step("commit", func() { f.s.Commit("One", "one.txt", "1\n") })
+	f.step("commit", func() { f.s.Commit("Two", "two.txt", "2\n") })
+	f.undo()
+	f.step("commit", func() { f.s.Commit("Three", "three.txt", "3\n") })
+	if len(f.log.Steps) != 2 || f.log.Next() != nil {
+		t.Errorf("%d steps, next %v", len(f.log.Steps), f.log.Next())
+	}
+}
+
+func TestOnlyTheNewestStepsAreKept(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	now, _ := oplog.Take(f.r)
+	for i := range 60 {
+		after := oplog.Snapshot{Head: now.Head, Refs: map[string]string{"refs/heads/x": fmt.Sprint(i)}}
+		if err := f.log.Record("step", fmt.Sprint(i), now, after); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(f.log.Steps) != 50 || f.log.Done != 50 || f.log.Steps[0].Label != "10" {
+		t.Errorf("%d steps, the oldest %q", len(f.log.Steps), f.log.Steps[0].Label)
+	}
+
+	// And none older than thirty days, when the log is opened.
+	f.log.Steps[0].When = f.log.Steps[0].When.AddDate(0, 0, -31)
+	f.log.Steps[1].When = f.log.Steps[1].When.AddDate(0, 0, -31)
+	after := oplog.Snapshot{Head: now.Head, Refs: map[string]string{"refs/heads/x": "last"}}
+	f.log.Record("step", "last", now, after) // saves
+	again := open(t, f.s)
+	if len(again.log.Steps) != 49 || again.log.Steps[0].Label != "12" {
+		t.Errorf("%d steps, the oldest %q", len(again.log.Steps), again.log.Steps[0].Label)
+	}
+}

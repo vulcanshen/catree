@@ -1,0 +1,182 @@
+// Catree is a git GUI.
+//
+//	catree [repository...]
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/app"
+	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/internal/settings"
+	"github.com/vulcanshen/catree/internal/theme"
+	"github.com/vulcanshen/catree/locales"
+)
+
+func main() {
+	s := app.NewShell()
+	mygo.App.WhenReady(func() {
+		// The user's choices are kept with the app's data.
+		if dir, err := mygo.App.Path(mygo.PathUserData); err == nil {
+			file := filepath.Join(dir, "settings.json")
+			s.Settings = settings.Load(file)
+			// And the themes the user added, beside those that come with it.
+			themes, problems := theme.Load(filepath.Join(dir, "themes"))
+			s.Themes = append(s.Themes, themes...)
+			for _, err := range problems {
+				log.Print("theme ", err)
+			}
+			// The language chosen, which MyGo keeps too, is shown from the
+			// first frame.
+			if s.Settings.Language != "" {
+				mygo.App.SetLocale(s.Settings.Language)
+			}
+			// The pictures of authors are kept there too.
+			avatars := &forge.Avatars{Dir: filepath.Join(dir, "avatars"), Token: token}
+			anywhere := *avatars
+			anywhere.Gravatar = true
+			s.Pictures.Lookup = func(repo forge.Repo, email, commit string, any bool) ([]byte, error) {
+				ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+				defer cancel()
+				if any {
+					return anywhere.Lookup(ctx, repo, email, commit)
+				}
+				return avatars.Lookup(ctx, repo, email, commit)
+			}
+			s.OnSettings = func(set settings.Settings) {
+				if err := settings.Save(file, set); err != nil {
+					log.Print(err)
+				}
+			}
+		}
+		// The user's accounts on the hosts: their tokens are the system's
+		// to keep.
+		s.Accounts.ClientIDs = clientIDs
+		s.Accounts.Token, s.Accounts.SignIn, s.Accounts.SignOut = token, signIn, signOut
+		s.Accounts.Save = saveToken
+		s.Accounts.Login = func(kind forge.Kind, host, token string) (string, error) {
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			return forge.Login(ctx, nil, kind, host, token)
+		}
+		s.Accounts.Pulls = func(repo forge.Repo) ([]forge.Pull, error) {
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			return forge.Pulls(ctx, nil, repo, token(repo.Host))
+		}
+		within := func() (context.Context, context.CancelFunc) {
+			return context.WithTimeout(context.Background(), 30*time.Second)
+		}
+		s.Accounts.Detail = func(repo forge.Repo, number int) (*forge.PullDetail, error) {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Detail(ctx, nil, repo, token(repo.Host), number)
+		}
+		s.Accounts.Open = func(repo forge.Repo, n forge.NewPull) (*forge.Pull, error) {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Open(ctx, nil, repo, token(repo.Host), n)
+		}
+		s.Accounts.Merge = func(repo forge.Repo, number int, how string) error {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Merge(ctx, nil, repo, token(repo.Host), number, how)
+		}
+		s.OpenURL = func(address string) {
+			if err := mygo.Shell.OpenExternal(address); err != nil {
+				log.Print(err)
+			}
+		}
+		// The tabs are the title bar: the window has none of its own.
+		win := mygo.NewWindow(mygo.WindowOptions{
+			Title:         "Catree",
+			TitleBarStyle: mygo.TitleBarHidden,
+			Width:         1400,
+			Height:        860,
+			MinWidth:      800,
+			MinHeight:     480,
+			StateKey:      "main",
+			Content:       ui.View(s.View),
+		})
+		// The menu bar, in the language shown: Close closes a tab before
+		// it closes the window, and the tabs have the usual keys.
+		setMenu := func() {
+			do := func(fn func()) func(*mygo.MenuItem, *mygo.Window) {
+				return func(*mygo.MenuItem, *mygo.Window) { win.Update(fn) }
+			}
+			mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
+				{Role: mygo.RoleAppMenu},
+				{Label: locales.MenuFile(), Submenu: []*mygo.MenuItem{
+					{Label: locales.OpenRepository(), Accelerator: "CmdOrCtrl+O", Click: do(s.Pick)},
+					{Label: locales.CloneRepository(), Accelerator: "CmdOrCtrl+Shift+O", Click: do(s.AskClone)},
+					mygo.Separator(),
+					{Label: locales.MenuCloseTab(), Accelerator: "CmdOrCtrl+W", Click: do(func() {
+						if !s.CloseActive() {
+							win.Close()
+						}
+					})},
+				}},
+				{Role: mygo.RoleEditMenu},
+				{Role: mygo.RoleViewMenu},
+				{Role: mygo.RoleWindowMenu, Submenu: []*mygo.MenuItem{
+					{Role: mygo.RoleMinimize},
+					{Role: mygo.RoleZoom},
+					mygo.Separator(),
+					{Label: locales.MenuNextTab(), Accelerator: "Ctrl+Tab", Click: do(func() { s.Next(1) })},
+					{Label: locales.MenuPreviousTab(), Accelerator: "Ctrl+Shift+Tab", Click: do(func() { s.Next(-1) })},
+				}},
+			}))
+		}
+		setMenu()
+		s.SetLocale = func(tag string) {
+			mygo.App.SetLocale(tag)
+			setMenu()
+		}
+		s.Go = func(f func()) { go f() }
+		s.Post = win.Update
+		s.OnTitle = func(name string) {
+			if name == "" {
+				win.SetTitle("Catree")
+			} else {
+				win.SetTitle(name + " — Catree")
+			}
+		}
+		s.PickFolder = func() string {
+			paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: win, Directory: true})
+			if err != nil || len(paths) == 0 {
+				return ""
+			}
+			return paths[0]
+		}
+		s.Watch = func(dir string, changed func(still bool)) func() {
+			return watch(dir, func(still bool) { win.Update(func() { changed(still) }) })
+		}
+		// The repositories open the last time, then those named, the last
+		// of which is shown.
+		s.Restore()
+		for _, dir := range os.Args[1:] {
+			if err := s.Open(dir); err != nil {
+				log.Print(err)
+			}
+		}
+		// Files change while the user is in an editor or a terminal: the
+		// window looks again when it gets the focus, and every couple of
+		// seconds, for what the watches of the repositories do not tell.
+		win.OnFocus(s.Tick)
+		go func() {
+			for range time.Tick(2 * time.Second) {
+				win.Update(s.Tick)
+			}
+		}()
+	})
+	if err := mygo.App.Run(); err != nil {
+		log.Fatal(err)
+	}
+}

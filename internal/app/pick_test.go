@@ -1,0 +1,83 @@
+package app
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/locales"
+)
+
+func TestCherryPickAndRevert(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("checkout", "-q", "-b", "topic", "v1")
+	s.Commit("Work on a topic", "topic.txt", "t\n")
+	s.Git("checkout", "-q", "main")
+	old := s.Git("rev-parse", "main")
+	a, tt := open(t, s)
+
+	menu(t, tt, "Work on a topic", locales.MenuCherryPick())
+	if a.notice != "" {
+		t.Fatal(a.notice)
+	}
+	if got := s.Git("log", "-1", "--format=%s %P", "main"); got != "Work on a topic "+old {
+		t.Fatalf("main is %q", got)
+	}
+	if got := s.Git("show", "main:topic.txt"); got != "t" {
+		t.Errorf("topic.txt on main holds %q", got)
+	}
+	click(t, tt, locales.UndoButton())
+	if got := s.Git("rev-parse", "main"); got != old {
+		t.Fatalf("after undo: main at %s, want %s", got, old)
+	}
+
+	menu(t, tt, "Rename the notes", locales.MenuRevert())
+	if a.notice != "" {
+		t.Fatal(a.notice)
+	}
+	if got := s.Git("ls-tree", "--name-only", "main"); got != "README.md\nnotes.txt\nparser.go" {
+		t.Errorf("after the revert main has %q", got)
+	}
+	if last := a.ops.Last(); last == nil || last.Kind != "revert" || last.Label != "Rename the notes" {
+		t.Errorf("the step recorded: %+v", last)
+	}
+}
+
+func TestACherryPickStopsAtConflicts(t *testing.T) {
+	s, old := clashing(t)
+	a, tt := open(t, s)
+
+	menu(t, tt, "Say something else", locales.MenuCherryPick())
+	if a.notice != "" || a.doing.Kind != "cherry-pick" {
+		t.Fatalf("notice %q, doing %+v", a.notice, a.doing)
+	}
+	wantTexts(t, tt, locales.ProgressCherryPick(), locales.ProgressConflicts(1))
+	menu(t, tt, "README.md", locales.MenuTakeTheirs())
+	click(t, tt, locales.CommitButton())
+	if got := s.Git("log", "-1", "--format=%s %P", "main"); got != "Say something else "+old {
+		t.Errorf("main is %q", got)
+	}
+	if a.doing.Kind != "" {
+		t.Errorf("doing %+v", a.doing)
+	}
+}
+
+// The commit checked out has the item still, which cannot be chosen:
+// there is nothing of it to pick onto itself.
+func TestNoCherryPickOfTheCommitCheckedOut(t *testing.T) {
+	s := gittest.Sample(t)
+	old := s.Git("rev-parse", "main")
+	a, tt := open(t, s)
+	if err := tt.RightClick("Merge feature"); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(tt.Menu(), locales.MenuCherryPick()) {
+		t.Fatalf("the menu has %q", tt.Menu())
+	}
+	if err := tt.ChooseMenuItem(locales.MenuCherryPick()); err == nil {
+		tt.Frame()
+	}
+	if got := s.Git("rev-parse", "main"); got != old || a.ops.Last() != nil {
+		t.Errorf("main at %s after choosing it", got)
+	}
+}

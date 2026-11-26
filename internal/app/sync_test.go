@@ -1,0 +1,230 @@
+package app
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// ahead leaves a commit on the remote's main that the repository has
+// not fetched, and returns its hash.
+func ahead(t *testing.T, s *gittest.Repo) string {
+	t.Helper()
+	old := s.Git("rev-parse", "main")
+	s.Git("branch", "-q", "-u", "origin/main", "main")
+	hash := s.Commit("Fix it elsewhere", "elsewhere.txt", "e\n")
+	s.Git("push", "-q", "origin", "main")
+	s.Git("reset", "-q", "--hard", old)
+	s.Git("update-ref", "refs/remotes/origin/main", old)
+	return hash
+}
+
+func TestFetchThenPull(t *testing.T) {
+	s := gittest.WithRemote(t)
+	old := s.Git("rev-parse", "main")
+	made := ahead(t, s)
+	a, tt := open(t, s)
+	if tt.HasText("Fix it elsewhere") {
+		t.Fatal("the commit shows before it is fetched")
+	}
+
+	click(t, tt, locales.FetchButton())
+	wantTexts(t, tt, "Fix it elsewhere")
+	if got := s.Git("rev-parse", "main"); got != old || a.notice != "" || a.ops.Last() != nil {
+		t.Fatalf("after the fetch: main at %s, notice %q, step %+v", got, a.notice, a.ops.Last())
+	}
+
+	wantTexts(t, tt, "↓1") // main, in the sidebar
+	click(t, tt, locales.PullButton())
+	if tt.HasText("↓1") {
+		t.Error("still behind after the pull")
+	}
+	if got := s.Git("rev-parse", "main"); got != made || a.notice != "" {
+		t.Fatalf("after the pull: main at %s, want %s; notice %q", got, made, a.notice)
+	}
+	if last := a.ops.Last(); last == nil || last.Kind != "pull" || last.Label != "main" {
+		t.Fatalf("the step recorded: %+v", last)
+	}
+	click(t, tt, locales.UndoButton())
+	if got := s.Git("rev-parse", "main"); got != old {
+		t.Errorf("after undo: main at %s, want %s", got, old)
+	}
+}
+
+// With commits on both sides, a pull asks how to bring them together,
+// and merges the upstream in when told to.
+func TestPullMergesWhenBothSidesHaveCommits(t *testing.T) {
+	s := gittest.WithRemote(t)
+	theirs := ahead(t, s)
+	mine := s.Commit("Mine", "mine.txt", "m\n")
+	a, tt := open(t, s)
+	click(t, tt, locales.PullButton())
+	tt.Frame()
+	if a.notice != "" {
+		t.Fatal(a.notice)
+	}
+	wantTexts(t, tt, locales.PullAskTitle("main"), locales.PullAskBody(), "Fix it elsewhere")
+	if got := s.Git("rev-parse", "main"); got != mine || a.ops.Last() != nil {
+		t.Fatalf("before the answer: main at %s, step %+v", got, a.ops.Last())
+	}
+	click(t, tt, locales.PullAskMerge())
+	tt.Frame()
+	if a.notice != "" {
+		t.Fatal(a.notice)
+	}
+	if got := s.Git("rev-parse", "main^1", "main^2"); got != mine+"\n"+theirs {
+		t.Errorf("the parents of main are %q", got)
+	}
+	click(t, tt, locales.UndoButton())
+	if got := s.Git("rev-parse", "main"); got != mine {
+		t.Errorf("after undo: main at %s, want %s", got, mine)
+	}
+}
+
+// Or rebases the branch onto it: its commits come after the remote's.
+func TestPullRebasesWhenBothSidesHaveCommits(t *testing.T) {
+	s := gittest.WithRemote(t)
+	theirs := ahead(t, s)
+	mine := s.Commit("Mine", "mine.txt", "m\n")
+	a, tt := open(t, s)
+	click(t, tt, locales.PullButton())
+	tt.Frame()
+	click(t, tt, locales.PullAskRebase())
+	tt.Frame()
+	if a.notice != "" || a.diverged {
+		t.Fatalf("notice %q, still asking %v", a.notice, a.diverged)
+	}
+	if got := s.Git("rev-parse", "main^"); got != theirs {
+		t.Errorf("the parent of main is %s, want the remote's %s", got, theirs)
+	}
+	if got := s.Git("log", "-1", "--format=%s %p", "main"); !strings.HasPrefix(got, "Mine ") || strings.Count(got, " ") != 1 {
+		t.Errorf("main is %q", got)
+	}
+	click(t, tt, locales.UndoButton())
+	if got := s.Git("rev-parse", "main"); got != mine {
+		t.Errorf("after undo: main at %s, want %s", got, mine)
+	}
+
+	// Taken back, the two sides are apart again, and the pull asks again.
+	click(t, tt, locales.PullButton())
+	tt.Frame()
+	if !a.diverged {
+		t.Fatal("not asked the second time")
+	}
+	a.diverged = false
+}
+
+func TestPush(t *testing.T) {
+	s := gittest.WithRemote(t)
+	made := s.Commit("Mine", "mine.txt", "m\n")
+	a, tt := open(t, s)
+
+	// main has no upstream yet: it goes to origin, which becomes it.
+	click(t, tt, locales.PushButton())
+	if a.notice != "" {
+		t.Fatal(a.notice)
+	}
+	if got := s.Git("ls-remote", "origin", "refs/heads/main"); got[:40] != made {
+		t.Errorf("the remote has %q, want %s", got, made)
+	}
+	if got := s.Git("rev-parse", "--abbrev-ref", "main@{upstream}"); got != "origin/main" {
+		t.Errorf("upstream %q", got)
+	}
+	if a.ops.Last() != nil {
+		t.Errorf("a push is a step: %+v", a.ops.Last())
+	}
+
+	// With one, a push sends what is new.
+	next := s.Commit("More", "more.txt", "m\n")
+	a.Refresh()
+	tt.Frame()
+	click(t, tt, locales.PushButton())
+	if got := s.Git("ls-remote", "origin", "refs/heads/main"); got[:40] != next || a.notice != "" {
+		t.Errorf("the remote has %q, want %s; notice %q", got, next, a.notice)
+	}
+}
+
+func TestPushWithoutARemote(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	click(t, tt, locales.PushButton())
+	if a.notice != locales.SyncNoRemote() {
+		t.Errorf("notice %q", a.notice)
+	}
+	wantTexts(t, tt, locales.SyncNoRemote())
+}
+
+func TestPullWithoutAnUpstream(t *testing.T) {
+	a, tt := open(t, gittest.WithRemote(t))
+	click(t, tt, locales.PullButton())
+	if a.notice != locales.SyncNoUpstream() {
+		t.Errorf("notice %q", a.notice)
+	}
+}
+
+func TestForcePushAfterAnAmend(t *testing.T) {
+	s := gittest.WithRemote(t)
+	s.Commit("Mine", "mine.txt", "m\n")
+	a, tt := open(t, s)
+	click(t, tt, locales.PushButton())
+	if !a.pushed() {
+		t.Fatal("the commit pushed is not said to be")
+	}
+
+	// Amending it is warned of.
+	s.Write("more.txt", "more\n")
+	a.Refresh()
+	tt.Frame()
+	a.amend = true
+	click(t, tt, locales.WipTitle())
+	tt.Frame()
+	wantTexts(t, tt, locales.AmendPushed())
+	a.amend = false
+
+	// Changed, the remote refuses it: the push over it is asked for.
+	s.Git("commit", "-q", "--amend", "-m", "Mine, again")
+	amended := s.Git("rev-parse", "HEAD")
+	a.Refresh()
+	tt.Frame()
+	if a.pushed() {
+		t.Error("the commit amended is said to be pushed")
+	}
+	click(t, tt, locales.PushButton())
+	tt.Frame()
+	if !a.forcing || a.notice != "" {
+		t.Fatalf("after the push refused: asking %v, notice %q", a.forcing, a.notice)
+	}
+	wantTexts(t, tt, locales.ForceAskTitle("main"), locales.ForceAskBehind(1))
+	click(t, tt, locales.ForceAskConfirm())
+	tt.Frame()
+	if got := s.Git("ls-remote", "origin", "refs/heads/main"); got[:40] != amended || a.notice != "" {
+		t.Errorf("the remote has %q, want %s; notice %q", got, amended, a.notice)
+	}
+}
+
+// What talks to a remote says how far git is while it does, and no more
+// once it is done.
+func TestAFetchSaysHowFarItIs(t *testing.T) {
+	s := gittest.WithRemote(t)
+	ahead(t, s)
+	a, tt := open(t, s)
+	// Nothing is under way: what git says is not shown.
+	a.repo.Told("Receiving objects:  10% (1/10)")
+	tt.Frame()
+	if a.progress != "" {
+		t.Errorf("idle, it shows %q", a.progress)
+	}
+	a.working = locales.Fetching()
+	a.repo.Told("Receiving objects:  50% (5/10)")
+	tt.Frame()
+	wantTexts(t, tt, locales.Fetching(), "Receiving objects:  50% (5/10)")
+	a.working, a.progress = "", ""
+
+	click(t, tt, locales.FetchButton())
+	tt.Frame()
+	if a.working != "" || a.progress != "" || a.notice != "" {
+		t.Errorf("done: working %q, progress %q, notice %q", a.working, a.progress, a.notice)
+	}
+	wantTexts(t, tt, "Fix it elsewhere")
+}

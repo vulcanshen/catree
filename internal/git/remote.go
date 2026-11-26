@@ -1,0 +1,221 @@
+package git
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"slices"
+	"strings"
+)
+
+// Why a push or a pull cannot start.
+var (
+	// ErrNoRemote: the repository has no remote to push to.
+	ErrNoRemote = errors.New("the repository has no remote")
+	// ErrDetached: no branch is checked out to push or pull.
+	ErrDetached = errors.New("no branch is checked out")
+	// ErrNoUpstream: the branch has no branch of a remote to pull from.
+	ErrNoUpstream = errors.New("the branch has no upstream")
+)
+
+// network runs a git command that talks to a remote, with what lets it
+// in at the hosts the user is signed in on. It never waits at a terminal
+// for a name or a password: git fails instead, and says so.
+func (r *Repo) network(args ...string) error {
+	cmd := r.command(args...)
+	var creds []Cred
+	if r.Auth != nil {
+		creds = r.Auth()
+	}
+	if r.Told == nil {
+		cmd.Env = withCreds(os.Environ(), creds)
+		_, err := output(cmd, args[0])
+		return err
+	}
+	// Told how far it is, in the place of told nothing.
+	for i, arg := range args {
+		if arg == "--quiet" {
+			args[i] = "--progress"
+		}
+	}
+	cmd = r.command(args...)
+	cmd.Env = withCreds(os.Environ(), creds)
+	said, err := follow(cmd, r.Told)
+	if err != nil && said != "" {
+		return fmt.Errorf("git %s: %s", args[0], said)
+	}
+	return err
+}
+
+// Fetch fetches every remote, and drops the branches they no longer have.
+func (r *Repo) Fetch() error {
+	return r.network("fetch", "--all", "--prune", "--quiet")
+}
+
+// Branch is the branch checked out, "" when HEAD is detached.
+func (r *Repo) Branch() string {
+	out, err := r.run("symbolic-ref", "--short", "-q", "HEAD")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// ErrDiverged is a pull that found commits on both sides: the branch has
+// some its upstream has not, and the upstream some the branch has not.
+var ErrDiverged = errors.New("the branch and its upstream both have commits")
+
+// Pull fetches the upstream of the branch checked out and moves the
+// branch forward to it. When the branch has commits of its own too, it
+// moves nothing and fails with ErrDiverged: PullMerge or PullRebase then
+// brings the two together.
+func (r *Repo) Pull() error {
+	if r.Branch() == "" {
+		return ErrDetached
+	}
+	if _, err := r.run("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"); err != nil {
+		return ErrNoUpstream
+	}
+	if err := r.network("fetch", "--quiet"); err != nil {
+		return err
+	}
+	out, err := r.run("rev-list", "--left-right", "--count", "HEAD...@{upstream}")
+	if err != nil {
+		return err
+	}
+	if sides := strings.Fields(string(out)); len(sides) == 2 && sides[0] != "0" && sides[1] != "0" {
+		return ErrDiverged
+	}
+	return r.PullMerge()
+}
+
+// PullMerge merges the upstream, as last fetched, into the branch checked
+// out: with a merge commit when both sides have commits. Conflicts stop
+// it as they stop a merge.
+func (r *Repo) PullMerge() error {
+	return r.attempt("MERGE_HEAD", "merge", "--no-edit", "--quiet", "@{upstream}")
+}
+
+// PullRebase makes the commits of the branch checked out again on its
+// upstream, as last fetched. Conflicts stop it as they stop a rebase.
+func (r *Repo) PullRebase() error { return r.Rebase("@{upstream}") }
+
+// ErrRejected is a push the remote refused: its branch has commits the
+// one pushed has not, or had them, as after an amend or a rebase.
+var ErrRejected = errors.New("the remote has commits this branch has not")
+
+// rejected tells a push the remote refused for its commits from one that
+// failed otherwise.
+func rejected(err error) error {
+	if err != nil {
+		for _, sign := range []string{"non-fast-forward", "fetch first", "stale info", "[rejected]"} {
+			if strings.Contains(err.Error(), sign) {
+				return ErrRejected
+			}
+		}
+	}
+	return err
+}
+
+// ForcePush pushes the branch checked out over what its upstream has,
+// whose commits that the branch has not are lost: unless the remote has
+// moved since the last fetch, which fails as ErrRejected.
+func (r *Repo) ForcePush() error {
+	if r.Branch() == "" {
+		return ErrDetached
+	}
+	return rejected(r.network("push", "--quiet", "--force-with-lease"))
+}
+
+// Push pushes the branch checked out to its upstream. A branch without
+// one goes to origin, or to the only remote, under its own name, and that
+// becomes its upstream. The remote refusing it for commits of its own is
+// ErrRejected.
+func (r *Repo) Push() error {
+	branch := r.Branch()
+	if branch == "" {
+		return ErrDetached
+	}
+	if _, err := r.run("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"); err == nil {
+		return rejected(r.network("push", "--quiet"))
+	}
+	return r.PushNew(branch)
+}
+
+// PushNew pushes a branch that has no upstream to origin, or to the only
+// remote, under its own name, and that becomes its upstream.
+func (r *Repo) PushNew(branch string) error {
+	out, err := r.run("remote")
+	if err != nil {
+		return err
+	}
+	remotes := strings.Fields(string(out))
+	if len(remotes) == 0 {
+		return ErrNoRemote
+	}
+	remote := remotes[0]
+	if slices.Contains(remotes, "origin") {
+		remote = "origin"
+	}
+	return rejected(r.network("push", "--quiet", "--set-upstream", remote, branch))
+}
+
+// RemoteURL is where the repository's remote is: origin's address, or the
+// only remote's, "" without one. It is the address as the repository has
+// it, which names the host it is on: not what git makes of it by the
+// user's rules, which may send it another way.
+func (r *Repo) RemoteURL() string {
+	out, err := r.run("remote")
+	if err != nil {
+		return ""
+	}
+	remotes := strings.Fields(string(out))
+	if len(remotes) == 0 {
+		return ""
+	}
+	remote := remotes[0]
+	if slices.Contains(remotes, "origin") {
+		remote = "origin"
+	}
+	address, err := r.Git("config", "--get", "remote."+remote+".url")
+	if err != nil || address == "" {
+		address, _ = r.Git("remote", "get-url", remote)
+	}
+	return address
+}
+
+// PullFiles fetches the commit a ref of the remote is at, as that of a
+// request to merge is, and returns what it changes since it left a
+// branch of the remote: the commit they parted at, and the files changed
+// from there to head.
+func (r *Repo) PullFiles(ref, head, base string) (from string, files []FileChange, err error) {
+	remote := "origin"
+	if out, rerr := r.run("remote"); rerr == nil {
+		if names := strings.Fields(string(out)); len(names) > 0 && !slices.Contains(names, remote) {
+			remote = names[0]
+		}
+	}
+	if _, has := r.run("cat-file", "-e", head+"^{commit}"); has != nil {
+		if err := r.network("fetch", "--quiet", remote, ref); err != nil {
+			return "", nil, err
+		}
+	}
+	from, err = r.Git("merge-base", head, remote+"/"+base)
+	if err != nil {
+		return "", nil, err
+	}
+	out, err := r.run("diff", "--name-status", "-M", "-z", from, head)
+	if err != nil {
+		return "", nil, err
+	}
+	parts := strings.Split(strings.TrimRight(string(out), "\x00"), "\x00")
+	for i := 0; i+1 < len(parts); i += 2 {
+		fc := FileChange{Status: parts[i][0], Path: parts[i+1]}
+		if (fc.Status == 'R' || fc.Status == 'C') && i+2 < len(parts) {
+			fc.OldPath, fc.Path = parts[i+1], parts[i+2]
+			i++
+		}
+		files = append(files, fc)
+	}
+	return from, files, nil
+}

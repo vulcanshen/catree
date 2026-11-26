@@ -59,7 +59,8 @@
 - [ ] 能 undo：checkout、commit、discard、刪分支、移除 remote（先記下網址和設定）、reset、merge、rebase、cherry-pick、revert、amend、stash、改分支名稱、加或刪 tag
 - [ ] 不能 undo：push（要撤回請用 revert）；fetch 不需要；pull 只有 merge／rebase 那一半能 undo
 - [ ] undo 前先確認目標 commit 還在，被 git gc 清掉就說明不能復原
-- [ ] undo 用 `git reset --keep` 移動分支，會蓋掉沒 commit 的修改時直接拒絕
+- [ ] undo 移動分支時工作目錄跟著走，會蓋掉沒 commit 的修改時直接拒絕
+- [ ] 例外：undo commit 只把分支退回去，工作目錄和 index 不動，那個 commit 的內容回到「已 stage」，跟按 Commit 之前一樣（2026-11-24 實測後改的：原本連檔案一起退掉，修改看起來像不見了）
 - [ ] 在 app 外面動過 repo（目前狀態跟「後」那張對不上），那一步拒絕 undo 並說明原因
 - [ ] discard 前把檔案原樣複製到 `.catree/`：用內容的雜湊命名、不帶副檔名（免得建置工具、測試工具、linter 把備份當原始碼），另存一份清單記原路徑
 - [ ] 清除規則（都可在設定調整）：
@@ -91,7 +92,7 @@
 ### GitHub、GitLab
 
 - [ ] 支援 GitHub，以及 GitLab（含自架）；畫面上 GitHub 寫 PR、GitLab 寫 MR，app 內部當成同一種東西
-- [ ] 登入：GitHub 用 device flow；GitLab 貼 Personal Access Token；已經登入過 `gh`／`glab` 就直接沿用它們的 token；token 存在系統鑰匙圈
+- [ ] 登入：github.com、gitlab.com 只用 device flow（使用者看不到 token 這回事）；自架的主機預設貼 personal access token（畫面上一步一步教怎麼產生），有填在上面註冊的應用程式 ID 才改用 device flow；不讀使用者機器上 `gh`／`glab` 的登入（Catree 自帶一切，不依賴使用者自己裝的工具與設定）；token 存在系統鑰匙圈
 - [ ] Issue：左邊列出指派給你的 issue；從 issue 一鍵開分支（例如 `42-fix-login`）；開新 issue、改 issue 交給瀏覽器
 - [ ] PR／MR 在 app 裡完整 review
   - 列表、開 PR／MR（含拖拉）、說明、CI 結果、誰核准了、改了哪些檔案、merge

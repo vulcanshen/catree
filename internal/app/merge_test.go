@@ -1,0 +1,117 @@
+package app
+
+import (
+	"testing"
+
+	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/locales"
+)
+
+func TestMergeABranch(t *testing.T) {
+	s := gittest.Sample(t)
+	old := s.Git("rev-parse", "main")
+	s.Git("checkout", "-q", "-b", "topic", "v1")
+	topic := s.Commit("Work on a topic", "topic.txt", "t\n")
+	s.Git("checkout", "-q", "main")
+	a, tt := open(t, s)
+
+	menu(t, tt, "topic", locales.MenuMerge("topic", "main"))
+	if a.notice != "" {
+		t.Fatal(a.notice)
+	}
+	if got := s.Git("rev-parse", "main^1", "main^2"); got != old+"\n"+topic {
+		t.Fatalf("the parents of main are %q", got)
+	}
+	if last := a.ops.Last(); last == nil || last.Kind != "merge" || last.Label != "topic" {
+		t.Fatalf("the step recorded: %+v", last)
+	}
+	click(t, tt, locales.UndoButton())
+	if got := s.Git("rev-parse", "main"); got != old {
+		t.Errorf("after undo: main at %s, want %s", got, old)
+	}
+}
+
+// clashing is the sample with a branch, clash, that changes README.md as
+// main does: merging it stops at a conflict.
+func clashing(t *testing.T) (s *gittest.Repo, main string) {
+	s = gittest.Sample(t)
+	s.Git("checkout", "-q", "-b", "clash", "v1")
+	s.Commit("Say something else", "README.md", "# Other\n")
+	s.Git("checkout", "-q", "main")
+	return s, s.Commit("Say more", "README.md", "# Sample, and more\n")
+}
+
+func TestAMergeStopsAtConflictsAndIsConcluded(t *testing.T) {
+	s, old := clashing(t)
+	a, tt := open(t, s)
+
+	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
+	if a.notice != "" || a.doing.Kind != "merge" || !a.onWIP() {
+		t.Fatalf("notice %q, doing %+v, on the changes %v", a.notice, a.doing, a.onWIP())
+	}
+	wantTexts(t, tt, locales.ProgressMerge(), locales.ProgressConflicts(1), "README.md")
+	// Git's message is offered, and nothing commits with a conflict left.
+	if a.message == "" || a.canCommit() {
+		t.Fatalf("message %q, can commit %v", a.message, a.canCommit())
+	}
+
+	menu(t, tt, "README.md", locales.MenuTakeTheirs())
+	wantTexts(t, tt, locales.ProgressResolved())
+	click(t, tt, locales.CommitButton())
+	if got := s.Git("rev-parse", "main^1"); got != old || a.doing.Kind != "" || a.notice != "" {
+		t.Fatalf("first parent %s, want %s; doing %+v; notice %q", got, old, a.doing, a.notice)
+	}
+	if got := s.Git("show", "main:README.md"); got != "# Other" {
+		t.Errorf("README.md holds %q", got)
+	}
+	if tt.HasText(locales.ProgressMerge()) || a.wip {
+		t.Error("the merge still shows")
+	}
+
+	// Undone, it is as before the merge, which can be done again.
+	click(t, tt, locales.UndoButton())
+	if got := s.Git("rev-parse", "main"); got != old || s.Git("status", "--porcelain") != "" || a.wip {
+		t.Fatalf("after undo: main at %s, want %s; status %q", got, old, s.Git("status", "--porcelain"))
+	}
+	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
+	if a.notice != "" || a.doing.Kind != "merge" {
+		t.Errorf("merging again: notice %q, doing %+v", a.notice, a.doing)
+	}
+}
+
+func TestAMergeIsAborted(t *testing.T) {
+	s, old := clashing(t)
+	a, tt := open(t, s)
+	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
+	click(t, tt, locales.AbortMerge())
+	if got := s.Git("rev-parse", "main"); got != old || s.Git("status", "--porcelain") != "" {
+		t.Errorf("main at %s, want %s; status %q", got, old, s.Git("status", "--porcelain"))
+	}
+	if a.doing.Kind != "" || a.wip || a.message != "" {
+		t.Errorf("doing %+v, wip %v, message %q", a.doing, a.wip, a.message)
+	}
+}
+
+// Changes in the way stop a merge before it begins, in plain words.
+func TestAMergeRefusedByLocalChanges(t *testing.T) {
+	s, _ := clashing(t)
+	s.Write("README.md", "# Mine, not committed\n")
+	a, tt := open(t, s)
+	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
+	if a.notice != locales.LocalChangesInTheWay("README.md") || a.doing.Kind != "" {
+		t.Errorf("notice %q, doing %+v", a.notice, a.doing)
+	}
+}
+
+// The branch checked out has nothing to merge into itself.
+func TestNoMergeOfTheBranchCheckedOut(t *testing.T) {
+	_, tt := open(t, gittest.Sample(t))
+	if err := tt.RightClick("main"); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range tt.Menu() {
+		if item == locales.MenuMerge("main", "main") {
+			t.Errorf("the menu of main has %q", item)
+		}
+	}
+}

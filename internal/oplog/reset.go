@@ -1,0 +1,117 @@
+package oplog
+
+import (
+	"errors"
+	"strings"
+	"time"
+)
+
+// savedRefs name the commits that keep what hard resets threw away, so
+// that git does not clean them up while a step needs them.
+const savedRefs = "refs/catree/saved/"
+
+// ErrStashed: an undo put the branch back, but could not put back the
+// changes a hard reset threw away, for others made since. They are a
+// stash now.
+var ErrStashed = errors.New("the changes thrown away are kept as a stash")
+
+// HardReset moves the branch checked out to a commit and makes the work
+// tree and the index its: git's reset --hard. The changes not committed
+// are kept first, in a commit no branch has, and the reset is a step:
+// undoing it brings them back, staged as they were.
+func (l *Log) HardReset(label, hash string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	before, err := Take(l.repo)
+	if err != nil {
+		return err
+	}
+	saved, err := l.keep()
+	if err != nil {
+		return err
+	}
+	if _, err := l.repo.Git("reset", "-q", "--hard", hash, "--"); err != nil {
+		return err
+	}
+	after, err := Take(l.repo)
+	if err != nil {
+		return err
+	}
+	if before.Equal(after) && saved == "" {
+		return nil
+	}
+	l.Steps = append(l.Steps[:l.Done], Step{Kind: "reset hard", Label: label, When: time.Now(), Before: before, After: after, Saved: saved})
+	l.Done = len(l.Steps)
+	l.prune(time.Now())
+	return l.save()
+}
+
+// keep makes a commit of the changes not committed, those staged apart,
+// as a stash is, and returns it: "" when there is none to keep. Files
+// git does not know are not in it, nor does a reset touch them.
+func (l *Log) keep() (string, error) {
+	hash, err := l.repo.Git("stash", "create")
+	if err != nil || hash == "" {
+		return "", err
+	}
+	_, err = l.repo.Git("update-ref", savedRefs+hash, hash)
+	return hash, err
+}
+
+// unreset undoes a hard reset that kept changes: the branch goes back,
+// then the changes. When others were made since, which they could
+// collide with, they become a stash instead, and the error is ErrStashed
+// though the step is undone.
+func (l *Log) unreset(step *Step) (undone bool, err error) {
+	if err := l.move(step.After, step.Before, false); err != nil {
+		return false, err
+	}
+	r := l.repo
+	if dirty, _ := r.Git("status", "--porcelain", "--untracked-files=no"); dirty == "" {
+		if _, err := r.Git("stash", "apply", "-q", "--index", step.Saved); err == nil {
+			return true, nil
+		}
+		// Halfway, it may have left files as they were not.
+		r.Git("reset", "-q", "--hard")
+	}
+	if _, err := r.Git("stash", "store", "-m", "Catree: before the reset to "+step.Label, step.Saved); err != nil {
+		return true, err
+	}
+	return true, ErrStashed
+}
+
+// rereset does again a hard reset that kept changes, keeping those there
+// are now.
+func (l *Log) rereset(step *Step) (saved string, err error) {
+	now, err := Take(l.repo)
+	if err != nil {
+		return "", err
+	}
+	if !now.Equal(step.Before) {
+		return "", ErrChangedOutside
+	}
+	if saved, err = l.keep(); err != nil {
+		return "", err
+	}
+	if _, err := l.repo.Git("reset", "-q", "--hard"); err != nil {
+		return "", err
+	}
+	return saved, l.move(step.Before, step.After, false)
+}
+
+// sweepSaved deletes the refs of the changes that no step needs any more.
+func (l *Log) sweepSaved() {
+	out, err := l.repo.Git("for-each-ref", "--format=%(refname)", savedRefs)
+	if err != nil || out == "" {
+		return
+	}
+	used := map[string]bool{}
+	for _, step := range l.Steps {
+		used[savedRefs+step.Saved] = true
+	}
+	for _, ref := range strings.Split(out, "\n") {
+		if !used[ref] {
+			l.repo.Git("update-ref", "-d", ref)
+		}
+	}
+}

@@ -1,0 +1,120 @@
+// Package settings is what the user chose for the app, kept in a file.
+package settings
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"time"
+)
+
+// How the commits of the graph are drawn, and the paths between them.
+// Any of the first goes with any of the second.
+const (
+	NodePaw = "paw" // a cat's paw print, larger and of two colors for a merge
+	NodeDot = "dot"
+
+	LineTrail = "trail" // a trail of small paw prints
+	LineLine  = "line"
+)
+
+// Settings are the user's choices. The zero value is the defaults.
+type Settings struct {
+	// GraphNode is how a commit is drawn: NodePaw when empty.
+	GraphNode string `json:"graphNode,omitempty"`
+	// GraphLine is how the paths between commits are drawn: LineTrail
+	// when empty.
+	GraphLine string `json:"graphLine,omitempty"`
+	// Theme names the theme: when empty, or the name of none, the light
+	// or the dark one that comes with the app, as the system is.
+	Theme string `json:"theme,omitempty"`
+	// Language is the language the app shows, as "en" or "zh-Hant": the
+	// system's when empty.
+	Language string `json:"language,omitempty"`
+	// Font is the family of the text, and CodeFont that of code, hashes
+	// and diffs: the system's when empty.
+	Font     string `json:"font,omitempty"`
+	CodeFont string `json:"codeFont,omitempty"`
+	// FontSize is the size of the text: the system's when 0.
+	FontSize float32 `json:"fontSize,omitempty"`
+	// Tabs are the repositories open, by directory, and ActiveTab the
+	// one shown: they open again the next time. Recent are those opened
+	// before, the last first.
+	Tabs      []string `json:"tabs,omitempty"`
+	ActiveTab int      `json:"activeTab,omitempty"`
+	Recent    []string `json:"recent,omitempty"`
+	// FetchMinutes is how often the remotes of the repositories open are
+	// fetched in the background: every 5 minutes when 0, never when
+	// negative.
+	FetchMinutes int `json:"fetchMinutes,omitempty"`
+	// TerminalFont is the family of the terminal's text, CodeFont when
+	// empty, and TerminalFontSize its size, that of the text when 0.
+	TerminalFont     string  `json:"terminalFont,omitempty"`
+	TerminalFontSize float32 `json:"terminalFontSize,omitempty"`
+	// TerminalShell is the program the terminal runs, with its
+	// arguments: the user's login shell when empty.
+	TerminalShell string `json:"terminalShell,omitempty"`
+	// Avatars is who is asked for the pictures of the authors of
+	// commits: the host of the repository when empty, Gravatar too for
+	// AvatarsAnywhere, nobody for AvatarsOff.
+	Avatars string `json:"avatars,omitempty"`
+	// Hosts are the hosts of one's own the user added, and of what kind
+	// each is: "github" or "gitlab". Those whose names say it need not
+	// be there.
+	Hosts map[string]string `json:"hosts,omitempty"`
+	// Clients are what those hosts know the app by: the ID of the
+	// application somebody registered there for it, by host.
+	Clients map[string]string `json:"clients,omitempty"`
+	// CloneDir is the directory the last repository cloned was put in,
+	// where the next one goes unless the user says otherwise.
+	CloneDir string `json:"cloneDir,omitempty"`
+}
+
+// Who is asked for the pictures of authors, beside the default: the host
+// of the repository alone.
+const (
+	AvatarsAnywhere = "gravatar"
+	AvatarsOff      = "off"
+)
+
+// FetchEvery is the time between two fetches in the background, 0 for
+// none.
+func (s Settings) FetchEvery() time.Duration {
+	switch {
+	case s.FetchMinutes < 0:
+		return 0
+	case s.FetchMinutes == 0:
+		return 5 * time.Minute
+	}
+	return time.Duration(s.FetchMinutes) * time.Minute
+}
+
+// DotNodes reports whether commits are drawn as dots rather than as paw
+// prints.
+func (s Settings) DotNodes() bool { return s.GraphNode == NodeDot }
+
+// PlainLines reports whether the paths between commits are drawn as lines
+// rather than as trails of paw prints.
+func (s Settings) PlainLines() bool { return s.GraphLine == LineLine }
+
+// Load reads the settings of a file: the defaults when there is none, or
+// when it cannot be read.
+func Load(path string) Settings {
+	var s Settings
+	if data, err := os.ReadFile(path); err == nil {
+		json.Unmarshal(data, &s)
+	}
+	return s
+}
+
+// Save writes the settings to a file, making its directory.
+func Save(path string, s Settings) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(s, "", "\t")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, append(data, '\n'), 0o644)
+}

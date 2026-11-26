@@ -1,0 +1,160 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"sync"
+	"time"
+
+	"github.com/egoist/mygo"
+
+	"github.com/vulcanshen/catree/internal/forge"
+)
+
+// What the hosts everybody uses know the app by: the IDs of the
+// applications registered there for it, which are no secret. While one
+// is empty, nobody signs in on its host.
+var clientIDs = map[string]string{
+	"github.com": "Ov23liMXSZ3KWnCe7rYD",
+	"gitlab.com": "",
+}
+
+// kept is what the system keeps of a sign-in on a host, with its
+// passwords: the token, and what gets another in its place.
+type kept struct {
+	forge.Token
+	Kind   forge.Kind `json:"kind"`
+	Client string     `json:"client"`
+}
+
+// The sign-ins are one secret of the system, all the hosts in it: the
+// system asks the user whether the app may read each secret, so one is
+// one question at most. They are read the first time one is wanted.
+const secretName = "sign-ins"
+
+var tokens struct {
+	sync.Mutex
+	read bool
+	of   map[string]kept
+	// Hosts whose own secret, as the app kept them before, was looked for.
+	old map[string]bool
+}
+
+// load reads the sign-ins from the system, once. The caller holds the lock.
+func load() {
+	if tokens.read {
+		return
+	}
+	tokens.read, tokens.of, tokens.old = true, map[string]kept{}, map[string]bool{}
+	if data, err := mygo.Secrets.Get(secretName); err == nil {
+		json.Unmarshal(data, &tokens.of)
+	}
+}
+
+// save keeps the sign-ins with the system's passwords. The caller holds
+// the lock.
+func save() error {
+	if len(tokens.of) == 0 {
+		return mygo.Secrets.Delete(secretName)
+	}
+	data, err := json.Marshal(tokens.of)
+	if err != nil {
+		return err
+	}
+	return mygo.Secrets.Set(secretName, data)
+}
+
+// token returns what a host lets the user in with: that of a sign-in in
+// the settings, "" for none. The app reads no other program's. One that
+// is about to be refused is replaced first. Without one, requests go
+// bare: the hosts answer those less often, and for public repositories
+// alone.
+func token(host string) string {
+	tokens.Lock()
+	defer tokens.Unlock()
+	load()
+	k, ok := tokens.of[host]
+	if !ok && !tokens.old[host] {
+		// A secret of its own, as each host had: it joins the others.
+		tokens.old[host] = true
+		if data, err := mygo.Secrets.Get("token:" + host); err == nil && json.Unmarshal(data, &k) == nil && k.Access != "" {
+			tokens.of[host] = k
+			if save() == nil {
+				mygo.Secrets.Delete("token:" + host)
+			}
+		}
+	}
+	if k.Refresh != "" && time.Until(k.Expires) < time.Minute {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		fresh, err := forge.Refresh(ctx, nil, k.Kind, host, k.Client, k.Refresh)
+		cancel()
+		switch {
+		case err == nil:
+			k.Token = fresh
+			tokens.of[host] = k
+			save()
+		case errors.Is(err, forge.ErrRefused):
+			// No longer taken at all: signed out, until signed in again.
+			k = kept{}
+			delete(tokens.of, host)
+			save()
+		}
+	}
+	return k.Access
+}
+
+// keep keeps a sign-in on a host.
+func keep(host string, k kept) error {
+	tokens.Lock()
+	defer tokens.Unlock()
+	load()
+	tokens.of[host] = k
+	return save()
+}
+
+// signIn signs the user in on a host and keeps the token.
+func signIn(ctx context.Context, kind forge.Kind, host, clientID string, show func(code, address string)) error {
+	device, err := forge.StartDevice(ctx, nil, kind, host, clientID)
+	if err != nil {
+		return err
+	}
+	show(device.UserCode, device.URL)
+	// No longer than the host waits.
+	if device.Expires > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, device.Expires)
+		defer cancel()
+	}
+	sleep := func(d time.Duration) {
+		select {
+		case <-time.After(d):
+		case <-ctx.Done():
+		}
+	}
+	got, err := forge.AwaitDevice(ctx, nil, kind, host, clientID, device, sleep)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return forge.ErrExpired
+	}
+	if err != nil {
+		return err
+	}
+	return keep(host, kept{Token: got, Kind: kind, Client: clientID})
+}
+
+// saveToken keeps a token the user made on a host, which lasts as long
+// as they made it for.
+func saveToken(kind forge.Kind, host, token string) error {
+	return keep(host, kept{Token: forge.Token{Access: token}, Kind: kind})
+}
+
+// signOut forgets the token of a host.
+func signOut(host string) error {
+	tokens.Lock()
+	defer tokens.Unlock()
+	load()
+	delete(tokens.of, host)
+	tokens.old[host] = true
+	mygo.Secrets.Delete("token:" + host)
+	return save()
+}

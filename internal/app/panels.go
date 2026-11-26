@@ -1,0 +1,973 @@
+package app
+
+import (
+	"hash/fnv"
+	"math"
+	"math/bits"
+	"strconv"
+	"strings"
+	"unicode"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
+
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/graph"
+	"github.com/vulcanshen/catree/internal/theme"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// A sideRow is a row of the sidebar: a section's title, or a ref.
+type sideRow struct {
+	kind git.RefKind // of a section's refs
+	ref  *git.Ref
+}
+
+// title is that of a section, in the language shown.
+func (r sideRow) title() string {
+	switch r.kind {
+	case git.Branch:
+		return locales.SidebarBranches()
+	case git.Remote:
+		return locales.SidebarRemotes()
+	case git.Tag:
+		return locales.SidebarTags()
+	}
+	return locales.SidebarStashes()
+}
+
+func (a *App) sidebar(c *ui.Context) {
+	t := c.Theme()
+	a.sideUI.Selected = &a.sideRow
+	a.sideUI.Header = func(i int) bool { return a.side[i].ref == nil }
+	a.sideUI.Label = func(i int) string {
+		if r := a.side[i].ref; r != nil {
+			return r.Name
+		}
+		return a.side[i].title()
+	}
+	ui.List(c.Key("sidebar"), &a.sideUI, len(a.side)).Fill().Padding(0, listInset).Label(locales.SidebarLabel()).Background(a.look.sidebar).
+		Rows(func(row ui.ListRow) {
+			rc, r := row.Context, a.side[row.Index]
+			if r.ref == nil {
+				// The title of a section, after its mark: a trail of paw
+				// prints for the branches, the tag of the graph for tags.
+				ui.Row(rc).Padding(10, 12, 4, 10).Gap(5).AlignItems(ui.Center).FillWidth().
+					Background(a.look.sidebar).Children(func() {
+					switch {
+					case r.kind == git.Branch:
+						ui.Box(rc).Size(fs(14), fs(14)).Draw(func(p *ui.Painter, b ui.Rect) {
+							drawTrail(p, b.X+b.W/2, b.Y+b.H/2, b.W, t.TextMuted)
+						})
+					case r.kind == git.Tag:
+						ui.Box(rc).Size(fs(13), fs(13)).Draw(func(p *ui.Painter, b ui.Rect) {
+							drawTag(p, b.X+b.W/2, b.Y+b.H/2, b.W, t.TextMuted)
+						})
+					}
+					ui.Text(rc, r.title()).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
+				})
+				return
+			}
+			line := ui.Row(rc).Padding(4, 12, 4, 6).Gap(4).AlignItems(ui.Center).FillWidth().Children(func() {
+				// A paw print before the branch checked out: the cat stands there.
+				head, color := r.ref.Head, t.Accent
+				if a.look.ui != nil {
+					color = a.look.ui.Accent // the lists tone theirs down
+				}
+				ui.Box(rc).Size(fs(13), fs(13)).Draw(func(p *ui.Painter, b ui.Rect) {
+					if head {
+						drawPaw(p, b.X+b.W/2, b.Y+b.H/2, b.W, 0, color)
+					}
+				})
+				name := ui.Text(rc, r.ref.Name).MaxLines(1).Shrink(1)
+				if r.ref.Head {
+					name.Bold()
+				}
+				// The request that would merge it, by its number.
+				if p := a.pullOf(*r.ref); p != nil {
+					ui.Text(rc, "#"+strconv.Itoa(p.Number)).Font(mono()).FontSize(fs(11)).TextColor(t.Accent).Shrink(0).
+						Tooltip(locales.RequestTooltip(p.Title, p.Author, p.Branch, p.Base))
+				}
+				// How far the branch is from its upstream: commits to pull,
+				// commits to push: in the orange and the green of the theme.
+				if r.ref.Ahead > 0 || r.ref.Behind > 0 {
+					ui.Spacer(rc)
+					pull, push := a.pullColor(t), t.Success
+					if n := r.ref.Behind; n > 0 {
+						ui.Text(rc, "↓"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(pull)
+					}
+					if n := r.ref.Ahead; n > 0 {
+						ui.Text(rc, "↑"+strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(push)
+					}
+				}
+				if r.ref.Note != "" {
+					ui.Text(rc, r.ref.Note).MaxLines(1).Grow(1).Shrink(1).TextColor(t.TextMuted)
+				}
+			})
+			if line.RowClicked() {
+				ref := *r.ref
+				a.later(func() {
+					a.showLine(ref)
+					a.reveal(ref.Hash)
+				})
+			}
+			a.refMenu(line, *r.ref)
+		})
+}
+
+// pullColor is the color of what there is to pull: the orange of the
+// theme.
+func (a *App) pullColor(t *ui.Theme) ui.Color {
+	if a.theme != nil {
+		return a.theme.Color("peach")
+	}
+	return t.Warning
+}
+
+// sectionTitle is the small heading over a list.
+func sectionTitle(c *ui.Context, title string) ui.Element {
+	return ui.Text(c, title).FontSize(fs(11)).Bold().TextColor(c.Theme().TextMuted).Padding(10, 12, 4, 12)
+}
+
+// listInset is the room left on each side of the rows of a list, so
+// that the rounded fill of the row chosen, or under the pointer, stands
+// clear of the edges of its panel.
+const listInset = 6
+
+// maxLanes is how many lanes are drawn; wider rows are clipped.
+const maxLanes = 14
+
+// The height of a row of the graph and the width of a lane, which grow
+// with the text, as all that is drawn in them does.
+func rowH() float32  { return fs(30) }
+func laneW() float32 { return fs(30) }
+
+// The dot of a commit, when commits are dots: a disc in a ring.
+func dotCore() float32 { return fs(2.6) }
+func dotRing() float32 { return fs(5.4) }
+
+// graphBar is the bar over the graph: which line it keeps on the left.
+func (a *App) graphBar(c *ui.Context) {
+	ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+		scope := 0
+		if a.all {
+			scope = 1
+		}
+		if ui.Segmented(c, &scope, locales.GraphCurrent(), locales.GraphAll()).Label(locales.GraphScope()).Changed() {
+			a.setAll(scope == 1)
+		}
+		ui.Spacer(c)
+		a.searchField(c)
+	})
+	ui.Divider(c)
+}
+
+func (a *App) graphView(c *ui.Context) {
+	t := c.Theme()
+	rows := min(a.offset()+len(a.commits), a.graph.Len())
+	if rows == 0 {
+		msg := locales.GraphLoading()
+		if a.loaded {
+			msg = locales.GraphEmpty()
+		}
+		ui.Column(c).Fill().Center().Children(func() {
+			ui.Text(c, msg).TextColor(t.TextMuted)
+		})
+		return
+	}
+	graphW := float32(min(a.graph.Lanes(), maxLanes))*laneW() + laneW()
+	a.list.Key = func(i int) any {
+		if cm := a.commitAt(i); cm != nil {
+			return cm.Hash
+		}
+		return wipKey
+	}
+	a.list.Label = func(i int) string {
+		if cm := a.commitAt(i); cm != nil {
+			return cm.Subject
+		}
+		return locales.WipTitle()
+	}
+	a.list.Selected = &a.chosen
+	list := ui.List(c.Key("graph"), &a.list, rows).Fill().Padding(2, listInset).Label(locales.GraphLabel())
+	// A row is as wide as the list, whatever it holds: what ends the rows
+	// is one under the other, and what has no room is cut short.
+	listW := a.widthOf(c, list, "graph")
+	rowW := listW - 2*listInset
+	author, date, tight := columns(listW - graphW)
+	list.Rows(func(row ui.ListRow) {
+		rc, i := row.Context, row.Index
+		cm := a.commitAt(i)
+		muted := t.TextMuted
+		if row.Selected() {
+			muted = t.AccentText // on the selection's color
+		}
+		line := ui.Row(rc).Height(rowH()).AlignItems(ui.Center).Gap(8).Padding(0, 12, 0, 0)
+		if cm != nil {
+			line.ContextMenu(func(m *ui.Menu) { a.commitMenu(rc, m, cm) })
+		}
+		if rowW > 0 {
+			line.Width(rowW)
+		}
+		if a.searching() && !a.isFound(i) {
+			line.Opacity(0.35) // what the search did not find stands back
+		}
+		line.Children(func() {
+			ui.Box(rc).Size(graphW, rowH()).Draw(func(p *ui.Painter, r ui.Rect) {
+				lk := rowLook{dots: a.Settings.DotNodes(), lines: a.Settings.PlainLines(), hollow: cm == nil}
+				if cm != nil {
+					lk.merge, lk.seed = len(cm.Parents) > 1, cm.Hash
+				}
+				p.Clip(r, 0, func() { drawRow(p, r, &a.graph, i, lk, a.color) })
+			})
+			if cm == nil {
+				ui.Text(rc, locales.WipTitle()).Italic().SingleLine().Shrink(1)
+				ui.Text(rc, locales.WipFiles(len(a.status))).Basis(0).Grow(1).Shrink(1).SingleLine().TextColor(muted)
+				return
+			}
+			// What the search found shows in what it found it in.
+			query := ""
+			if a.isFound(i) {
+				query = a.search.of
+			}
+			swell := a.swell(rc, i)
+			// Without room for their names, the refs are their marks, and
+			// two of them at most: the sidebar has them all.
+			for n, ref := range a.refsAt[cm.Hash] {
+				if tight && n == 2 {
+					break
+				}
+				a.refMenu(refBadge(rc, ref, a.refColor(ref), query, swell, tight), ref)
+			}
+			// The subject takes the room the rest leaves.
+			found(rc, cm.Subject, query, false, swell).Basis(0).Grow(1).Shrink(1).SingleLine()
+			// Narrow, the row gives up the author first, then the date: the
+			// subject and the hash keep their room.
+			if author {
+				// Who, with their picture before their name.
+				ui.Row(rc).Width(fs(130)).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
+					a.avatar(rc, cm.Author, cm.Email, cm.Hash, fs(16))
+					found(rc, cm.Author, query, false, swell).Grow(1).Shrink(1).Basis(0).SingleLine().TextColor(muted)
+				})
+			}
+			if date {
+				ui.Text(rc, cm.When.Format("2006-01-02")).Width(fs(86)).Shrink(0).MaxLines(1).TextColor(muted)
+			}
+			found(rc, cm.Hash[:7], query, true, swell).Font(mono()).FontSize(fs(12)).Width(fs(64)).Shrink(0).MaxLines(1).TextColor(muted)
+		})
+	})
+	if list.Changed() {
+		a.viewing, a.peek = nil, "" // a commit the user chose is what shows now
+		a.showDetail()
+	}
+}
+
+// widthOf is how wide an element was the last time it was laid out,
+// which is what there is to go by while it is built. When that is not
+// what it was built with the last time, as while the window is resized,
+// the view is built once more, with the width it has come to.
+func (a *App) widthOf(c *ui.Context, e ui.Element, name string) float32 {
+	w := e.Bounds().W
+	if a.widths == nil {
+		a.widths = map[string]float32{}
+	}
+	if a.widths[name] != w {
+		a.widths[name] = w
+		c.AnimationFrame()
+	}
+	return w
+}
+
+// columns says which of the author and the date a row of commits has
+// room for, in that width, after its subject and its hash, and whether
+// it is tight: without room even for the names of the refs. A width not
+// known yet has room for all.
+func columns(width float32) (author, date, tight bool) {
+	if width <= 0 {
+		return true, true, false
+	}
+	rest := width - fs(64) - fs(220) // the hash, and a subject that can be read
+	return rest >= fs(130+86), rest >= fs(86), rest < 0
+}
+
+// refBadge shows a ref beside its commit: a branch, a remote's too, with
+// a paw print, and a tag with a tag. A branch is all of the color of its
+// commit's lane, name and outline, a remote's with a fainter outline, and
+// the branch checked out is filled with it. It looks the same in the row
+// selected, whose color is light enough behind it. Bare, it is its mark
+// alone, and its name is said under the pointer. It keeps its width, no
+// wider than a name of a fair length: the subject after it gives way.
+func refBadge(c *ui.Context, ref git.Ref, lane ui.Color, query string, swell float32, bare bool) ui.Element {
+	t := c.Theme()
+	b := ui.Row(c).AlignItems(ui.Center).Gap(3).Padding(1, 6, 1, 4).Radius(4).Shrink(0).MaxWidth(fs(140))
+	if bare {
+		b.Padding(2, 4).Tooltip(ref.Name)
+	}
+	// Under the pointer it fills with its color, lightly: it has a menu
+	// of its own, the ref's, where the row around it has the commit's.
+	hover := b.Cursor(ui.CursorPointer).Hovered()
+	wash := func(color ui.Color) {
+		if hover {
+			b.Background(theme.Mix(t.Background, color, 0.3))
+		}
+	}
+	text, mark, bold := lane, lane, false
+	switch {
+	case ref.Head:
+		b.Background(lane).Border(1, lane)
+		text, mark, bold = t.Background, t.Background, true
+		if hover {
+			b.Background(theme.Mix(lane, t.Text, 0.3))
+		}
+	case ref.Kind == git.Tag:
+		b.Border(1, t.Warning)
+		text, mark = t.Warning, t.Warning
+		wash(t.Warning)
+	case ref.Kind == git.Remote:
+		b.Border(1, theme.Mix(t.Background, lane, 0.45))
+		wash(lane)
+	default:
+		b.Border(1, lane)
+		wash(lane)
+	}
+	return b.Children(func() {
+		if ref.Kind == git.Tag {
+			ui.Box(c).Size(fs(12), fs(12)).Draw(func(p *ui.Painter, r ui.Rect) {
+				drawTag(p, r.X+r.W/2, r.Y+r.H/2, r.H, mark)
+			})
+		} else {
+			ui.Box(c).Size(fs(10), fs(10)).Draw(func(p *ui.Painter, r ui.Rect) {
+				drawPaw(p, r.X+r.W/2, r.Y+r.H/2, r.W, 0, mark)
+			})
+		}
+		if bare {
+			return
+		}
+		name := found(c, ref.Name, query, false, swell).FontSize(fs(11)).SingleLine().Shrink(1).TextColor(text)
+		if bold {
+			name.Bold()
+		}
+	})
+}
+
+// A rowLook is how a row of the graph is drawn.
+type rowLook struct {
+	dots   bool   // commits are dots, rather than paw prints
+	lines  bool   // the paths are lines, rather than trails of prints
+	hollow bool   // the row of changes not yet committed
+	merge  bool   // a commit with several parents
+	seed   string // what mixes the colors of a merge's print: its hash
+}
+
+// drawRow draws a row of the graph: the lanes passing by, the paths to
+// and from its commit, and the commit itself. Nothing is painted behind
+// them, so a row looks the same selected, under the pointer or neither.
+//
+// The paths are trails of small paw prints going up, toward the newer
+// commits, a step left then a step right; or lines. A path between the
+// commit and another lane crosses the row sideways. A commit is a paw
+// print, lighter for changes not yet
+// committed, and a merge a larger one, of the colors of the two branches
+// it joins; or a dot, a ring for changes not yet committed. Either paths
+// go with either commits.
+//
+// Color gives the color of a tag of the graph: that of a branch.
+func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color func(tag int32) ui.Color) {
+	x := func(lane int32) float32 { return r.X + laneW() + float32(lane)*laneW() }
+	top, mid, bottom := r.Y, r.Y+r.H/2, r.Y+r.H
+	own := g.Lane(i)
+	// How far from its middle the commit reaches: lines stop there, as
+	// nothing behind the commit hides them.
+	reach := nodePaw()/2 + 1
+	switch {
+	case lk.dots:
+		reach = dotRing() + fs(1)
+	case lk.merge:
+		reach = mergePaw()/2 + 1
+	}
+	stepY := func(k int) float32 { return top + r.H*(float32(k)+0.5)/stepsPerRow }
+
+	// The paths between the commit and other lanes. One that comes down
+	// to it, as a branch that left it, crosses in the upper half of the
+	// row; one that leaves it, to a parent it merges, in the lower half.
+	// Each crosses where the lanes have a step, which the lanes crossed
+	// leave to it: one print there, not two.
+	type crossing struct {
+		lane  int32   // the other lane
+		at    int     // the step it crosses at
+		edge  float32 // where the commit begins, on that side
+		down  bool    // it leaves the commit
+		color ui.Color
+	}
+	const upper, lower = stepsPerRow/2 - 1, stepsPerRow / 2
+	var crossings []crossing
+	joined := int32(-1) // the tag of the first path of another lane
+	for _, e := range g.Edges(i) {
+		other := e.From
+		if e.Part == graph.Bottom {
+			other = e.To
+		}
+		if other == own {
+			continue
+		}
+		if joined < 0 {
+			joined = e.Tag
+		}
+		if other >= maxLanes && own >= maxLanes {
+			continue
+		}
+		side := float32(1) // the side of the commit the other lane is on
+		if other < own {
+			side = -1
+		}
+		k := crossing{lane: other, at: upper, edge: x(own) + side*reach, color: color(e.Tag)}
+		if e.Part == graph.Bottom {
+			k.at, k.down = lower, true
+		}
+		crossings = append(crossings, k)
+	}
+	// crossed reports whether a path crosses the lane at lx at a step.
+	crossed := func(lx float32, at int) bool {
+		for _, k := range crossings {
+			if k.at == at && lx >= min(x(k.lane), k.edge)-1 && lx <= max(x(k.lane), k.edge)+1 {
+				return true
+			}
+		}
+		return false
+	}
+	// trail draws the steps of a lane from y0 down to y1, but those a
+	// crossing takes.
+	trail := func(lane int32, y0, y1 float32, c ui.Color) {
+		for k := range stepsPerRow {
+			if y := stepY(k); y > y0 && y < y1 && !crossed(x(lane), k) {
+				// Left, right, left, right: an even number to a row, so
+				// the next row starts on the same foot.
+				step(p, x(lane), y, 0, k%2 == 0, c)
+			}
+		}
+	}
+
+	// The lanes passing by.
+	for m := g.Through(i) & (1<<maxLanes - 1); m != 0; m &= m - 1 {
+		lane := int32(bits.TrailingZeros64(m))
+		c := color(g.ThroughTag(i, lane))
+		if lk.lines {
+			p.Line(x(lane), top, x(lane), bottom, fs(2), c)
+		} else {
+			trail(lane, top, bottom, c)
+		}
+	}
+	// The commit's own lane, above and below it: lines stop short of the
+	// commit, and in a trail the commit itself is the step.
+	for _, e := range g.Edges(i) {
+		if e.From != e.To || !lk.lines {
+			continue
+		}
+		if e.Part == graph.Top {
+			p.Line(x(own), top, x(own), mid-reach, fs(2), color(e.Tag))
+		} else {
+			p.Line(x(own), mid+reach, x(own), bottom, fs(2), color(e.Tag))
+		}
+	}
+	// And the crossings.
+	gap := rowH() / stepsPerRow
+	for _, k := range crossings {
+		xl := x(k.lane)
+		if lk.lines {
+			// Round the corner: from the other lane, at the top or the
+			// bottom of the row, to the side of the commit.
+			end := top
+			if k.down {
+				end = bottom
+			}
+			var path ui.Path
+			path.MoveTo(k.edge, mid).QuadTo(xl, mid, xl, end)
+			p.StrokePath(&path, fs(2), k.color)
+			continue
+		}
+		// The rest of the other lane, above the crossing or below it.
+		if k.down {
+			trail(k.lane, stepY(k.at), bottom, k.color)
+		} else {
+			trail(k.lane, top, stepY(k.at), k.color)
+		}
+		// Then sideways, a step at a time as close as those of a lane,
+		// from the other lane to the commit. The prints go the way the
+		// history does, toward what is newer: in to the commit from a
+		// parent it merges, and out from it to a branch that left it.
+		dir := float32(1)
+		if k.edge < xl {
+			dir = -1
+		}
+		heading := float64(dir) * math.Pi / 2
+		if !k.down {
+			heading = -heading
+		}
+		n := 0
+		for sx := xl; (k.edge-sx)*dir > stepPaw()/2; sx += dir * gap {
+			step(p, sx, stepY(k.at), heading, n%2 == 0, k.color)
+			n++
+		}
+	}
+
+	c := color(g.Tag(i))
+	other := c // of the path of another lane
+	if joined >= 0 {
+		other = color(joined)
+	}
+	switch {
+	case lk.dots:
+		// A disc of the commit's branch in a ring: of the same color, or
+		// of the branch that a path joins it to, as one merged in. The
+		// changes not yet committed are the ring alone.
+		var ring, core ui.Path
+		p.StrokePath(ring.Circle(x(own), mid, dotRing()), fs(1.6), other)
+		if !lk.hollow {
+			p.FillPath(core.Circle(x(own), mid, dotCore()), c)
+		}
+	case lk.merge:
+		drawMixedPaw(p, x(own), mid, mergePaw(), c, other, lk.seed)
+	case joined >= 0 && !lk.hollow:
+		// A path of another lane comes to it or leaves it: of the colors
+		// of both lanes, as a merge is, though no larger than any commit.
+		drawMixedPaw(p, x(own), mid, nodePaw(), c, other, lk.seed)
+	default:
+		if lk.hollow {
+			c.A = 110
+		}
+		drawPaw(p, x(own), mid, nodePaw(), 0, c)
+	}
+}
+
+// avatar is the picture of an author, of a commit of theirs, or their
+// mark where there is none: the first letters of their name on a disc of
+// a color that is theirs, the same wherever they show.
+func (a *App) avatar(c *ui.Context, name, email, commit string, size float32) {
+	t := c.Theme()
+	if bmp := a.picture(email, commit); bmp != nil {
+		// As large as their mark would be, whatever the size of the text.
+		ui.Box(c).Size(size, size).Radius(size / 2).Clip().Shrink(0).Role(ui.RoleImage).Label(name).Children(func() {
+			ui.Image(c, bmp).Fit(ui.Cover).Size(size, size)
+		})
+		return
+	}
+	color := t.Accent
+	if a.theme != nil {
+		h := fnv.New32a()
+		h.Write([]byte(strings.ToLower(email)))
+		lanes := a.theme.Lanes(8)
+		color = lanes[int(h.Sum32()%uint32(len(lanes)))]
+	}
+	ui.Row(c).Size(size, size).Shrink(0).Radius(size / 2).Center().Background(theme.Mix(t.Background, color, 0.85)).Children(func() {
+		// Small, it has room for one letter.
+		letters, scale := initials(name), float32(0.4)
+		if size < fs(24) {
+			letters, scale = string([]rune(letters)[:1]), 0.58
+		}
+		ui.Text(c, letters).FontSize(size * scale).Bold().TextColor(t.Background).SingleLine()
+	})
+}
+
+// initials are the first letters of the first two words of a name.
+func initials(name string) string {
+	var out []rune
+	for _, word := range strings.Fields(name) {
+		if len(out) < 2 {
+			out = append(out, unicode.ToUpper([]rune(word)[0]))
+		}
+	}
+	if len(out) == 0 {
+		return "?"
+	}
+	return string(out)
+}
+
+func (a *App) detailView(c *ui.Context) {
+	t := c.Theme()
+	d := a.detail
+	if d == nil {
+		ui.Column(c).Fill().Center().Padding(24).Children(func() {
+			switch {
+			case a.detailErr != nil:
+				ui.Text(c, a.detailErr.Error()).TextColor(t.Danger).Selectable()
+			case a.detailFor == "":
+				ui.Text(c, locales.DetailNone()).TextColor(t.TextMuted).TextAlign(ui.Center)
+			}
+		})
+		return
+	}
+	ui.Column(c).Fill().Children(func() {
+		ui.Column(c).Padding(12).Gap(6).FillWidth().Children(func() {
+			ui.Text(c, d.Subject).FontSize(fs(15)).Bold().Selectable()
+			if d.Body != "" {
+				// However long, it leaves room for the files under it.
+				ui.Scroll(c).MaxHeight(fs(170)).FillWidth().Children(func() {
+					ui.Text(c, d.Body).Selectable().FillWidth()
+				})
+			}
+			// Who and when, on a card: the author's mark, name and address,
+			// each cut short where the panel is narrow rather than broken
+			// over several lines.
+			card := theme.Mix(t.Background, t.Text, 0.06)
+			box := ui.Column(c).FillWidth().Gap(8).Padding(10).Margin(4, 0, 0, 0).Radius(8).Background(card)
+			// Beside its name where there is room for both, under it where
+			// the panel is narrow.
+			wide := a.widthOf(c, box, "detail") >= fs(280)
+			box.Children(func() {
+				ui.Row(c).Gap(10).FillWidth().AlignItems(ui.Center).Children(func() {
+					a.avatar(c, d.Author, d.Email, d.Hash, fs(34))
+					ui.Column(c).Gap(1).Grow(1).Shrink(1).Basis(0).Children(func() {
+						ui.Text(c, d.Author).Bold().SingleLine().FillWidth().Selectable()
+						ui.Text(c, d.Email).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine().FillWidth().Selectable()
+					})
+				})
+				ui.Divider(c)
+				field := func(name string, value func()) {
+					label := func() ui.Element {
+						return ui.Text(c, name).FontSize(fs(11)).TextColor(t.TextMuted).SingleLine()
+					}
+					if !wide {
+						ui.Column(c).Gap(2).FillWidth().Children(func() {
+							label()
+							ui.Row(c).Gap(8).FillWidth().AlignItems(ui.Center).Children(value)
+						})
+						return
+					}
+					ui.Row(c).Gap(8).FillWidth().AlignItems(ui.Center).Children(func() {
+						label().Width(fs(54)).Shrink(0)
+						value()
+					})
+				}
+				field(locales.DetailDate(), func() {
+					ui.Text(c, d.When.Format("2006-01-02 15:04")).Grow(1).Shrink(1).Basis(0).SingleLine()
+				})
+				// The hash is copied whole by its button, however much shows.
+				field(locales.DetailCommit(), func() {
+					ui.Text(c, d.Hash).Font(mono()).FontSize(fs(12)).TextColor(t.Warning).Shrink(1).SingleLine().Selectable()
+					mark, color := iconCopy, t.TextMuted
+					if a.copied == d.Hash {
+						mark, color = iconCheck, t.Success
+					}
+					if paneButton(c, mark, locales.MenuCopySHA(), color) {
+						c.WriteClipboard(d.Hash)
+						a.copied = d.Hash
+					}
+				})
+				if len(d.Parents) > 0 {
+					// Each goes to its commit in the graph.
+					field(locales.DetailParents(len(d.Parents)), func() {
+						for _, p := range d.Parents {
+							link := ui.Text(c.Key(p), p[:7]).Font(mono()).FontSize(fs(12)).TextColor(t.Accent).Shrink(0).
+								Role(ui.RoleButton).Label(locales.DetailParentShow(p[:7])).Tooltip(locales.DetailParentShow(p[:7])).
+								Padding(1, 4).Radius(4).Cursor(ui.CursorPointer)
+							if link.Hovered() {
+								link.Background(theme.Mix(card, t.Accent, 0.22))
+							}
+							if link.Clicked() {
+								a.later(func() { a.reveal(p) })
+							}
+						}
+					})
+				}
+			})
+		})
+		ui.Divider(c)
+		sectionTitle(c, locales.DetailFiles(len(d.Files)))
+		a.files.Selected = &a.fileRow
+		a.files.Label = func(i int) string { return d.Files[i].Path }
+		a.inList(c).Grow(1).FillWidth().Children(func() {
+			ui.List(c.Key("files"), &a.files, len(d.Files)).Fill().Padding(0, listInset).Label(locales.DetailFilesLabel()).
+				Rows(func(row ui.ListRow) {
+					fc := d.Files[row.Index]
+					line := a.fileLine(row, fc.Status, fc.Path, nil)
+					if line.RowClicked() {
+						a.openCommitFile(fc)
+					}
+					line.ContextMenu(func(m *ui.Menu) { a.fileMenu(m, commitFile(d.Hash, fc)) })
+				})
+		})
+	})
+}
+
+// fileLine is a row of a list of files: the letter of its status, its
+// path, and what more builds after them.
+func (a *App) fileLine(row ui.ListRow, status byte, path string, more func()) ui.Element {
+	rc := row.Context
+	t := rc.Theme()
+	return ui.Row(rc).Padding(3, 12).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+		color := a.statusColor(t, status)
+		if row.Selected() {
+			color = t.AccentText
+		}
+		// The path alone gives way where the row has no room for all: cut
+		// short, which a path, one word, is not by MaxLines.
+		ui.Text(rc, string(status)).Font(mono()).Bold().Width(fs(12)).Shrink(0).TextColor(color)
+		ui.Text(rc, path).Grow(1).Shrink(1).SingleLine()
+		if more != nil {
+			more()
+		}
+	})
+}
+
+func (a *App) statusColor(t *ui.Theme, status byte) ui.Color {
+	switch status {
+	case 'A', '?':
+		return t.Success
+	case 'D', 'U':
+		return t.Danger
+	case 'R', 'C':
+		return a.look.ui.Accent // the lists tone theirs down
+	}
+	return t.Warning
+}
+
+// progressBanner says, over the uncommitted changes, what is stopped
+// halfway and how to go on, with the button that gives it up.
+func (a *App) progressBanner(c *ui.Context) {
+	t := c.Theme()
+	if a.doing.Kind == "" {
+		// Conflicts with nothing under way: a stash that did not apply
+		// cleanly. There is nothing to conclude, nor to abort.
+		if n := a.conflicts(); n > 0 {
+			ui.Column(c).Padding(10, 12).Gap(6).FillWidth().Children(func() {
+				ui.Text(c, locales.ProgressLoose()).Bold().TextColor(t.Warning)
+				ui.Text(c, locales.ProgressLooseConflicts(n)).FontSize(fs(12)).TextColor(t.TextMuted)
+			})
+			ui.Divider(c)
+		}
+		return
+	}
+	title, abort := locales.ProgressMerge(), locales.AbortMerge()
+	switch a.doing.Kind {
+	case "cherry-pick":
+		title, abort = locales.ProgressCherryPick(), locales.AbortCherryPick()
+	case "revert":
+		title, abort = locales.ProgressRevert(), locales.AbortRevert()
+	case "rebase":
+		title, abort = locales.ProgressRebase(), locales.AbortRebase()
+	}
+	how := locales.ProgressResolved()
+	if n := a.conflicts(); n > 0 {
+		how = locales.ProgressConflicts(n)
+	}
+	if a.doing.Kind == "rebase" {
+		// Each commit keeps its message: there is none to write.
+		how = locales.ProgressRebaseResolved()
+		if n := a.conflicts(); n > 0 {
+			how = locales.ProgressRebaseConflicts(n)
+		}
+	}
+	ui.Column(c).Padding(10, 12).Gap(6).FillWidth().Children(func() {
+		ui.Text(c, title).Bold().TextColor(t.Warning)
+		ui.Text(c, how).FontSize(fs(12)).TextColor(t.TextMuted)
+		if ui.Button(c, abort).Disabled(a.busy).Clicked() {
+			a.later(a.abort)
+		}
+	})
+	ui.Divider(c)
+}
+
+// stagingView is the right panel for the uncommitted changes: what is
+// not staged, what is, the message and the button that commits.
+func (a *App) stagingView(c *ui.Context) {
+	t := c.Theme()
+	var unstaged, staged []git.StatusEntry
+	for _, e := range a.status {
+		if e.Unstaged != 0 {
+			unstaged = append(unstaged, e)
+		}
+		if e.Staged != 0 {
+			staged = append(staged, e)
+		}
+	}
+	if c.Shortcut(ui.Cmd, ui.KeyEnter) {
+		a.commit()
+	}
+	// Narrow, the buttons of the headings are a sign, as those of the
+	// files: their words would leave the panel.
+	narrow := false
+	section := func(title, all, sign string, enabled bool, do func()) ui.Element {
+		return ui.Row(c).AlignItems(ui.Center).Padding(6, 8, 6, 12).Gap(6).FillWidth().Children(func() {
+			ui.Text(c, title).FontSize(fs(11)).Bold().TextColor(t.TextMuted).Grow(1).Shrink(1).MaxLines(1)
+			var button ui.Element
+			if narrow {
+				button = ui.Button(c, sign).Label(all).Tooltip(all)
+			} else {
+				button = ui.Button(c, all)
+			}
+			if button.Shrink(0).Disabled(!enabled || a.busy).Clicked() {
+				do()
+			}
+		})
+	}
+	panel := ui.Column(c).Fill()
+	if w := a.widthOf(c, panel, "staging"); w > 0 {
+		narrow = w < fs(300)
+	}
+	panel.Children(func() {
+		a.progressBanner(c)
+		// The menu of the panel, on its heading and where it has no file.
+		discardAll := func(m *ui.Menu) {
+			if m.Item(locales.MenuDiscardAll()).Disabled(len(unstaged) == 0 || a.busy).Chosen() {
+				a.later(func() { a.discard("", nil) })
+			}
+		}
+		section(locales.StagingUnstaged(len(unstaged)), locales.StagingStageAll(), "+", len(unstaged) > 0,
+			func() { a.change(a.repo.StageAll) }).ContextMenu(discardAll)
+		a.unstaged.Selected = &a.unstagedRow
+		a.unstaged.Key = func(i int) any { return unstaged[i].Path }
+		a.unstaged.Label = func(i int) string { return unstaged[i].Path }
+		a.inList(c).Grow(1).FillWidth().ContextMenu(discardAll).Children(func() {
+			ui.List(c.Key("unstaged"), &a.unstaged, len(unstaged)).Fill().Padding(0, listInset).Label(locales.StagingUnstaged(len(unstaged))).
+				Rows(func(row ui.ListRow) {
+					e := unstaged[row.Index]
+					line := a.fileLine(row, e.Unstaged, e.Path, func() {
+						if ui.Button(row.Context, "+").Shrink(0).Label(locales.StagingStage(e.Path)).Disabled(a.busy).Clicked() {
+							a.change(func() error { return a.repo.Stage(e.Path) })
+						}
+					})
+					if line.RowClicked() {
+						a.stagedRow = -1
+						a.openChange(e, false)
+					}
+					line.ContextMenu(func(m *ui.Menu) {
+						if e.Unstaged == 'U' {
+							// In conflict: one side or the other, whole.
+							if m.Item(locales.MenuTakeOurs()).Chosen() {
+								a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, false) }) })
+							}
+							if m.Item(locales.MenuTakeTheirs()).Chosen() {
+								a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, true) }) })
+							}
+							return
+						}
+						if m.Item(locales.MenuDiscard(e.Path)).Chosen() {
+							a.later(func() { a.discard(e.Path, []string{e.Path}) })
+						}
+						m.Separator()
+						a.fileMenu(m, changedFile(e))
+					})
+				})
+		})
+		ui.Divider(c)
+		section(locales.StagingStaged(len(staged)), locales.StagingUnstageAll(), "−", len(staged) > 0,
+			func() { a.change(a.repo.UnstageAll) })
+		a.staged.Selected = &a.stagedRow
+		a.staged.Key = func(i int) any { return staged[i].Path }
+		a.staged.Label = func(i int) string { return staged[i].Path }
+		a.inList(c).Grow(1).FillWidth().Children(func() {
+			ui.List(c.Key("staged"), &a.staged, len(staged)).Fill().Padding(0, listInset).Label(locales.StagingStaged(len(staged))).
+				Rows(func(row ui.ListRow) {
+					e := staged[row.Index]
+					line := a.fileLine(row, e.Staged, e.Path, func() {
+						if ui.Button(row.Context, "−").Shrink(0).Label(locales.StagingUnstage(e.Path)).Disabled(a.busy).Clicked() {
+							a.change(func() error { return a.repo.Unstage(e.Path) })
+						}
+					})
+					if line.RowClicked() {
+						a.unstagedRow = -1
+						a.openChange(e, true)
+					}
+				})
+		})
+		ui.Divider(c)
+		ui.Column(c).Padding(10, 12, 12, 12).Gap(8).FillWidth().Children(func() {
+			if a.doing.Kind == "rebase" {
+				if ui.PrimaryButton(c, locales.RebaseContinue()).Disabled(!a.canCommit()).FillWidth().Clicked() {
+					a.later(a.continueRebase)
+				}
+				return
+			}
+			ui.TextArea(c, &a.message).Placeholder(locales.CommitMessage()).Label(locales.CommitMessage()).
+				Height(96).FillWidth()
+			if a.commitErr != "" {
+				ui.Text(c, a.commitErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(8)
+			}
+			// Amending: what is staged joins the last commit, whose message
+			// is offered when none is being written.
+			if a.doing.Kind == "" && a.head != "" {
+				ui.Checkbox(c, &a.amend, locales.CommitAmend())
+				if a.amend && a.pushed() {
+					ui.Text(c, locales.AmendPushed()).FontSize(fs(12)).TextColor(t.Warning)
+				}
+				if a.amend && !a.amendWas && strings.TrimSpace(a.message) == "" {
+					a.later(a.offerLastMessage)
+				}
+				a.amendWas = a.amend
+			}
+			if ui.PrimaryButton(c, locales.CommitButton()).Disabled(!a.canCommit()).FillWidth().Clicked() {
+				a.commit()
+			}
+		})
+	})
+}
+
+func (a *App) diffView(c *ui.Context) {
+	of := a.open
+	about := ""
+	if of.oldPath != "" {
+		about = locales.DiffRenamedFrom(of.oldPath)
+	}
+	ui.Column(c).Fill().Children(func() {
+		a.viewBar(c, of.path, about, func() {
+			if ui.Button(c, locales.HistoryButton()).Disabled(of.at.fresh).Clicked() {
+				a.later(func() { a.showHistory(of.at) })
+			}
+			if ui.Button(c, locales.BlameButton()).Disabled(of.at.fresh).Clicked() {
+				a.later(func() { a.showBlame(of.at) })
+			}
+		})
+		a.diffBody(c)
+	})
+}
+
+// diffSides says, over the two sides of the diff, what each is: as wide
+// as the sides are.
+func (a *App) diffSides(c *ui.Context) {
+	of := a.open
+	if of.before == "" {
+		return
+	}
+	t := c.Theme()
+	left := a.diff.SplitPercent
+	if left == 0 {
+		left = 50
+	}
+	ui.Row(c).FillWidth().Children(func() {
+		side := func(text string, share float32, color ui.Color) {
+			ui.Text(c, text).FontSize(fs(12)).TextColor(color).Padding(3, 12).Basis(0).Grow(share).Shrink(1).MaxLines(1)
+		}
+		side("− "+of.before, left, t.Danger)
+		side("+ "+of.after, 100-left, t.Success)
+	})
+	ui.Divider(c)
+}
+
+// diffBody is the diff of the file opened, or why there is none.
+func (a *App) diffBody(c *ui.Context) {
+	t := c.Theme()
+	switch {
+	case a.open == nil: // closed by the button, in this frame
+	case a.diff != nil:
+		ui.Column(c).Grow(1).FillWidth().Children(func() {
+			a.diffSides(c)
+			a.linesBar(c)
+			// Around the diff alone: what it observes is where the diff has it.
+			view := ui.Column(c).Grow(1).FillWidth().ObserveInput(a.observeDiff)
+			a.lines.width = view.Bounds().W
+			if x, y, _ := view.PointerPosition(); a.lines.held {
+				a.dragLines(x, y)
+			}
+			view.Children(func() { editor.DiffView(c, a.diff).Grow(1).FillWidth() })
+		})
+	default:
+		ui.Column(c).Grow(1).FillWidth().Center().Children(func() {
+			switch {
+			case a.diffErr != nil:
+				ui.Text(c, a.diffErr.Error()).TextColor(t.Danger).Selectable()
+			case a.diffBinary:
+				ui.Text(c, locales.DiffBinary()).TextColor(t.TextMuted)
+			}
+		})
+	}
+}

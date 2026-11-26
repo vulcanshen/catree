@@ -1,0 +1,60 @@
+package app
+
+import (
+	"testing"
+
+	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// The reflog shows in place of the graph, and finds a commit a reset
+// left behind: it shows in the panel, and the branch goes back to it.
+func TestTheReflog(t *testing.T) {
+	s := gittest.Sample(t)
+	lost := s.Git("rev-parse", "HEAD")
+	s.Git("reset", "-q", "--hard", "HEAD~1")
+	a, tt := open(t, s)
+	if _, ok := a.rowOf[lost]; ok {
+		t.Fatal("the graph has the commit reset away from")
+	}
+	click(t, tt, locales.ReflogButton())
+	tt.Frame()
+	tt.Frame()
+	if a.screen != screenReflog || len(a.reflog) < 2 {
+		t.Fatalf("screen %q, reflog %+v", a.screen, a.reflog)
+	}
+	wantTexts(t, tt, locales.ReflogAbout(), "HEAD@{0}", "HEAD@{1}", "moving to HEAD~1")
+	if a.reflog[1].Hash != lost {
+		t.Fatalf("%+v", a.reflog[1])
+	}
+	// The commit left behind, in the panel.
+	click(t, tt, "HEAD@{1}")
+	tt.Frame()
+	tt.Frame()
+	if a.detail == nil || a.detail.Hash != lost {
+		t.Fatalf("the panel shows %+v", a.detail)
+	}
+	// And gone back to.
+	choose(t, tt, "HEAD@{1}", locales.MenuCheckoutCommit())
+	tt.Frame()
+	if got := s.Git("rev-parse", "HEAD"); got != lost {
+		t.Errorf("HEAD is %s", got)
+	}
+	// The button again is the graph again; so is Back.
+	click(t, tt, locales.ReflogButton())
+	tt.Frame()
+	if a.screen != "" || tt.HasText(locales.ReflogAbout()) {
+		t.Errorf("screen %q", a.screen)
+	}
+	a.show(screenReflog)
+	tt.Frame()
+	click(t, tt, locales.DiffBack())
+	tt.Frame()
+	if a.screen != "" {
+		t.Errorf("screen %q", a.screen)
+	}
+	// A repository on no host says so in place of the requests.
+	click(t, tt, "PR/MR")
+	tt.Frame()
+	wantTexts(t, tt, locales.PullsNoHost())
+}
