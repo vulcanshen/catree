@@ -948,8 +948,16 @@ func (a *App) stagingView(c *ui.Context) {
 			}
 			// Made higher by the bar over it: it grows up, into the files.
 			high := a.grip(c, "message-grip", &a.messageHigh, 96, -1)
-			ui.TextArea(c, &a.message).Placeholder(locales.CommitMessage()).Label(locales.CommitMessage()).
-				Height(high).FillWidth()
+			// Written as Markdown is, which is how its body reads once
+			// committed. The message is what the app has of it: set by
+			// the app, it is written there; written there, it is the
+			// app's.
+			if a.messageIn == nil || a.message != a.messageWas {
+				a.messageIn = newWriter(a.message)
+			}
+			a.writerView(c, "message", a.messageIn, locales.CommitMessage(), false, high, &a.messageRead)
+			a.message = a.messageIn.text()
+			a.messageWas = a.message
 			if a.commitErr != "" {
 				ui.Text(c, a.commitErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(8)
 			}
@@ -965,9 +973,15 @@ func (a *App) stagingView(c *ui.Context) {
 				}
 				a.amendWas = a.amend
 			}
-			if ui.PrimaryButton(c, locales.CommitButton()).Disabled(!a.canCommit()).FillWidth().Clicked() {
-				a.commit()
-			}
+			// As large as the button that comments on a request, with
+			// the way to read what is written beside it.
+			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+				if ui.PrimaryButton(c, locales.CommitButton()).Disabled(!a.canCommit()).Clicked() {
+					a.commit()
+				}
+				ui.Spacer(c)
+				readButton(c, a.messageIn, &a.messageRead)
+			})
 		})
 	})
 }

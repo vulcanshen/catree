@@ -61,11 +61,18 @@ type App struct {
 	// How high the user made the fields they write in, 0 for as they come:
 	// the commit's message, what is said on a request, and what one opens with.
 	messageHigh, sayHigh, bodyHigh float32
-	pullsOf                        int      // counts the times they changed on the host, as far as the app knows
-	progress                       string   // how far git says what is under way is
-	viewing                        *viewing // the request shown in the right panel, nil for none
-	markdown                       markdown.Options
-	drafting                       drafting // the dialog that opens one
+	// Where the commit's message is written: it follows message, which
+	// the rest of the app reads and sets, and messageWas is what the two
+	// last agreed on. messageRead: it shows as it will read.
+	messageIn   *writer
+	messageWas  string
+	messageRead bool
+	writing     bool     // a field the user writes in has the keys, as the frame found so far
+	pullsOf     int      // counts the times they changed on the host, as far as the app knows
+	progress    string   // how far git says what is under way is
+	viewing     *viewing // the request shown in the right panel, nil for none
+	markdown    markdown.Options
+	drafting    drafting // the dialog that opens one
 	// SetLocale shows the app in a language, the system's for "".
 	SetLocale        func(tag string)
 	fonts, codeFonts []string // the families of the system, once asked
@@ -992,8 +999,12 @@ func (a *App) toolbar(c *ui.Context) {
 	if a.ops != nil {
 		last, next = a.ops.Last(), a.ops.Next()
 	}
-	// Not from the terminal: what is typed there is the shell's.
-	if !a.terminal.focused {
+	// Not from the terminal: what is typed there is the shell's. Nor from
+	// where the user writes, which takes back its own typing: whether one
+	// had the keys is what the frame before found.
+	writing := a.writing
+	a.writing = false
+	if !a.terminal.focused && !writing {
 		if c.Shortcut(ui.Cmd, ui.KeyZ) {
 			a.Undo()
 		}

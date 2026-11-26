@@ -412,5 +412,7 @@
   "reviewSending": "送出中…",
   "reviewSaidApproved": "已核准",
   "reviewSaidChanges": "要求修改",
-  "gripResize": "拖曳可調整高度，按兩下恢復原本大小。"
+  "gripResize": "拖曳可調整高度，按兩下恢復原本大小。",
+  "previewTitle": "預覽",
+  "previewEdit": "編輯"
 }

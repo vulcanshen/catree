@@ -1933,5 +1933,13 @@
   "gripResize": "Drag to resize. Double-click to reset.",
   "@gripResize": {
     "description": "Tooltip and accessible label of the bar that makes a text field taller or shorter."
+  },
+  "previewTitle": "Preview",
+  "@previewTitle": {
+    "description": "Button that shows the Markdown the user typed as it will be rendered, in place of the field."
+  },
+  "previewEdit": "Edit",
+  "@previewEdit": {
+    "description": "Button that goes back from the rendered Markdown preview to the field where the text is typed."
   }
 }

@@ -6197,3 +6197,35 @@ func GripResize() string { return In(i18n.Locale()).GripResize() }
 func (msgs Messages) GripResize() string {
 	return Catalog.Format(msgs.locale, "gripResize", nil)
 }
+
+// PreviewTitle says "Preview"
+// in the language the app shows.
+//
+// Button that shows the Markdown the user typed as it will be rendered, in
+// place of the field.
+func PreviewTitle() string { return In(i18n.Locale()).PreviewTitle() }
+
+// PreviewTitle says "Preview"
+// in the language of msgs.
+//
+// Button that shows the Markdown the user typed as it will be rendered, in
+// place of the field.
+func (msgs Messages) PreviewTitle() string {
+	return Catalog.Format(msgs.locale, "previewTitle", nil)
+}
+
+// PreviewEdit says "Edit"
+// in the language the app shows.
+//
+// Button that goes back from the rendered Markdown preview to the field
+// where the text is typed.
+func PreviewEdit() string { return In(i18n.Locale()).PreviewEdit() }
+
+// PreviewEdit says "Edit"
+// in the language of msgs.
+//
+// Button that goes back from the rendered Markdown preview to the field
+// where the text is typed.
+func (msgs Messages) PreviewEdit() string {
+	return Catalog.Format(msgs.locale, "previewEdit", nil)
+}

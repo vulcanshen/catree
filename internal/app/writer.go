@@ -1,6 +1,8 @@
 package app
 
 import (
+	"strings"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
@@ -36,9 +38,22 @@ func (w *writer) set(text string) {
 }
 
 // writerView shows a writer, high DIPs high: its lines wrap, and nothing
-// of an editor of code is around them.
-func (a *App) writerView(c *ui.Context, key string, w *writer, hint string, off bool, high float32) {
+// of an editor of code is around them. While reading is set, what is
+// written shows there as it will read, as high, and scrolls.
+func (a *App) writerView(c *ui.Context, key string, w *writer, hint string, off bool, high float32, reading *bool) {
 	t := c.Theme()
+	if strings.TrimSpace(w.text()) == "" {
+		*reading = false // nothing to read
+	}
+	if *reading {
+		ui.Scroll(c.Key(key + "-read")).Height(high).FillWidth().Radius(6).Label(locales.PreviewTitle()).
+			Background(theme.Mix(t.Background, t.Text, 0.06)).Children(func() {
+			ui.Column(c).Padding(6, 10).FillWidth().Children(func() {
+				a.prose(c, w.text())
+			})
+		})
+		return
+	}
 	st := &w.st
 	if st.Buffer == nil {
 		w.set("")
@@ -49,10 +64,25 @@ func (a *App) writerView(c *ui.Context, key string, w *writer, hint string, off 
 	st.NoFolding, st.NoIndentGuides, st.NoActiveLine, st.NoScrollPastEnd = true, true, true, true
 	st.ScrollMargin = -1
 	st.Placeholder, st.Label, st.ReadOnly = hint, hint, off
-	ui.Column(c.Key(key)).Height(high).FillWidth().Padding(4, 6).Radius(6).Clip().
-		Background(theme.Mix(t.Background, t.Text, 0.06)).Children(func() {
+	box := ui.Column(c.Key(key)).Height(high).FillWidth().Padding(4, 6).Radius(6).Clip().
+		Background(theme.Mix(t.Background, t.Text, 0.06))
+	box.Children(func() {
 		editor.View(c, st).Fill()
 	})
+	if box.FocusWithin() {
+		a.writing = true // its keys are its own: Cmd+Z takes back typing
+	}
+}
+
+// readButton goes from what is written to how it will read, and back.
+func readButton(c *ui.Context, w *writer, reading *bool) {
+	name := locales.PreviewTitle()
+	if *reading {
+		name = locales.PreviewEdit()
+	}
+	if ui.Button(c, name).Disabled(strings.TrimSpace(w.text()) == "").Clicked() {
+		*reading = !*reading
+	}
 }
 
 // The least a field the user may make higher is high.

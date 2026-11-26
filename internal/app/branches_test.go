@@ -468,6 +468,24 @@ func TestARequestInTheApp(t *testing.T) {
 	if tt.Click(locales.ReviewComment()) == nil && len(sent) != 0 {
 		t.Errorf("nothing written was sent: %q", sent)
 	}
+	// What is written shows as it will read where it is written, when
+	// asked, and is written again from there.
+	if tt.Click(locales.PreviewTitle()) == nil && v.reading {
+		t.Error("nothing written is shown as it will read")
+	}
+	v.saying.set("A **bold** word")
+	tt.Frame()
+	click(t, tt, locales.PreviewTitle())
+	tt.Frame()
+	if !v.reading {
+		t.Error("it does not show as it will read")
+	}
+	wantTexts(t, tt, "A bold word", locales.PreviewEdit())
+	click(t, tt, locales.PreviewEdit())
+	tt.Frame()
+	if v.reading {
+		t.Error("it is not written again")
+	}
 	v.saying.set("no")
 	tt.Frame()
 	click(t, tt, locales.ReviewComment())

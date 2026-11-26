@@ -44,6 +44,7 @@ type viewing struct {
 	talkOf  bool
 	talkErr string
 	saying  *writer
+	reading bool // it shows as it will read, where it is written
 	sending string
 	sayErr  string
 }
@@ -104,6 +105,7 @@ func (a *App) say(v *viewing, what string) {
 				return
 			}
 			v.saying.set("")
+			v.reading = false
 			if terr == nil && talk != nil {
 				v.talk, v.talkOf = talk, true
 			}
@@ -170,7 +172,7 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 		}
 		// Made higher by the bar over it: it grows up, into the talk.
 		high := a.grip(c, "saying-grip", &a.sayHigh, fs(64), -1)
-		a.writerView(c, "saying", v.saying, locales.ReviewSay(), busy, high)
+		a.writerView(c, "saying", v.saying, locales.ReviewSay(), busy, high, &v.reading)
 		if v.sayErr != "" {
 			ui.Text(c, v.sayErr).FontSize(fs(12)).TextColor(t.Danger).Selectable()
 		}
@@ -189,6 +191,10 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 					a.later(func() { a.say(v, what) })
 				}
 			}
+			defer func() {
+				ui.Spacer(c)
+				readButton(c, v.saying, &v.reading)
+			}()
 			button(forge.SayComment, locales.ReviewComment(), locales.ReviewSending(), true, empty)
 			// A review is of what somebody else wrote.
 			if !a.mine(v.detail.Author) && !v.detail.Draft {
@@ -693,17 +699,18 @@ func waiting(c *ui.Context, text string) {
 
 // A drafting is the dialog that opens a request for a branch.
 type drafting struct {
-	open   bool
-	branch string
-	title  string
-	body   *writer
-	base   string
-	bases  []string
-	draft  bool
-	push   bool // the host has not the branch yet: it is pushed first
-	busy   bool
-	pushed bool // while busy: the branch is there, the request is asked for
-	err    string
+	open    bool
+	branch  string
+	title   string
+	body    *writer
+	reading bool // the body shows as it will read, where it is written
+	base    string
+	bases   []string
+	draft   bool
+	push    bool // the host has not the branch yet: it is pushed first
+	busy    bool
+	pushed  bool // while busy: the branch is there, the request is asked for
+	err     string
 }
 
 // askPull opens the dialog for a branch: named after its last commit,
@@ -802,9 +809,13 @@ func (a *App) draftView(c *ui.Context) {
 				if high == 0 {
 					high = fs(150)
 				}
-				a.writerView(c, "body", d.body, locales.DraftBodyHint(), d.busy, high)
+				a.writerView(c, "body", d.body, locales.DraftBodyHint(), d.busy, high, &d.reading)
 				a.grip(c, "body-grip", &a.bodyHigh, fs(150), 1)
-				ui.Checkbox(c, &d.draft, locales.DraftAsDraft()).Disabled(d.busy)
+				ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+					ui.Checkbox(c, &d.draft, locales.DraftAsDraft()).Disabled(d.busy)
+					ui.Spacer(c)
+					readButton(c, d.body, &d.reading)
+				})
 			})
 			if d.push {
 				ui.Text(c, locales.DraftPush(d.branch, kind)).FontSize(fs(12)).TextColor(t.TextMuted)
