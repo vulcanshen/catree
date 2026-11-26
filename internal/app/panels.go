@@ -946,8 +946,10 @@ func (a *App) stagingView(c *ui.Context) {
 				}
 				return
 			}
+			// Made higher by the bar over it: it grows up, into the files.
+			high := a.grip(c, "message-grip", &a.messageHigh, 96, -1)
 			ui.TextArea(c, &a.message).Placeholder(locales.CommitMessage()).Label(locales.CommitMessage()).
-				Height(96).FillWidth()
+				Height(high).FillWidth()
 			if a.commitErr != "" {
 				ui.Text(c, a.commitErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(8)
 			}

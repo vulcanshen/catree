@@ -58,11 +58,14 @@ type App struct {
 	pulls       []forge.Pull
 	pullsAt     time.Time
 	pullsAsking bool
-	pullsOf     int      // counts the times they changed on the host, as far as the app knows
-	progress    string   // how far git says what is under way is
-	viewing     *viewing // the request shown in the right panel, nil for none
-	markdown    markdown.Options
-	drafting    drafting // the dialog that opens one
+	// How high the user made the fields they write in, 0 for as they come:
+	// the commit's message, what is said on a request, and what one opens with.
+	messageHigh, sayHigh, bodyHigh float32
+	pullsOf                        int      // counts the times they changed on the host, as far as the app knows
+	progress                       string   // how far git says what is under way is
+	viewing                        *viewing // the request shown in the right panel, nil for none
+	markdown                       markdown.Options
+	drafting                       drafting // the dialog that opens one
 	// SetLocale shows the app in a language, the system's for "".
 	SetLocale        func(tag string)
 	fonts, codeFonts []string // the families of the system, once asked

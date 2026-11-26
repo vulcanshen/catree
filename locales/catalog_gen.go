@@ -6182,34 +6182,18 @@ func (msgs Messages) ReviewSaidChanges() string {
 	return Catalog.Format(msgs.locale, "reviewSaidChanges", nil)
 }
 
-// PreviewTitle says "Preview"
+// GripResize says "Drag to resize. Double-click to reset."
 // in the language the app shows.
 //
-// Small heading over the live rendering of the Markdown the user is typing
-// in a comment or a pull request description.
-func PreviewTitle() string { return In(i18n.Locale()).PreviewTitle() }
+// Tooltip and accessible label of the bar that makes a text field taller or
+// shorter.
+func GripResize() string { return In(i18n.Locale()).GripResize() }
 
-// PreviewTitle says "Preview"
+// GripResize says "Drag to resize. Double-click to reset."
 // in the language of msgs.
 //
-// Small heading over the live rendering of the Markdown the user is typing
-// in a comment or a pull request description.
-func (msgs Messages) PreviewTitle() string {
-	return Catalog.Format(msgs.locale, "previewTitle", nil)
-}
-
-// PreviewEdit says "Edit"
-// in the language the app shows.
-//
-// Button that goes back from the rendered Markdown preview to the field
-// where the text is typed.
-func PreviewEdit() string { return In(i18n.Locale()).PreviewEdit() }
-
-// PreviewEdit says "Edit"
-// in the language of msgs.
-//
-// Button that goes back from the rendered Markdown preview to the field
-// where the text is typed.
-func (msgs Messages) PreviewEdit() string {
-	return Catalog.Format(msgs.locale, "previewEdit", nil)
+// Tooltip and accessible label of the bar that makes a text field taller or
+// shorter.
+func (msgs Messages) GripResize() string {
+	return Catalog.Format(msgs.locale, "gripResize", nil)
 }

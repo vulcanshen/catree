@@ -468,40 +468,22 @@ func TestARequestInTheApp(t *testing.T) {
 	if tt.Click(locales.ReviewComment()) == nil && len(sent) != 0 {
 		t.Errorf("nothing written was sent: %q", sent)
 	}
-	// What is written shows as it will read where it is written, when
-	// asked, and is written again from there.
-	if tt.Click(locales.PreviewTitle()) == nil && v.reading {
-		t.Error("nothing written is shown as it will read")
-	}
-	v.saying = "A **bold** word"
-	tt.Frame()
-	click(t, tt, locales.PreviewTitle())
-	tt.Frame()
-	if !v.reading || tt.HasText(locales.ReviewSay()) {
-		t.Error("the field shows under how it reads")
-	}
-	wantTexts(t, tt, "A bold word", locales.PreviewEdit())
-	click(t, tt, locales.PreviewEdit())
-	tt.Frame()
-	if v.reading {
-		t.Error("it is not written again")
-	}
-	v.saying = "no"
+	v.saying.set("no")
 	tt.Frame()
 	click(t, tt, locales.ReviewComment())
 	tt.Frame()
-	if v.saying != "no" || v.sayErr == "" || v.sending != "" {
+	if v.saying.text() != "no" || v.sayErr == "" || v.sending != "" {
 		t.Errorf("refused: %+v", v)
 	}
-	v.saying = " It does now. "
+	v.saying.set(" It does now. ")
 	tt.Frame()
 	click(t, tt, locales.ReviewComment())
 	tt.Frame()
 	click(t, tt, locales.ReviewApprove())
 	tt.Frame()
 	tt.Frame()
-	if want := []string{"comment #12: no", "comment #12: It does now.", "approve #12: "}; !slices.Equal(sent, want) || v.saying != "" || len(v.talk) != 4 {
-		t.Errorf("sent %q, writing %q, %d written", sent, v.saying, len(v.talk))
+	if want := []string{"comment #12: no", "comment #12: It does now.", "approve #12: "}; !slices.Equal(sent, want) || v.saying.text() != "" || len(v.talk) != 4 {
+		t.Errorf("sent %q, writing %q, %d written", sent, v.saying.text(), len(v.talk))
 	}
 	wantTexts(t, tt, locales.ReviewTabTalkOf("4"), "It does now.", locales.ReviewSaidApproved())
 	if a.viewing != v {
@@ -563,7 +545,8 @@ func TestARequestInTheApp(t *testing.T) {
 		t.Fatal("the dialog closed on a request the host refused")
 	}
 	wantTexts(t, tt, locales.ForgeRefused("github.com", "A pull request already exists."))
-	d.title, d.body, d.draft = " Remote only ", "Why.", true
+	d.title, d.draft = " Remote only ", true
+	d.body.set("Why.")
 	tt.Frame()
 	click(t, tt, locales.DraftOpen("PR"))
 	tt.Frame()

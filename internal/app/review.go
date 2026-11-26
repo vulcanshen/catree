@@ -43,8 +43,7 @@ type viewing struct {
 	talk    []forge.Comment
 	talkOf  bool
 	talkErr string
-	saying  string
-	reading bool // it shows as it will read, in place of where it is written
+	saying  *writer
 	sending string
 	sayErr  string
 }
@@ -85,7 +84,7 @@ func (a *App) loadTalk(v *viewing) {
 // read again, and who approved.
 func (a *App) say(v *viewing, what string) {
 	acc := a.Accounts
-	body := strings.TrimSpace(v.saying)
+	body := strings.TrimSpace(v.saying.text())
 	if acc == nil || acc.Say == nil || v.sending != "" || body == "" && what != forge.SayApprove {
 		return
 	}
@@ -104,7 +103,7 @@ func (a *App) say(v *viewing, what string) {
 				v.sayErr = a.forgeError(err)
 				return
 			}
-			v.saying, v.reading = "", false
+			v.saying.set("")
 			if terr == nil && talk != nil {
 				v.talk, v.talkOf = talk, true
 			}
@@ -164,15 +163,18 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 		return
 	}
 	ui.Divider(c)
-	ui.Column(c).Padding(8, 12, 12, 12).Gap(6).FillWidth().Children(func() {
+	ui.Column(c).Padding(2, 12, 12, 12).Gap(6).FillWidth().Children(func() {
 		busy := v.sending != ""
-		if !a.preview(c, v.saying, &v.reading, fs(64)) {
-			ui.TextArea(c.Key("saying"), &v.saying).Label(locales.ReviewSay()).Placeholder(locales.ReviewSay()).Disabled(busy).Height(fs(64)).FillWidth()
+		if v.saying == nil {
+			v.saying = newWriter("")
 		}
+		// Made higher by the bar over it: it grows up, into the talk.
+		high := a.grip(c, "saying-grip", &a.sayHigh, fs(64), -1)
+		a.writerView(c, "saying", v.saying, locales.ReviewSay(), busy, high)
 		if v.sayErr != "" {
 			ui.Text(c, v.sayErr).FontSize(fs(12)).TextColor(t.Danger).Selectable()
 		}
-		empty := strings.TrimSpace(v.saying) == ""
+		empty := strings.TrimSpace(v.saying.text()) == ""
 		ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).FillWidth().Children(func() {
 			button := func(what, name, doing string, primary, off bool) {
 				if v.sending == what {
@@ -187,10 +189,6 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 					a.later(func() { a.say(v, what) })
 				}
 			}
-			defer func() {
-				ui.Spacer(c)
-				a.previewButton(c, v.saying, &v.reading)
-			}()
 			button(forge.SayComment, locales.ReviewComment(), locales.ReviewSending(), true, empty)
 			// A review is of what somebody else wrote.
 			if !a.mine(v.detail.Author) && !v.detail.Draft {
@@ -210,7 +208,7 @@ func (a *App) showPull(p *forge.Pull) {
 	if acc == nil || acc.Detail == nil {
 		return
 	}
-	v := &viewing{pull: *p, row: -1}
+	v := &viewing{pull: *p, row: -1, saying: newWriter("")}
 	if was := a.viewing; was != nil && was.pull.Number == p.Number {
 		// The same one, read anew: where the user was, and what they
 		// were writing, stay.
@@ -671,38 +669,6 @@ func turning(c *ui.Context, color ui.Color) {
 	e.Rotate(-e.Loop("turn", time.Second, ui.Linear) * 360)
 }
 
-// preview shows what is being written as it will read once sent, in the
-// place of where it is written and as high, while reading is set: it
-// reports whether it did. With nothing written there is nothing to read,
-// and the field stays.
-func (a *App) preview(c *ui.Context, text string, reading *bool, high float32) bool {
-	if strings.TrimSpace(text) == "" {
-		*reading = false
-	}
-	if !*reading {
-		return false
-	}
-	t := c.Theme()
-	ui.Scroll(c.Key("preview")).Height(high).FillWidth().Radius(6).Label(locales.PreviewTitle()).
-		Background(theme.Mix(t.Background, t.Text, 0.05)).Children(func() {
-		ui.Column(c).Padding(6, 10).FillWidth().Children(func() {
-			a.prose(c, text)
-		})
-	})
-	return true
-}
-
-// previewButton goes from what is written to how it will read, and back.
-func (a *App) previewButton(c *ui.Context, text string, reading *bool) {
-	name := locales.PreviewTitle()
-	if *reading {
-		name = locales.PreviewEdit()
-	}
-	if ui.Button(c, name).Disabled(strings.TrimSpace(text) == "").Clicked() {
-		*reading = !*reading
-	}
-}
-
 // busyButton stands for a button while what it started is under way: it
 // turns as the icon of Fetch does, and says what is being done.
 func busyButton(c *ui.Context, key, doing string) {
@@ -727,25 +693,24 @@ func waiting(c *ui.Context, text string) {
 
 // A drafting is the dialog that opens a request for a branch.
 type drafting struct {
-	open    bool
-	branch  string
-	title   string
-	body    string
-	reading bool // the body shows as it will read, in place of where it is written
-	base    string
-	bases   []string
-	draft   bool
-	push    bool // the host has not the branch yet: it is pushed first
-	busy    bool
-	pushed  bool // while busy: the branch is there, the request is asked for
-	err     string
+	open   bool
+	branch string
+	title  string
+	body   *writer
+	base   string
+	bases  []string
+	draft  bool
+	push   bool // the host has not the branch yet: it is pushed first
+	busy   bool
+	pushed bool // while busy: the branch is there, the request is asked for
+	err    string
 }
 
 // askPull opens the dialog for a branch: named after its last commit,
 // into the branch the others start from. A branch the host has not yet
 // is pushed when the request is opened.
 func (a *App) askPull(branch string, unpushed bool) {
-	d := drafting{open: true, branch: branch, title: branch, push: unpushed, bases: a.pullBases(branch)}
+	d := drafting{open: true, branch: branch, title: branch, push: unpushed, bases: a.pullBases(branch), body: newWriter("")}
 	// Its last commit: as the repository has it, or else the remote.
 	found := false
 	for _, ref := range a.refs {
@@ -782,7 +747,7 @@ func (a *App) submitPull() {
 	}
 	d.busy, d.pushed, d.err = true, !d.push, ""
 	repo := a.forge
-	n := forge.NewPull{Title: strings.TrimSpace(d.title), Body: strings.TrimSpace(d.body), Branch: d.branch, Base: d.base, Draft: d.draft}
+	n := forge.NewPull{Title: strings.TrimSpace(d.title), Body: strings.TrimSpace(d.body.text()), Branch: d.branch, Base: d.base, Draft: d.draft}
 	push := d.push
 	a.Go(func() {
 		if push {
@@ -832,14 +797,14 @@ func (a *App) draftView(c *ui.Context) {
 				ui.TextInput(c, &d.title).Label(locales.DraftName()).AutoFocus().Disabled(d.busy).FillWidth()
 			})
 			setting(c, locales.DraftBody(), func() {
-				if !a.preview(c, d.body, &d.reading, fs(150)) {
-					ui.TextArea(c, &d.body).Label(locales.DraftBody()).Placeholder(locales.DraftBodyHint()).Disabled(d.busy).Height(fs(150)).FillWidth()
+				// Made higher by the bar under it: the dialog grows with it.
+				high := a.bodyHigh
+				if high == 0 {
+					high = fs(150)
 				}
-				ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-					ui.Checkbox(c, &d.draft, locales.DraftAsDraft()).Disabled(d.busy)
-					ui.Spacer(c)
-					a.previewButton(c, d.body, &d.reading)
-				})
+				a.writerView(c, "body", d.body, locales.DraftBodyHint(), d.busy, high)
+				a.grip(c, "body-grip", &a.bodyHigh, fs(150), 1)
+				ui.Checkbox(c, &d.draft, locales.DraftAsDraft()).Disabled(d.busy)
 			})
 			if d.push {
 				ui.Text(c, locales.DraftPush(d.branch, kind)).FontSize(fs(12)).TextColor(t.TextMuted)

@@ -103,6 +103,7 @@ func TestShots(t *testing.T) {
 	shot(pt, "request")
 	// What was written on it, in place of its files.
 	pa.viewing.tab, pa.viewing.talkOf = tabTalk, true
+	pa.viewing.saying = newWriter("## It does\n\n- reads **empty** files\n- see `Parse` and [the notes](https://example.com)")
 	pa.viewing.talk = []forge.Comment{
 		{Author: "ada", Body: "Does it read **empty** files too?", When: time.Date(2026, 1, 2, 10, 4, 0, 0, time.Local)},
 		{Author: "bob", State: forge.ReviewChanges, Body: "`Parse` returns early on a blank line:\n\n- see line 42", When: time.Date(2026, 1, 2, 11, 30, 0, 0, time.Local)},
