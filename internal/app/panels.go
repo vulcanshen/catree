@@ -204,9 +204,18 @@ const maxLanes = 14
 func rowH() float32  { return fs(30) }
 func laneW() float32 { return fs(30) }
 
-// The dot of a commit, when commits are dots: a disc in a ring.
+// The dot of a commit, when commits are dots: a disc in a ring. That of
+// a merge is larger, by as much as its print is larger than a commit's.
 func dotCore() float32 { return fs(2.6) }
 func dotRing() float32 { return fs(5.4) }
+
+// dotScale is how much larger the dot of a merge is than a commit's.
+func dotScale(merge bool) float32 {
+	if merge {
+		return mergePaw() / nodePaw()
+	}
+	return 1
+}
 
 // graphBar is the bar over the graph: which line it keeps on the left.
 func (a *App) graphBar(c *ui.Context) {
@@ -443,7 +452,7 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color 
 	reach := nodePaw()/2 + 1
 	switch {
 	case lk.dots:
-		reach = dotRing() + fs(1)
+		reach = dotRing()*dotScale(lk.merge) + fs(1)
 	case lk.merge:
 		reach = mergePaw()/2 + 1
 	}
@@ -583,9 +592,10 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color 
 		// of the branch that a path joins it to, as one merged in. The
 		// changes not yet committed are the ring alone.
 		var ring, core ui.Path
-		p.StrokePath(ring.Circle(x(own), mid, dotRing()), fs(1.6), other)
+		by := dotScale(lk.merge)
+		p.StrokePath(ring.Circle(x(own), mid, dotRing()*by), fs(1.6)*by, other)
 		if !lk.hollow {
-			p.FillPath(core.Circle(x(own), mid, dotCore()), c)
+			p.FillPath(core.Circle(x(own), mid, dotCore()*by), c)
 		}
 	case lk.merge:
 		drawMixedPaw(p, x(own), mid, mergePaw(), c, other, lk.seed)
