@@ -139,6 +139,12 @@ func (r *Repo) Push() error {
 	if _, err := r.run("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"); err == nil {
 		return rejected(r.network("push", "--quiet"))
 	}
+	return r.PushNew(branch)
+}
+
+// PushNew pushes a branch that has no upstream to origin, or to the only
+// remote, under its own name, and that becomes its upstream.
+func (r *Repo) PushNew(branch string) error {
 	out, err := r.run("remote")
 	if err != nil {
 		return err

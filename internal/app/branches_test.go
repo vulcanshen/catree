@@ -423,4 +423,25 @@ func TestARequestInTheApp(t *testing.T) {
 	if a.viewing == nil || len(a.pulls) != 2 || a.pulls[0].Number != 13 {
 		t.Errorf("after opening: viewing %+v, pulls %+v", a.viewing, a.pulls)
 	}
+
+	// A branch the remote has not yet is pushed first, and says so; its
+	// title is its own last commit's.
+	s.Git("branch", "-q", "local-only", "v1")
+	a.Load()
+	tt.Frame()
+	choose(t, tt, "local-only", locales.MenuPullNew("PR", "local-only"))
+	tt.Frame()
+	if !d.open || !d.push || d.title != "Describe the project" || d.base != "main" {
+		t.Fatalf("the draft: %+v", d)
+	}
+	wantTexts(t, tt, locales.DraftPush("local-only", "PR"))
+	click(t, tt, locales.DraftOpen("PR"))
+	tt.Frame()
+	tt.Frame()
+	if d.open || opened[len(opened)-1].Branch != "local-only" {
+		t.Fatalf("the draft: %+v, opened %+v", d, opened)
+	}
+	if got := s.Git("rev-parse", "origin/local-only"); got != s.Git("rev-parse", "v1") {
+		t.Errorf("the remote has it at %s", got)
+	}
 }

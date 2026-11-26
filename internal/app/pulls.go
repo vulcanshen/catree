@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -112,6 +113,10 @@ func (a *App) pullRow(row ui.ListRow, p *forge.Pull, width float32) {
 		if p.Draft {
 			ui.Text(rc, locales.ReviewDraft()).FontSize(fs(11)).TextColor(muted).Shrink(0).SingleLine()
 		}
+		if p.Fork {
+			// Its branch is of another repository, a copy of this one.
+			ui.Text(rc, locales.PullFork()).FontSize(fs(11)).TextColor(muted).Shrink(0).SingleLine()
+		}
 		if branches {
 			ui.Text(rc, p.Branch+" → "+p.Base).FontSize(fs(12)).TextColor(muted).Width(fs(190)).Shrink(1).SingleLine()
 		}
@@ -166,17 +171,56 @@ func (a *App) pullItems(m *ui.Menu, ref git.Ref) {
 		}
 		return
 	}
-	name := ref.Name
-	if ref.Kind == git.Remote {
-		_, name, _ = strings.Cut(name, "/")
-	} else if ref.Upstream == "" {
-		return // not on the host yet: pushed first
+	name, unpushed, ok := a.canOpenPull(ref)
+	if !ok {
+		return
 	}
 	if m.Item(locales.MenuPullNew(a.pullKind(), name)).Chosen() {
 		if a.Accounts != nil && a.Accounts.Open != nil {
-			a.later(func() { a.askPull(name) })
+			a.later(func() { a.askPull(name, unpushed) })
 		} else {
 			a.browse(a.forge.NewPull(name))
 		}
 	}
+}
+
+// canOpenPull says whether a request can be opened for a branch, under
+// which name, and whether the branch is to be pushed first: one of the
+// remote, or one of the repository, which the app pushes itself when it
+// opens the request itself. Not when there is no other branch to merge
+// it into.
+func (a *App) canOpenPull(ref git.Ref) (name string, unpushed, ok bool) {
+	inApp := a.Accounts != nil && a.Accounts.Open != nil
+	name = ref.Name
+	switch {
+	case ref.Kind == git.Remote:
+		_, name, _ = strings.Cut(name, "/")
+	case ref.Kind != git.Branch:
+		return "", false, false
+	case ref.Upstream == "":
+		if !inApp {
+			return "", false, false // not on the host yet: pushed first
+		}
+		unpushed = true
+	}
+	if inApp && len(a.pullBases(name)) == 0 {
+		return "", false, false
+	}
+	return name, unpushed, true
+}
+
+// pullBases are the branches of the remote a branch can be merged into:
+// the others.
+func (a *App) pullBases(branch string) []string {
+	var bases []string
+	for _, ref := range a.refs {
+		if ref.Kind != git.Remote {
+			continue
+		}
+		_, name, _ := strings.Cut(ref.Name, "/")
+		if name != branch && name != "HEAD" && !slices.Contains(bases, name) {
+			bases = append(bases, name)
+		}
+	}
+	return bases
 }

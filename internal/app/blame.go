@@ -2,25 +2,21 @@ package app
 
 import (
 	"slices"
-	"strconv"
-	"strings"
 
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
-	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
-// A blame is the lines of a file under the commits that wrote them last,
-// the newest commit first, over what the commit selected did to the file.
-// It replaces the graph.
+// A blame is the commits that wrote the lines a file has, the newest
+// first, over what the commit selected did to the file. It replaces the
+// graph.
 type blame struct {
 	file   fileAt
 	rev    string // the commit the file is read at, "" for the work tree
 	lines  []git.BlameLine
 	groups []blameGroup
-	rows   []blameRow
 	err    error
 	loaded bool
 	list   ui.ListState
@@ -33,12 +29,6 @@ type blame struct {
 type blameGroup struct {
 	git.BlameLine // the commit: its Text is not used
 	lines         []int
-}
-
-// A blameRow is a row of the list: a commit, or one of its lines.
-type blameRow struct {
-	group int
-	line  int // of the file, -1 for the commit itself
 }
 
 // showBlame shows who wrote each line of a file: of what it was before,
@@ -62,7 +52,7 @@ func (a *App) showBlame(f fileAt) {
 			}
 			b.lines, b.err, b.loaded = lines, err, true
 			b.group(a.rowOf)
-			if len(b.rows) > 0 {
+			if len(b.groups) > 0 {
 				b.row = 0
 				b.list.Choose(0)
 				a.openBlamed(0)
@@ -98,22 +88,16 @@ func (b *blame) group(rowOf map[string]int) {
 			return y.When.Compare(x.When)
 		}
 	})
-	for g, grp := range b.groups {
-		b.rows = append(b.rows, blameRow{g, -1})
-		for _, i := range grp.lines {
-			b.rows = append(b.rows, blameRow{g, i})
-		}
-	}
 }
 
 // openBlamed shows, under the blame, what the commit of a row did to the
 // file, and selects the commit, for the right panel to show it.
 func (a *App) openBlamed(row int) {
 	b := a.blame
-	if b == nil || row < 0 || row >= len(b.rows) || b.rows[row].group == b.shown {
+	if b == nil || row < 0 || row >= len(b.groups) || row == b.shown {
 		return
 	}
-	b.shown = b.rows[row].group
+	b.shown = row
 	g := b.groups[b.shown]
 	a.openEntry = nil
 	if g.Hash == "" {
@@ -183,22 +167,19 @@ func (a *App) blameList(c *ui.Context) {
 	t := c.Theme()
 	b := a.blame
 	b.list.Selected = &b.row
-	b.list.Label = func(i int) string {
-		if r := b.rows[i]; r.line >= 0 {
-			return b.lines[r.line].Text
-		}
-		return b.groups[b.rows[i].group].Subject
-	}
-	digits := fs(float32(len(strconv.Itoa(len(b.lines))))*8 + 6)
-	list := ui.List(c.Key("blame"), &b.list, len(b.rows)).Fill().Padding(2, listInset).Label(locales.BlameLabel())
+	b.list.Label = func(i int) string { return b.groups[i].Subject }
+	list := ui.List(c.Key("blame"), &b.list, len(b.groups)).Fill().Padding(2, listInset).Label(locales.BlameLabel())
+	listW := a.widthOf(c, list, "blame")
 	list.Rows(func(row ui.ListRow) {
-		rc, r := row.Context, b.rows[row.Index]
-		g := b.groups[r.group]
+		rc, g := row.Context, b.groups[row.Index]
 		muted := t.TextMuted
 		if row.Selected() {
 			muted = t.AccentText
 		}
 		line := ui.Row(rc).Height(rowH()).AlignItems(ui.Center).Gap(8).Padding(0, 12)
+		if w := listW - 2*listInset; w > 0 {
+			line.Width(w) // as the rows of the graph
+		}
 		if g.Hash != "" {
 			line.ContextMenu(func(m *ui.Menu) {
 				if _, ok := a.rowOf[g.Hash]; ok && m.Item(locales.MenuShowInGraph()).Chosen() {
@@ -209,24 +190,11 @@ func (a *App) blameList(c *ui.Context) {
 				}
 			})
 		}
-		if r.line >= 0 {
-			// A line of the commit over it: its number in the file, and itself.
-			line.Children(func() {
-				ui.Text(rc, strconv.Itoa(r.line+1)).Font(mono()).FontSize(fs(12)).Width(fs(24) + digits).Shrink(0).
-					TextAlign(ui.End).MaxLines(1).TextColor(muted)
-				ui.Text(rc, strings.ReplaceAll(b.lines[r.line].Text, "\t", "    ")).Font(mono()).FontSize(fs(12.5)).
-					Grow(1).Shrink(1).MaxLines(1).PreserveSpaces()
-			})
-			return
-		}
-		if !row.Selected() {
-			line.Background(theme.Mix(t.Background, t.Text, 0.06)) // a commit stands out of its lines
-		}
 		line.Children(func() {
 			if g.Hash == "" {
-				ui.Text(rc, locales.BlameUncommitted()).Bold().Italic().Grow(1).Shrink(1).MaxLines(1)
+				ui.Text(rc, locales.BlameUncommitted()).Italic().Grow(1).Shrink(1).MaxLines(1)
 			} else {
-				ui.Text(rc, g.Subject).Bold().Grow(1).Shrink(1).MaxLines(1)
+				ui.Text(rc, g.Subject).Basis(0).Grow(1).Shrink(1).MaxLines(1)
 				ui.Row(rc).Width(fs(130)).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
 					a.avatar(rc, g.Author, g.Email, g.Hash, fs(16))
 					ui.Text(rc, g.Author).Grow(1).Shrink(1).Basis(0).SingleLine().TextColor(muted)

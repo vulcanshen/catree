@@ -1166,7 +1166,7 @@
   "@diffWorkFile": {
     "description": "Over the right side of a diff: the file as it is on disk."
   },
-  "blameAbout": "{what}: the commit that wrote each of its lines, the newest first",
+  "blameAbout": "{what}: the commits that wrote the lines it has, the newest first",
   "@blameAbout": {
     "description": "Under the file name, over a blame. what says which version of the file it is, as in: As it is now."
   },
@@ -1801,5 +1801,13 @@
   "reflogNone": "The reflog is empty",
   "@reflogNone": {
     "description": "Shown when git has no record of where HEAD has been."
+  },
+  "pullFork": "fork",
+  "@pullFork": {
+    "description": "Small tag on a row of the list of PRs or MRs: its branch is in a fork, a copy of the repository under another account, not in the repository itself. Keep the word fork."
+  },
+  "draftPush": "{branch} is not on the remote yet. It is pushed first, then the {kind} is opened.",
+  "@draftPush": {
+    "description": "Note in the dialog that opens a PR or MR, for a branch that only exists locally. {branch} is the branch, {kind} is PR or MR."
   }
 }

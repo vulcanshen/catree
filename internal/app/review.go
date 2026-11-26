@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -346,31 +347,34 @@ type drafting struct {
 	base   string
 	bases  []string
 	draft  bool
+	push   bool // the host has not the branch yet: it is pushed first
 	busy   bool
 	err    string
 }
 
-// askPull opens the dialog for a branch the host has: named after its
-// last commit, into the branch the others start from.
-func (a *App) askPull(branch string) {
-	d := drafting{open: true, branch: branch, title: branch}
+// askPull opens the dialog for a branch: named after its last commit,
+// into the branch the others start from. A branch the host has not yet
+// is pushed when the request is opened.
+func (a *App) askPull(branch string, unpushed bool) {
+	d := drafting{open: true, branch: branch, title: branch, push: unpushed, bases: a.pullBases(branch)}
+	// Its last commit: as the repository has it, or else the remote.
+	found := false
 	for _, ref := range a.refs {
-		if ref.Kind != git.Remote {
+		name := ref.Name
+		if ref.Kind == git.Remote {
+			_, name, _ = strings.Cut(name, "/")
+		} else if ref.Kind != git.Branch {
 			continue
 		}
-		_, name, _ := strings.Cut(ref.Name, "/")
-		if name == branch {
-			if i, ok := a.rowOf[ref.Hash]; ok {
-				d.title = a.commits[i].Subject
-			}
+		if name != branch || found && ref.Kind == git.Remote {
 			continue
 		}
-		if name != "HEAD" && !strings.Contains(strings.Join(d.bases, "\n")+"\n", name+"\n") {
-			d.bases = append(d.bases, name)
+		if i, ok := a.rowOf[ref.Hash]; ok {
+			d.title, found = a.commits[i].Subject, true
 		}
 	}
 	for _, usual := range []string{"main", "master", "develop"} {
-		if d.base == "" && strings.Contains("\n"+strings.Join(d.bases, "\n")+"\n", "\n"+usual+"\n") {
+		if d.base == "" && slices.Contains(d.bases, usual) {
 			d.base = usual
 		}
 	}
@@ -390,11 +394,25 @@ func (a *App) submitPull() {
 	d.busy, d.err = true, ""
 	repo := a.forge
 	n := forge.NewPull{Title: strings.TrimSpace(d.title), Body: strings.TrimSpace(d.body), Branch: d.branch, Base: d.base, Draft: d.draft}
+	push := d.push
 	a.Go(func() {
+		if push {
+			if err := a.repo.PushNew(n.Branch); err != nil {
+				a.Post(func() {
+					d := &a.drafting
+					d.busy, d.err = false, a.explain(err)
+				})
+				return
+			}
+		}
 		made, err := acc.Open(repo, n)
 		a.Post(func() {
 			d := &a.drafting
 			d.busy = false
+			if push {
+				d.push = false // it is there now, whatever the host says next
+				a.Load()
+			}
 			if err != nil {
 				d.err = a.forgeError(err)
 				return
@@ -424,6 +442,9 @@ func (a *App) draftView(c *ui.Context) {
 				ui.TextArea(c, &d.body).Label(locales.DraftBody()).Placeholder(locales.DraftBodyHint()).Disabled(d.busy).Height(fs(150)).FillWidth()
 				ui.Checkbox(c, &d.draft, locales.DraftAsDraft()).Disabled(d.busy)
 			})
+			if d.push {
+				ui.Text(c, locales.DraftPush(d.branch, kind)).FontSize(fs(12)).TextColor(t.TextMuted)
+			}
 			if d.err != "" {
 				ui.Text(c, d.err).FontSize(fs(12)).TextColor(t.Danger).Selectable()
 			}

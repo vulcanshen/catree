@@ -3220,14 +3220,14 @@ func (msgs Messages) DiffWorkFile() string {
 	return Catalog.Format(msgs.locale, "diffWorkFile", nil)
 }
 
-// BlameAbout says "{what}: the commit that wrote each of its lines, the newest first"
+// BlameAbout says "{what}: the commits that wrote the lines it has, the newest first"
 // in the language the app shows.
 //
 // Under the file name, over a blame. what says which version of the file it
 // is, as in: As it is now.
 func BlameAbout(what string) string { return In(i18n.Locale()).BlameAbout(what) }
 
-// BlameAbout says "{what}: the commit that wrote each of its lines, the newest first"
+// BlameAbout says "{what}: the commits that wrote the lines it has, the newest first"
 // in the language of msgs.
 //
 // Under the file name, over a blame. what says which version of the file it
@@ -5676,4 +5676,38 @@ func ReflogNone() string { return In(i18n.Locale()).ReflogNone() }
 // Shown when git has no record of where HEAD has been.
 func (msgs Messages) ReflogNone() string {
 	return Catalog.Format(msgs.locale, "reflogNone", nil)
+}
+
+// PullFork says "fork"
+// in the language the app shows.
+//
+// Small tag on a row of the list of PRs or MRs: its branch is in a fork, a
+// copy of the repository under another account, not in the repository
+// itself. Keep the word fork.
+func PullFork() string { return In(i18n.Locale()).PullFork() }
+
+// PullFork says "fork"
+// in the language of msgs.
+//
+// Small tag on a row of the list of PRs or MRs: its branch is in a fork, a
+// copy of the repository under another account, not in the repository
+// itself. Keep the word fork.
+func (msgs Messages) PullFork() string {
+	return Catalog.Format(msgs.locale, "pullFork", nil)
+}
+
+// DraftPush says "{branch} is not on the remote yet. It is pushed first, then the {kind} is opened."
+// in the language the app shows.
+//
+// Note in the dialog that opens a PR or MR, for a branch that only exists
+// locally. {branch} is the branch, {kind} is PR or MR.
+func DraftPush(branch string, kind string) string { return In(i18n.Locale()).DraftPush(branch, kind) }
+
+// DraftPush says "{branch} is not on the remote yet. It is pushed first, then the {kind} is opened."
+// in the language of msgs.
+//
+// Note in the dialog that opens a PR or MR, for a branch that only exists
+// locally. {branch} is the branch, {kind} is PR or MR.
+func (msgs Messages) DraftPush(branch string, kind string) string {
+	return Catalog.Format(msgs.locale, "draftPush", map[string]any{"branch": branch, "kind": kind})
 }

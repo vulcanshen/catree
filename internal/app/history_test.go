@@ -72,7 +72,8 @@ func TestBlame(t *testing.T) {
 	s.Commit("Add a fourth", "NOTES.txt", "one\ntwo\nthree\nfour\n")
 	a, tt := open(t, s)
 
-	// From the diff of a file: its lines, and who wrote each.
+	// From the diff of a file: the commits that wrote its lines, not the
+	// lines themselves, which the diff under them shows.
 	click(t, tt, "Add a fourth")
 	click(t, tt, "NOTES.txt")
 	click(t, tt, locales.BlameButton())
@@ -81,7 +82,10 @@ func TestBlame(t *testing.T) {
 	if b == nil || len(b.lines) != 4 {
 		t.Fatalf("the blame is %+v", b)
 	}
-	wantTexts(t, tt, "one", "four", "Ada", locales.BlameAt(b.rev[:7]))
+	wantTexts(t, tt, "Ada", locales.BlameAt(b.rev[:7]))
+	if b.list.Label(0) != "Add a fourth" || b.list.Label(1) != "Describe the project" {
+		t.Error("the rows of the blame are not its commits")
+	}
 	// Under their commits, the newest first, over what it did to the file.
 	if len(b.groups) != 2 || b.groups[0].Subject != "Add a fourth" || len(b.groups[1].lines) != 3 {
 		t.Fatalf("the commits of the blame are %+v", b.groups)
@@ -91,11 +95,11 @@ func TestBlame(t *testing.T) {
 		t.Errorf("the diff of the newest adds %d and deletes %d lines", added, deleted)
 	}
 
-	// A line selects its commit, for the right panel.
-	click(t, tt, "two")
+	// A commit of the list is selected, for the right panel.
+	click(t, tt, "Describe the project")
 	tt.Frame()
 	if subject(a) != "Describe the project" || a.open.path != "notes.txt" {
-		t.Errorf("the line selected %q, and shows %q", subject(a), a.open.path)
+		t.Errorf("the row selected %q, and shows %q", subject(a), a.open.path)
 	}
 
 	// And from there the history of the file.
@@ -116,7 +120,7 @@ func TestBlame(t *testing.T) {
 	if b = a.blame; b == nil || len(b.lines) != 5 || b.lines[4].Hash != "" {
 		t.Fatalf("the blame of the work tree is %+v", b)
 	}
-	wantTexts(t, tt, locales.BlameNow(), locales.BlameUncommitted(), "five", locales.DiffWorkFile())
+	wantTexts(t, tt, locales.BlameNow(), locales.BlameUncommitted(), locales.DiffWorkFile())
 	if b.groups[0].Hash != "" {
 		t.Errorf("what is not committed comes after %q", b.groups[0].Subject)
 	}

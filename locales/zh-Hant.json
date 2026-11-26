@@ -221,7 +221,7 @@
   "diffLastCommit": "上一個 commit",
   "diffStaged": "已經 stage 的",
   "diffWorkFile": "現在的檔案",
-  "blameAbout": "{what}：每一行是哪個 commit 寫的，最新的 commit 在上面",
+  "blameAbout": "{what}：現在的內容是哪些 commit 寫的，最新的在上面",
   "blameLines": "{count, plural, other {# 行}}",
   "hunkDiscard": "捨棄這一段",
   "linesHint": "點一行，或拖曳選幾行，可以只處理那幾行",
@@ -379,5 +379,7 @@
   "reflogTitle": "Reflog",
   "reflogAbout": "HEAD 到過的地方，最新的在最上面。對一筆按右鍵可以回到那裡。",
   "reflogLoading": "正在讀取 reflog…",
-  "reflogNone": "Reflog 是空的"
+  "reflogNone": "Reflog 是空的",
+  "pullFork": "fork",
+  "draftPush": "{branch} 還沒推上 remote。送出時會先 push，再開 {kind}。"
 }

@@ -47,7 +47,7 @@ func (a *App) pullsName() string {
 
 // screenBar is the bar over a screen: the way back to the graph, and
 // what the screen is of.
-func (a *App) screenBar(c *ui.Context, title, about string) {
+func (a *App) screenBar(c *ui.Context, title, about string, more func()) {
 	ui.Row(c).Padding(6, 12).Gap(12).AlignItems(ui.Center).FillWidth().Children(func() {
 		if ui.Button(c, locales.DiffBack()).Clicked() {
 			a.later(func() { a.screen = "" })
@@ -58,6 +58,9 @@ func (a *App) screenBar(c *ui.Context, title, about string) {
 				ui.Text(c, about).FontSize(fs(12)).TextColor(c.Theme().TextMuted).MaxLines(1)
 			}
 		})
+		if more != nil {
+			more()
+		}
 	})
 	ui.Divider(c)
 }
@@ -71,7 +74,19 @@ func (a *App) pullsView(c *ui.Context) {
 		about = a.forge.Host + "/" + a.forge.Path()
 	}
 	ui.Column(c).Fill().Children(func() {
-		a.screenBar(c, locales.SidebarPulls(kind), about)
+		a.screenBar(c, locales.SidebarPulls(kind), about, func() {
+			// One for the branch checked out, when it has none.
+			for _, ref := range a.refs {
+				if ref.Kind != git.Branch || !ref.Head || a.pullOf(ref) != nil || a.Accounts == nil || a.Accounts.Open == nil {
+					continue
+				}
+				if name, unpushed, ok := a.canOpenPull(ref); ok {
+					if ui.Button(c, locales.MenuPullNew(kind, name)).Shrink(0).Clicked() {
+						a.later(func() { a.askPull(name, unpushed) })
+					}
+				}
+			}
+		})
 		if a.forge.Host == "" {
 			message(c, locales.PullsNoHost(), t.TextMuted)
 			return
@@ -128,7 +143,7 @@ func (a *App) lookAt(hash string) {
 func (a *App) reflogView(c *ui.Context) {
 	t := c.Theme()
 	ui.Column(c).Fill().Children(func() {
-		a.screenBar(c, locales.ReflogTitle(), locales.ReflogAbout())
+		a.screenBar(c, locales.ReflogTitle(), locales.ReflogAbout(), nil)
 		switch {
 		case a.reflogErr != nil:
 			message(c, a.reflogErr.Error(), t.Danger)
