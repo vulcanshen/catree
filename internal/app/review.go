@@ -386,7 +386,7 @@ func busyButton(c *ui.Context, key, doing string) {
 	ui.PrimaryButton(c.Key(key), "").Label(doing).Disabled(true).Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 			e := ui.Icon(c, iconFetch).FontSize(fs(14)).TextColor(c.Theme().AccentText)
-			e.Rotate(e.Loop("turn", time.Second, ui.Linear) * 360)
+			e.Rotate(-e.Loop("turn", time.Second, ui.Linear) * 360) // the way its arrows point
 			ui.Text(c, doing).SingleLine()
 		})
 	})
