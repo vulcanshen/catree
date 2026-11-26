@@ -17,14 +17,20 @@ import (
 	"github.com/vulcanshen/catree/locales"
 )
 
-// A sideRow is a row of the sidebar: a section's title, or a ref.
+// A sideRow is a row of the sidebar: a section's title, a remote over
+// its branches, or a ref.
 type sideRow struct {
-	kind git.RefKind // of a section's refs
-	ref  *git.Ref
+	kind   git.RefKind // of a section's refs
+	ref    *git.Ref
+	remote string // the remote: of the row that names it, and of its branches
+	host   string // what the remote's host is called, on the row that names it
 }
 
-// title is that of a section, in the language shown.
+// title is that of a section, in the language shown, or the remote's.
 func (r sideRow) title() string {
+	if r.remote != "" {
+		return r.remote
+	}
 	switch r.kind {
 	case git.Branch:
 		return locales.SidebarBranches()
@@ -49,6 +55,18 @@ func (a *App) sidebar(c *ui.Context) {
 	ui.List(c.Key("sidebar"), &a.sideUI, len(a.side)).Fill().Padding(0, listInset).Label(locales.SidebarLabel()).Background(a.look.sidebar).
 		Rows(func(row ui.ListRow) {
 			rc, r := row.Context, a.side[row.Index]
+			if r.ref == nil && r.remote != "" {
+				// A remote, over its branches, and where it is: the name
+				// of its host, each in a color of its own.
+				ui.Row(rc).Padding(5, 12, 3, 6).Gap(6).AlignItems(ui.Center).FillWidth().Background(a.look.sidebar).Children(func() {
+					ui.Box(rc).Size(fs(13), fs(13))
+					ui.Text(rc, r.remote).FontSize(fs(12)).Bold().TextColor(t.TextMuted).Shrink(1).SingleLine()
+					if r.host != "" {
+						ui.Text(rc, r.host).FontSize(fs(10)).Bold().TextColor(a.hostColor(t, r.host)).Shrink(0).SingleLine()
+					}
+				})
+				return
+			}
 			if r.ref == nil {
 				// The title of a section, after its mark: a trail of paw
 				// prints for the branches, the tag of the graph for tags,
@@ -73,12 +91,6 @@ func (a *App) sidebar(c *ui.Context) {
 						ui.Icon(rc, iconStash).FontSize(fs(14)).TextColor(color)
 					}
 					ui.Text(rc, r.title()).FontSize(fs(11)).Bold().TextColor(color)
-					// Where the remotes are: the sign of their host.
-					if r.kind == git.Remote {
-						if sign, name := hostMark(a.forge.Kind, a.remote); sign != nil {
-							ui.Icon(rc, sign).FontSize(fs(12)).TextColor(t.TextMuted).Label(name).Tooltip(name)
-						}
-					}
 				})
 				return
 			}
@@ -93,7 +105,14 @@ func (a *App) sidebar(c *ui.Context) {
 						drawPaw(p, b.X+b.W/2, b.Y+b.H/2, b.W, 0, color)
 					}
 				})
-				name := ui.Text(rc, r.ref.Name).MaxLines(1).Shrink(1)
+				// A branch of a remote is under its remote, and need not
+				// say it again.
+				shown := r.ref.Name
+				if r.remote != "" {
+					shown = strings.TrimPrefix(shown, r.remote+"/")
+					ui.Box(rc).Size(fs(8), fs(13)).Shrink(0)
+				}
+				name := ui.Text(rc, shown).MaxLines(1).Shrink(1)
 				if r.ref.Head {
 					name.Bold()
 				}
@@ -139,6 +158,23 @@ func (a *App) kindColor(t *ui.Theme) ui.Color {
 		return a.theme.Color("blue")
 	}
 	return t.Accent
+}
+
+// hostColor is the color a host's name is written in beside its remote.
+func (a *App) hostColor(t *ui.Theme, host string) ui.Color {
+	name, plain := "mauve", t.Accent
+	switch host {
+	case "GitLab":
+		name, plain = "peach", t.Warning
+	case "Bitbucket":
+		name, plain = "sapphire", t.Accent
+	case "Gitee":
+		name, plain = "red", t.Danger
+	}
+	if a.theme != nil {
+		return a.theme.Color(name)
+	}
+	return plain
 }
 
 // pullColor is the color of what there is to pull: the orange of the

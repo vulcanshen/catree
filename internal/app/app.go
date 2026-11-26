@@ -48,7 +48,7 @@ type App struct {
 	// and forge is where the repository is hosted, which is asked first.
 	Pictures *Pictures
 	forge    forge.Repo
-	remote   string // the address of the remote the forge is told from
+	remotes  []git.RemoteAt
 	// Accounts are the user's on the hosts, nil for none to set.
 	Accounts *Accounts
 	// OpenURL opens a page in the user's browser.
@@ -232,13 +232,13 @@ func (a *App) Load(then ...func()) {
 		refs, err := a.repo.Refs()
 		status, statusErr := a.repo.Status()
 		head, doing := a.repo.Head(), a.repo.Progress()
-		remote := a.repo.RemoteURL()
-		hosted, _ := forge.Parse(remote, kinds)
+		hosted, _ := forge.Parse(a.repo.RemoteURL(), kinds)
+		remotes := a.repo.Remotes()
 		a.Post(func() {
 			if load != a.loading {
 				return
 			}
-			a.remote = remote
+			a.remotes = remotes
 			if a.forge != hosted {
 				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
 			}
@@ -479,18 +479,52 @@ func (a *App) setRefs(refs []git.Ref) {
 	a.refs = refs
 	clear(a.refsAt)
 	a.side = a.side[:0]
-	last := git.RefKind(255)
+	last, remote := git.RefKind(255), ""
 	for i := range refs {
 		ref := &refs[i]
 		if ref.Kind != git.Stash {
 			a.refsAt[ref.Hash] = append(a.refsAt[ref.Hash], *ref)
 		}
 		if ref.Kind != last {
-			last = ref.Kind
+			last, remote = ref.Kind, ""
 			a.side = append(a.side, sideRow{kind: ref.Kind})
 		}
-		a.side = append(a.side, sideRow{ref: ref})
+		if ref.Kind == git.Remote {
+			// Under the remote they are of, which is named once.
+			if of := a.remoteOf(ref.Name); of != remote {
+				remote = of
+				a.side = append(a.side, sideRow{kind: git.Remote, remote: of, host: a.hostOf(of)})
+			}
+		}
+		a.side = append(a.side, sideRow{ref: ref, remote: remote})
 	}
+}
+
+// remoteOf is the remote a branch of a remote is of, by its name: the
+// longest of the remotes' that begins it, else what comes before its
+// first slash.
+func (a *App) remoteOf(name string) string {
+	of := ""
+	for _, r := range a.remotes {
+		if strings.HasPrefix(name, r.Name+"/") && len(r.Name) > len(of) {
+			of = r.Name
+		}
+	}
+	if of == "" {
+		of, _, _ = strings.Cut(name, "/")
+	}
+	return of
+}
+
+// hostOf is what the host of a remote is called, "" for one not known.
+func (a *App) hostOf(remote string) string {
+	for _, r := range a.remotes {
+		if r.Name == remote {
+			hosted, _ := forge.Parse(r.URL, a.kinds())
+			return hostName(hosted.Kind, r.URL)
+		}
+	}
+	return ""
 }
 
 // Refresh reads the uncommitted changes again, as when the window comes

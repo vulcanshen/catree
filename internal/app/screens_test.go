@@ -1,9 +1,11 @@
 package app
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -101,9 +103,9 @@ func TestTheLinesOfWhatIsWritten(t *testing.T) {
 	}
 }
 
-// The sign beside the remotes is that of their host: of the kind the app
-// knows it as, whatever its name, else told from its address.
-func TestTheSignOfAHost(t *testing.T) {
+// A host is called by the kind the app knows it as, whatever its name,
+// else by what its address says.
+func TestTheNameOfAHost(t *testing.T) {
 	for _, c := range []struct {
 		kind          forge.Kind
 		address, want string
@@ -114,8 +116,39 @@ func TestTheSignOfAHost(t *testing.T) {
 		{"", "git@Gitee.com:ada/engine.git", "Gitee"},
 		{"", "/srv/git/engine.git", ""},
 	} {
-		if sign, name := hostMark(c.kind, c.address); name != c.want || (sign == nil) != (name == "") {
+		if name := hostName(c.kind, c.address); name != c.want {
 			t.Errorf("%s: %q", c.address, name)
 		}
+	}
+}
+
+// The branches of the remotes are under the remote each is of, which
+// says where it is.
+func TestTheRemotesOfTheSidebar(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "https://github.com/ada/engine.git")
+	s.Git("remote", "add", "mirror", "git@gitlab.com:ada/engine.git")
+	s.Git("remote", "add", "disk", "/srv/git/engine.git")
+	s.Git("update-ref", "refs/remotes/origin/main", "v1")
+	s.Git("update-ref", "refs/remotes/origin/topic/one", "v1")
+	s.Git("update-ref", "refs/remotes/mirror/main", "v1")
+	s.Git("update-ref", "refs/remotes/disk/main", "v1")
+	a, tt := open(t, s)
+	var rows []string
+	for _, r := range a.side {
+		switch {
+		case r.ref == nil && r.remote != "":
+			rows = append(rows, "["+r.remote+" "+r.host+"]")
+		case r.ref != nil && r.ref.Kind == git.Remote:
+			rows = append(rows, r.ref.Name+" of "+r.remote)
+		}
+	}
+	want := []string{"[disk ]", "disk/main of disk", "[mirror GitLab]", "mirror/main of mirror", "[origin GitHub]", "origin/main of origin", "origin/topic/one of origin"}
+	if !slices.Equal(rows, want) {
+		t.Errorf("%q", rows)
+	}
+	wantTexts(t, tt, "origin", "GitHub", "mirror", "GitLab", "topic/one", "origin/topic/one")
+	if tt.HasText("Bitbucket") {
+		t.Error("a host nobody named shows")
 	}
 }

@@ -195,6 +195,31 @@ func (r *Repo) PushBranch(branch string) error {
 	return rejected(r.network("push", "--quiet", remote, "refs/heads/"+branch+":"+ref))
 }
 
+// A RemoteAt is a remote of the repository: its name, and its address as
+// the repository has it.
+type RemoteAt struct {
+	Name string
+	URL  string
+}
+
+// Remotes returns the remotes of the repository, by name.
+func (r *Repo) Remotes() []RemoteAt {
+	out, err := r.run("config", "--get-regexp", `^remote\..*\.url$`)
+	if err != nil {
+		return nil // none
+	}
+	var remotes []RemoteAt
+	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		key, address, _ := strings.Cut(line, " ")
+		name := strings.TrimSuffix(strings.TrimPrefix(key, "remote."), ".url")
+		if name != "" && !slices.ContainsFunc(remotes, func(have RemoteAt) bool { return have.Name == name }) {
+			remotes = append(remotes, RemoteAt{name, address})
+		}
+	}
+	slices.SortFunc(remotes, func(a, b RemoteAt) int { return strings.Compare(a.Name, b.Name) })
+	return remotes
+}
+
 // RemoteURL is where the repository's remote is: origin's address, or the
 // only remote's, "" without one. It is the address as the repository has
 // it, which names the host it is on: not what git makes of it by the
