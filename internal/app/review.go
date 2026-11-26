@@ -169,7 +169,10 @@ func (a *App) pullView(c *ui.Context) {
 					chip(c, locales.ReviewOpen(), t.Success)
 				}
 				ui.Spacer(c)
-				if closeButton(c, locales.ReviewClose(), t.TextMuted) {
+				// Closed, the panel is the commit's again: over the list
+				// of requests there is none to go back to, and another
+				// row, or the graph, is one click away.
+				if a.screen != screenPulls && closeButton(c, locales.ReviewClose(), t.TextMuted) {
 					a.later(func() { a.viewing = nil })
 				}
 			})
@@ -406,17 +409,23 @@ func (a *App) setDraft(v *viewing, draft bool) {
 	repo, d := a.forge, v.detail
 	a.Go(func() {
 		err := acc.SetDraft(repo, d, draft)
+		// What it is now is read before the button is one again: it
+		// would offer what was just done.
+		var now *forge.PullDetail
+		if err == nil && acc.Detail != nil {
+			now, _ = acc.Detail(repo, d.Number)
+		}
 		a.Post(func() {
 			v.changing = false
 			if err != nil {
 				v.said = a.forgeError(err)
 				return
 			}
+			if now != nil {
+				v.detail, v.pull = now, now.Pull
+			}
 			// The list says it too.
 			a.pullsChanged()
-			if a.viewing == v {
-				a.refreshPull()
-			}
 		})
 	})
 }
