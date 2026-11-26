@@ -4039,3 +4039,21 @@ func PullAskRebase() string { return In(i18n.Locale()).PullAskRebase() }
 func (msgs Messages) PullAskRebase() string {
 	return Catalog.Format(msgs.locale, "pullAskRebase", nil)
 }
+
+// ReworkBody says "The rest of the message (optional)"
+// in the language the app shows.
+//
+// Placeholder and label of the field under the first line of a commit's
+// message, in the dialog that reworks commits, when the commit's message is
+// being changed.
+func ReworkBody() string { return In(i18n.Locale()).ReworkBody() }
+
+// ReworkBody says "The rest of the message (optional)"
+// in the language of msgs.
+//
+// Placeholder and label of the field under the first line of a commit's
+// message, in the dialog that reworks commits, when the commit's message is
+// being changed.
+func (msgs Messages) ReworkBody() string {
+	return Catalog.Format(msgs.locale, "reworkBody", nil)
+}

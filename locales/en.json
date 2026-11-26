@@ -1381,5 +1381,9 @@
   "pullAskRebase": "Rebase",
   "@pullAskRebase": {
     "description": "Button of the dialog shown when Pull finds commits on both sides: rebase the branch onto the remote one. Verb, short."
+  },
+  "reworkBody": "The rest of the message (optional)",
+  "@reworkBody": {
+    "description": "Placeholder and label of the field under the first line of a commit's message, in the dialog that reworks commits, when the commit's message is being changed."
   }
 }

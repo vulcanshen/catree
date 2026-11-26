@@ -274,5 +274,6 @@
   "pullAskTitle": "{branch} 和遠端各有新的 commit",
   "pullAskBody": "你這邊有還沒推上去的 commit，遠端也有你還沒拉下來的。合併會保留兩邊的歷史，再多一個合併的 commit 把它們接起來；rebase 會把你的 commit 重新接在遠端的後面，歷史維持一直線。",
   "pullAskMerge": "合併",
-  "pullAskRebase": "Rebase"
+  "pullAskRebase": "Rebase",
+  "reworkBody": "訊息第一行之後的內容（可不填）"
 }

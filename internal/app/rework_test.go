@@ -31,10 +31,12 @@ func TestReworkCommits(t *testing.T) {
 	if out := os.Getenv("CATREE_SHOT"); out != "" {
 		d.rows[1].action = git.Reword
 		tt.Frame()
+		tt.Frame()
+		tt.Frame()
 		f, _ := os.Create(out)
 		png.Encode(f, tt.Image())
 		f.Close()
-		d.rows[1].action = git.Keep
+		d.rows[1] = reworkRow{Commit: d.rows[1].Commit, action: git.Keep, subject: d.rows[1].Subject}
 	}
 
 	// The oldest cannot join one below it.
@@ -49,6 +51,12 @@ func TestReworkCommits(t *testing.T) {
 	d.rows[0].action, d.rows[0].subject = git.Reword, "Two, again"
 	d.rows[2].action = git.Drop
 	tt.Frame()
+	// What comes after the first line is there to change too.
+	tt.Frame()
+	if !d.rows[0].known || d.rows[0].body != "Its body." {
+		t.Fatalf("the rest of the message: %+v", d.rows[0])
+	}
+	d.rows[0].body = "Its body, again.\n\nAnd more."
 	click(t, tt, locales.ReworkStart())
 	tt.Frame()
 	if a.notice != "" || d.open {
@@ -57,7 +65,7 @@ func TestReworkCommits(t *testing.T) {
 	if got := s.Git("log", "--format=%s", base+"..HEAD"); got != "Two, again\nThree" {
 		t.Errorf("the commits are %q", got)
 	}
-	if got := s.Git("log", "-1", "--format=%b"); got != "Its body." {
+	if got := s.Git("log", "-1", "--format=%b"); got != "Its body, again.\n\nAnd more." {
 		t.Errorf("the body is %q", got)
 	}
 

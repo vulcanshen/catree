@@ -25,6 +25,11 @@ type rework struct {
 	// changed places.
 	dragged string
 	dragY   float32
+	// How high the rows were, by their commits: one whose message is
+	// changed is higher than the others.
+	heights map[string]float32
+	// How far into a row the first line of its message starts.
+	inset float32
 }
 
 // A reworkRow is a commit of a rework, the newest first as in the graph.
@@ -32,6 +37,10 @@ type reworkRow struct {
 	git.Commit
 	action  string
 	subject string // as changed, for git.Reword
+	// What comes after the first line, as changed too: read from the
+	// commit when its message is first asked for.
+	body         string
+	asked, known bool
 }
 
 // reworkable returns the commits from the one checked out back to hash,
@@ -72,7 +81,7 @@ func (a *App) reworkItem(m *ui.Menu, hash string) {
 }
 
 func (a *App) askRework(commits []git.Commit) {
-	d := rework{open: true}
+	d := rework{open: true, heights: map[string]float32{}}
 	for _, cm := range commits {
 		d.rows = append(d.rows, reworkRow{Commit: cm, action: git.Keep, subject: cm.Subject})
 	}
@@ -134,9 +143,13 @@ func (a *App) submitRework() {
 		for i, row := range rows {
 			todos[i] = git.Todo{Action: row.action, Hash: row.Hash}
 			if row.action == git.Reword {
-				// The first line changes; what comes after it stays.
+				body := strings.TrimSpace(row.body)
+				if !row.known {
+					// Sooner than it was read: it stays as it is.
+					body = a.repo.Body(row.Hash)
+				}
 				todos[i].Message = strings.TrimSpace(row.subject)
-				if body := a.repo.Body(row.Hash); body != "" {
+				if body != "" {
 					todos[i].Message += "\n\n" + body
 				}
 			}
@@ -186,13 +199,34 @@ func (a *App) reworkView(c *ui.Context) {
 	})
 }
 
+// askBody reads what comes after the first line of a row's message, once,
+// for it to be changed.
+func (a *App) askBody(row *reworkRow) {
+	if row.asked {
+		return
+	}
+	row.asked = true
+	hash := row.Hash
+	a.Go(func() {
+		body := a.repo.Body(hash)
+		a.Post(func() {
+			for i := range a.reworking.rows {
+				if r := &a.reworking.rows[i]; r.Hash == hash {
+					r.body, r.known = body, true
+				}
+			}
+		})
+	})
+}
+
 // reworkRow is a commit of the rework: the buttons that move it, what
-// becomes of it, and its message, which is typed over to change it.
+// becomes of it, and its message, which is typed over to change it, the
+// rest of it under its first line.
 func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 	t := c.Theme()
 	row := &d.rows[i]
 	rc := c.Key(row.Hash)
-	line := ui.Row(rc).Gap(8).Padding(3, 6).Radius(6).AlignItems(ui.Center).FillWidth()
+	line := ui.Column(rc).Gap(4).Padding(3, 6).Radius(6).FillWidth()
 	pushed := i >= len(d.rows)-d.pushed
 	switch {
 	case d.dragged == row.Hash:
@@ -203,8 +237,22 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 	case pushed:
 		line.Background(theme.Mix(t.Background, t.Warning, 0.22))
 	}
-	height := line.Bounds().H + 2 // with the room between two rows
+	d.heights[row.Hash] = line.Bounds().H + 2 // with the room between two rows
+	var first ui.Element
 	line.Children(func() {
+		first = ui.Row(rc.Key("first")).Gap(8).AlignItems(ui.Center).FillWidth()
+		if row.action == git.Reword {
+			a.askBody(row)
+			if row.known {
+				// Under the first line, as wide: from where it starts.
+				ui.Row(rc.Key("rest")).FillWidth().Padding(0, 0, 3, max(0, d.inset)).Children(func() {
+					ui.TextArea(rc.Key("body"), &row.body).Label(locales.ReworkBody()).Placeholder(locales.ReworkBody()).
+						Height(fs(66)).Grow(1).Shrink(1).Basis(0)
+				})
+			}
+		}
+	})
+	first.Children(func() {
 		// The grip: dragged up or down, the row changes places with the
 		// one it passes the middle of.
 		grip := ui.Text(rc.Key("grip"), "⠿").Role(ui.RoleButton).Label(locales.ReworkDrag()).Tooltip(locales.ReworkDrag()).
@@ -221,7 +269,13 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 			if d.dragY < 0 {
 				to = i - 1
 			}
-			if to >= 0 && to < len(d.rows) && height > 2 && max(d.dragY, -d.dragY) > height/2 {
+			// Past the middle of the next row, which may be higher, the
+			// two change places.
+			height := float32(0)
+			if to >= 0 && to < len(d.rows) {
+				height = d.heights[d.rows[to].Hash]
+			}
+			if height > 2 && max(d.dragY, -d.dragY) > height/2 {
 				if d.dragY > 0 {
 					d.dragY -= height
 				} else {
@@ -245,7 +299,8 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 		}
 		switch row.action {
 		case git.Reword:
-			ui.TextInput(rc, &row.subject).Label(locales.CommitMessage()).Grow(1).Shrink(1)
+			subject := ui.TextInput(rc, &row.subject).Label(locales.CommitMessage()).Grow(1).Shrink(1)
+			d.inset = subject.Bounds().X - first.Bounds().X
 		case git.Drop:
 			ui.Text(rc, row.Subject).Grow(1).Shrink(1).MaxLines(1).TextColor(t.TextMuted).Strikethrough()
 		default:
