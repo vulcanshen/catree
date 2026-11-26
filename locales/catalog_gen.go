@@ -5905,3 +5905,19 @@ func ReviewChanging() string { return In(i18n.Locale()).ReviewChanging() }
 func (msgs Messages) ReviewChanging() string {
 	return Catalog.Format(msgs.locale, "reviewChanging", nil)
 }
+
+// ReviewChecks says "Reviews and checks"
+// in the language the app shows.
+//
+// Heading over the list of who approved a pull request and of the CI checks
+// that ran on it.
+func ReviewChecks() string { return In(i18n.Locale()).ReviewChecks() }
+
+// ReviewChecks says "Reviews and checks"
+// in the language of msgs.
+//
+// Heading over the list of who approved a pull request and of the CI checks
+// that ran on it.
+func (msgs Messages) ReviewChecks() string {
+	return Catalog.Format(msgs.locale, "reviewChecks", nil)
+}

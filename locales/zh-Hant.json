@@ -393,5 +393,6 @@
   "reviewNoRight": "你沒有這個 repo 的合併權限。",
   "reviewMarkReady": "轉成正式",
   "reviewMakeDraft": "轉回草稿",
-  "reviewChanging": "變更中…"
+  "reviewChanging": "變更中…",
+  "reviewChecks": "審查與 CI 檢查"
 }

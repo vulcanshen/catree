@@ -151,7 +151,7 @@ func (a *App) blameView(c *ui.Context) {
 		case b.err != nil:
 			message(c, b.err.Error(), t.Danger)
 		case !b.loaded:
-			message(c, locales.BlameLoading(), t.TextMuted)
+			waiting(c, locales.BlameLoading())
 		case len(b.lines) == 0:
 			message(c, locales.BlameEmpty(), t.TextMuted)
 		default:

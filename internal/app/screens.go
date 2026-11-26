@@ -117,7 +117,7 @@ func (a *App) pullsView(c *ui.Context) {
 		}
 		switch {
 		case len(a.pulls) == 0 && (a.pullsAsking || a.pullsAt.IsZero()) && !a.signedOut():
-			message(c, locales.PullsLoading(kind), t.TextMuted)
+			waiting(c, locales.PullsLoading(kind))
 			return
 		case len(a.pulls) == 0:
 			message(c, locales.PullsNone(kind), t.TextMuted)
@@ -206,7 +206,7 @@ func (a *App) reflogView(c *ui.Context) {
 			message(c, a.reflogErr.Error(), t.Danger)
 			return
 		case !a.reflogRead:
-			message(c, locales.ReflogLoading(), t.TextMuted)
+			waiting(c, locales.ReflogLoading())
 			return
 		case len(a.reflog) == 0:
 			message(c, locales.ReflogNone(), t.TextMuted)

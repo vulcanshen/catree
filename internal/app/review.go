@@ -187,7 +187,7 @@ func (a *App) pullView(c *ui.Context) {
 			if d == nil {
 				if v.err == "" {
 					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-						ui.Spinner(c).FontSize(fs(13))
+						turning(c, t.TextMuted)
 						ui.Text(c, locales.ReviewLoading()).TextColor(t.TextMuted)
 					})
 				}
@@ -206,7 +206,7 @@ func (a *App) pullView(c *ui.Context) {
 		case d == nil:
 		case !v.filesOf:
 			ui.Row(c).Gap(8).Padding(12).AlignItems(ui.Center).Children(func() {
-				ui.Spinner(c).FontSize(fs(13))
+				turning(c, t.TextMuted)
 				ui.Text(c, locales.ReviewLoadingFiles()).TextColor(t.TextMuted)
 			})
 		case v.noFiles != "":
@@ -312,6 +312,8 @@ func (a *App) pullChecks(c *ui.Context, d *forge.PullDetail) {
 	if len(d.Checks) == 0 && len(d.Reviews) == 0 {
 		return
 	}
+	// Named, so that the list is not taken for more of what is written.
+	ui.Text(c, locales.ReviewChecks()).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
 	ui.Scroll(c).MaxHeight(fs(132)).FillWidth().Children(func() {
 		ui.Column(c).Gap(1).FillWidth().Children(func() {
 			for _, r := range d.Reviews {
@@ -461,14 +463,31 @@ func brokenLines(text string) string {
 	return strings.Join(lines, "\n")
 }
 
+// turning is the icon of Fetch going round, the way its arrows point: what
+// the app shows wherever something is under way.
+func turning(c *ui.Context, color ui.Color) {
+	e := ui.Icon(c, iconFetch).FontSize(fs(14)).TextColor(color)
+	e.Rotate(-e.Loop("turn", time.Second, ui.Linear) * 360)
+}
+
 // busyButton stands for a button while what it started is under way: it
 // turns as the icon of Fetch does, and says what is being done.
 func busyButton(c *ui.Context, key, doing string) {
 	ui.PrimaryButton(c.Key(key), "").Label(doing).Disabled(true).Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			e := ui.Icon(c, iconFetch).FontSize(fs(14)).TextColor(c.Theme().AccentText)
-			e.Rotate(-e.Loop("turn", time.Second, ui.Linear) * 360) // the way its arrows point
+			turning(c, c.Theme().AccentText)
 			ui.Text(c, doing).SingleLine()
+		})
+	})
+}
+
+// waiting fills a view with what is being read, and the icon that turns.
+func waiting(c *ui.Context, text string) {
+	t := c.Theme()
+	ui.Column(c).Fill().Center().Padding(24).Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			turning(c, t.TextMuted)
+			ui.Text(c, text).TextColor(t.TextMuted)
 		})
 	})
 }

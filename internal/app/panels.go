@@ -169,12 +169,12 @@ func (a *App) graphView(c *ui.Context) {
 	t := c.Theme()
 	rows := min(a.offset()+len(a.commits), a.graph.Len())
 	if rows == 0 {
-		msg := locales.GraphLoading()
-		if a.loaded {
-			msg = locales.GraphEmpty()
+		if !a.loaded {
+			waiting(c, locales.GraphLoading())
+			return
 		}
 		ui.Column(c).Fill().Center().Children(func() {
-			ui.Text(c, msg).TextColor(t.TextMuted)
+			ui.Text(c, locales.GraphEmpty()).TextColor(t.TextMuted)
 		})
 		return
 	}

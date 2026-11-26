@@ -202,7 +202,7 @@ func (a *App) historyView(c *ui.Context) {
 			message(c, h.err.Error(), t.Danger)
 			return
 		case !h.loaded:
-			message(c, locales.HistoryLoading(), t.TextMuted)
+			waiting(c, locales.HistoryLoading())
 			return
 		case len(h.revs) == 0:
 			message(c, locales.HistoryNone(), t.TextMuted)
