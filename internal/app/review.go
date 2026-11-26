@@ -205,7 +205,7 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 		switch {
 		case d.Draft:
 			// Whatever the host would do with it once it is ready.
-			text = locales.ReviewIsDraft(a.forge.Host, a.pullKind())
+			text = locales.ReviewIsDraft(a.pullKind(), a.forge.Host)
 		case d.Merge == forge.MergeReady:
 			text, color = locales.ReviewCanMerge(), t.Success
 		case d.Merge == forge.MergeConflict:

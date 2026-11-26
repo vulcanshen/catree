@@ -379,6 +379,10 @@ func TestARequestInTheApp(t *testing.T) {
 	}
 	wantTexts(t, tt, locales.ReviewMerged())
 
+	// A draft says it is one, not that it can be merged.
+	if got := locales.ReviewIsDraft("PR", "github.com"); !strings.Contains(got, "This PR") || !strings.Contains(got, "on github.com") {
+		t.Errorf("a draft says %q", got)
+	}
 	// Back at the graph, a commit chosen, the panel is the commit's again.
 	click(t, tt, locales.DiffBack())
 	tt.Frame()
