@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -41,6 +42,35 @@ func Open(dir string) (*Repo, error) {
 	}
 	r.Dir = strings.TrimSpace(string(top))
 	return r, nil
+}
+
+// Outside returns the directories git keeps the repository in that are
+// not under its working directory: that of a linked worktree, whose
+// branches and index are with the repository it was added to. Whoever
+// watches the files watches these too.
+func (r *Repo) Outside() []string {
+	out, err := r.run("rev-parse", "--path-format=absolute", "--git-common-dir", "--git-dir")
+	if err != nil {
+		return nil
+	}
+	var dirs []string
+	under := func(dir, of string) bool {
+		rel, err := filepath.Rel(of, dir)
+		return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	}
+next:
+	for _, dir := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		if dir == "" || under(dir, r.Dir) {
+			continue
+		}
+		for _, have := range dirs {
+			if under(dir, have) {
+				continue next
+			}
+		}
+		dirs = append(dirs, dir)
+	}
+	return dirs
 }
 
 // command is git in the repository. It takes no lock it can do without:

@@ -114,13 +114,40 @@ func (s *Shell) Open(dir string) error {
 	a.Commands = s.commands
 	a.fetched = s.Now() // the first fetch comes after the time between two
 	if s.Watch != nil {
-		a.unwatch = s.Watch(repo.Dir, func(still bool) {
-			if !still {
-				a.unwatch = nil // the ticks look instead
-				return
+		// Its files, and what git keeps of it elsewhere: a linked worktree
+		// has its branches with the repository it was added to.
+		var stops []func()
+		stop := func() {
+			for _, stop := range stops {
+				if stop != nil {
+					stop()
+				}
 			}
-			a.Refresh()
-		})
+		}
+		for i, dir := range append([]string{repo.Dir}, repo.Outside()...) {
+			one := s.Watch(dir, func(still bool) {
+				if !still {
+					// It ended by itself: the others are stopped, and the
+					// ticks look instead.
+					if a.unwatch != nil {
+						stops[i] = nil
+						a.unwatch()
+						a.unwatch = nil
+					}
+					return
+				}
+				a.Refresh()
+			})
+			if one == nil {
+				stop()
+				stops = nil
+				break
+			}
+			stops = append(stops, one)
+		}
+		if len(stops) > 0 {
+			a.unwatch = stop
+		}
 	}
 	a.Load()
 	s.tabs = append(s.tabs, a)

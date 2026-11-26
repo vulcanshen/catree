@@ -146,3 +146,25 @@ func TestWorkAndIndexFiles(t *testing.T) {
 		t.Errorf("work tree: %q, %v", text, err)
 	}
 }
+
+// A linked worktree has its branches and its index outside its directory,
+// with the repository it was added to; a repository of its own has none.
+func TestWhatGitKeepsOutside(t *testing.T) {
+	s := gittest.Sample(t)
+	if out := open(t, s.Dir).Outside(); len(out) != 0 {
+		t.Errorf("a repository of its own keeps %q outside", out)
+	}
+	linked := filepath.Join(t.TempDir(), "linked")
+	s.Git("worktree", "add", "-q", "-b", "elsewhere", linked, "v1")
+	out := open(t, linked).Outside()
+	real := func(dir string) string {
+		got, err := filepath.EvalSymlinks(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if len(out) != 1 || real(out[0]) != real(filepath.Join(s.Dir, ".git")) {
+		t.Errorf("a linked worktree keeps %q outside, not %s", out, filepath.Join(s.Dir, ".git"))
+	}
+}

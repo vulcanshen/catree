@@ -413,3 +413,28 @@ func TestTheMenuOfATab(t *testing.T) {
 		t.Errorf("%d tabs left", len(tabs))
 	}
 }
+
+// A linked worktree is watched where its files are, and where git keeps
+// its branches: a commit made in the repository it was added to shows.
+func TestTheWindowWatchesALinkedWorktree(t *testing.T) {
+	r := gittest.Sample(t)
+	linked := filepath.Join(t.TempDir(), "linked")
+	r.Git("worktree", "add", "-q", "-b", "elsewhere", linked, "v1")
+	s, tt := shell(t)
+	var watched []string
+	stopped := 0
+	s.Watch = func(dir string, fn func(still bool)) func() {
+		watched = append(watched, filepath.Base(dir))
+		return func() { stopped++ }
+	}
+	s.Open(linked)
+	tt.Frame()
+	if len(watched) != 2 || watched[0] != "linked" || watched[1] != ".git" {
+		t.Fatalf("watching %q", watched)
+	}
+	tabs, _ := s.Tabs()
+	tabs[0].Close()
+	if stopped != 2 {
+		t.Errorf("%d watches stopped", stopped)
+	}
+}
