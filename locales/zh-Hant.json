@@ -285,5 +285,22 @@
   "settingsAvatarsHost": "向 GitHub 或 GitLab 查",
   "settingsAvatarsAnywhere": "也向 Gravatar 查",
   "settingsAvatarsOff": "只顯示名字縮寫",
-  "settingsAvatarsHint": "查頭像時，作者的 email 會送到這個 repo 所在的平台；Gravatar 收到的則是 email 的雜湊值。查到的頭像會存在這台電腦上，不會重複查。"
+  "settingsAvatarsHint": "查頭像時，作者的 email 會送到這個 repo 所在的平台；Gravatar 收到的則是 email 的雜湊值。查到的頭像會存在這台電腦上，不會重複查。",
+  "settingsAccounts": "帳號",
+  "accountsAbout": "一個平台一個帳號，那個平台上的 repo 都共用。如果你已經用 gh 或 glab 登入過，Catree 會直接沿用。貼在這裡的 token 存在系統的密碼庫，不會寫進檔案。",
+  "accountNone": "還沒登入",
+  "accountHasToken": "確認中…",
+  "accountSignedIn": "已登入：{login}",
+  "accountSignedInVia": "已登入：{login}（沿用 {tool}）",
+  "accountRefused": "平台不接受這個 token，可能過期了，或是貼錯了。",
+  "accountUnreachable": "連不上這個平台：{reason}",
+  "accountToken": "{host} 的 token",
+  "accountTokenPlaceholder": "貼上 personal access token",
+  "accountSave": "儲存",
+  "accountForget": "移除",
+  "accountHost": "主機",
+  "accountHostPlaceholder": "自架的主機，例如 git.example.com",
+  "accountKind": "主機的種類",
+  "accountAddHost": "加入主機",
+  "accountRemoveHost": "把 {host} 從清單移除"
 }

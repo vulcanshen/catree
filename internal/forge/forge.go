@@ -73,13 +73,4 @@ func Parse(remote string, kinds map[string]Kind) (Repo, bool) {
 	return r, true
 }
 
-// api is where the host answers programs.
-func (r Repo) api() string {
-	switch {
-	case r.Kind == GitLab:
-		return "https://" + r.Host + "/api/v4"
-	case r.Host == "github.com":
-		return "https://api.github.com"
-	}
-	return "https://" + r.Host + "/api/v3" // GitHub Enterprise
-}
+func (r Repo) api() string { return api(r.Kind, r.Host) }

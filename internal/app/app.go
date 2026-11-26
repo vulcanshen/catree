@@ -46,6 +46,8 @@ type App struct {
 	// and forge is where the repository is hosted, which is asked first.
 	Pictures *Pictures
 	forge    forge.Repo
+	// Accounts are the user's on the hosts, nil for none to set.
+	Accounts *Accounts
 	// SetLocale shows the app in a language, the system's for "".
 	SetLocale        func(tag string)
 	fonts, codeFonts []string // the families of the system, once asked
@@ -186,11 +188,12 @@ func (a *App) Load(then ...func()) {
 	load := a.loading
 	a.commits, a.loaded = nil, false
 	clear(a.rowOf)
+	kinds := a.kinds()
 	a.Go(func() {
 		refs, err := a.repo.Refs()
 		status, statusErr := a.repo.Status()
 		head, doing := a.repo.Head(), a.repo.Progress()
-		hosted, _ := forge.Parse(a.repo.RemoteURL(), nil)
+		hosted, _ := forge.Parse(a.repo.RemoteURL(), kinds)
 		a.Post(func() {
 			if load != a.loading {
 				return

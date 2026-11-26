@@ -4215,3 +4215,267 @@ func SettingsAvatarsHint() string { return In(i18n.Locale()).SettingsAvatarsHint
 func (msgs Messages) SettingsAvatarsHint() string {
 	return Catalog.Format(msgs.locale, "settingsAvatarsHint", nil)
 }
+
+// SettingsAccounts says "Accounts"
+// in the language the app shows.
+//
+// Tab of the settings dialog: the user's accounts on GitHub, GitLab and
+// hosts of their own.
+func SettingsAccounts() string { return In(i18n.Locale()).SettingsAccounts() }
+
+// SettingsAccounts says "Accounts"
+// in the language of msgs.
+//
+// Tab of the settings dialog: the user's accounts on GitHub, GitLab and
+// hosts of their own.
+func (msgs Messages) SettingsAccounts() string {
+	return Catalog.Format(msgs.locale, "settingsAccounts", nil)
+}
+
+// AccountsAbout says "One account per host, shared by every repository on it. If you are already signed in with gh or glab, Catree uses tha…"
+// in the language the app shows.
+//
+// Explanation at the top of the Accounts page of the settings.
+func AccountsAbout() string { return In(i18n.Locale()).AccountsAbout() }
+
+// AccountsAbout says "One account per host, shared by every repository on it. If you are already signed in with gh or glab, Catree uses tha…"
+// in the language of msgs.
+//
+// Explanation at the top of the Accounts page of the settings.
+func (msgs Messages) AccountsAbout() string {
+	return Catalog.Format(msgs.locale, "accountsAbout", nil)
+}
+
+// AccountNone says "Not signed in"
+// in the language the app shows.
+//
+// Status of a host on the Accounts page: no token is known for it.
+func AccountNone() string { return In(i18n.Locale()).AccountNone() }
+
+// AccountNone says "Not signed in"
+// in the language of msgs.
+//
+// Status of a host on the Accounts page: no token is known for it.
+func (msgs Messages) AccountNone() string {
+	return Catalog.Format(msgs.locale, "accountNone", nil)
+}
+
+// AccountHasToken says "Checking…"
+// in the language the app shows.
+//
+// Status of a host on the Accounts page while the host is being asked whose
+// the token is.
+func AccountHasToken() string { return In(i18n.Locale()).AccountHasToken() }
+
+// AccountHasToken says "Checking…"
+// in the language of msgs.
+//
+// Status of a host on the Accounts page while the host is being asked whose
+// the token is.
+func (msgs Messages) AccountHasToken() string {
+	return Catalog.Format(msgs.locale, "accountHasToken", nil)
+}
+
+// AccountSignedIn says "Signed in as {login}"
+// in the language the app shows.
+//
+// Status of a host on the Accounts page. {login} is the account's user
+// name.
+func AccountSignedIn(login string) string { return In(i18n.Locale()).AccountSignedIn(login) }
+
+// AccountSignedIn says "Signed in as {login}"
+// in the language of msgs.
+//
+// Status of a host on the Accounts page. {login} is the account's user
+// name.
+func (msgs Messages) AccountSignedIn(login string) string {
+	return Catalog.Format(msgs.locale, "accountSignedIn", map[string]any{"login": login})
+}
+
+// AccountSignedInVia says "Signed in as {login} (from {tool})"
+// in the language the app shows.
+//
+// Status of a host on the Accounts page when the token comes from a command
+// line program. {login} is the user name, {tool} is gh or glab.
+func AccountSignedInVia(login string, tool string) string {
+	return In(i18n.Locale()).AccountSignedInVia(login, tool)
+}
+
+// AccountSignedInVia says "Signed in as {login} (from {tool})"
+// in the language of msgs.
+//
+// Status of a host on the Accounts page when the token comes from a command
+// line program. {login} is the user name, {tool} is gh or glab.
+func (msgs Messages) AccountSignedInVia(login string, tool string) string {
+	return Catalog.Format(msgs.locale, "accountSignedInVia", map[string]any{"login": login, "tool": tool})
+}
+
+// AccountRefused says "The host does not accept this token. It may have expired, or been mistyped."
+// in the language the app shows.
+//
+// Status of a host on the Accounts page when the host answered that the
+// token is not valid.
+func AccountRefused() string { return In(i18n.Locale()).AccountRefused() }
+
+// AccountRefused says "The host does not accept this token. It may have expired, or been mistyped."
+// in the language of msgs.
+//
+// Status of a host on the Accounts page when the host answered that the
+// token is not valid.
+func (msgs Messages) AccountRefused() string {
+	return Catalog.Format(msgs.locale, "accountRefused", nil)
+}
+
+// AccountUnreachable says "Could not reach the host: {reason}"
+// in the language the app shows.
+//
+// Status of a host on the Accounts page when asking it failed for another
+// reason. {reason} is the error.
+func AccountUnreachable(reason string) string { return In(i18n.Locale()).AccountUnreachable(reason) }
+
+// AccountUnreachable says "Could not reach the host: {reason}"
+// in the language of msgs.
+//
+// Status of a host on the Accounts page when asking it failed for another
+// reason. {reason} is the error.
+func (msgs Messages) AccountUnreachable(reason string) string {
+	return Catalog.Format(msgs.locale, "accountUnreachable", map[string]any{"reason": reason})
+}
+
+// AccountToken says "Token for {host}"
+// in the language the app shows.
+//
+// Accessible label of the field where a personal access token is pasted.
+// {host} is the host, such as github.com.
+func AccountToken(host string) string { return In(i18n.Locale()).AccountToken(host) }
+
+// AccountToken says "Token for {host}"
+// in the language of msgs.
+//
+// Accessible label of the field where a personal access token is pasted.
+// {host} is the host, such as github.com.
+func (msgs Messages) AccountToken(host string) string {
+	return Catalog.Format(msgs.locale, "accountToken", map[string]any{"host": host})
+}
+
+// AccountTokenPlaceholder says "Paste a personal access token"
+// in the language the app shows.
+//
+// Placeholder of the field where a personal access token is pasted.
+func AccountTokenPlaceholder() string { return In(i18n.Locale()).AccountTokenPlaceholder() }
+
+// AccountTokenPlaceholder says "Paste a personal access token"
+// in the language of msgs.
+//
+// Placeholder of the field where a personal access token is pasted.
+func (msgs Messages) AccountTokenPlaceholder() string {
+	return Catalog.Format(msgs.locale, "accountTokenPlaceholder", nil)
+}
+
+// AccountSave says "Save"
+// in the language the app shows.
+//
+// Button on the Accounts page: keep the token pasted. Verb, short.
+func AccountSave() string { return In(i18n.Locale()).AccountSave() }
+
+// AccountSave says "Save"
+// in the language of msgs.
+//
+// Button on the Accounts page: keep the token pasted. Verb, short.
+func (msgs Messages) AccountSave() string {
+	return Catalog.Format(msgs.locale, "accountSave", nil)
+}
+
+// AccountForget says "Remove"
+// in the language the app shows.
+//
+// Button on the Accounts page: forget the token kept for this host. Verb,
+// short.
+func AccountForget() string { return In(i18n.Locale()).AccountForget() }
+
+// AccountForget says "Remove"
+// in the language of msgs.
+//
+// Button on the Accounts page: forget the token kept for this host. Verb,
+// short.
+func (msgs Messages) AccountForget() string {
+	return Catalog.Format(msgs.locale, "accountForget", nil)
+}
+
+// AccountHost says "Host"
+// in the language the app shows.
+//
+// Accessible label of the field where the name of a self-hosted GitLab or
+// GitHub Enterprise is typed.
+func AccountHost() string { return In(i18n.Locale()).AccountHost() }
+
+// AccountHost says "Host"
+// in the language of msgs.
+//
+// Accessible label of the field where the name of a self-hosted GitLab or
+// GitHub Enterprise is typed.
+func (msgs Messages) AccountHost() string {
+	return Catalog.Format(msgs.locale, "accountHost", nil)
+}
+
+// AccountHostPlaceholder says "Your own host, such as git.example.com"
+// in the language the app shows.
+//
+// Placeholder of the field where the name of a self-hosted GitLab or GitHub
+// Enterprise is typed.
+func AccountHostPlaceholder() string { return In(i18n.Locale()).AccountHostPlaceholder() }
+
+// AccountHostPlaceholder says "Your own host, such as git.example.com"
+// in the language of msgs.
+//
+// Placeholder of the field where the name of a self-hosted GitLab or GitHub
+// Enterprise is typed.
+func (msgs Messages) AccountHostPlaceholder() string {
+	return Catalog.Format(msgs.locale, "accountHostPlaceholder", nil)
+}
+
+// AccountKind says "Kind of host"
+// in the language the app shows.
+//
+// Accessible label of the choice between GitLab and GitHub Enterprise for a
+// host being added.
+func AccountKind() string { return In(i18n.Locale()).AccountKind() }
+
+// AccountKind says "Kind of host"
+// in the language of msgs.
+//
+// Accessible label of the choice between GitLab and GitHub Enterprise for a
+// host being added.
+func (msgs Messages) AccountKind() string {
+	return Catalog.Format(msgs.locale, "accountKind", nil)
+}
+
+// AccountAddHost says "Add host"
+// in the language the app shows.
+//
+// Button on the Accounts page: add the host typed to the list. Short.
+func AccountAddHost() string { return In(i18n.Locale()).AccountAddHost() }
+
+// AccountAddHost says "Add host"
+// in the language of msgs.
+//
+// Button on the Accounts page: add the host typed to the list. Short.
+func (msgs Messages) AccountAddHost() string {
+	return Catalog.Format(msgs.locale, "accountAddHost", nil)
+}
+
+// AccountRemoveHost says "Remove {host} from the list"
+// in the language the app shows.
+//
+// Tooltip of the button that removes a self-hosted host from the Accounts
+// page. {host} is its name.
+func AccountRemoveHost(host string) string { return In(i18n.Locale()).AccountRemoveHost(host) }
+
+// AccountRemoveHost says "Remove {host} from the list"
+// in the language of msgs.
+//
+// Tooltip of the button that removes a self-hosted host from the Accounts
+// page. {host} is its name.
+func (msgs Messages) AccountRemoveHost(host string) string {
+	return Catalog.Format(msgs.locale, "accountRemoveHost", map[string]any{"host": host})
+}

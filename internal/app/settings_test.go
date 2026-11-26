@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
@@ -164,5 +165,86 @@ func TestLanguageAndText(t *testing.T) {
 	tt.Frame()
 	if mono() != "monospace" {
 		t.Errorf("code font %q", mono())
+	}
+}
+
+// The page of the accounts lists the hosts, says whose the token of each
+// is, and keeps the one typed.
+func TestTheAccountsOfTheHosts(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "git@code.example.org:team/engine.git")
+	a, tt := open(t, s)
+	tokens := map[string]string{"github.com": "from gh"}
+	var saved settings.Settings
+	a.OnSettings = func(set settings.Settings) { saved = set }
+	a.Accounts = &Accounts{
+		Token: func(host string) (string, string) {
+			if host == "github.com" && tokens[host] == "from gh" {
+				return tokens[host], TokenGH
+			}
+			if tokens[host] != "" {
+				return tokens[host], TokenSaved
+			}
+			return "", ""
+		},
+		Save: func(host, token string) error {
+			tokens[host] = token
+			return nil
+		},
+		Login: func(kind forge.Kind, host, token string) (string, error) {
+			if token == "bad" {
+				return "", forge.ErrRefused
+			}
+			return "ada-on-" + string(kind), nil
+		},
+	}
+	a.OpenSettings()
+	tt.Frame()
+	click(t, tt, locales.SettingsAccounts())
+	tt.Frame()
+	wantTexts(t, tt, "github.com", "gitlab.com", locales.AccountSignedInVia("ada-on-github", "gh"), locales.AccountNone())
+	if tt.HasText("code.example.org") {
+		t.Fatal("a host nobody said the kind of is listed")
+	}
+
+	// A host of one's own, once added, is the repository's.
+	a.Accounts.host = "https://Code.Example.org/"
+	tt.Frame()
+	click(t, tt, locales.AccountAddHost())
+	tt.Frame()
+	if saved.Hosts["code.example.org"] != "gitlab" {
+		t.Fatalf("saved %+v", saved.Hosts)
+	}
+	wantTexts(t, tt, "code.example.org")
+	a.Load()
+	tt.Frame()
+	if a.forge.Host != "code.example.org" || a.forge.Kind != forge.GitLab || a.forge.Path() != "team/engine" {
+		t.Errorf("the repository is on %+v", a.forge)
+	}
+
+	// A token the host refuses says so; a good one says whose it is.
+	row := a.account("code.example.org")
+	row.input = "bad"
+	tt.Frame()
+	if err := tt.Click(locales.AccountSave()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, locales.AccountRefused())
+	row.input = " good "
+	tt.Frame()
+	tt.Click(locales.AccountSave())
+	tt.Frame()
+	tt.Frame()
+	if tokens["code.example.org"] != "good" || row.login != "ada-on-gitlab" || row.input != "" {
+		t.Fatalf("tokens %q, row %+v", tokens, row)
+	}
+	wantTexts(t, tt, locales.AccountSignedIn("ada-on-gitlab"), locales.AccountForget())
+	// Forgotten, there is none again.
+	click(t, tt, locales.AccountForget())
+	tt.Frame()
+	if tokens["code.example.org"] != "" || row.login != "" || row.source != "" {
+		t.Errorf("forgotten: tokens %q, row %+v", tokens, row)
 	}
 }

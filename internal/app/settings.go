@@ -16,6 +16,7 @@ const (
 	settingsGeneral = iota
 	settingsAppearance
 	settingsOfTerminal
+	settingsAccounts
 )
 
 // settingsView is the dialog of the user's choices, which Cmd+, opens
@@ -36,7 +37,11 @@ func (a *App) settingsView(c *ui.Context) {
 					{iconSettings, locales.SettingsGeneral()},
 					{iconAppearance, locales.SettingsAppearance()},
 					{iconTerminal, locales.SettingsTerminal()},
+					{iconAccount, locales.SettingsAccounts()},
 				} {
+					if i == settingsAccounts && a.Accounts == nil {
+						continue
+					}
 					chosen := i == a.settingsTab
 					b := ui.Column(c).Role(ui.RoleButton).Label(tab.name).AlignItems(ui.Center).Gap(3).
 						Padding(7, 16).MinWidth(fs(84)).Radius(8).Cursor(ui.CursorPointer)
@@ -66,6 +71,8 @@ func (a *App) settingsView(c *ui.Context) {
 					a.appearanceSettings(c)
 				case settingsOfTerminal:
 					a.terminalSettings(c)
+				case settingsAccounts:
+					a.accountSettings(c)
 				default:
 					a.generalSettings(c)
 				}

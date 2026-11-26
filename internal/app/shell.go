@@ -42,8 +42,10 @@ type Shell struct {
 	// after some did, with true, and once with false if the watch ends by
 	// itself. It returns what stops the watch, nil if it could not start.
 	Watch func(dir string, changed func(still bool)) (stop func())
-	// Pictures finds the pictures of authors, for all the repositories.
+	// Pictures finds the pictures of authors, for all the repositories,
+	// and Accounts are the user's on their hosts.
 	Pictures Pictures
+	Accounts Accounts
 	// OnTitle is called with the name of the repository shown, "" for none.
 	OnTitle func(name string)
 
@@ -99,7 +101,7 @@ func (s *Shell) Open(dir string) error {
 	a.Go, a.Post, a.Themes, a.SetLocale = s.Go, s.Post, s.Themes, s.SetLocale
 	a.Settings = s.Settings
 	a.OnSettings = s.set
-	a.Pictures = &s.Pictures
+	a.Pictures, a.Accounts = &s.Pictures, &s.Accounts
 	a.Commands = s.commands
 	a.fetched = s.Now() // the first fetch comes after the time between two
 	if s.Watch != nil {
@@ -327,7 +329,7 @@ func (s *Shell) View(c *ui.Context) {
 		if tab == nil {
 			s.welcome(c)
 			// The settings are there without a repository too.
-			s.home.OnSettings, s.home.SetLocale = s.set, s.SetLocale
+			s.home.OnSettings, s.home.SetLocale, s.home.Accounts = s.set, s.SetLocale, &s.Accounts
 			s.home.settingsView(c)
 			return
 		}

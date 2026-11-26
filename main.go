@@ -39,7 +39,10 @@ func main() {
 				mygo.App.SetLocale(s.Settings.Language)
 			}
 			// The pictures of authors are kept there too.
-			avatars := &forge.Avatars{Dir: filepath.Join(dir, "avatars"), Token: token}
+			avatars := &forge.Avatars{Dir: filepath.Join(dir, "avatars"), Token: func(host string) string {
+				t, _ := token(host)
+				return t
+			}}
 			anywhere := *avatars
 			anywhere.Gravatar = true
 			s.Pictures.Lookup = func(repo forge.Repo, email, commit string, any bool) ([]byte, error) {
@@ -55,6 +58,14 @@ func main() {
 					log.Print(err)
 				}
 			}
+		}
+		// The user's accounts on the hosts: their tokens are the system's
+		// to keep.
+		s.Accounts.Token, s.Accounts.Save = token, saveToken
+		s.Accounts.Login = func(kind forge.Kind, host, token string) (string, error) {
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			return forge.Login(ctx, nil, kind, host, token)
 		}
 		// The tabs are the title bar: the window has none of its own.
 		win := mygo.NewWindow(mygo.WindowOptions{

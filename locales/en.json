@@ -1425,5 +1425,73 @@
   "settingsAvatarsHint": "Looking up a picture sends the author’s email address to the host the repository is on. Gravatar receives a hash of the address instead. Pictures are kept on this computer once found.",
   "@settingsAvatarsHint": {
     "description": "Under the Author pictures setting: what is sent, and to whom, when pictures are looked up."
+  },
+  "settingsAccounts": "Accounts",
+  "@settingsAccounts": {
+    "description": "Tab of the settings dialog: the user's accounts on GitHub, GitLab and hosts of their own."
+  },
+  "accountsAbout": "One account per host, shared by every repository on it. If you are already signed in with gh or glab, Catree uses that. A token you paste here is kept in your system’s password store, not in a file.",
+  "@accountsAbout": {
+    "description": "Explanation at the top of the Accounts page of the settings."
+  },
+  "accountNone": "Not signed in",
+  "@accountNone": {
+    "description": "Status of a host on the Accounts page: no token is known for it."
+  },
+  "accountHasToken": "Checking…",
+  "@accountHasToken": {
+    "description": "Status of a host on the Accounts page while the host is being asked whose the token is."
+  },
+  "accountSignedIn": "Signed in as {login}",
+  "@accountSignedIn": {
+    "description": "Status of a host on the Accounts page. {login} is the account's user name."
+  },
+  "accountSignedInVia": "Signed in as {login} (from {tool})",
+  "@accountSignedInVia": {
+    "description": "Status of a host on the Accounts page when the token comes from a command line program. {login} is the user name, {tool} is gh or glab."
+  },
+  "accountRefused": "The host does not accept this token. It may have expired, or been mistyped.",
+  "@accountRefused": {
+    "description": "Status of a host on the Accounts page when the host answered that the token is not valid."
+  },
+  "accountUnreachable": "Could not reach the host: {reason}",
+  "@accountUnreachable": {
+    "description": "Status of a host on the Accounts page when asking it failed for another reason. {reason} is the error."
+  },
+  "accountToken": "Token for {host}",
+  "@accountToken": {
+    "description": "Accessible label of the field where a personal access token is pasted. {host} is the host, such as github.com."
+  },
+  "accountTokenPlaceholder": "Paste a personal access token",
+  "@accountTokenPlaceholder": {
+    "description": "Placeholder of the field where a personal access token is pasted."
+  },
+  "accountSave": "Save",
+  "@accountSave": {
+    "description": "Button on the Accounts page: keep the token pasted. Verb, short."
+  },
+  "accountForget": "Remove",
+  "@accountForget": {
+    "description": "Button on the Accounts page: forget the token kept for this host. Verb, short."
+  },
+  "accountHost": "Host",
+  "@accountHost": {
+    "description": "Accessible label of the field where the name of a self-hosted GitLab or GitHub Enterprise is typed."
+  },
+  "accountHostPlaceholder": "Your own host, such as git.example.com",
+  "@accountHostPlaceholder": {
+    "description": "Placeholder of the field where the name of a self-hosted GitLab or GitHub Enterprise is typed."
+  },
+  "accountKind": "Kind of host",
+  "@accountKind": {
+    "description": "Accessible label of the choice between GitLab and GitHub Enterprise for a host being added."
+  },
+  "accountAddHost": "Add host",
+  "@accountAddHost": {
+    "description": "Button on the Accounts page: add the host typed to the list. Short."
+  },
+  "accountRemoveHost": "Remove {host} from the list",
+  "@accountRemoveHost": {
+    "description": "Tooltip of the button that removes a self-hosted host from the Accounts page. {host} is its name."
   }
 }

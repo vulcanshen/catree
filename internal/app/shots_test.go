@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/locales"
@@ -79,7 +80,16 @@ func TestShots(t *testing.T) {
 	// The pages of the settings.
 	sa, st := open(t, gittest.Sample(t))
 	sa.settingsUI = true
-	for i, name := range []string{"settings-general", "settings-appearance", "settings-terminal"} {
+	sa.Accounts = &Accounts{
+		Token: func(host string) (string, string) {
+			if host == "github.com" {
+				return "token", TokenGH
+			}
+			return "", ""
+		},
+		Login: func(forge.Kind, string, string) (string, error) { return "ada", nil },
+	}
+	for i, name := range []string{"settings-general", "settings-appearance", "settings-terminal", "settings-accounts"} {
 		sa.settingsTab = i
 		st.Frame()
 		shot(st, name)

@@ -150,3 +150,34 @@ func TestAvatars(t *testing.T) {
 	limited = false
 	want(hub, "later@example.com", "c0ffee", "picture of 7")
 }
+
+func TestLogin(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		at := r.Header.Get("X-Host") + r.URL.RequestURI()
+		switch {
+		case r.Header.Get("Authorization") != "Bearer good":
+			w.WriteHeader(http.StatusUnauthorized)
+		case at == "api.github.com/user" || at == "github.example.org/api/v3/user":
+			w.Write([]byte(`{"login": "ada"}`))
+		case at == "gitlab.example.org/api/v4/user":
+			w.Write([]byte(`{"username": "grace"}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	client := &http.Client{Transport: elsewhere{to}}
+	ctx := context.Background()
+	for _, c := range []struct {
+		kind       Kind
+		host, want string
+	}{{GitHub, "github.com", "ada"}, {GitHub, "github.example.org", "ada"}, {GitLab, "gitlab.example.org", "grace"}} {
+		if got, err := Login(ctx, client, c.kind, c.host, "good"); err != nil || got != c.want {
+			t.Errorf("%s: %q, %v", c.host, got, err)
+		}
+	}
+	if _, err := Login(ctx, client, GitHub, "github.com", "bad"); !errors.Is(err, ErrRefused) {
+		t.Errorf("a bad token: %v", err)
+	}
+}

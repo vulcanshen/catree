@@ -58,6 +58,10 @@ type Settings struct {
 	// commits: the host of the repository when empty, Gravatar too for
 	// AvatarsAnywhere, nobody for AvatarsOff.
 	Avatars string `json:"avatars,omitempty"`
+	// Hosts are the hosts of one's own the user added, and of what kind
+	// each is: "github" or "gitlab". Those whose names say it need not
+	// be there.
+	Hosts map[string]string `json:"hosts,omitempty"`
 }
 
 // Who is asked for the pictures of authors, beside the default: the host
