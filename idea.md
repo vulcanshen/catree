@@ -16,7 +16,8 @@
 ### 已經能用
 
 - **分頁與主畫面**：一個分頁一個 repo、重開時還原分頁、拖曳排序；三欄主畫面；背景定時 fetch、分頁上標 ↓ 數字與未 commit 的點；檔案監看自動更新，linked worktree 也會監看它放在原 repo 的 `.git`。
-- **比較 commit**：在 commit 上按右鍵「加入比較」，最多五個；工具列的「比較」開出獨立頁面，commit 並排成卡片，其中一個是基準（換基準時位置不動），下面列出其他 commit 跟基準不同的檔案；點格子在下方直接顯示 diff，可以放大成整頁再回到比較。
+- **比較 commit**：在 commit 上按右鍵「加入比較」，最多五個；工具列的「比較」開出獨立頁面，commit 並排成卡片，其中一個是基準（換基準時位置不動），下面列出其他 commit 跟基準不同的檔案；點格子在下方直接顯示 diff，可以放大成整頁再回到比較；視窗太窄時卡片和檔案表一起左右捲動。
+- **線圖的右鍵選單**：commit 那一列只有 commit 的選項；分支或 tag 的膠囊是它自己的選項，分隔線以下接 commit 的選項。膠囊都是外框，滑鼠停上去填滿；只有目前分支的膠囊有貓腳印。
 - **線圖**：腳印或圓點兩種節點（合併的比較大）、分支各有顏色、Current／All 切換、搜尋 commit；點 commit 看內容與檔案 diff。
 - **日常操作**：stage／unstage（整檔、單一區塊、單行）、commit、amend、改上一個訊息、discard；分支的建立、改名、刪除、checkout；tag；stash、pop、apply、drop；merge、rebase、互動式 rebase、cherry-pick、revert、reset（soft／mixed／hard）；fetch、pull（分歧時可選 merge 或 rebase）、push、強制 push；分支選單可以只推拉那一條分支。
 - **Undo／redo**：操作紀錄放 `.catree/`，discard 有備份；工作目錄在 app 外被改過、目標 commit 不在了都會拒絕並說明原因。
@@ -25,7 +26,7 @@
 - **Reflog 畫面、command palette、內建終端機、設定（外觀、字型、終端機、帳號）、英文與繁體中文介面。**
 - **Clone**：貼網址，或從已登入帳號的 repo 清單直接選。
 - **新增 repo**：選一個資料夾做 `git init` 後開啟。
-- **搜尋修改內容**：搜尋欄旁的「搜尋修改內容」開著時，找出新增或刪掉某段文字的 commit（`git log -S`）。
+- **搜尋修改內容**：搜尋欄旁的「搜尋修改內容」開著時，找出新增或刪掉某段文字的 commit（`git log -S`）；commit 的檔案清單會標出是哪些檔案，打開時 diff 自動找到那段文字（只在新的那一側）。
 - **GitHub、GitLab**
   - 登入：`github.com`、`gitlab.com` 走 device flow；自架主機貼 personal access token，有填應用程式 ID 才走 device flow；`http://` 與帶埠號的主機可用。token 放系統鑰匙圈，不讀 `gh`／`glab` 的登入。
   - PR／MR：清單（逐頁讀、可搜尋）、開 PR／MR（分支沒推會先推）、說明以 Markdown 顯示、CI 檢查與誰核准、改了哪些檔案與 diff、merge（merge／squash／rebase）、草稿與正式互轉、沒有合併權限時停用。
