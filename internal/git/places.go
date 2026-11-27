@@ -1,6 +1,7 @@
 package git
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -43,6 +44,33 @@ func (r *Repo) Worktrees() []Worktree {
 		}
 	}
 	return trees
+}
+
+// AddWorktree checks a branch out in a directory of its own, beside the
+// others; with fresh, a new branch of that name that starts from it,
+// for a branch that is checked out somewhere already.
+//
+// A directory that is there with something in it is ErrExists, said
+// before git is asked: git makes the new branch first, and would leave
+// it behind. Whatever else fails, a branch it made is taken away again.
+func (r *Repo) AddWorktree(path, branch, fresh string) error {
+	if in, err := os.ReadDir(path); err == nil && len(in) > 0 {
+		return ErrExists
+	} else if err != nil && !os.IsNotExist(err) {
+		return ErrExists // a file, or what cannot be read
+	}
+	args := []string{"worktree", "add"}
+	had := true
+	if fresh != "" {
+		_, err := r.run("rev-parse", "--verify", "--quiet", "refs/heads/"+fresh)
+		had = err == nil
+		args = append(args, "-b", fresh)
+	}
+	_, err := r.run(append(args, path, branch)...)
+	if err != nil && !had {
+		r.run("branch", "-D", fresh)
+	}
+	return err
 }
 
 // RemoveWorktree takes away a directory added to the repository, which

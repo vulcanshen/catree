@@ -476,5 +476,13 @@
   "offMainTree": "repo 本體就在這裡，不能移除",
   "worktreeDirty": "{name} 裡還有沒 commit 的修改，先到那邊 commit 或捨棄。",
   "clashWarning": "pull 下來會衝突：{files}",
-  "clashMore": "{files}，另外還有 {count} 個"
+  "clashMore": "{files}，另外還有 {count} 個",
+  "menuNewWorktree": "新增 worktree…",
+  "worktreeTitle": "為 {branch} 新增 worktree",
+  "worktreeTaken": "{branch} 已經在某個資料夾裡 checkout 了，同一個分支一次只能在一個地方。這個 worktree 會用一個從它開出來的新分支。",
+  "worktreeFolder": "資料夾",
+  "worktreeAdd": "新增",
+  "worktreeAdding": "新增中…",
+  "worktreeExists": "{path} 已經存在，換一個資料夾。",
+  "offNoFolder": "先選資料夾"
 }

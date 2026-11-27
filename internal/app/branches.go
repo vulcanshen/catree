@@ -283,6 +283,9 @@ func (a *App) branchMenu(m *ui.Menu, ref git.Ref) {
 	if m.Item(locales.MenuRename()).Chosen() {
 		a.later(func() { a.askRename(name) })
 	}
+	if m.Item(locales.MenuNewWorktree()).Chosen() {
+		a.later(func() { a.askNewWorktree(name) })
+	}
 	a.mergeItem(m, name)
 	a.pullItems(m, ref)
 	m.Separator()

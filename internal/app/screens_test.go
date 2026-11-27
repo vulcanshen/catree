@@ -250,3 +250,63 @@ func TestAPullThatWouldConflict(t *testing.T) {
 		t.Errorf("of many: %q", got)
 	}
 }
+
+// A branch is checked out in a directory of its own from its menu, which
+// is then opened in a tab; one checked out already is not twice, and a
+// new branch is made of it.
+func TestANewWorktree(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	var opened []string
+	a.OpenDir = func(dir string) { opened = append(opened, dir) }
+	a.askNewWorktree("feature")
+	tt.Frame()
+	d := &a.treeDialog
+	if d.taken || filepath.Base(d.path) != filepath.Base(s.Dir)+"-feature" {
+		t.Fatalf("for a branch nobody is on: %+v", d)
+	}
+	wantTexts(t, tt, locales.WorktreeTitle("feature"), locales.WorktreeAdd())
+	d.path = filepath.Join(t.TempDir(), "beside")
+	tt.Frame()
+	click(t, tt, locales.WorktreeAdd())
+	tt.Frame()
+	tt.Frame()
+	if d.open || len(opened) != 1 || opened[0] != d.path || len(a.trees) != 2 || a.trees[1].Branch != "feature" {
+		t.Fatalf("added: %+v, opened %q, %+v", d, opened, a.trees)
+	}
+	wantTexts(t, tt, locales.SidebarWorktrees(), "beside")
+
+	// Checked out there now, and main here: neither is checked out again.
+	for _, branch := range []string{"feature", "main"} {
+		a.askNewWorktree(branch)
+		tt.Frame()
+		if !d.taken {
+			t.Fatalf("%s is checked out already: %+v", branch, d)
+		}
+		wantTexts(t, tt, locales.WorktreeTaken(branch))
+		d.open = false
+		tt.Frame()
+	}
+	a.askNewWorktree("main")
+	d.fresh, d.path = "feature", filepath.Join(t.TempDir(), "again")
+	a.submitWorktree()
+	if d.err != locales.BranchNameTaken() {
+		t.Errorf("a name that is taken: %q", d.err)
+	}
+	d.fresh, d.path = "hotfix", opened[0]
+	a.submitWorktree()
+	tt.Frame()
+	if d.err != locales.WorktreeExists(tilde(opened[0])) || !d.open {
+		t.Errorf("into a directory that is there: %q", d.err)
+	}
+	// Nothing of it is left: the branch it would have made is not there.
+	if got := s.Git("branch", "--list", "hotfix"); got != "" {
+		t.Errorf("a branch was left behind: %q", got)
+	}
+	d.path = filepath.Join(t.TempDir(), "again")
+	a.submitWorktree()
+	tt.Frame()
+	if d.open || len(a.trees) != 3 || a.trees[2].Branch != "hotfix" {
+		t.Errorf("of a new branch: %+v, %+v", d, a.trees)
+	}
+}

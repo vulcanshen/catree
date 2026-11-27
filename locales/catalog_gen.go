@@ -7167,3 +7167,125 @@ func ClashMore(files string, count string) string { return In(i18n.Locale()).Cla
 func (msgs Messages) ClashMore(files string, count string) string {
 	return Catalog.Format(msgs.locale, "clashMore", map[string]any{"files": files, "count": count})
 }
+
+// MenuNewWorktree says "New worktree…"
+// in the language the app shows.
+//
+// Menu item of a local branch: checks the branch out in a directory of its
+// own (git worktree add).
+func MenuNewWorktree() string { return In(i18n.Locale()).MenuNewWorktree() }
+
+// MenuNewWorktree says "New worktree…"
+// in the language of msgs.
+//
+// Menu item of a local branch: checks the branch out in a directory of its
+// own (git worktree add).
+func (msgs Messages) MenuNewWorktree() string {
+	return Catalog.Format(msgs.locale, "menuNewWorktree", nil)
+}
+
+// WorktreeTitle says "New worktree for {branch}"
+// in the language the app shows.
+//
+// Title of the dialog that adds a worktree. {branch} is the branch it is
+// for.
+func WorktreeTitle(branch string) string { return In(i18n.Locale()).WorktreeTitle(branch) }
+
+// WorktreeTitle says "New worktree for {branch}"
+// in the language of msgs.
+//
+// Title of the dialog that adds a worktree. {branch} is the branch it is
+// for.
+func (msgs Messages) WorktreeTitle(branch string) string {
+	return Catalog.Format(msgs.locale, "worktreeTitle", map[string]any{"branch": branch})
+}
+
+// WorktreeTaken says "{branch} is already checked out in a folder, and a branch can only be in one at a time. The worktree gets a new branc…"
+// in the language the app shows.
+//
+// Explains, in the new worktree dialog, why a new branch name is asked for.
+func WorktreeTaken(branch string) string { return In(i18n.Locale()).WorktreeTaken(branch) }
+
+// WorktreeTaken says "{branch} is already checked out in a folder, and a branch can only be in one at a time. The worktree gets a new branc…"
+// in the language of msgs.
+//
+// Explains, in the new worktree dialog, why a new branch name is asked for.
+func (msgs Messages) WorktreeTaken(branch string) string {
+	return Catalog.Format(msgs.locale, "worktreeTaken", map[string]any{"branch": branch})
+}
+
+// WorktreeFolder says "Folder"
+// in the language the app shows.
+//
+// Label of the field of the new worktree dialog: the path of the directory
+// to create.
+func WorktreeFolder() string { return In(i18n.Locale()).WorktreeFolder() }
+
+// WorktreeFolder says "Folder"
+// in the language of msgs.
+//
+// Label of the field of the new worktree dialog: the path of the directory
+// to create.
+func (msgs Messages) WorktreeFolder() string {
+	return Catalog.Format(msgs.locale, "worktreeFolder", nil)
+}
+
+// WorktreeAdd says "Add"
+// in the language the app shows.
+//
+// Confirm button of the new worktree dialog.
+func WorktreeAdd() string { return In(i18n.Locale()).WorktreeAdd() }
+
+// WorktreeAdd says "Add"
+// in the language of msgs.
+//
+// Confirm button of the new worktree dialog.
+func (msgs Messages) WorktreeAdd() string {
+	return Catalog.Format(msgs.locale, "worktreeAdd", nil)
+}
+
+// WorktreeAdding says "Adding…"
+// in the language the app shows.
+//
+// Shown on the confirm button of the new worktree dialog while git works.
+func WorktreeAdding() string { return In(i18n.Locale()).WorktreeAdding() }
+
+// WorktreeAdding says "Adding…"
+// in the language of msgs.
+//
+// Shown on the confirm button of the new worktree dialog while git works.
+func (msgs Messages) WorktreeAdding() string {
+	return Catalog.Format(msgs.locale, "worktreeAdding", nil)
+}
+
+// WorktreeExists says "{path} is already there: choose another folder."
+// in the language the app shows.
+//
+// Shown in the new worktree dialog when the directory exists. {path} is the
+// directory.
+func WorktreeExists(path string) string { return In(i18n.Locale()).WorktreeExists(path) }
+
+// WorktreeExists says "{path} is already there: choose another folder."
+// in the language of msgs.
+//
+// Shown in the new worktree dialog when the directory exists. {path} is the
+// directory.
+func (msgs Messages) WorktreeExists(path string) string {
+	return Catalog.Format(msgs.locale, "worktreeExists", map[string]any{"path": path})
+}
+
+// OffNoFolder says "Choose the folder first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Add button of the new worktree dialog: the folder
+// field is empty.
+func OffNoFolder() string { return In(i18n.Locale()).OffNoFolder() }
+
+// OffNoFolder says "Choose the folder first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Add button of the new worktree dialog: the folder
+// field is empty.
+func (msgs Messages) OffNoFolder() string {
+	return Catalog.Format(msgs.locale, "offNoFolder", nil)
+}

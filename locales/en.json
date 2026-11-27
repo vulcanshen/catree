@@ -2189,5 +2189,37 @@
   "clashMore": "{files} and {count} more",
   "@clashMore": {
     "description": "The list of files in the conflict warning when it is cut short. {files} is the first few, {count} how many are left out."
+  },
+  "menuNewWorktree": "New worktree…",
+  "@menuNewWorktree": {
+    "description": "Menu item of a local branch: checks the branch out in a directory of its own (git worktree add)."
+  },
+  "worktreeTitle": "New worktree for {branch}",
+  "@worktreeTitle": {
+    "description": "Title of the dialog that adds a worktree. {branch} is the branch it is for."
+  },
+  "worktreeTaken": "{branch} is already checked out in a folder, and a branch can only be in one at a time. The worktree gets a new branch that starts from it.",
+  "@worktreeTaken": {
+    "description": "Explains, in the new worktree dialog, why a new branch name is asked for."
+  },
+  "worktreeFolder": "Folder",
+  "@worktreeFolder": {
+    "description": "Label of the field of the new worktree dialog: the path of the directory to create."
+  },
+  "worktreeAdd": "Add",
+  "@worktreeAdd": {
+    "description": "Confirm button of the new worktree dialog."
+  },
+  "worktreeAdding": "Adding…",
+  "@worktreeAdding": {
+    "description": "Shown on the confirm button of the new worktree dialog while git works."
+  },
+  "worktreeExists": "{path} is already there: choose another folder.",
+  "@worktreeExists": {
+    "description": "Shown in the new worktree dialog when the directory exists. {path} is the directory."
+  },
+  "offNoFolder": "Choose the folder first",
+  "@offNoFolder": {
+    "description": "Tooltip of the disabled Add button of the new worktree dialog: the folder field is empty."
   }
 }

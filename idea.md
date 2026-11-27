@@ -29,7 +29,7 @@
   - 討論：看留言、留言、核准、收回核准、要求修改（GitHub）；diff 上的行內留言可以看、寫、回覆，可以一次選多行留言，可以把留言串標成已解決（已解決的收成一行）；所在程式碼後來改過的留言列在討論頁，標「已過時」。
   - 作者頭像：GitHub、GitLab、自架主機、Gravatar，可關掉外部查詢。
   - 側邊欄 Remotes 依 remote 分層，旁邊用文字標出主機（GitHub、GitLab、Bitbucket、Gitee）。
-- **側邊欄的 Worktrees 與 Submodules**：repo 有第二個 worktree 或有 submodule 時才出現；可以在新分頁開啟、移除 worktree、把 submodule 更新到記錄的 commit。新增 worktree 還沒做。
+- **側邊欄的 Worktrees 與 Submodules**：repo 有第二個 worktree 或有 submodule 時才出現；可以在新分頁開啟、移除 worktree、把 submodule 更新到記錄的 commit；分支的右鍵選單可以新增 worktree，建好會自動開成新分頁。
 - **pull 前的衝突預警**：本機分支和它追蹤的遠端分支各自有新 commit 時，用 `merge-tree` 先算 pull 下來會不會衝突，會的話在側邊欄的分支旁標紅色驚嘆號，滑鼠停上去列出檔案。
 - **輸入框**：commit 訊息、PR 說明、留言都是 Markdown 上色的編輯器，可以拉高，可以切到預覽。
 - **不能按的按鈕**：只剩外框並稍微變淡，滑鼠停上去會用主題的 lavender 說明原因；選單裡不能選的項目也會說（Windows 的系統選單不顯示）。
@@ -44,7 +44,6 @@
 ### 設計裡有、還沒做
 
 - 線圖：Cmd／Ctrl 點兩個 commit 比較、分支拖曳（merge、rebase、開 PR）、隱藏分支與 solo、分支標籤上的 PR 與 CI 小圖示（PR 編號做過又拿掉，理由是不直觀）。
-- 側邊欄：從 app 裡新增 worktree。
 - 解衝突：改用外部 `mergetool`。
 - Blame：忽略空白、`.git-blame-ignore-revs`、邊算邊顯示。
 - PR／MR review：先存草稿最後一次送出、suggestion 區塊。

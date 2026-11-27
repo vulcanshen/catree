@@ -112,6 +112,9 @@ func (s *Shell) Open(dir string) error {
 		}
 	}
 	a.OpenDir = func(dir string) { s.later(func() { s.open(dir) }) }
+	if s.PickFolder != nil {
+		a.PickFolder = func() string { return s.PickFolder() }
+	}
 	a.Commands = s.commands
 	a.fetched = s.Now() // the first fetch comes after the time between two
 	if s.Watch != nil {

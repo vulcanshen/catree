@@ -55,6 +55,8 @@ type App struct {
 	OpenURL func(address string)
 	// OpenDir opens the repository of a directory in a tab of its own.
 	OpenDir func(dir string)
+	// PickFolder asks the user for a directory, \"\" when none is chosen.
+	PickFolder func() string
 	// The requests to merge that are open on the host, when they were
 	// asked for, and whether they are being.
 	pulls       []forge.Pull
@@ -170,10 +172,11 @@ type App struct {
 	resetting              hardReset
 	rebasing               *rebaseStep // of the rebase stopped at conflicts
 
-	dialog   branchDialog
-	deleting deletion
-	dropping dropping
-	pending  []func() // what the view chose, to do once it is built
+	dialog     branchDialog
+	treeDialog treeDialog
+	deleting   deletion
+	dropping   dropping
+	pending    []func() // what the view chose, to do once it is built
 
 	resolve     *resolving // the file in conflict that replaces the graph
 	resolveLoad int
@@ -1287,6 +1290,7 @@ func (a *App) body(c *ui.Context) {
 		}
 	})
 	a.branchDialogView(c)
+	a.treeDialogView(c)
 	a.deletionView(c)
 	a.reworkView(c)
 	a.forceView(c)
