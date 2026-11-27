@@ -666,8 +666,15 @@ func TestARequestInTheApp(t *testing.T) {
 
 	// Several lines taken together in the gutter are written on as one,
 	// in a talk of their own, which says which lines.
-	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 1})
+	if !a.diff.LineSelection {
+		t.Fatal("the numbers of the lines take none")
+	}
+	a.diff.SetSelectedLines(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 1}, true)
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 1, End: 1})
 	tt.Frame()
+	if _, still := a.diff.SelectedLines(); still {
+		t.Error("written on, the lines are still taken")
+	}
 	if v.at == nil || v.at.thread != "" || v.at.from != 1 || v.at.line != 2 {
 		t.Fatalf("on several lines: %+v", v.at)
 	}

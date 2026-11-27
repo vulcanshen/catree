@@ -103,7 +103,7 @@ func (a *App) annotate() {
 	}
 	acc := a.Accounts
 	if v == nil || v.detail == nil || a.open == nil || a.openPull != v.pull.Number || acc == nil || acc.LineComments == nil {
-		d.Annotations, d.RenderAnnotation, d.OnGutterButton = nil, nil, nil
+		d.Annotations, d.RenderAnnotation, d.OnGutterButton, d.LineSelection = nil, nil, nil, false
 		return
 	}
 	path := a.open.path
@@ -157,14 +157,19 @@ func (a *App) annotate() {
 		notes = append(notes, editor.DiffAnnotation{Side: side, Line: v.at.line - 1, Height: high, Key: "write"})
 	}
 	d.Annotations, d.RenderAnnotation = notes, a.lineNote
-	d.OnGutterButton = nil
+	d.OnGutterButton, d.LineSelection = nil, false
 	if acc.SayOnLine != nil && v.detail.State == "open" {
+		// The numbers of the lines take several together: one clicked,
+		// then another with Shift. The button of the gutter, pressed on
+		// one of them, writes on them all; anywhere else, on its line.
+		d.LineSelection = true
 		d.OnGutterButton = func(r editor.DiffLineRange) {
-			from := 0
-			if r.Start < r.End {
-				from = r.Start + 1 // several lines, taken together
+			from, last := 0, r.End
+			if taken, ok := d.SelectedLines(); ok && taken.Side == r.Side && taken.Start < taken.End && r.End >= taken.Start && r.End <= taken.End {
+				from, last = taken.Start+1, taken.End
 			}
-			a.writeOnLine(v, path, r.End+1, r.Side == editor.DiffOld, from)
+			d.SetSelectedLines(editor.DiffLineRange{}, false)
+			a.writeOnLine(v, path, last+1, r.Side == editor.DiffOld, from)
 		}
 	}
 }
