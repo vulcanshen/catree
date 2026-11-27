@@ -669,10 +669,26 @@ func TestARequestInTheApp(t *testing.T) {
 	if !a.diff.LineSelection {
 		t.Fatal("the numbers of the lines take none")
 	}
-	a.diff.SetSelectedLines(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 1}, true)
+	// One line taken, and the button on another: from the one to the
+	// other, whichever is first.
+	a.diff.OnLineSelection(editor.DiffLineRange{Side: editor.DiffNew, Start: 3, End: 3})
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 1, End: 1})
+	if v.at == nil || v.at.from != 2 || v.at.line != 4 || v.taken != nil {
+		t.Fatalf("from a line taken to the button: %+v, %+v", v.at, v.taken)
+	}
+	// Taken on the other side, they are not of this one.
+	a.diff.OnLineSelection(editor.DiffLineRange{Side: editor.DiffOld, Start: 0, End: 0})
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 1, End: 1})
+	if v.at == nil || v.at.from != 0 || v.at.line != 2 {
+		t.Fatalf("taken on the other side: %+v", v.at)
+	}
+	// Several taken, then the press on the button taking its own line
+	// before the button hears it: the several stay.
+	a.diff.OnLineSelection(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 1})
+	a.diff.OnLineSelection(editor.DiffLineRange{Side: editor.DiffNew, Start: 1, End: 1})
 	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 1, End: 1})
 	tt.Frame()
-	if _, still := a.diff.SelectedLines(); still {
+	if _, still := a.diff.SelectedLines(); still || v.taken != nil {
 		t.Error("written on, the lines are still taken")
 	}
 	if v.at == nil || v.at.thread != "" || v.at.from != 1 || v.at.line != 2 {

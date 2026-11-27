@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
 
 	"github.com/vulcanshen/catree/internal/forge"
@@ -59,6 +60,10 @@ type viewing struct {
 	// being said settled, or not after all.
 	unfolded map[string]bool
 	settling string
+	// taken are the lines of a file of the request taken by their numbers,
+	// to be written on together.
+	taken   *editor.DiffLineRange
+	takenIn string
 }
 
 // The tabs under a request.

@@ -103,7 +103,7 @@ func (a *App) annotate() {
 	}
 	acc := a.Accounts
 	if v == nil || v.detail == nil || a.open == nil || a.openPull != v.pull.Number || acc == nil || acc.LineComments == nil {
-		d.Annotations, d.RenderAnnotation, d.OnGutterButton, d.LineSelection = nil, nil, nil, false
+		d.Annotations, d.RenderAnnotation, d.OnGutterButton, d.LineSelection, d.OnLineSelection = nil, nil, nil, false, nil
 		return
 	}
 	path := a.open.path
@@ -157,17 +157,29 @@ func (a *App) annotate() {
 		notes = append(notes, editor.DiffAnnotation{Side: side, Line: v.at.line - 1, Height: high, Key: "write"})
 	}
 	d.Annotations, d.RenderAnnotation = notes, a.lineNote
-	d.OnGutterButton, d.LineSelection = nil, false
+	d.OnGutterButton, d.LineSelection, d.OnLineSelection = nil, false, nil
 	if acc.SayOnLine != nil && v.detail.State == "open" {
-		// The numbers of the lines take several together: one clicked,
-		// then another with Shift. The button of the gutter, pressed on
-		// one of them, writes on them all; anywhere else, on its line.
+		// The numbers of the lines take the lines to write on together:
+		// one clicked, then the button of the gutter on another, or
+		// several taken with Shift and the button on any of them. What
+		// was taken is kept apart from what the view shows taken: the
+		// press that reaches the button may take its own line first.
 		d.LineSelection = true
+		d.OnLineSelection = func(r editor.DiffLineRange) {
+			one := r.Start == r.End
+			if one && v.taken != nil && v.takenIn == path && v.taken.Side == r.Side && v.taken.Start < v.taken.End && r.Start >= v.taken.Start && r.Start <= v.taken.End {
+				return // a line of those taken: they stay taken
+			}
+			v.taken, v.takenIn = &r, path
+		}
 		d.OnGutterButton = func(r editor.DiffLineRange) {
 			from, last := 0, r.End
-			if taken, ok := d.SelectedLines(); ok && taken.Side == r.Side && taken.Start < taken.End && r.End >= taken.Start && r.End <= taken.End {
-				from, last = taken.Start+1, taken.End
+			if t := v.taken; t != nil && v.takenIn == path && t.Side == r.Side {
+				if lo, hi := min(t.Start, r.End), max(t.End, r.End); lo < hi {
+					from, last = lo+1, hi
+				}
 			}
+			v.taken = nil
 			d.SetSelectedLines(editor.DiffLineRange{}, false)
 			a.writeOnLine(v, path, last+1, r.Side == editor.DiffOld, from)
 		}
