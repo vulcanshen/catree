@@ -601,12 +601,14 @@ func (s *Shell) tabBar(c *ui.Context, themed *App) {
 						Shadow(0, fs(2), fs(10), 0, ui.RGBA(0, 0, 0, 110))
 				}
 				pill.Children(func() {
-					// A paw print where changes are not committed.
-					ui.Box(c).Size(fs(10), fs(10)).Draw(func(p *ui.Painter, b ui.Rect) {
-						if tab.wip {
+					// A paw print where changes are not committed, and no room
+					// kept for one where there are none: a tab is as wide as
+					// what it says.
+					if tab.wip {
+						ui.Box(c).Size(fs(10), fs(10)).Draw(func(p *ui.Painter, b ui.Rect) {
 							drawPaw(p, b.X+b.W/2, b.Y+b.H/2, b.W, 0, t.Warning)
-						}
-					})
+						})
+					}
 					label := ui.Text(c, name).MaxLines(1).Shrink(1).TextColor(text)
 					if active {
 						label.Bold()
