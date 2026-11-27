@@ -125,6 +125,9 @@ func TestWhyAButtonIsOff(t *testing.T) {
 		t.Errorf("without a message: %q", got)
 	}
 	wantTip(t, tt, locales.CommitButton(), locales.OffNoMessage())
+	// As large off as on: what is beside it does not move.
+	off, _ := tt.Find(locales.CommitButton())
+	wantTip(t, tt, locales.RedoButton(), locales.RedoNothing())
 	click(t, tt, locales.CommitButton()) // off: nothing is committed
 	if got := s.Git("log", "-1", "--format=%s"); got != "Merge feature" {
 		t.Errorf("a button that is off committed: HEAD is %q", got)
@@ -140,6 +143,9 @@ func TestWhyAButtonIsOff(t *testing.T) {
 	tt.Frame()
 	if got := a.cannotCommit(); got != "" {
 		t.Errorf("with a message and a file staged: %q", got)
+	}
+	if on, _ := tt.Find(locales.CommitButton()); on != off {
+		t.Errorf("the button is at %v on, and at %v off", on, off)
 	}
 	wantTip(t, tt, locales.StagingStage("NOTES.txt"), "")
 	click(t, tt, locales.StagingStage("NOTES.txt"))
