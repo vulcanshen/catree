@@ -492,7 +492,9 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 	if v.said != "" {
 		ui.Text(c, v.said).FontSize(fs(12)).TextColor(t.Danger).Selectable()
 	}
-	ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).FillWidth().Children(func() {
+	// Two to a line, each as wide as the other: a button whose words
+	// change, as the approval given and taken back, moves none of them.
+	ui.Grid(c).Columns(2).Gap(8).FillWidth().Children(func() {
 		if open && a.Accounts.Merge != nil && v.merging {
 			busyButton(c, "merging", locales.ReviewMerging())
 		} else if open && a.Accounts.Merge != nil {
