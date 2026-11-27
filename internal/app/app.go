@@ -131,8 +131,10 @@ type App struct {
 	side   []sideRow
 	// The directories the repository is checked out in, and the
 	// repositories it keeps in directories of its own.
-	trees   []git.Worktree
-	subs    []git.Submodule
+	trees []git.Worktree
+	subs  []git.Submodule
+	// clash is, by branch, the files pulling it would leave in conflict.
+	clash   map[string][]string
 	sideUI  ui.ListState
 	sideRow int
 
@@ -252,11 +254,21 @@ func (a *App) Load(then ...func()) {
 		hosted, _ := forge.Parse(a.repo.RemoteURL(), kinds)
 		remotes := a.repo.Remotes()
 		trees, subs := a.repo.Worktrees(), a.repo.Submodules()
+		// Of a branch that went its own way from the one it follows: what
+		// pulling it would leave in conflict, known before it is pulled.
+		clash := map[string][]string{}
+		for _, ref := range refs {
+			if ref.Kind == git.Branch && ref.Upstream != "" && ref.Ahead > 0 && ref.Behind > 0 {
+				if files := a.repo.WouldConflict(ref.Name, ref.Upstream); len(files) > 0 {
+					clash[ref.Name] = files
+				}
+			}
+		}
 		a.Post(func() {
 			if load != a.loading {
 				return
 			}
-			a.remotes, a.trees, a.subs = remotes, trees, subs
+			a.remotes, a.trees, a.subs, a.clash = remotes, trees, subs, clash
 			if a.forge != hosted {
 				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
 			}

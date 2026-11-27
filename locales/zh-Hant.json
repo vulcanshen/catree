@@ -474,5 +474,7 @@
   "offHere": "目前就在這裡",
   "offNotFetched": "還沒抓下來，先更新",
   "offMainTree": "repo 本體就在這裡，不能移除",
-  "worktreeDirty": "{name} 裡還有沒 commit 的修改，先到那邊 commit 或捨棄。"
+  "worktreeDirty": "{name} 裡還有沒 commit 的修改，先到那邊 commit 或捨棄。",
+  "clashWarning": "pull 下來會衝突：{files}",
+  "clashMore": "{files}，另外還有 {count} 個"
 }

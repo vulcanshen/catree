@@ -164,6 +164,12 @@ func (a *App) sidebar(c *ui.Context) {
 							ui.Text(rc, strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(color)
 						})
 					}
+					// Pulled, it would not go through by itself: said before
+					// it is, with the files, under the pointer.
+					if files := a.clash[r.ref.Name]; len(files) > 0 {
+						said := locales.ClashWarning(clashFiles(files))
+						ui.Text(rc, "!").FontSize(fs(11)).Bold().SingleLine().TextColor(t.Danger).Shrink(0).Label(said).Tooltip(said)
+					}
 					if n := r.ref.Behind; n > 0 {
 						count(locales.Pulling(), "↓", n, pull, fs(3))
 					}
@@ -184,6 +190,16 @@ func (a *App) sidebar(c *ui.Context) {
 			}
 			a.refMenu(line, *r.ref)
 		})
+}
+
+// clashFiles names the files a pull would leave in conflict: the first
+// few, and how many more.
+func clashFiles(files []string) string {
+	const most = 5
+	if len(files) <= most {
+		return strings.Join(files, ", ")
+	}
+	return locales.ClashMore(strings.Join(files[:most], ", "), strconv.Itoa(len(files)-most))
 }
 
 // treeName is what a directory the repository is checked out in is

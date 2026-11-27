@@ -221,3 +221,32 @@ func TestThePlacesOfTheSidebar(t *testing.T) {
 		t.Errorf("taken away: %+v", a.trees)
 	}
 }
+
+// A branch that went its own way from the one it follows says, before it
+// is pulled, that pulling it would not go through by itself, and where.
+func TestAPullThatWouldConflict(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "https://github.com/ada/engine.git")
+	s.Git("checkout", "-q", "-b", "theirs")
+	s.Write("README.md", "# Theirs\n")
+	s.Git("commit", "-am", "Theirs")
+	s.Git("update-ref", "refs/remotes/origin/main", "theirs")
+	s.Git("checkout", "-q", "main")
+	s.Git("branch", "-D", "theirs")
+	s.Git("branch", "--set-upstream-to=origin/main", "main")
+	a, tt := open(t, s)
+	if len(a.clash) != 0 {
+		t.Fatalf("behind alone, it would conflict: %q", a.clash)
+	}
+	s.Write("README.md", "# Ours\n")
+	s.Git("commit", "-am", "Ours")
+	a.Load()
+	tt.Frame()
+	if got := a.clash["main"]; !slices.Equal(got, []string{"README.md"}) {
+		t.Fatalf("it would conflict in %q", a.clash)
+	}
+	wantTexts(t, tt, locales.ClashWarning("README.md"))
+	if got := clashFiles([]string{"a", "b", "c", "d", "e", "f", "g"}); got != locales.ClashMore("a, b, c, d, e", "2") {
+		t.Errorf("of many: %q", got)
+	}
+}

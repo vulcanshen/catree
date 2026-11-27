@@ -7133,3 +7133,37 @@ func WorktreeDirty(name string) string { return In(i18n.Locale()).WorktreeDirty(
 func (msgs Messages) WorktreeDirty(name string) string {
 	return Catalog.Format(msgs.locale, "worktreeDirty", map[string]any{"name": name})
 }
+
+// ClashWarning says "Pulling would conflict in {files}"
+// in the language the app shows.
+//
+// Tooltip of the warning mark beside a branch in the sidebar whose pull
+// would not merge cleanly. {files} is the list of files that would
+// conflict.
+func ClashWarning(files string) string { return In(i18n.Locale()).ClashWarning(files) }
+
+// ClashWarning says "Pulling would conflict in {files}"
+// in the language of msgs.
+//
+// Tooltip of the warning mark beside a branch in the sidebar whose pull
+// would not merge cleanly. {files} is the list of files that would
+// conflict.
+func (msgs Messages) ClashWarning(files string) string {
+	return Catalog.Format(msgs.locale, "clashWarning", map[string]any{"files": files})
+}
+
+// ClashMore says "{files} and {count} more"
+// in the language the app shows.
+//
+// The list of files in the conflict warning when it is cut short. {files}
+// is the first few, {count} how many are left out.
+func ClashMore(files string, count string) string { return In(i18n.Locale()).ClashMore(files, count) }
+
+// ClashMore says "{files} and {count} more"
+// in the language of msgs.
+//
+// The list of files in the conflict warning when it is cut short. {files}
+// is the first few, {count} how many are left out.
+func (msgs Messages) ClashMore(files string, count string) string {
+	return Catalog.Format(msgs.locale, "clashMore", map[string]any{"files": files, "count": count})
+}

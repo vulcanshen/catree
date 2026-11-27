@@ -88,3 +88,21 @@ func (r *Repo) UpdateSubmodule(path string) error {
 	_, err := r.run("submodule", "update", "--init", "--", path)
 	return err
 }
+
+// WouldConflict returns the files a merge of theirs into ours would
+// leave in conflict, without touching either or the working directory:
+// none when it would go through, and none when this git cannot tell.
+func (r *Repo) WouldConflict(ours, theirs string) []string {
+	out, err := r.run("merge-tree", "--write-tree", "--name-only", "--no-messages", ours, theirs)
+	if err == nil {
+		return nil
+	}
+	// It ends with a status of its own when there are conflicts, having
+	// said the tree it made and then the files; anything else it says
+	// nothing of.
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	if len(lines) < 2 || len(lines[0]) < 40 {
+		return nil
+	}
+	return lines[1:]
+}

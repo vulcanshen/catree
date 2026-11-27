@@ -213,3 +213,34 @@ func TestWorktreesAndSubmodules(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// Whether a merge would go through is told without making it.
+func TestWouldConflict(t *testing.T) {
+	s := gittest.Sample(t)
+	r := open(t, s.Dir)
+	s.Git("branch", "theirs")
+	s.Write("README.md", "# Ours\n")
+	s.Git("commit", "-am", "Ours")
+	if got := r.WouldConflict("main", "theirs"); len(got) != 0 {
+		t.Errorf("nothing of theirs is new: %q", got)
+	}
+	s.Git("checkout", "-q", "theirs")
+	s.Write("NOTES.txt", "theirs\n")
+	s.Git("commit", "-am", "Theirs, elsewhere")
+	if got := r.WouldConflict("main", "theirs"); len(got) != 0 {
+		t.Errorf("in another file: %q", got)
+	}
+	s.Write("README.md", "# Theirs\n")
+	s.Git("commit", "-am", "Theirs, in the same line")
+	s.Git("checkout", "-q", "main")
+	before := s.Git("status", "--short")
+	if got := r.WouldConflict("main", "theirs"); !slices.Equal(got, []string{"README.md"}) {
+		t.Errorf("in the same line: %q", got)
+	}
+	if after := s.Git("status", "--short"); after != before {
+		t.Errorf("asking changed the working directory: %q", after)
+	}
+	if got := r.WouldConflict("main", "no-such-branch"); got != nil {
+		t.Errorf("of a branch there is not: %q", got)
+	}
+}
