@@ -30,13 +30,14 @@
   - 作者頭像：GitHub、GitLab、自架主機、Gravatar，可關掉外部查詢。
   - 側邊欄 Remotes 依 remote 分層，旁邊用文字標出主機（GitHub、GitLab、Bitbucket、Gitee）。
 - **輸入框**：commit 訊息、PR 說明、留言都是 Markdown 上色的編輯器，可以拉高，可以切到預覽。
+- **不能按的按鈕**：只剩外框並稍微變淡，滑鼠停上去會用主題的 lavender 說明原因；選單裡不能選的項目也會說（Windows 的系統選單不顯示）。
 
 ### 在真平台上確認過的範圍
 
-- `github.com`：登入、PR 清單、開 PR、merge、草稿互轉、留言。
+- `github.com`：登入、PR 清單、開 PR、merge、草稿互轉、留言、行內留言（看、寫、回覆）。
 - `gitlab.com`：登入。
-- 自架 GitLab（`https` 一台；本機 `http://localhost:8929` 一台）：登入、clone、MR 清單與內容、留言、行內留言、核准。
-- 還沒確認：GitHub 上的行內留言、核准、要求修改、收回核准；GitLab 上的收回核准；Bitbucket、Gitee 只做了名稱標示，沒有整合。
+- 自架 GitLab（`https` 一台；本機 `http://localhost:8929` 一台）：登入、clone、MR 清單與內容、留言、行內留言、核准、收回核准。
+- 還沒確認：GitHub 上的核准、要求修改、收回核准（自己開的 PR 不能自己核准，要等有別人開的 PR）；Bitbucket、Gitee 只做了名稱標示，沒有整合。
 
 ### 設計裡有、還沒做
 
