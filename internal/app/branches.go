@@ -361,11 +361,15 @@ func (a *App) graphItems(m *ui.Menu, ref git.Ref) {
 	} else if m.Item(locales.MenuHide()).Chosen() {
 		a.later(func() { a.hide(ref, true) })
 	}
+	solo, unsolo := locales.MenuSolo(), locales.MenuUnsolo()
+	if ref.Kind == git.Tag {
+		solo, unsolo = locales.MenuSoloTag(), locales.MenuUnsoloTag()
+	}
 	if a.solo[key] {
-		if m.Item(locales.MenuUnsolo()).Chosen() {
+		if m.Item(unsolo).Chosen() {
 			a.later(func() { a.alone(ref, false) })
 		}
-	} else if m.Item(locales.MenuSolo()).Chosen() {
+	} else if m.Item(solo).Chosen() {
 		a.later(func() { a.alone(ref, true) })
 	}
 }

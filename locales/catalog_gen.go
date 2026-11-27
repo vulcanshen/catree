@@ -7980,14 +7980,14 @@ func (msgs Messages) MenuUnhide() string {
 	return Catalog.Format(msgs.locale, "menuUnhide", nil)
 }
 
-// MenuSolo says "Show only this in the graph"
+// MenuSolo says "Show only this branch in the graph"
 // in the language the app shows.
 //
 // Item of the menu of a branch or tag: the graph shows its line and no
 // other, beside the branch checked out. Several can be shown so together.
 func MenuSolo() string { return In(i18n.Locale()).MenuSolo() }
 
-// MenuSolo says "Show only this in the graph"
+// MenuSolo says "Show only this branch in the graph"
 // in the language of msgs.
 //
 // Item of the menu of a branch or tag: the graph shows its line and no
@@ -7996,14 +7996,14 @@ func (msgs Messages) MenuSolo() string {
 	return Catalog.Format(msgs.locale, "menuSolo", nil)
 }
 
-// MenuUnsolo says "Stop showing only this"
+// MenuUnsolo says "Stop showing only this branch"
 // in the language the app shows.
 //
 // Item of the menu of a branch or tag the graph shows alone: the others
 // show again when none is left so.
 func MenuUnsolo() string { return In(i18n.Locale()).MenuUnsolo() }
 
-// MenuUnsolo says "Stop showing only this"
+// MenuUnsolo says "Stop showing only this branch"
 // in the language of msgs.
 //
 // Item of the menu of a branch or tag the graph shows alone: the others
@@ -8130,4 +8130,36 @@ func GraphSolo(count int) string { return In(i18n.Locale()).GraphSolo(count) }
 // Over the graph: how many branches and tags it shows alone.
 func (msgs Messages) GraphSolo(count int) string {
 	return Catalog.Format(msgs.locale, "graphSolo", map[string]any{"count": count})
+}
+
+// MenuSoloTag says "Show only this tag in the graph"
+// in the language the app shows.
+//
+// Item of the menu of a tag: the graph shows the line it is on and no
+// other, beside the branch checked out.
+func MenuSoloTag() string { return In(i18n.Locale()).MenuSoloTag() }
+
+// MenuSoloTag says "Show only this tag in the graph"
+// in the language of msgs.
+//
+// Item of the menu of a tag: the graph shows the line it is on and no
+// other, beside the branch checked out.
+func (msgs Messages) MenuSoloTag() string {
+	return Catalog.Format(msgs.locale, "menuSoloTag", nil)
+}
+
+// MenuUnsoloTag says "Stop showing only this tag"
+// in the language the app shows.
+//
+// Item of the menu of a tag the graph shows alone: the others show again
+// when none is left so.
+func MenuUnsoloTag() string { return In(i18n.Locale()).MenuUnsoloTag() }
+
+// MenuUnsoloTag says "Stop showing only this tag"
+// in the language of msgs.
+//
+// Item of the menu of a tag the graph shows alone: the others show again
+// when none is left so.
+func (msgs Messages) MenuUnsoloTag() string {
+	return Catalog.Format(msgs.locale, "menuUnsoloTag", nil)
 }

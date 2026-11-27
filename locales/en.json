@@ -2402,11 +2402,11 @@
   "@menuUnhide": {
     "description": "Item of the menu of a branch or tag hidden in the graph: the graph shows its line again."
   },
-  "menuSolo": "Show only this in the graph",
+  "menuSolo": "Show only this branch in the graph",
   "@menuSolo": {
     "description": "Item of the menu of a branch or tag: the graph shows its line and no other, beside the branch checked out. Several can be shown so together."
   },
-  "menuUnsolo": "Stop showing only this",
+  "menuUnsolo": "Stop showing only this branch",
   "@menuUnsolo": {
     "description": "Item of the menu of a branch or tag the graph shows alone: the others show again when none is left so."
   },
@@ -2453,5 +2453,13 @@
         "example": "2"
       }
     }
+  },
+  "menuSoloTag": "Show only this tag in the graph",
+  "@menuSoloTag": {
+    "description": "Item of the menu of a tag: the graph shows the line it is on and no other, beside the branch checked out."
+  },
+  "menuUnsoloTag": "Stop showing only this tag",
+  "@menuUnsoloTag": {
+    "description": "Item of the menu of a tag the graph shows alone: the others show again when none is left so."
   }
 }
