@@ -463,7 +463,7 @@ func (a *App) graphView(c *ui.Context) {
 				if tight && n == 2 {
 					break
 				}
-				a.refMenu(refBadge(rc, ref, a.refColor(ref), query, swell, tight), ref)
+				a.refMenu(refBadge(rc, ref, a.refColor(ref), query, swell, tight), ref, func(m *ui.Menu) { a.commitMenu(rc, m, cm) })
 			}
 			// The subject takes the room the rest leaves.
 			found(rc, cm.Subject, query, false, swell).Basis(0).Grow(1).Shrink(1).SingleLine()
@@ -529,32 +529,26 @@ func refBadge(c *ui.Context, ref git.Ref, lane ui.Color, query string, swell flo
 	if bare {
 		b.Padding(2, 4).Tooltip(ref.Name)
 	}
-	// Under the pointer it fills with its color, lightly: it has a menu
-	// of its own, the ref's, where the row around it has the commit's.
+	// Under the pointer its colors change places, the filled one emptied
+	// and the others filled: it has a menu of its own, the ref's over the
+	// commit's, where the row around it has the commit's alone.
 	hover := b.Cursor(ui.CursorPointer).Hovered()
-	wash := func(color ui.Color) {
-		if hover {
-			b.Background(theme.Mix(t.Background, color, 0.3))
-		}
-	}
-	text, mark, bold := lane, lane, false
+	color, edge := lane, lane
 	switch {
-	case ref.Head:
-		b.Background(lane).Border(1, lane)
-		text, mark, bold = t.Background, t.Background, true
-		if hover {
-			b.Background(theme.Mix(lane, t.Text, 0.3))
-		}
 	case ref.Kind == git.Tag:
-		b.Border(1, t.Warning)
-		text, mark = t.Warning, t.Warning
-		wash(t.Warning)
-	case ref.Kind == git.Remote:
-		b.Border(1, theme.Mix(t.Background, lane, 0.45))
-		wash(lane)
-	default:
-		b.Border(1, lane)
-		wash(lane)
+		color, edge = t.Warning, t.Warning
+	case ref.Kind == git.Remote && !ref.Head:
+		edge = theme.Mix(t.Background, lane, 0.45)
+	}
+	text, mark, bold := color, color, ref.Head
+	if ref.Head != hover {
+		b.Background(color).Border(1, color)
+		text, mark = t.Background, t.Background
+	} else {
+		b.Border(1, edge)
+		if hover {
+			b.Background(t.Background)
+		}
 	}
 	return b.Children(func() {
 		if ref.Kind == git.Tag {

@@ -1080,7 +1080,7 @@ func (a *App) toolbar(c *ui.Context) {
 	bar := ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).FillWidth()
 	// Its buttons with their words, and what the bar says between them.
 	if w := a.widthOf(c, bar, "toolbar"); w > 0 {
-		compactTools = w < fs(12*78+160)
+		compactTools = w < fs(920)
 	}
 	bar.Children(func() {
 		undo, redo := locales.UndoNothing(), locales.RedoNothing()

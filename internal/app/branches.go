@@ -315,49 +315,44 @@ func (a *App) tagMenu(m *ui.Menu, ref git.Ref) {
 }
 
 // refMenu gives the element of a ref its menu, and checks out a branch,
-// a remote's too, at a double click.
-func (a *App) refMenu(e ui.Element, ref git.Ref) {
+// a remote's too, at a double click. Where the ref is on something that
+// has a menu of its own, as on a commit's row in the graph, more adds
+// that menu under the ref's.
+func (a *App) refMenu(e ui.Element, ref git.Ref, more ...func(m *ui.Menu)) {
+	with := func(menu func(m *ui.Menu, ref git.Ref)) {
+		e.ContextMenu(func(m *ui.Menu) {
+			menu(m, ref)
+			for _, add := range more {
+				m.Separator()
+				add(m)
+			}
+		})
+	}
 	switch ref.Kind {
 	case git.Branch:
-		e.ContextMenu(func(m *ui.Menu) { a.branchMenu(m, ref) })
+		with(a.branchMenu)
 		if e.RowDoubleClicked() && !ref.Head {
 			a.later(func() { a.checkout(ref.Name) })
 		}
 	case git.Remote:
-		e.ContextMenu(func(m *ui.Menu) { a.remoteMenu(m, ref) })
+		with(a.remoteMenu)
 		if e.RowDoubleClicked() {
 			a.later(func() { a.checkoutRemote(ref.Name) })
 		}
 	case git.Tag:
-		e.ContextMenu(func(m *ui.Menu) { a.tagMenu(m, ref) })
+		with(a.tagMenu)
 	case git.Stash:
-		e.ContextMenu(func(m *ui.Menu) { a.stashMenu(m, ref) })
+		with(a.stashMenu)
 	}
 }
 
-// commitMenu is the menu of a commit's row in the graph.
+// commitMenu is the menu of a commit's row in the graph: what is done
+// with the commit alone. What is done with a ref on it is in the menu of
+// the ref's label, over this one.
 func (a *App) commitMenu(c *ui.Context, m *ui.Menu, cm *git.Commit) {
 	hash := cm.Hash
-	for _, ref := range a.refsAt[hash] {
-		name := ref.Name
-		switch {
-		case ref.Kind == git.Branch && !ref.Head:
-			if m.Item(locales.MenuCheckout(name)).Chosen() {
-				a.later(func() { a.checkout(name) })
-			}
-		case ref.Kind == git.Remote:
-			if m.Item(locales.MenuCheckout(name)).Chosen() {
-				a.later(func() { a.checkoutRemote(name) })
-			}
-		}
-	}
 	if m.Item(locales.MenuCheckoutCommit()).Chosen() {
 		a.later(func() { a.checkoutCommit(hash) })
-	}
-	for _, ref := range a.refsAt[hash] {
-		if ref.Kind == git.Branch || ref.Kind == git.Remote {
-			a.mergeItem(m, ref.Name)
-		}
 	}
 	if hash == a.head && a.doing.Kind == "" {
 		if m.Item(locales.MenuReword()).Chosen() {

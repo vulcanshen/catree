@@ -28,6 +28,25 @@ func menu(t *testing.T, tt *ui.Tester, text, item string) {
 	tt.Frame()
 }
 
+// onLabel opens the context menu of a ref's label on the row of a commit
+// in the graph: the one along the row whose menu has item.
+func onLabel(t *testing.T, tt *ui.Tester, subject, item string) {
+	t.Helper()
+	r, ok := tt.Find(subject)
+	if !ok {
+		t.Fatalf("no row %q", subject)
+	}
+	for x := r.X; x < r.X+r.W; x += 6 {
+		tt.RightClickAt(x, r.Y+r.H/2)
+		if slices.Contains(tt.Menu(), item) {
+			return
+		}
+		tt.CloseMenu()
+		tt.Frame()
+	}
+	t.Fatalf("no label on the row %q has a menu with %q", subject, item)
+}
+
 func current(s *gittest.Repo) string { return s.Git("rev-parse", "--abbrev-ref", "HEAD") }
 
 func branches(s *gittest.Repo) string {
@@ -72,8 +91,24 @@ func TestCheckoutFromTheSidebar(t *testing.T) {
 func TestCheckoutFromTheGraph(t *testing.T) {
 	s := gittest.Sample(t)
 	_, tt := open(t, s)
-	// A commit with a branch offers the branch, then the commit itself.
-	menu(t, tt, "Add the parser", locales.MenuCheckout("feature"))
+	// The label of a branch on a commit has the menu of the branch, over
+	// that of the commit; the row has the menu of the commit alone.
+	onLabel(t, tt, "Add the parser", locales.MenuCheckout("feature"))
+	items := tt.Menu()
+	if at := slices.Index(items, locales.MenuCheckoutCommit()); items[0] != locales.MenuCheckout("feature") || at < 1 || items[at-1] != "-" ||
+		!slices.Contains(items, locales.MenuRename()) || !slices.Contains(items, locales.MenuCopySHA()) {
+		t.Errorf("the menu of the label: %q", items)
+	}
+	tt.CloseMenu()
+	tt.Frame()
+	tt.RightClick("Add the parser")
+	if items := tt.Menu(); len(items) == 0 || items[0] != locales.MenuCheckoutCommit() ||
+		slices.Contains(items, locales.MenuCheckout("feature")) || slices.Contains(items, locales.MenuRename()) {
+		t.Errorf("the menu of the row: %q", items)
+	}
+	tt.CloseMenu()
+	tt.Frame()
+	menu(t, tt, "feature", locales.MenuCheckout("feature"))
 	if current(s) != "feature" {
 		t.Fatalf("on %s", current(s))
 	}

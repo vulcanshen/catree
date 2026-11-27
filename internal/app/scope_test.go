@@ -76,7 +76,11 @@ func TestUncommittedChangesAreOnTheLineOfHEAD(t *testing.T) {
 func TestTheLineFollowsACheckout(t *testing.T) {
 	s := gittest.Sample(t)
 	a, tt := open(t, s)
-	menu(t, tt, "Add the parser", locales.MenuCheckout("feature"))
+	onLabel(t, tt, "Add the parser", locales.MenuCheckout("feature"))
+	if err := tt.ChooseMenuItem(locales.MenuCheckout("feature")); err != nil {
+		t.Fatal(err, tt.Menu())
+	}
+	tt.Frame()
 	wantLanes(t, a, "after checking feature out", map[string]int32{
 		"Add the parser": 0, "Describe the project": 0, "Merge feature": 1,
 	})
