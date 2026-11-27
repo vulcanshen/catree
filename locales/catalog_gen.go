@@ -7373,3 +7373,367 @@ func SearchInsideBusy() string { return In(i18n.Locale()).SearchInsideBusy() }
 func (msgs Messages) SearchInsideBusy() string {
 	return Catalog.Format(msgs.locale, "searchInsideBusy", nil)
 }
+
+// CompareButton says "Compare"
+// in the language the app shows.
+//
+// Toolbar button: shows the commits picked to be compared, in place of the
+// graph.
+func CompareButton() string { return In(i18n.Locale()).CompareButton() }
+
+// CompareButton says "Compare"
+// in the language of msgs.
+//
+// Toolbar button: shows the commits picked to be compared, in place of the
+// graph.
+func (msgs Messages) CompareButton() string {
+	return Catalog.Format(msgs.locale, "compareButton", nil)
+}
+
+// CompareButtonCount says "Compare ({count})"
+// in the language the app shows.
+//
+// The Compare toolbar button when commits are picked. {count} is how many.
+func CompareButtonCount(count string) string { return In(i18n.Locale()).CompareButtonCount(count) }
+
+// CompareButtonCount says "Compare ({count})"
+// in the language of msgs.
+//
+// The Compare toolbar button when commits are picked. {count} is how many.
+func (msgs Messages) CompareButtonCount(count string) string {
+	return Catalog.Format(msgs.locale, "compareButtonCount", map[string]any{"count": count})
+}
+
+// CompareTooltip says "The commits picked to be compared, in place of the graph. Click again for the graph."
+// in the language the app shows.
+//
+// Tooltip of the Compare toolbar button.
+func CompareTooltip() string { return In(i18n.Locale()).CompareTooltip() }
+
+// CompareTooltip says "The commits picked to be compared, in place of the graph. Click again for the graph."
+// in the language of msgs.
+//
+// Tooltip of the Compare toolbar button.
+func (msgs Messages) CompareTooltip() string {
+	return Catalog.Format(msgs.locale, "compareTooltip", nil)
+}
+
+// CompareTitle says "Compare commits"
+// in the language the app shows.
+//
+// Title of the screen that compares commits.
+func CompareTitle() string { return In(i18n.Locale()).CompareTitle() }
+
+// CompareTitle says "Compare commits"
+// in the language of msgs.
+//
+// Title of the screen that compares commits.
+func (msgs Messages) CompareTitle() string {
+	return Catalog.Format(msgs.locale, "compareTitle", nil)
+}
+
+// CompareAbout says "Up to three: the first is the base the others are compared with"
+// in the language the app shows.
+//
+// Under the title of the compare screen.
+func CompareAbout() string { return In(i18n.Locale()).CompareAbout() }
+
+// CompareAbout says "Up to three: the first is the base the others are compared with"
+// in the language of msgs.
+//
+// Under the title of the compare screen.
+func (msgs Messages) CompareAbout() string {
+	return Catalog.Format(msgs.locale, "compareAbout", nil)
+}
+
+// CompareEmpty says "Nothing to compare yet. In the graph, right-click a commit and choose Add to compare."
+// in the language the app shows.
+//
+// Shown on the compare screen while no commit is picked. Add to compare is
+// the menu item, as translated.
+func CompareEmpty() string { return In(i18n.Locale()).CompareEmpty() }
+
+// CompareEmpty says "Nothing to compare yet. In the graph, right-click a commit and choose Add to compare."
+// in the language of msgs.
+//
+// Shown on the compare screen while no commit is picked. Add to compare is
+// the menu item, as translated.
+func (msgs Messages) CompareEmpty() string {
+	return Catalog.Format(msgs.locale, "compareEmpty", nil)
+}
+
+// CompareOne says "Add one more commit to compare with this one."
+// in the language the app shows.
+//
+// Shown on the compare screen while a single commit is picked.
+func CompareOne() string { return In(i18n.Locale()).CompareOne() }
+
+// CompareOne says "Add one more commit to compare with this one."
+// in the language of msgs.
+//
+// Shown on the compare screen while a single commit is picked.
+func (msgs Messages) CompareOne() string {
+	return Catalog.Format(msgs.locale, "compareOne", nil)
+}
+
+// CompareLoading says "Reading what differs…"
+// in the language the app shows.
+//
+// Shown on the compare screen while git lists the files that differ.
+func CompareLoading() string { return In(i18n.Locale()).CompareLoading() }
+
+// CompareLoading says "Reading what differs…"
+// in the language of msgs.
+//
+// Shown on the compare screen while git lists the files that differ.
+func (msgs Messages) CompareLoading() string {
+	return Catalog.Format(msgs.locale, "compareLoading", nil)
+}
+
+// CompareSame says "Nothing differs from the base."
+// in the language the app shows.
+//
+// Shown on the compare screen when the commits have the same files as the
+// base.
+func CompareSame() string { return In(i18n.Locale()).CompareSame() }
+
+// CompareSame says "Nothing differs from the base."
+// in the language of msgs.
+//
+// Shown on the compare screen when the commits have the same files as the
+// base.
+func (msgs Messages) CompareSame() string {
+	return Catalog.Format(msgs.locale, "compareSame", nil)
+}
+
+// CompareBase says "Base"
+// in the language the app shows.
+//
+// Chip on the card of the commit the others are compared with.
+func CompareBase() string { return In(i18n.Locale()).CompareBase() }
+
+// CompareBase says "Base"
+// in the language of msgs.
+//
+// Chip on the card of the commit the others are compared with.
+func (msgs Messages) CompareBase() string {
+	return Catalog.Format(msgs.locale, "compareBase", nil)
+}
+
+// CompareUseBase says "Use as base"
+// in the language the app shows.
+//
+// Button on the card of a compared commit: makes it the one the others are
+// compared with.
+func CompareUseBase() string { return In(i18n.Locale()).CompareUseBase() }
+
+// CompareUseBase says "Use as base"
+// in the language of msgs.
+//
+// Button on the card of a compared commit: makes it the one the others are
+// compared with.
+func (msgs Messages) CompareUseBase() string {
+	return Catalog.Format(msgs.locale, "compareUseBase", nil)
+}
+
+// CompareUseBaseTooltip says "Compare the others with this commit instead"
+// in the language the app shows.
+//
+// Tooltip of the Use as base button.
+func CompareUseBaseTooltip() string { return In(i18n.Locale()).CompareUseBaseTooltip() }
+
+// CompareUseBaseTooltip says "Compare the others with this commit instead"
+// in the language of msgs.
+//
+// Tooltip of the Use as base button.
+func (msgs Messages) CompareUseBaseTooltip() string {
+	return Catalog.Format(msgs.locale, "compareUseBaseTooltip", nil)
+}
+
+// CompareRemove says "Remove {hash} from the comparison"
+// in the language the app shows.
+//
+// Label of the close button on the card of a compared commit. {hash} is its
+// short hash.
+func CompareRemove(hash string) string { return In(i18n.Locale()).CompareRemove(hash) }
+
+// CompareRemove says "Remove {hash} from the comparison"
+// in the language of msgs.
+//
+// Label of the close button on the card of a compared commit. {hash} is its
+// short hash.
+func (msgs Messages) CompareRemove(hash string) string {
+	return Catalog.Format(msgs.locale, "compareRemove", map[string]any{"hash": hash})
+}
+
+// CompareClear says "Clear"
+// in the language the app shows.
+//
+// Button of the compare screen: removes every commit from the comparison.
+func CompareClear() string { return In(i18n.Locale()).CompareClear() }
+
+// CompareClear says "Clear"
+// in the language of msgs.
+//
+// Button of the compare screen: removes every commit from the comparison.
+func (msgs Messages) CompareClear() string {
+	return Catalog.Format(msgs.locale, "compareClear", nil)
+}
+
+// CompareAt says "In {hash}"
+// in the language the app shows.
+//
+// Over a side of the diff of a compared file: which commit it is of. {hash}
+// is its short hash.
+func CompareAt(hash string) string { return In(i18n.Locale()).CompareAt(hash) }
+
+// CompareAt says "In {hash}"
+// in the language of msgs.
+//
+// Over a side of the diff of a compared file: which commit it is of. {hash}
+// is its short hash.
+func (msgs Messages) CompareAt(hash string) string {
+	return Catalog.Format(msgs.locale, "compareAt", map[string]any{"hash": hash})
+}
+
+// CompareAdded says "added"
+// in the language the app shows.
+//
+// In a cell of the compare screen: the file is not in the base and is in
+// this commit.
+func CompareAdded() string { return In(i18n.Locale()).CompareAdded() }
+
+// CompareAdded says "added"
+// in the language of msgs.
+//
+// In a cell of the compare screen: the file is not in the base and is in
+// this commit.
+func (msgs Messages) CompareAdded() string {
+	return Catalog.Format(msgs.locale, "compareAdded", nil)
+}
+
+// CompareChanged says "changed"
+// in the language the app shows.
+//
+// In a cell of the compare screen: the file differs from the base in this
+// commit.
+func CompareChanged() string { return In(i18n.Locale()).CompareChanged() }
+
+// CompareChanged says "changed"
+// in the language of msgs.
+//
+// In a cell of the compare screen: the file differs from the base in this
+// commit.
+func (msgs Messages) CompareChanged() string {
+	return Catalog.Format(msgs.locale, "compareChanged", nil)
+}
+
+// CompareGone says "gone"
+// in the language the app shows.
+//
+// In a cell of the compare screen: the file is in the base and not in this
+// commit.
+func CompareGone() string { return In(i18n.Locale()).CompareGone() }
+
+// CompareGone says "gone"
+// in the language of msgs.
+//
+// In a cell of the compare screen: the file is in the base and not in this
+// commit.
+func (msgs Messages) CompareGone() string {
+	return Catalog.Format(msgs.locale, "compareGone", nil)
+}
+
+// CompareRenamed says "renamed"
+// in the language the app shows.
+//
+// In a cell of the compare screen: the file has another path in this
+// commit.
+func CompareRenamed() string { return In(i18n.Locale()).CompareRenamed() }
+
+// CompareRenamed says "renamed"
+// in the language of msgs.
+//
+// In a cell of the compare screen: the file has another path in this
+// commit.
+func (msgs Messages) CompareRenamed() string {
+	return Catalog.Format(msgs.locale, "compareRenamed", nil)
+}
+
+// CompareShow says "Show how {path} differs in {hash}"
+// in the language the app shows.
+//
+// Tooltip of a cell of the compare screen: clicking it opens the diff.
+// {path} is the file, {hash} the commit's short hash.
+func CompareShow(path string, hash string) string { return In(i18n.Locale()).CompareShow(path, hash) }
+
+// CompareShow says "Show how {path} differs in {hash}"
+// in the language of msgs.
+//
+// Tooltip of a cell of the compare screen: clicking it opens the diff.
+// {path} is the file, {hash} the commit's short hash.
+func (msgs Messages) CompareShow(path string, hash string) string {
+	return Catalog.Format(msgs.locale, "compareShow", map[string]any{"path": path, "hash": hash})
+}
+
+// CompareSameFile says "The same as in the base in {hash}"
+// in the language the app shows.
+//
+// Accessible label of an empty cell of the compare screen. {hash} is the
+// commit's short hash.
+func CompareSameFile(hash string) string { return In(i18n.Locale()).CompareSameFile(hash) }
+
+// CompareSameFile says "The same as in the base in {hash}"
+// in the language of msgs.
+//
+// Accessible label of an empty cell of the compare screen. {hash} is the
+// commit's short hash.
+func (msgs Messages) CompareSameFile(hash string) string {
+	return Catalog.Format(msgs.locale, "compareSameFile", map[string]any{"hash": hash})
+}
+
+// MenuCompareAdd says "Add to compare"
+// in the language the app shows.
+//
+// Menu item of a commit in the graph: picks it to be compared with others
+// on the compare screen.
+func MenuCompareAdd() string { return In(i18n.Locale()).MenuCompareAdd() }
+
+// MenuCompareAdd says "Add to compare"
+// in the language of msgs.
+//
+// Menu item of a commit in the graph: picks it to be compared with others
+// on the compare screen.
+func (msgs Messages) MenuCompareAdd() string {
+	return Catalog.Format(msgs.locale, "menuCompareAdd", nil)
+}
+
+// MenuCompareRemove says "Remove from compare"
+// in the language the app shows.
+//
+// Menu item of a commit in the graph that is picked to be compared: takes
+// it out.
+func MenuCompareRemove() string { return In(i18n.Locale()).MenuCompareRemove() }
+
+// MenuCompareRemove says "Remove from compare"
+// in the language of msgs.
+//
+// Menu item of a commit in the graph that is picked to be compared: takes
+// it out.
+func (msgs Messages) MenuCompareRemove() string {
+	return Catalog.Format(msgs.locale, "menuCompareRemove", nil)
+}
+
+// OffCompareFull says "Three commits at most: remove one from the comparison first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Add to compare menu item.
+func OffCompareFull() string { return In(i18n.Locale()).OffCompareFull() }
+
+// OffCompareFull says "Three commits at most: remove one from the comparison first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Add to compare menu item.
+func (msgs Messages) OffCompareFull() string {
+	return Catalog.Format(msgs.locale, "offCompareFull", nil)
+}

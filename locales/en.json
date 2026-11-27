@@ -2241,5 +2241,101 @@
   "searchInsideBusy": "Searching the changes…",
   "@searchInsideBusy": {
     "description": "Shown beside the search field while git looks through what every commit changes."
+  },
+  "compareButton": "Compare",
+  "@compareButton": {
+    "description": "Toolbar button: shows the commits picked to be compared, in place of the graph."
+  },
+  "compareButtonCount": "Compare ({count})",
+  "@compareButtonCount": {
+    "description": "The Compare toolbar button when commits are picked. {count} is how many."
+  },
+  "compareTooltip": "The commits picked to be compared, in place of the graph. Click again for the graph.",
+  "@compareTooltip": {
+    "description": "Tooltip of the Compare toolbar button."
+  },
+  "compareTitle": "Compare commits",
+  "@compareTitle": {
+    "description": "Title of the screen that compares commits."
+  },
+  "compareAbout": "Up to three: the first is the base the others are compared with",
+  "@compareAbout": {
+    "description": "Under the title of the compare screen."
+  },
+  "compareEmpty": "Nothing to compare yet. In the graph, right-click a commit and choose Add to compare.",
+  "@compareEmpty": {
+    "description": "Shown on the compare screen while no commit is picked. Add to compare is the menu item, as translated."
+  },
+  "compareOne": "Add one more commit to compare with this one.",
+  "@compareOne": {
+    "description": "Shown on the compare screen while a single commit is picked."
+  },
+  "compareLoading": "Reading what differs…",
+  "@compareLoading": {
+    "description": "Shown on the compare screen while git lists the files that differ."
+  },
+  "compareSame": "Nothing differs from the base.",
+  "@compareSame": {
+    "description": "Shown on the compare screen when the commits have the same files as the base."
+  },
+  "compareBase": "Base",
+  "@compareBase": {
+    "description": "Chip on the card of the commit the others are compared with."
+  },
+  "compareUseBase": "Use as base",
+  "@compareUseBase": {
+    "description": "Button on the card of a compared commit: makes it the one the others are compared with."
+  },
+  "compareUseBaseTooltip": "Compare the others with this commit instead",
+  "@compareUseBaseTooltip": {
+    "description": "Tooltip of the Use as base button."
+  },
+  "compareRemove": "Remove {hash} from the comparison",
+  "@compareRemove": {
+    "description": "Label of the close button on the card of a compared commit. {hash} is its short hash."
+  },
+  "compareClear": "Clear",
+  "@compareClear": {
+    "description": "Button of the compare screen: removes every commit from the comparison."
+  },
+  "compareAt": "In {hash}",
+  "@compareAt": {
+    "description": "Over a side of the diff of a compared file: which commit it is of. {hash} is its short hash."
+  },
+  "compareAdded": "added",
+  "@compareAdded": {
+    "description": "In a cell of the compare screen: the file is not in the base and is in this commit."
+  },
+  "compareChanged": "changed",
+  "@compareChanged": {
+    "description": "In a cell of the compare screen: the file differs from the base in this commit."
+  },
+  "compareGone": "gone",
+  "@compareGone": {
+    "description": "In a cell of the compare screen: the file is in the base and not in this commit."
+  },
+  "compareRenamed": "renamed",
+  "@compareRenamed": {
+    "description": "In a cell of the compare screen: the file has another path in this commit."
+  },
+  "compareShow": "Show how {path} differs in {hash}",
+  "@compareShow": {
+    "description": "Tooltip of a cell of the compare screen: clicking it opens the diff. {path} is the file, {hash} the commit's short hash."
+  },
+  "compareSameFile": "The same as in the base in {hash}",
+  "@compareSameFile": {
+    "description": "Accessible label of an empty cell of the compare screen. {hash} is the commit's short hash."
+  },
+  "menuCompareAdd": "Add to compare",
+  "@menuCompareAdd": {
+    "description": "Menu item of a commit in the graph: picks it to be compared with others on the compare screen."
+  },
+  "menuCompareRemove": "Remove from compare",
+  "@menuCompareRemove": {
+    "description": "Menu item of a commit in the graph that is picked to be compared: takes it out."
+  },
+  "offCompareFull": "Three commits at most: remove one from the comparison first",
+  "@offCompareFull": {
+    "description": "Tooltip of the disabled Add to compare menu item."
   }
 }

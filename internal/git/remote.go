@@ -264,10 +264,18 @@ func (r *Repo) PullFiles(ref, head, base string) (from string, files []FileChang
 	if err != nil {
 		return "", nil, err
 	}
-	out, err := r.run("diff", "--name-status", "-M", "-z", from, head)
+	files, err = r.Between(from, head)
+	return from, files, err
+}
+
+// Between returns the files that are not the same in two commits: what
+// would change from the first to make the second.
+func (r *Repo) Between(from, to string) ([]FileChange, error) {
+	out, err := r.run("diff", "--name-status", "-M", "-z", from, to)
 	if err != nil {
-		return "", nil, err
+		return nil, err
 	}
+	var files []FileChange
 	parts := strings.Split(strings.TrimRight(string(out), "\x00"), "\x00")
 	for i := 0; i+1 < len(parts); i += 2 {
 		fc := FileChange{Status: parts[i][0], Path: parts[i+1]}
@@ -277,5 +285,5 @@ func (r *Repo) PullFiles(ref, head, base string) (from string, files []FileChang
 		}
 		files = append(files, fc)
 	}
-	return from, files, nil
+	return files, nil
 }

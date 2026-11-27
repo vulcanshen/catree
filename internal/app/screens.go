@@ -32,6 +32,8 @@ func (a *App) show(screen string) {
 	case screenReflog:
 		a.reflogList, a.reflogAt = ui.ListState{}, -1
 		a.loadReflog()
+	case screenCompare:
+		a.loadCompare()
 	}
 }
 

@@ -174,6 +174,7 @@ type App struct {
 
 	dialog     branchDialog
 	treeDialog treeDialog
+	compare    comparison
 	deleting   deletion
 	dropping   dropping
 	pending    []func() // what the view chose, to do once it is built
@@ -1133,6 +1134,9 @@ func (a *App) toolbar(c *ui.Context) {
 		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog, "") {
 			a.later(func() { a.show(screenReflog) })
 		}
+		if screenButton(c, iconCompare, a.compareButton(), locales.CompareTooltip(), a.screen == screenCompare, "") {
+			a.later(func() { a.show(screenCompare) })
+		}
 		if a.notice != "" {
 			ui.Text(c, a.notice).TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(2)
 		} else if a.working != "" {
@@ -1330,6 +1334,8 @@ func (a *App) panels(c *ui.Context) ui.Element {
 						a.pullsView(c)
 					case a.screen == screenReflog:
 						a.reflogView(c)
+					case a.screen == screenCompare:
+						a.compareView(c)
 					default:
 						ui.Column(c).Fill().Children(func() {
 							a.graphBar(c)

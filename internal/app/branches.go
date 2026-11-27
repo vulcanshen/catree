@@ -364,6 +364,14 @@ func (a *App) commitMenu(c *ui.Context, m *ui.Menu, cm *git.Commit) {
 			a.later(a.askReword)
 		}
 	}
+	// Picked to be seen beside others, on the screen that compares them.
+	if a.comparing(hash) {
+		if m.Item(locales.MenuCompareRemove()).Chosen() {
+			a.later(func() { a.compareAdd(hash) })
+		}
+	} else if unlessItem(m.Item(locales.MenuCompareAdd()), why(len(a.compare.picked) >= compareMost, locales.OffCompareFull())).Chosen() {
+		a.later(func() { a.compareAdd(hash) })
+	}
 	// A merge has no one change to pick or to revert.
 	one, picked := len(cm.Parents) < 2, *cm
 	if unlessItem(m.Item(locales.MenuCherryPick()), either(why(!one, locales.OffMergeCommit()), why(hash == a.head, locales.OffIsHead()))).Chosen() {

@@ -315,3 +315,98 @@ func TestANewWorktree(t *testing.T) {
 		t.Errorf("of a new branch: %+v, %+v", d, a.trees)
 	}
 }
+
+// Commits are picked in the graph to be compared, three at most, and
+// shown side by side on a screen of their own: the first is the base,
+// and the files in which each other differs from it are listed, each
+// opening its diff.
+func TestCommitsCompared(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	hash := func(subject string) string {
+		for _, cm := range a.commits {
+			if cm.Subject == subject {
+				return cm.Hash
+			}
+		}
+		t.Fatalf("no commit %q", subject)
+		return ""
+	}
+	start, parser, notes, merge := hash("Start"), hash("Add the parser"), hash("Rename the notes"), hash("Merge feature")
+	wantTexts(t, tt, locales.CompareButton())
+	if err := tt.RightClick("Start"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.MenuCompareAdd()); err != nil {
+		t.Fatal(err, tt.Menu())
+	}
+	tt.Frame()
+	if !slices.Equal(a.compare.picked, []string{start}) {
+		t.Fatalf("picked %q", a.compare.picked)
+	}
+	wantTexts(t, tt, locales.CompareButtonCount("1"))
+	// Picked, its menu takes it out.
+	tt.RightClick("Start")
+	if items := tt.Menu(); !slices.Contains(items, locales.MenuCompareRemove()) || slices.Contains(items, locales.MenuCompareAdd()) {
+		t.Errorf("the menu of one picked: %q", items)
+	}
+	tt.CloseMenu()
+	click(t, tt, locales.CompareButtonCount("1"))
+	tt.Frame()
+	wantTexts(t, tt, locales.CompareTitle(), locales.CompareBase(), locales.CompareOne(), "Start")
+	a.compareAdd(parser)
+	a.compareAdd(notes)
+	a.compareAdd(merge) // a fourth is not taken
+	tt.Frame()
+	tt.Frame()
+	if len(a.compare.picked) != 3 || a.compare.busy || a.compare.err != "" {
+		t.Fatalf("three at most: %+v", a.compare)
+	}
+	rows := a.compareRows()
+	var said []string
+	for _, r := range rows {
+		line := r.path
+		for _, fc := range r.in {
+			if fc == nil {
+				line += " -"
+			} else {
+				line += " " + string(fc.Status)
+			}
+		}
+		said = append(said, line)
+	}
+	if len(rows) == 0 || !slices.Contains(said, "parser.go A -") {
+		t.Fatalf("the files that differ: %q", said)
+	}
+	wantTexts(t, tt, locales.CompareButtonCount("3"), "parser.go", short(parser), locales.CompareAdded(), locales.CompareUseBase())
+	// A file opens as it is in the base beside what it is in the other.
+	for _, r := range rows {
+		if r.path == "parser.go" {
+			a.openCompared(parser, *r.in[0])
+		}
+	}
+	tt.Frame()
+	tt.Frame()
+	if a.open == nil || a.open.path != "parser.go" || a.diff == nil {
+		t.Fatalf("its diff: %+v", a.open)
+	}
+	wantTexts(t, tt, locales.CompareAt(short(start)), locales.CompareAt(short(parser)))
+	a.closeDiff()
+	tt.Frame()
+	wantTexts(t, tt, locales.CompareTitle())
+	// Another is made the base: the others are compared with it.
+	a.compareBase(parser)
+	tt.Frame()
+	tt.Frame()
+	if a.compare.picked[0] != parser || a.compare.picked[1] != start {
+		t.Errorf("the base: %q", a.compare.picked)
+	}
+	for _, r := range a.compareRows() {
+		if r.path == "parser.go" && (r.in[0] == nil || r.in[0].Status != 'D') {
+			t.Errorf("from the commit that has it to the one that has not: %+v", r.in[0])
+		}
+	}
+	click(t, tt, locales.CompareClear())
+	tt.Frame()
+	wantTexts(t, tt, locales.CompareEmpty(), locales.CompareButton())
+}
