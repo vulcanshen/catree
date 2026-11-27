@@ -7,7 +7,7 @@
 - GitKraken 功能完整，但不開源。SourceTree 不支援 Linux，Windows 版和 Mac 版的體驗也不一致。
 - 想要一個三個平台都一樣、開源、功能跟 GitKraken 同級的 git GUI。
 - 原本想逆向 GitKraken，但它的使用條款明文禁止（見 Brainstorm 筆記），所以改成「實際用 GitKraken、看畫面和操作流程，程式全部自己寫」，跟 gittu 參考 SourceTree 的方式一樣。
-- 名字：cat + tree，共用 t。cat tree 是貓跳台，上面的貓抓柱布滿爪痕；git 的 commit 也是一棵 tree。icon 是一根貓抓柱，上面的爪痕分岔成分支（不要出現貓頭或觸手，免得像 GitHub 的 Octocat）。
+- 名字：cat + tree，共用 t。cat tree 是貓跳台，上面的貓抓柱布滿爪痕；git 的 commit 也是一棵 tree。icon 是 app 裡那個貓腳印：正的、深色主題的底色配強調色的紫，跟首頁的貓爪是同一個（不要出現貓頭或觸手，免得像 GitHub 的 Octocat）。原本想的是貓抓柱上的爪痕分岔成分支，試過各種「貓爪抓出 git 線」的畫法，縮小後都看不清楚，最後回到最簡單的。圖示由 `scripts/icon/make.py` 畫，`make icon` 重新產生 `resources/icon.png`。
 
 ## 現況（2026-11-27）
 

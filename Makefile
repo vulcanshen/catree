@@ -57,6 +57,12 @@ repos: ## 在 .local/repos 重建測試用的 repo：make repos [NAMES="basic ho
 generate: ## 語言檔（locales/*.json）改過後，重新產生 locales/catalog_gen.go
 	go tool mygo generate
 
+.PHONY: icon
+icon: ## 重畫 app 圖示（scripts/icon/make.py → resources/icon.png），需要 rsvg-convert
+	python3 scripts/icon/make.py
+	mkdir -p resources
+	rsvg-convert -w 1024 -h 1024 scripts/icon/icon.svg -o resources/icon.png
+
 .PHONY: build
 build: ## 打包成 app（輸出到 build/）
 	go tool mygo build
