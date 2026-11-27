@@ -532,9 +532,11 @@ func refBadge(c *ui.Context, ref git.Ref, lane ui.Color, query string, swell flo
 	case ref.Kind != git.Tag && !ref.Head:
 		b.Padding(1, 6) // its name alone
 	}
-	// Under the pointer its colors change places, the filled one emptied
-	// and the others filled: it has a menu of its own, the ref's over the
-	// commit's, where the row around it has the commit's alone.
+	// Outlined, and filled under the pointer: it has a menu of its own,
+	// the ref's over the commit's, where the row around it has the
+	// commit's alone. The branch checked out is told by its paw print;
+	// without room for names, where every branch is a print, by being the
+	// one filled.
 	hover := b.Cursor(ui.CursorPointer).Hovered()
 	color, edge := lane, lane
 	switch {
@@ -544,14 +546,11 @@ func refBadge(c *ui.Context, ref git.Ref, lane ui.Color, query string, swell flo
 		edge = theme.Mix(t.Background, lane, 0.45)
 	}
 	text, mark, bold := color, color, ref.Head
-	if ref.Head != hover {
+	if hover != (bare && ref.Head) {
 		b.Background(color).Border(1, color)
 		text, mark = t.Background, t.Background
 	} else {
 		b.Border(1, edge)
-		if hover {
-			b.Background(t.Background)
-		}
 	}
 	return b.Children(func() {
 		switch {
