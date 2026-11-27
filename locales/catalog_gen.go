@@ -6827,3 +6827,125 @@ func OffOnlyTab() string { return In(i18n.Locale()).OffOnlyTab() }
 func (msgs Messages) OffOnlyTab() string {
 	return Catalog.Format(msgs.locale, "offOnlyTab", nil)
 }
+
+// ReviewLines says "Lines {from}–{to}"
+// in the language the app shows.
+//
+// Over a comment written on several lines of a diff: the first and the last
+// of them.
+func ReviewLines(from string, to string) string { return In(i18n.Locale()).ReviewLines(from, to) }
+
+// ReviewLines says "Lines {from}–{to}"
+// in the language of msgs.
+//
+// Over a comment written on several lines of a diff: the first and the last
+// of them.
+func (msgs Messages) ReviewLines(from string, to string) string {
+	return Catalog.Format(msgs.locale, "reviewLines", map[string]any{"from": from, "to": to})
+}
+
+// ReviewResolve says "Resolve"
+// in the language the app shows.
+//
+// Button under a thread of comments on a line of a diff: marks the thread
+// as resolved on the host.
+func ReviewResolve() string { return In(i18n.Locale()).ReviewResolve() }
+
+// ReviewResolve says "Resolve"
+// in the language of msgs.
+//
+// Button under a thread of comments on a line of a diff: marks the thread
+// as resolved on the host.
+func (msgs Messages) ReviewResolve() string {
+	return Catalog.Format(msgs.locale, "reviewResolve", nil)
+}
+
+// ReviewUnresolve says "Unresolve"
+// in the language the app shows.
+//
+// Button under a resolved thread of comments on a line of a diff: marks it
+// as not resolved after all.
+func ReviewUnresolve() string { return In(i18n.Locale()).ReviewUnresolve() }
+
+// ReviewUnresolve says "Unresolve"
+// in the language of msgs.
+//
+// Button under a resolved thread of comments on a line of a diff: marks it
+// as not resolved after all.
+func (msgs Messages) ReviewUnresolve() string {
+	return Catalog.Format(msgs.locale, "reviewUnresolve", nil)
+}
+
+// ReviewResolved says "Resolved · {count} comments"
+// in the language the app shows.
+//
+// Shown in place of a thread of comments on a line of a diff once it is
+// resolved. {count} is how many comments it has.
+func ReviewResolved(count string) string { return In(i18n.Locale()).ReviewResolved(count) }
+
+// ReviewResolved says "Resolved · {count} comments"
+// in the language of msgs.
+//
+// Shown in place of a thread of comments on a line of a diff once it is
+// resolved. {count} is how many comments it has.
+func (msgs Messages) ReviewResolved(count string) string {
+	return Catalog.Format(msgs.locale, "reviewResolved", map[string]any{"count": count})
+}
+
+// ReviewShow says "Show"
+// in the language the app shows.
+//
+// Button beside a resolved thread that is folded: shows its comments.
+func ReviewShow() string { return In(i18n.Locale()).ReviewShow() }
+
+// ReviewShow says "Show"
+// in the language of msgs.
+//
+// Button beside a resolved thread that is folded: shows its comments.
+func (msgs Messages) ReviewShow() string {
+	return Catalog.Format(msgs.locale, "reviewShow", nil)
+}
+
+// ReviewHide says "Hide"
+// in the language the app shows.
+//
+// Button under a resolved thread that is shown: folds it back to one line.
+func ReviewHide() string { return In(i18n.Locale()).ReviewHide() }
+
+// ReviewHide says "Hide"
+// in the language of msgs.
+//
+// Button under a resolved thread that is shown: folds it back to one line.
+func (msgs Messages) ReviewHide() string {
+	return Catalog.Format(msgs.locale, "reviewHide", nil)
+}
+
+// ReviewOutdated says "Outdated"
+// in the language the app shows.
+//
+// Chip beside a comment written on a line of code that has changed since.
+func ReviewOutdated() string { return In(i18n.Locale()).ReviewOutdated() }
+
+// ReviewOutdated says "Outdated"
+// in the language of msgs.
+//
+// Chip beside a comment written on a line of code that has changed since.
+func (msgs Messages) ReviewOutdated() string {
+	return Catalog.Format(msgs.locale, "reviewOutdated", nil)
+}
+
+// ReviewOutdatedTitle says "On lines that have changed since"
+// in the language the app shows.
+//
+// Heading, in the conversation of a PR or MR, over the comments written on
+// lines of code that changed afterwards.
+func ReviewOutdatedTitle() string { return In(i18n.Locale()).ReviewOutdatedTitle() }
+
+// ReviewOutdatedTitle says "On lines that have changed since"
+// in the language of msgs.
+//
+// Heading, in the conversation of a PR or MR, over the comments written on
+// lines of code that changed afterwards.
+func (msgs Messages) ReviewOutdatedTitle() string {
+	return Catalog.Format(msgs.locale, "reviewOutdatedTitle", nil)
+}

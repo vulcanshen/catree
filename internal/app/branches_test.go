@@ -332,7 +332,9 @@ func TestARequestInTheApp(t *testing.T) {
 	var sent []string
 	approved := false // by the account signed in
 	onLines := []forge.LineComment{{Thread: "7", Path: "remote.txt", Line: 1, Author: "bob", Body: "Why this line?"},
-		{Thread: "9", Path: "elsewhere.txt", Line: 3, Author: "bob", Body: "Not here."}}
+		{Thread: "9", Path: "elsewhere.txt", Line: 3, Author: "bob", Body: "Not here."},
+		{Thread: "4", Path: "remote.txt", Line: 8, Outdated: true, Author: "eve", Body: "On what was there before."}}
+	var settled []string
 	var wrote []string
 	a.Accounts = &Accounts{
 		LineComments: func(forge.Repo, int) ([]forge.LineComment, error) { return slices.Clone(onLines), nil },
@@ -345,6 +347,15 @@ func TestARequestInTheApp(t *testing.T) {
 				to.Line = 1
 			}
 			onLines = append(onLines, to)
+			return nil
+		},
+		Resolve: func(repo forge.Repo, number int, thread string, resolved bool) error {
+			settled = append(settled, fmt.Sprintf("#%d %s %v", number, thread, resolved))
+			for i := range onLines {
+				if onLines[i].Thread == thread {
+					onLines[i].Resolved = resolved
+				}
+			}
 			return nil
 		},
 		Comments: func(forge.Repo, int) ([]forge.Comment, error) { return slices.Clone(talk), nil },
@@ -490,7 +501,10 @@ func TestARequestInTheApp(t *testing.T) {
 	click(t, tt, locales.ReviewTabTalkOf("2"))
 	tt.Frame()
 	wantTexts(t, tt, "ada", "bob", locales.ReviewSaidChanges(), "Not yet.", locales.ReviewComment(), locales.ReviewApprove(), locales.ReviewAskChanges())
-	if tt.HasText("remote.txt") {
+	// What was written on a line that has changed since shows here, with
+	// where it was: the diff has no line to show it under.
+	wantTexts(t, tt, locales.ReviewOutdatedTitle(), "remote.txt:8", locales.ReviewOutdated(), "On what was there before.")
+	if tt.HasText(locales.DetailFiles(1)) {
 		t.Error("the files show under what was written")
 	}
 	if tt.Click(locales.ReviewComment()) == nil && len(sent) != 0 {
@@ -605,14 +619,64 @@ func TestARequestInTheApp(t *testing.T) {
 	click(t, tt, locales.ReviewComment())
 	tt.Frame()
 	tt.Frame()
-	if want := []string{`#12 {Path:remote.txt OldPath: Line:0 OldLine:0} in "7": Because.`}; !slices.Equal(wrote, want) || v.at != nil || len(v.lines) != 3 {
+	if want := []string{`#12 {Path:remote.txt OldPath: Line:0 OldLine:0 From:0 OldFrom:0} in "7": Because.`}; !slices.Equal(wrote, want) || v.at != nil || len(v.lines) != 4 {
 		t.Errorf("answered: %q, %+v, %d on the lines", wrote, v.at, len(v.lines))
 	}
 	wantTexts(t, tt, "Because.")
+	if tt.HasText("On what was there before.") {
+		t.Error("what was written on a line that has changed shows under a line of the diff")
+	}
 	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 0})
 	tt.Frame()
-	if v.at == nil || v.at.thread != "7" {
+	if v.at == nil || v.at.thread != "7" || v.at.from != 0 {
 		t.Errorf("on a line with a talk: %+v", v.at)
+	}
+	v.at = nil
+
+	// Settled, a talk folds to a line that says so, is shown again when
+	// asked, and is said not to be settled after all from there.
+	tt.Frame()
+	click(t, tt, locales.ReviewResolve())
+	tt.Frame()
+	tt.Frame()
+	if want := []string{"#12 7 true"}; !slices.Equal(settled, want) || v.settling != "" {
+		t.Fatalf("settled: %q, %q", settled, v.settling)
+	}
+	wantTexts(t, tt, locales.ReviewResolved("2"), locales.ReviewShow())
+	if tt.HasText("Why this line?") {
+		t.Error("a settled talk shows in full")
+	}
+	click(t, tt, locales.ReviewShow())
+	tt.Frame()
+	wantTexts(t, tt, "Why this line?", locales.ReviewUnresolve(), locales.ReviewHide())
+	click(t, tt, locales.ReviewHide())
+	tt.Frame()
+	if tt.HasText("Why this line?") {
+		t.Error("hidden, it shows")
+	}
+	click(t, tt, locales.ReviewShow())
+	tt.Frame()
+	click(t, tt, locales.ReviewUnresolve())
+	tt.Frame()
+	tt.Frame()
+	if want := []string{"#12 7 true", "#12 7 false"}; !slices.Equal(settled, want) {
+		t.Errorf("not settled after all: %q", settled)
+	}
+	wantTexts(t, tt, "Why this line?", locales.ReviewResolve())
+
+	// Several lines taken together in the gutter are written on as one,
+	// in a talk of their own, which says which lines.
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 1})
+	tt.Frame()
+	if v.at == nil || v.at.thread != "" || v.at.from != 1 || v.at.line != 2 {
+		t.Fatalf("on several lines: %+v", v.at)
+	}
+	v.lineIn.set("Both of these.")
+	a.sayOnLine(v) // the file has one line: there is none to show it under
+	tt.Frame()
+	tt.Frame()
+	if got := wrote[len(wrote)-1]; !strings.Contains(got, "Line:2 OldLine:1 From:1 OldFrom:0") || !strings.HasSuffix(got, `in "": Both of these.`) {
+		t.Errorf("written on several lines: %q", got)
 	}
 	v.at = nil
 	a.closeDiff()

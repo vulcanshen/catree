@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -15,10 +16,12 @@ import (
 
 // A lineAt is where the user writes on what a request changes: a line of
 // a file, as the request leaves it or, with old, as it was; and, in
-// answer to what was written there, the talk it joins.
+// answer to what was written there, the talk it joins. On several lines,
+// from is the first of them and line the last.
 type lineAt struct {
 	path   string
 	line   int // from 1
+	from   int // 0 on one line
 	old    bool
 	thread string
 }
@@ -44,7 +47,7 @@ func (a *App) loadLines(v *viewing) {
 func (v *viewing) linesOn(path string) int {
 	n := 0
 	for _, c := range v.lines {
-		if c.Path == path && c.Line > 0 {
+		if c.Path == path && c.Line > 0 && !c.Outdated {
 			n++
 		}
 	}
@@ -107,8 +110,11 @@ func (a *App) annotate() {
 	var notes []editor.DiffAnnotation
 	seen := map[string]int{}
 	writing := v.at != nil && v.at.path == path
+	firsts := map[string]forge.LineComment{}
 	for _, c := range v.lines {
-		if c.Path != path || c.Line <= 0 {
+		// What was written on a line that has changed since is not of
+		// this diff: it shows with what was written on the request.
+		if c.Path != path || c.Line <= 0 || c.Outdated {
 			continue
 		}
 		i, ok := seen[c.Thread]
@@ -118,14 +124,21 @@ func (a *App) annotate() {
 				side = editor.DiffOld
 			}
 			i = len(notes)
-			seen[c.Thread] = i
+			seen[c.Thread], firsts[c.Thread] = i, c
 			notes = append(notes, editor.DiffAnnotation{Side: side, Line: c.Line - 1, Key: "talk " + c.Thread})
 		}
 		notes[i].Height += noteHigh(c)
 	}
 	for i := range notes {
 		thread := strings.TrimPrefix(notes[i].Key.(string), "talk ")
+		if firsts[thread].Resolved && !v.unfolded[thread] {
+			notes[i].Height = fs(46) // settled: a line that says so
+			continue
+		}
 		notes[i].Height = min(notes[i].Height, noteTalk()) + fs(20)
+		if firsts[thread].From > 0 {
+			notes[i].Height += fs(18)
+		}
 		if writing && v.at.thread == thread {
 			notes[i].Height += noteWrite()
 		} else if acc.SayOnLine != nil {
@@ -137,24 +150,38 @@ func (a *App) annotate() {
 		if v.at.old {
 			side = editor.DiffOld
 		}
-		notes = append(notes, editor.DiffAnnotation{Side: side, Line: v.at.line - 1, Height: noteWrite() + fs(20), Key: "write"})
+		high := noteWrite() + fs(20)
+		if v.at.from > 0 {
+			high += fs(18)
+		}
+		notes = append(notes, editor.DiffAnnotation{Side: side, Line: v.at.line - 1, Height: high, Key: "write"})
 	}
 	d.Annotations, d.RenderAnnotation = notes, a.lineNote
 	d.OnGutterButton = nil
 	if acc.SayOnLine != nil && v.detail.State == "open" {
-		d.OnGutterButton = func(r editor.DiffLineRange) { a.writeOnLine(v, path, r.End+1, r.Side == editor.DiffOld) }
+		d.OnGutterButton = func(r editor.DiffLineRange) {
+			from := 0
+			if r.Start < r.End {
+				from = r.Start + 1 // several lines, taken together
+			}
+			a.writeOnLine(v, path, r.End+1, r.Side == editor.DiffOld, from)
+		}
 	}
 }
 
 // writeOnLine opens where the user writes on a line: in answer to what
-// was written there, when something was.
-func (a *App) writeOnLine(v *viewing, path string, line int, old bool) {
-	at := &lineAt{path: path, line: line, old: old}
+// was written there, when something was; or, with from, on the lines
+// from that one to it, which is a talk of its own.
+func (a *App) writeOnLine(v *viewing, path string, line int, old bool, from int) {
+	at := &lineAt{path: path, line: line, old: old, from: from}
 	for _, c := range v.lines {
-		if c.Path == path && c.Line == line && c.Old == old {
+		if from == 0 && c.Path == path && c.Line == line && c.Old == old && !c.Outdated {
 			at.thread = c.Thread
 			break
 		}
+	}
+	if at.thread != "" {
+		v.unfold(at.thread, true) // answered, a settled talk shows
 	}
 	v.at, v.lineIn, v.lineErr, v.lineRead = at, newWriter(""), "", false
 }
@@ -172,8 +199,41 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 	if key == "write" {
 		thread = ""
 	}
+	// The first of the talk tells where it is, and whether it is settled.
+	var first *forge.LineComment
+	count := 0
+	for i := range v.lines {
+		if thread != "" && v.lines[i].Thread == thread {
+			if first == nil {
+				first = &v.lines[i]
+			}
+			count++
+		}
+	}
+	settled := first != nil && first.Resolved
+	if settled && !v.unfolded[thread] {
+		// Settled, it is a line that says so until it is asked for.
+		ui.Row(c.Key(key)).Fill().Padding(6, 12).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "✓").TextColor(t.Success)
+			ui.Text(c, locales.ReviewResolved(strconv.Itoa(count))).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
+			if ui.Button(c, locales.ReviewShow()).Clicked() {
+				a.later(func() { v.unfold(thread, true) })
+			}
+		})
+		return
+	}
 	ui.Column(c.Key(key)).Fill().Padding(6, 12).Children(func() {
 		ui.Column(c).Fill().Padding(8, 10).Gap(6).Radius(6).Background(theme.Mix(t.Background, t.Text, 0.05)).Children(func() {
+			// On several lines, which ones.
+			from, to := 0, 0
+			if first != nil {
+				from, to = first.From, first.Line
+			} else if v.at != nil && key == "write" {
+				from, to = v.at.from, v.at.line
+			}
+			if from > 0 {
+				ui.Text(c, locales.ReviewLines(strconv.Itoa(from), strconv.Itoa(to))).FontSize(fs(11)).TextColor(t.TextMuted).SingleLine()
+			}
 			var at *forge.LineComment
 			if thread != "" {
 				ui.Scroll(c.Key("said")).Grow(1).Shrink(1).Basis(0).FillWidth().Children(func() {
@@ -187,19 +247,8 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 							if at == nil {
 								at = m
 							}
-							cc := c.Key(n)
+							a.lineSaid(c.Key(n), m)
 							n++
-							ui.Column(cc).Gap(2).FillWidth().Children(func() {
-								ui.Row(cc).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
-									a.face(cc, m.Author, a.accountKey(m.Author), a.pictureOf(forge.Pull{Author: m.Author, Avatar: m.Avatar}), fs(16))
-									ui.Text(cc, m.Author).Bold().Shrink(1).SingleLine()
-									ui.Spacer(cc)
-									if !m.When.IsZero() {
-										ui.Text(cc, m.When.Local().Format("2006-01-02 15:04")).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0)
-									}
-								})
-								a.prose(cc, m.Body)
-							})
 						}
 					})
 				})
@@ -224,13 +273,128 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 					readButton(c, v.lineIn, &v.lineRead)
 				})
 			case at != nil && a.Accounts.SayOnLine != nil && v.detail.State == "open":
-				if ui.Button(c, locales.ReviewReply()).AlignSelf(ui.Start).Clicked() {
-					path, line, old := at.Path, at.Line, at.Old
-					a.later(func() { a.writeOnLine(v, path, line, old) })
+				ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+					if ui.Button(c, locales.ReviewReply()).Clicked() {
+						path, line, old := at.Path, at.Line, at.Old
+						a.later(func() { a.writeOnLine(v, path, line, old, 0) })
+					}
+					// Settled, or not after all, by who reads it.
+					if a.Accounts.Resolve != nil {
+						name := locales.ReviewResolve()
+						if settled {
+							name = locales.ReviewUnresolve()
+						}
+						if v.settling == thread {
+							busyButton(c, "settling", locales.ReviewSending())
+						} else if unless(c, ui.Button(c, name), why(v.settling != "", locales.OffBusy())).Clicked() {
+							a.later(func() { a.settle(v, thread, !settled) })
+						}
+					}
+					if settled {
+						ui.Spacer(c)
+						if ui.Button(c, locales.ReviewHide()).Clicked() {
+							a.later(func() { v.unfold(thread, false) })
+						}
+					}
+				})
+				if v.lineErr != "" && v.at == nil {
+					ui.Text(c, v.lineErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(2)
 				}
 			}
 		})
 	})
+}
+
+// lineSaid is one thing somebody wrote on a line: who, when, and what.
+func (a *App) lineSaid(cc *ui.Context, m *forge.LineComment) {
+	t := cc.Theme()
+	ui.Column(cc).Gap(2).FillWidth().Children(func() {
+		ui.Row(cc).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
+			a.face(cc, m.Author, a.accountKey(m.Author), a.pictureOf(forge.Pull{Author: m.Author, Avatar: m.Avatar}), fs(16))
+			ui.Text(cc, m.Author).Bold().Shrink(1).SingleLine()
+			ui.Spacer(cc)
+			if !m.When.IsZero() {
+				ui.Text(cc, m.When.Local().Format("2006-01-02 15:04")).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0)
+			}
+		})
+		a.prose(cc, m.Body)
+	})
+}
+
+// unfold shows a settled talk in full, or folds it back to its line.
+func (v *viewing) unfold(thread string, shown bool) {
+	if v.unfolded == nil {
+		v.unfolded = map[string]bool{}
+	}
+	v.unfolded[thread] = shown
+}
+
+// settle says on the host that a talk is settled, or is not after all,
+// then reads again what is written on the lines of the request.
+func (a *App) settle(v *viewing, thread string, settled bool) {
+	acc := a.Accounts
+	if acc == nil || acc.Resolve == nil || v.settling != "" {
+		return
+	}
+	v.settling, v.lineErr = thread, ""
+	repo, number := a.forge, v.pull.Number
+	a.Go(func() {
+		err := acc.Resolve(repo, number, thread, settled)
+		var lines []forge.LineComment
+		var lerr error
+		if err == nil {
+			lines, lerr = acc.LineComments(repo, number)
+		}
+		a.Post(func() {
+			v.settling = ""
+			if err != nil {
+				v.lineErr = a.forgeError(err)
+				return
+			}
+			v.unfold(thread, false) // settled, it folds; not after all, it shows as any other
+			if lerr == nil {
+				v.lines = lines
+			}
+		})
+	})
+}
+
+// outdatedTalk shows, with what was written on the request, what was
+// written on lines that have changed since: it has no line of the diff
+// to show under any more.
+func (a *App) outdatedTalk(c *ui.Context, v *viewing) {
+	t := c.Theme()
+	var threads []string
+	for _, m := range v.lines {
+		if m.Outdated && !slices.Contains(threads, m.Thread) {
+			threads = append(threads, m.Thread)
+		}
+	}
+	if len(threads) == 0 {
+		return
+	}
+	ui.Divider(c)
+	ui.Text(c, locales.ReviewOutdatedTitle()).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
+	for _, thread := range threads {
+		tc := c.Key("outdated " + thread)
+		ui.Column(tc).Padding(8, 10).Gap(6).Radius(6).FillWidth().Background(theme.Mix(t.Background, t.Text, 0.05)).Children(func() {
+			n := 0
+			for i := range v.lines {
+				m := &v.lines[i]
+				if m.Thread != thread {
+					continue
+				}
+				if n == 0 {
+					ui.Row(tc).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
+						ui.Text(tc, m.Path+":"+strconv.Itoa(m.Line)).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(1).SingleLine()
+						chip(tc, locales.ReviewOutdated(), t.Warning)
+					})
+				}
+				a.lineSaid(tc.Key(n), m)
+				n++
+			}
+		})
+	}
 }
 
 // sayOnLine sends what the user wrote on a line, then reads again what
@@ -252,12 +416,12 @@ func (a *App) sayOnLine(v *viewing) {
 		}
 		other, same := across(hunks, at.line-1, at.old)
 		if at.old {
-			place.OldLine = at.line
+			place.OldLine, place.OldFrom = at.line, at.from
 			if same {
 				place.Line = other + 1
 			}
 		} else {
-			place.Line = at.line
+			place.Line, place.From = at.line, at.from
 			if same {
 				place.OldLine = other + 1
 			}

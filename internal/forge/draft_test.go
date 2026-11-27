@@ -279,22 +279,37 @@ func TestWhatIsWrittenOnTheLines(t *testing.T) {
 	var sent []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		at := r.Header.Get("X-Host") + r.URL.EscapedPath()
-		if r.Method == http.MethodPost {
+		if at == "api.github.com/graphql" {
 			body, _ := io.ReadAll(r.Body)
+			if strings.Contains(string(body), "mutation") {
+				sent = append(sent, at+" "+string(body))
+			}
+			w.Write([]byte(`{"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": [
+				{"id": "T5", "isResolved": true, "comments": {"nodes": [{"databaseId": 5}]}},
+				{"id": "T7", "isResolved": false, "comments": {"nodes": [{"databaseId": 7}]}}]}}}}}`))
+			return
+		}
+		if r.Method == http.MethodPost || r.Method == http.MethodPut {
+			body, _ := io.ReadAll(r.Body)
+			if r.URL.RawQuery != "" {
+				at += "?" + r.URL.RawQuery
+			}
 			sent = append(sent, at+" "+string(body))
 			w.Write([]byte("{}"))
 			return
 		}
 		switch at {
 		case "api.github.com/repos/ada/engine/pulls/12/comments":
-			w.Write([]byte(`[{"id": 5, "path": "a.go", "line": 3, "side": "RIGHT", "body": "Why?", "created_at": "2026-01-02T10:00:00Z", "user": {"login": "bob"}},
-				{"id": 6, "in_reply_to_id": 5, "path": "a.go", "line": 3, "side": "RIGHT", "body": "Because.", "created_at": "2026-01-02T11:00:00Z", "user": {"login": "ada"}},
-				{"id": 7, "path": "b.go", "line": 9, "side": "LEFT", "body": "Gone?", "created_at": "2026-01-02T09:00:00Z", "user": {"login": "eve"}}]`))
+			w.Write([]byte(`[{"id": 5, "path": "a.go", "line": 3, "start_line": 1, "side": "RIGHT", "body": "Why?", "created_at": "2026-01-02T10:00:00Z", "user": {"login": "bob"}},
+				{"id": 6, "in_reply_to_id": 5, "path": "a.go", "line": 3, "start_line": 1, "side": "RIGHT", "body": "Because.", "created_at": "2026-01-02T11:00:00Z", "user": {"login": "ada"}},
+				{"id": 7, "path": "b.go", "line": 9, "side": "LEFT", "body": "Gone?", "created_at": "2026-01-02T09:00:00Z", "user": {"login": "eve"}},
+				{"id": 8, "path": "a.go", "line": null, "original_line": 4, "side": "RIGHT", "body": "Before.", "created_at": "2026-01-02T12:00:00Z", "user": {"login": "eve"}}]`))
 		case "gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions":
-			w.Write([]byte(`[{"id": "abc", "notes": [{"body": "Why?", "author": {"username": "bob"}, "position": {"new_path": "a.go", "old_path": "a.go", "new_line": 3}},
+			w.Write([]byte(`[{"id": "abc", "notes": [{"body": "Why?", "resolved": true, "author": {"username": "bob"}, "position": {"new_path": "a.go", "old_path": "a.go", "new_line": 3, "head_sha": "h",
+						"line_range": {"start": {"type": "new", "new_line": 1}, "end": {"type": "new", "new_line": 3}}}},
 					{"body": "Because.", "author": {"username": "ada"}}]},
 				{"id": "def", "notes": [{"body": "Under the request", "author": {"username": "bob"}}]},
-				{"id": "ghi", "notes": [{"body": "Gone?", "author": {"username": "eve"}, "position": {"new_path": "b.go", "old_path": "was.go", "old_line": 9}}]}]`))
+				{"id": "ghi", "notes": [{"body": "Gone?", "author": {"username": "eve"}, "position": {"new_path": "b.go", "old_path": "was.go", "old_line": 9, "head_sha": "earlier"}}]}]`))
 		case "gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7":
 			w.Write([]byte(`{"iid": 7, "diff_refs": {"base_sha": "b", "start_sha": "s", "head_sha": "h"}}`))
 		default:
@@ -308,12 +323,22 @@ func TestWhatIsWrittenOnTheLines(t *testing.T) {
 	hub, lab := Repo{GitHub, "github.com", "ada", "engine"}, Repo{GitLab, "gitlab.com", "group", "engine"}
 
 	got, err := LineComments(ctx, client, hub, "", 12)
-	if err != nil || len(got) != 3 || got[0].Path != "b.go" || !got[0].Old || got[0].Line != 9 || got[1].Thread != "5" || got[2].Thread != "5" || got[2].Author != "ada" {
-		t.Errorf("GitHub: %+v, %v", got, err)
+	if err != nil || len(got) != 4 || got[0].Path != "b.go" || !got[0].Old || got[0].Line != 9 || got[1].Thread != "5" || got[2].Thread != "5" || got[2].Author != "ada" {
+		t.Fatalf("GitHub: %+v, %v", got, err)
+	}
+	// On several lines, settled, and on a line that has changed since.
+	if got[1].From != 1 || !got[1].Resolved || !got[2].Resolved || got[0].Resolved || got[0].From != 0 || got[1].Outdated {
+		t.Errorf("GitHub, of its talks: %+v", got)
+	}
+	if !got[3].Outdated || got[3].Line != 4 || got[3].Resolved {
+		t.Errorf("GitHub, on what has changed: %+v", got[3])
 	}
 	got, err = LineComments(ctx, client, lab, "", 7)
 	if err != nil || len(got) != 3 || got[0].Thread != "abc" || got[1].Line != 3 || got[1].Body != "Because." || got[2].Path != "was.go" || !got[2].Old || got[2].Line != 9 {
-		t.Errorf("GitLab: %+v, %v", got, err)
+		t.Fatalf("GitLab: %+v, %v", got, err)
+	}
+	if got[0].From != 1 || !got[0].Resolved || !got[1].Resolved || got[0].Outdated || !got[2].Outdated || got[2].Resolved || got[2].From != 0 {
+		t.Errorf("GitLab, of its talks: %+v", got)
 	}
 
 	pull, mr := &PullDetail{Pull: Pull{Number: 12}, Head: "cafe"}, &PullDetail{Pull: Pull{Number: 7}}
@@ -323,10 +348,26 @@ func TestWhatIsWrittenOnTheLines(t *testing.T) {
 		at     Place
 		thread string
 	}{{hub, pull, Place{Path: "a.go", Line: 3, OldLine: 2}, ""}, {hub, pull, Place{Path: "a.go", OldLine: 9}, ""}, {hub, pull, Place{}, "5"},
-		{lab, mr, Place{Path: "a.go", Line: 3, OldLine: 2}, ""}, {lab, mr, Place{Path: "b.go", OldPath: "was.go", Line: 4}, ""}, {lab, mr, Place{}, "abc"}} {
+		{lab, mr, Place{Path: "a.go", Line: 3, OldLine: 2}, ""}, {lab, mr, Place{Path: "b.go", OldPath: "was.go", Line: 4}, ""}, {lab, mr, Place{}, "abc"},
+		// On several lines, of what the request brings and of what was.
+		{hub, pull, Place{Path: "a.go", Line: 5, From: 3}, ""}, {hub, pull, Place{Path: "a.go", OldLine: 9, OldFrom: 7}, ""},
+		{lab, mr, Place{Path: "a.go", Line: 5, From: 3}, ""}, {lab, mr, Place{Path: "a.go", OldLine: 9, OldFrom: 7}, ""}} {
 		if err := SayOnLine(ctx, client, say.repo, "", say.d, say.at, say.thread, "Hi"); err != nil {
 			t.Error(say, err)
 		}
+	}
+	// A talk is said to be settled, and not to be after all: GitLab's by
+	// its name, GitHub's by the one it gives the talk apart.
+	for _, settled := range []bool{true, false} {
+		if err := Resolve(ctx, client, lab, "", 7, "abc", settled); err != nil {
+			t.Error(err)
+		}
+		if err := Resolve(ctx, client, hub, "", 12, "7", settled); err != nil {
+			t.Error(err)
+		}
+	}
+	if err := Resolve(ctx, client, hub, "", 12, "99", true); err == nil {
+		t.Error("a talk GitHub does not have was settled")
 	}
 	want := []string{
 		`api.github.com/repos/ada/engine/pulls/12/comments {"body":"Hi","commit_id":"cafe","line":3,"path":"a.go","side":"RIGHT"}`,
@@ -335,6 +376,14 @@ func TestWhatIsWrittenOnTheLines(t *testing.T) {
 		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"Hi","position":{"base_sha":"b","head_sha":"h","new_line":3,"new_path":"a.go","old_line":2,"old_path":"a.go","position_type":"text","start_sha":"s"}}`,
 		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"Hi","position":{"base_sha":"b","head_sha":"h","new_line":4,"new_path":"b.go","old_path":"was.go","position_type":"text","start_sha":"s"}}`,
 		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions/abc/notes {"body":"Hi"}`,
+		`api.github.com/repos/ada/engine/pulls/12/comments {"body":"Hi","commit_id":"cafe","line":5,"path":"a.go","side":"RIGHT","start_line":3,"start_side":"RIGHT"}`,
+		`api.github.com/repos/ada/engine/pulls/12/comments {"body":"Hi","commit_id":"cafe","line":9,"path":"a.go","side":"LEFT","start_line":7,"start_side":"LEFT"}`,
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"Hi","position":{"base_sha":"b","head_sha":"h","line_range":{"end":{"new_line":5,"type":"new"},"start":{"new_line":3,"type":"new"}},"new_line":5,"new_path":"a.go","old_path":"a.go","position_type":"text","start_sha":"s"}}`,
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"Hi","position":{"base_sha":"b","head_sha":"h","line_range":{"end":{"old_line":9,"type":"old"},"start":{"old_line":7,"type":"old"}},"new_path":"a.go","old_line":9,"old_path":"a.go","position_type":"text","start_sha":"s"}}`,
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions/abc?resolved=true {}`,
+		`api.github.com/graphql {"query":"mutation($thread: ID!) { resolveReviewThread(input: {threadId: $thread}) { thread { id } } }","variables":{"thread":"T7"}}`,
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions/abc?resolved=false {}`,
+		`api.github.com/graphql {"query":"mutation($thread: ID!) { unresolveReviewThread(input: {threadId: $thread}) { thread { id } } }","variables":{"thread":"T7"}}`,
 	}
 	if !slices.Equal(sent, want) {
 		t.Errorf("sent:\n%s", strings.Join(sent, "\n"))

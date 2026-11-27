@@ -2101,5 +2101,37 @@
   "offOnlyTab": "This is the only tab",
   "@offOnlyTab": {
     "description": "Tooltip of the disabled Close other tabs menu item."
+  },
+  "reviewLines": "Lines {from}–{to}",
+  "@reviewLines": {
+    "description": "Over a comment written on several lines of a diff: the first and the last of them."
+  },
+  "reviewResolve": "Resolve",
+  "@reviewResolve": {
+    "description": "Button under a thread of comments on a line of a diff: marks the thread as resolved on the host."
+  },
+  "reviewUnresolve": "Unresolve",
+  "@reviewUnresolve": {
+    "description": "Button under a resolved thread of comments on a line of a diff: marks it as not resolved after all."
+  },
+  "reviewResolved": "Resolved · {count} comments",
+  "@reviewResolved": {
+    "description": "Shown in place of a thread of comments on a line of a diff once it is resolved. {count} is how many comments it has."
+  },
+  "reviewShow": "Show",
+  "@reviewShow": {
+    "description": "Button beside a resolved thread that is folded: shows its comments."
+  },
+  "reviewHide": "Hide",
+  "@reviewHide": {
+    "description": "Button under a resolved thread that is shown: folds it back to one line."
+  },
+  "reviewOutdated": "Outdated",
+  "@reviewOutdated": {
+    "description": "Chip beside a comment written on a line of code that has changed since."
+  },
+  "reviewOutdatedTitle": "On lines that have changed since",
+  "@reviewOutdatedTitle": {
+    "description": "Heading, in the conversation of a PR or MR, over the comments written on lines of code that changed afterwards."
   }
 }

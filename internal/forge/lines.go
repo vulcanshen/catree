@@ -2,6 +2,7 @@ package forge
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -19,19 +20,29 @@ type LineComment struct {
 	Thread string
 	Path   string
 	Line   int // from 1; 0 when the host no longer places it on a line
-	Old    bool
-	Author string
-	Avatar string
-	Body   string
-	When   time.Time
+	// From is the first of the lines it is on, when it is on several
+	// that end with Line, and 0 on one.
+	From int
+	Old  bool
+	// Outdated: the line it was written on has changed since, and Line
+	// is where it was then. Resolved: the talk it is part of was said
+	// to be settled.
+	Outdated, Resolved bool
+	Author             string
+	Avatar             string
+	Body               string
+	When               time.Time
 }
 
 // A Place is a line of what a request changes, to write on. OldLine is
 // the line of the file as it was that the line stands for, 0 when the
-// request added it; Line is 0 for a line the request takes away.
+// request added it; Line is 0 for a line the request takes away. From,
+// or OldFrom on the side of what was, is the first of several lines that
+// end there, and 0 for one.
 type Place struct {
 	Path, OldPath string
 	Line, OldLine int
+	From, OldFrom int
 }
 
 // LineComments returns what was written on the lines of what a request
@@ -42,10 +53,11 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 		var talks []struct {
 			ID    string `json:"id"`
 			Notes []struct {
-				Body   string    `json:"body"`
-				System bool      `json:"system"`
-				When   time.Time `json:"created_at"`
-				Author struct {
+				Body     string    `json:"body"`
+				System   bool      `json:"system"`
+				Resolved bool      `json:"resolved"`
+				When     time.Time `json:"created_at"`
+				Author   struct {
 					Username string `json:"username"`
 					Avatar   string `json:"avatar_url"`
 				} `json:"author"`
@@ -54,6 +66,13 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 					OldPath string `json:"old_path"`
 					NewLine int    `json:"new_line"`
 					OldLine int    `json:"old_line"`
+					Head    string `json:"head_sha"`
+					Range   *struct {
+						Start struct {
+							NewLine int `json:"new_line"`
+							OldLine int `json:"old_line"`
+						} `json:"start"`
+					} `json:"line_range"`
 				} `json:"position"`
 			} `json:"notes"`
 		}
@@ -61,6 +80,15 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 		if err := call(ctx, client, http.MethodGet, address, token, nil, &talks); err != nil {
 			return nil, err
 		}
+		// What was written before the last of what the request brings is
+		// on lines that may have changed since: GitLab says which commit
+		// each was written at, and the request which is its last.
+		var mr struct {
+			Refs struct {
+				Head string `json:"head_sha"`
+			} `json:"diff_refs"`
+		}
+		call(ctx, client, http.MethodGet, fmt.Sprintf("%s/projects/%s/merge_requests/%d", repo.api(), url.PathEscape(repo.Path()), number), token, nil, &mr)
 		for _, talk := range talks {
 			// Where the first of a talk is, the answers to it are.
 			if len(talk.Notes) == 0 || talk.Notes[0].Position == nil {
@@ -71,9 +99,19 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 				if n.System {
 					continue
 				}
-				c := LineComment{Thread: talk.ID, Path: at.NewPath, Line: at.NewLine, Author: n.Author.Username, Avatar: n.Author.Avatar, Body: n.Body, When: n.When}
+				c := LineComment{Thread: talk.ID, Path: at.NewPath, Line: at.NewLine, Author: n.Author.Username, Avatar: n.Author.Avatar, Body: n.Body, When: n.When,
+					Resolved: talk.Notes[0].Resolved, Outdated: mr.Refs.Head != "" && at.Head != "" && at.Head != mr.Refs.Head}
+				if at.Range != nil {
+					c.From = at.Range.Start.NewLine
+				}
 				if at.NewLine == 0 {
 					c.Path, c.Line, c.Old = at.OldPath, at.OldLine, true
+					if at.Range != nil {
+						c.From = at.Range.Start.OldLine
+					}
+				}
+				if c.From >= c.Line {
+					c.From = 0
 				}
 				said = append(said, c)
 			}
@@ -85,6 +123,9 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 		ReplyTo int       `json:"in_reply_to_id"`
 		Path    string    `json:"path"`
 		Line    int       `json:"line"`
+		From    int       `json:"start_line"`
+		Was     int       `json:"original_line"`
+		WasFrom int       `json:"original_start_line"`
 		Side    string    `json:"side"`
 		Body    string    `json:"body"`
 		When    time.Time `json:"created_at"`
@@ -97,16 +138,115 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 	if err := call(ctx, client, http.MethodGet, address, token, nil, &found); err != nil {
 		return nil, err
 	}
+	// Which talks are settled is not said with what was written: it is
+	// asked apart, and left unsaid when the host does not answer.
+	threads, _ := reviewThreads(ctx, client, repo, token, number)
 	for _, c := range found {
 		thread := c.ID
 		if c.ReplyTo != 0 {
 			thread = c.ReplyTo
 		}
-		said = append(said, LineComment{Thread: strconv.Itoa(thread), Path: c.Path, Line: c.Line, Old: c.Side == "LEFT",
-			Author: c.User.Login, Avatar: c.User.Avatar, Body: c.Body, When: c.When})
+		to := LineComment{Thread: strconv.Itoa(thread), Path: c.Path, Line: c.Line, From: c.From, Old: c.Side == "LEFT",
+			Author: c.User.Login, Avatar: c.User.Avatar, Body: c.Body, When: c.When, Resolved: threads[thread].resolved}
+		if c.Line == 0 {
+			// No longer on a line of what the request brings.
+			to.Line, to.From, to.Outdated = c.Was, c.WasFrom, true
+		}
+		if to.From >= to.Line {
+			to.From = 0
+		}
+		said = append(said, to)
 	}
 	slices.SortStableFunc(said, func(a, b LineComment) int { return a.When.Compare(b.When) })
 	return said, nil
+}
+
+// graph asks GitHub what its other interface does not answer: a query,
+// with what it is about, read into v.
+func graph(ctx context.Context, client *http.Client, repo Repo, token, query string, about map[string]any, v any) error {
+	address := "https://api.github.com/graphql"
+	if repo.Host != "github.com" {
+		address = Origin(repo.Host) + "/api/graphql" // GitHub Enterprise
+	}
+	var got struct {
+		Data   json.RawMessage `json:"data"`
+		Errors []struct {
+			Message string `json:"message"`
+		} `json:"errors"`
+	}
+	if err := call(ctx, client, http.MethodPost, address, token, map[string]any{"query": query, "variables": about}, &got); err != nil {
+		return err
+	}
+	if len(got.Errors) > 0 {
+		return &ErrNotAllowed{Why: got.Errors[0].Message}
+	}
+	if v == nil || len(got.Data) == 0 {
+		return nil
+	}
+	return json.Unmarshal(got.Data, v)
+}
+
+// A reviewThread is a talk on the lines of a request as GitHub names it
+// to settle it, and whether it is settled.
+type reviewThread struct {
+	id       string
+	resolved bool
+}
+
+// reviewThreads returns the talks on the lines of a request, by the
+// number of the first that was written in each.
+func reviewThreads(ctx context.Context, client *http.Client, repo Repo, token string, number int) (map[int]reviewThread, error) {
+	var got struct {
+		Repository struct {
+			PullRequest struct {
+				ReviewThreads struct {
+					Nodes []struct {
+						ID         string `json:"id"`
+						IsResolved bool   `json:"isResolved"`
+						Comments   struct {
+							Nodes []struct {
+								DatabaseID int `json:"databaseId"`
+							} `json:"nodes"`
+						} `json:"comments"`
+					} `json:"nodes"`
+				} `json:"reviewThreads"`
+			} `json:"pullRequest"`
+		} `json:"repository"`
+	}
+	const query = `query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100) { nodes { id isResolved comments(first: 1) { nodes { databaseId } } } } } } }`
+	if err := graph(ctx, client, repo, token, query, map[string]any{"owner": repo.Owner, "name": repo.Name, "number": number}, &got); err != nil {
+		return nil, err
+	}
+	threads := map[int]reviewThread{}
+	for _, n := range got.Repository.PullRequest.ReviewThreads.Nodes {
+		if len(n.Comments.Nodes) > 0 {
+			threads[n.Comments.Nodes[0].DatabaseID] = reviewThread{id: n.ID, resolved: n.IsResolved}
+		}
+	}
+	return threads, nil
+}
+
+// Resolve says that a talk on the lines of a request is settled, or,
+// with resolved false, that it is not after all.
+func Resolve(ctx context.Context, client *http.Client, repo Repo, token string, number int, thread string, resolved bool) error {
+	if repo.Kind == GitLab {
+		address := fmt.Sprintf("%s/projects/%s/merge_requests/%d/discussions/%s?resolved=%t", repo.api(), url.PathEscape(repo.Path()), number, url.PathEscape(thread), resolved)
+		return call(ctx, client, http.MethodPut, address, token, struct{}{}, nil)
+	}
+	threads, err := reviewThreads(ctx, client, repo, token, number)
+	if err != nil {
+		return err
+	}
+	first, _ := strconv.Atoi(thread)
+	at, ok := threads[first]
+	if !ok {
+		return &ErrNotAllowed{Why: "the host no longer has this thread"}
+	}
+	query := `mutation($thread: ID!) { resolveReviewThread(input: {threadId: $thread}) { thread { id } } }`
+	if !resolved {
+		query = `mutation($thread: ID!) { unresolveReviewThread(input: {threadId: $thread}) { thread { id } } }`
+	}
+	return graph(ctx, client, repo, token, query, map[string]any{"thread": at.id}, nil)
 }
 
 // SayOnLine writes on a line of what a request changes, as the account
@@ -142,6 +282,16 @@ func SayOnLine(ctx context.Context, client *http.Client, repo Repo, token string
 		if at.OldLine > 0 {
 			position["old_line"] = at.OldLine
 		}
+		// On several lines: from the first of them to this one, each on
+		// the side it is of.
+		switch {
+		case at.From > 0:
+			position["line_range"] = map[string]any{"start": map[string]any{"type": "new", "new_line": at.From},
+				"end": map[string]any{"type": "new", "new_line": at.Line}}
+		case at.OldFrom > 0:
+			position["line_range"] = map[string]any{"start": map[string]any{"type": "old", "old_line": at.OldFrom},
+				"end": map[string]any{"type": "old", "old_line": at.OldLine}}
+		}
 		return call(ctx, client, http.MethodPost, base+"/discussions", token, map[string]any{"body": body, "position": position}, nil)
 	}
 	base := fmt.Sprintf("%s/repos/%s/pulls/%d/comments", repo.api(), repo.Path(), d.Number)
@@ -149,8 +299,14 @@ func SayOnLine(ctx context.Context, client *http.Client, repo Repo, token string
 		return call(ctx, client, http.MethodPost, base+"/"+url.PathEscape(thread)+"/replies", token, map[string]string{"body": body}, nil)
 	}
 	send := map[string]any{"body": body, "commit_id": d.Head, "path": at.Path, "line": at.Line, "side": "RIGHT"}
+	if at.From > 0 {
+		send["start_line"], send["start_side"] = at.From, "RIGHT"
+	}
 	if at.Line == 0 {
 		send["line"], send["side"] = at.OldLine, "LEFT"
+		if at.OldFrom > 0 {
+			send["start_line"], send["start_side"] = at.OldFrom, "LEFT"
+		}
 	}
 	return call(ctx, client, http.MethodPost, base, token, send, nil)
 }

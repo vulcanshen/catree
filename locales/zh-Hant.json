@@ -454,5 +454,13 @@
   "offDeleteHead": "先 checkout 到別的分支",
   "offMergeCommit": "merge commit 沒有單一一份修改可以挑或還原",
   "offIsHead": "你就在這個 commit 上",
-  "offOnlyTab": "只有這一個分頁"
+  "offOnlyTab": "只有這一個分頁",
+  "reviewLines": "第 {from}–{to} 行",
+  "reviewResolve": "標成已解決",
+  "reviewUnresolve": "改回未解決",
+  "reviewResolved": "已解決 · {count} 則留言",
+  "reviewShow": "展開",
+  "reviewHide": "收合",
+  "reviewOutdated": "已過時",
+  "reviewOutdatedTitle": "留言所在的程式碼後來改過了"
 }

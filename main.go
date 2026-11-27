@@ -127,6 +127,11 @@ func main() {
 			defer cancel()
 			return forge.SayOnLine(ctx, nil, repo, token(repo.Host), d, at, thread, body)
 		}
+		s.Accounts.Resolve = func(repo forge.Repo, number int, thread string, resolved bool) error {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Resolve(ctx, nil, repo, token(repo.Host), number, thread, resolved)
+		}
 		s.Accounts.SetDraft = func(repo forge.Repo, d *forge.PullDetail, draft bool) error {
 			ctx, cancel := within()
 			defer cancel()

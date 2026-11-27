@@ -55,6 +55,10 @@ type viewing struct {
 	lineRead bool
 	lineBusy bool
 	lineErr  string
+	// unfolded are the settled talks shown in full, and settling the one
+	// being said settled, or not after all.
+	unfolded map[string]bool
+	settling string
 }
 
 // The tabs under a request.
@@ -186,6 +190,7 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 					}
 				})
 			}
+			a.outdatedTalk(c, v)
 		})
 	})
 	if a.Accounts.Say == nil || v.detail.State != "open" {
