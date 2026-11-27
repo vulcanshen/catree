@@ -1328,6 +1328,8 @@ func (a *App) panels(c *ui.Context) ui.Element {
 						a.historyView(c)
 					case a.blame != nil:
 						a.blameView(c)
+					case a.compareShows():
+						a.compareView(c) // the file it shows is under its own files
 					case a.open != nil:
 						a.diffView(c)
 					case a.screen == screenPulls:

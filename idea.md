@@ -16,7 +16,7 @@
 ### 已經能用
 
 - **分頁與主畫面**：一個分頁一個 repo、重開時還原分頁、拖曳排序；三欄主畫面；背景定時 fetch、分頁上標 ↓ 數字與未 commit 的點；檔案監看自動更新，linked worktree 也會監看它放在原 repo 的 `.git`。
-- **比較 commit**：在 commit 上按右鍵「加入比較」，最多三個；工具列的「比較」開出獨立頁面，commit 並排成卡片，第一個是基準，下面列出其他 commit 跟基準不同的檔案，點格子看 diff。
+- **比較 commit**：在 commit 上按右鍵「加入比較」，最多五個；工具列的「比較」開出獨立頁面，commit 並排成卡片，其中一個是基準（換基準時位置不動），下面列出其他 commit 跟基準不同的檔案；點格子在下方直接顯示 diff，可以放大成整頁再回到比較。
 - **線圖**：腳印或圓點兩種節點（合併的比較大）、分支各有顏色、Current／All 切換、搜尋 commit；點 commit 看內容與檔案 diff。
 - **日常操作**：stage／unstage（整檔、單一區塊、單行）、commit、amend、改上一個訊息、discard；分支的建立、改名、刪除、checkout；tag；stash、pop、apply、drop；merge、rebase、互動式 rebase、cherry-pick、revert、reset（soft／mixed／hard）；fetch、pull（分歧時可選 merge 或 rebase）、push、強制 push；分支選單可以只推拉那一條分支。
 - **Undo／redo**：操作紀錄放 `.catree/`，discard 有備份；工作目錄在 app 外被改過、目標 commit 不在了都會拒絕並說明原因。

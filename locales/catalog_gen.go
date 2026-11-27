@@ -7432,13 +7432,13 @@ func (msgs Messages) CompareTitle() string {
 	return Catalog.Format(msgs.locale, "compareTitle", nil)
 }
 
-// CompareAbout says "Up to three: the first is the base the others are compared with"
+// CompareAbout says "Up to five: the others are compared with the one marked as the base"
 // in the language the app shows.
 //
 // Under the title of the compare screen.
 func CompareAbout() string { return In(i18n.Locale()).CompareAbout() }
 
-// CompareAbout says "Up to three: the first is the base the others are compared with"
+// CompareAbout says "Up to five: the others are compared with the one marked as the base"
 // in the language of msgs.
 //
 // Under the title of the compare screen.
@@ -7536,13 +7536,13 @@ func (msgs Messages) CompareUseBase() string {
 	return Catalog.Format(msgs.locale, "compareUseBase", nil)
 }
 
-// CompareUseBaseTooltip says "Compare the others with this commit instead"
+// CompareUseBaseTooltip says "Compare the others with this commit instead: it stays where it is"
 // in the language the app shows.
 //
 // Tooltip of the Use as base button.
 func CompareUseBaseTooltip() string { return In(i18n.Locale()).CompareUseBaseTooltip() }
 
-// CompareUseBaseTooltip says "Compare the others with this commit instead"
+// CompareUseBaseTooltip says "Compare the others with this commit instead: it stays where it is"
 // in the language of msgs.
 //
 // Tooltip of the Use as base button.
@@ -7660,14 +7660,14 @@ func (msgs Messages) CompareRenamed() string {
 	return Catalog.Format(msgs.locale, "compareRenamed", nil)
 }
 
-// CompareShow says "Show how {path} differs in {hash}"
+// CompareShow says "Show below how {path} differs in {hash}"
 // in the language the app shows.
 //
 // Tooltip of a cell of the compare screen: clicking it opens the diff.
 // {path} is the file, {hash} the commit's short hash.
 func CompareShow(path string, hash string) string { return In(i18n.Locale()).CompareShow(path, hash) }
 
-// CompareShow says "Show how {path} differs in {hash}"
+// CompareShow says "Show below how {path} differs in {hash}"
 // in the language of msgs.
 //
 // Tooltip of a cell of the compare screen: clicking it opens the diff.
@@ -7724,13 +7724,13 @@ func (msgs Messages) MenuCompareRemove() string {
 	return Catalog.Format(msgs.locale, "menuCompareRemove", nil)
 }
 
-// OffCompareFull says "Three commits at most: remove one from the comparison first"
+// OffCompareFull says "Five commits at most: remove one from the comparison first"
 // in the language the app shows.
 //
 // Tooltip of the disabled Add to compare menu item.
 func OffCompareFull() string { return In(i18n.Locale()).OffCompareFull() }
 
-// OffCompareFull says "Three commits at most: remove one from the comparison first"
+// OffCompareFull says "Five commits at most: remove one from the comparison first"
 // in the language of msgs.
 //
 // Tooltip of the disabled Add to compare menu item.
@@ -7856,4 +7856,80 @@ func ReviewSuggestTooltip() string { return In(i18n.Locale()).ReviewSuggestToolt
 // Tooltip of the Suggest a change link.
 func (msgs Messages) ReviewSuggestTooltip() string {
 	return Catalog.Format(msgs.locale, "reviewSuggestTooltip", nil)
+}
+
+// CompareEnlarge says "Enlarge"
+// in the language the app shows.
+//
+// Button over the diff shown under the compared files: gives the diff the
+// whole screen.
+func CompareEnlarge() string { return In(i18n.Locale()).CompareEnlarge() }
+
+// CompareEnlarge says "Enlarge"
+// in the language of msgs.
+//
+// Button over the diff shown under the compared files: gives the diff the
+// whole screen.
+func (msgs Messages) CompareEnlarge() string {
+	return Catalog.Format(msgs.locale, "compareEnlarge", nil)
+}
+
+// CompareEnlargeTooltip says "Give this diff the whole screen"
+// in the language the app shows.
+//
+// Tooltip of the Enlarge button of the compare screen.
+func CompareEnlargeTooltip() string { return In(i18n.Locale()).CompareEnlargeTooltip() }
+
+// CompareEnlargeTooltip says "Give this diff the whole screen"
+// in the language of msgs.
+//
+// Tooltip of the Enlarge button of the compare screen.
+func (msgs Messages) CompareEnlargeTooltip() string {
+	return Catalog.Format(msgs.locale, "compareEnlargeTooltip", nil)
+}
+
+// CompareBack says "Back to compare"
+// in the language the app shows.
+//
+// Button over a diff enlarged from the compare screen: shows the compared
+// commits and files again.
+func CompareBack() string { return In(i18n.Locale()).CompareBack() }
+
+// CompareBack says "Back to compare"
+// in the language of msgs.
+//
+// Button over a diff enlarged from the compare screen: shows the compared
+// commits and files again.
+func (msgs Messages) CompareBack() string {
+	return Catalog.Format(msgs.locale, "compareBack", nil)
+}
+
+// CompareCloseDiff says "Close this diff"
+// in the language the app shows.
+//
+// Label of the close button over the diff shown under the compared files.
+func CompareCloseDiff() string { return In(i18n.Locale()).CompareCloseDiff() }
+
+// CompareCloseDiff says "Close this diff"
+// in the language of msgs.
+//
+// Label of the close button over the diff shown under the compared files.
+func (msgs Messages) CompareCloseDiff() string {
+	return Catalog.Format(msgs.locale, "compareCloseDiff", nil)
+}
+
+// CompareOf says "{base} → {other}"
+// in the language the app shows.
+//
+// Beside the name of the file shown on the compare screen: the base's short
+// hash, then that of the commit it is compared with.
+func CompareOf(base string, other string) string { return In(i18n.Locale()).CompareOf(base, other) }
+
+// CompareOf says "{base} → {other}"
+// in the language of msgs.
+//
+// Beside the name of the file shown on the compare screen: the base's short
+// hash, then that of the commit it is compared with.
+func (msgs Messages) CompareOf(base string, other string) string {
+	return Catalog.Format(msgs.locale, "compareOf", map[string]any{"base": base, "other": other})
 }

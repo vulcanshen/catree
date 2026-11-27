@@ -316,10 +316,12 @@ func TestANewWorktree(t *testing.T) {
 	}
 }
 
-// Commits are picked in the graph to be compared, three at most, and
-// shown side by side on a screen of their own: the first is the base,
-// and the files in which each other differs from it are listed, each
-// opening its diff.
+// Commits are picked in the graph to be compared, five at most, and
+// shown side by side on a screen of their own, each in the column it
+// was picked in: one is the base, where it is, and the files in which
+// each other differs from it are listed under their cards. A file shows
+// under them when asked, and has the screen to itself when made large,
+// with the way back to the commits compared.
 func TestCommitsCompared(t *testing.T) {
 	s := gittest.Sample(t)
 	a, tt := open(t, s)
@@ -341,8 +343,9 @@ func TestCommitsCompared(t *testing.T) {
 		t.Fatal(err, tt.Menu())
 	}
 	tt.Frame()
-	if !slices.Equal(a.compare.picked, []string{start}) {
-		t.Fatalf("picked %q", a.compare.picked)
+	cmp := &a.compare
+	if !slices.Equal(cmp.picked, []string{start}) || cmp.base != start {
+		t.Fatalf("picked %q, of base %q", cmp.picked, cmp.base)
 	}
 	wantTexts(t, tt, locales.CompareButtonCount("1"))
 	// Picked, its menu takes it out.
@@ -354,57 +357,89 @@ func TestCommitsCompared(t *testing.T) {
 	click(t, tt, locales.CompareButtonCount("1"))
 	tt.Frame()
 	wantTexts(t, tt, locales.CompareTitle(), locales.CompareBase(), locales.CompareOne(), "Start")
-	a.compareAdd(parser)
-	a.compareAdd(notes)
-	a.compareAdd(merge) // a fourth is not taken
-	tt.Frame()
-	tt.Frame()
-	if len(a.compare.picked) != 3 || a.compare.busy || a.compare.err != "" {
-		t.Fatalf("three at most: %+v", a.compare)
+	for _, h := range []string{parser, notes, merge, hash("Describe the project")} {
+		a.compareAdd(h)
 	}
-	rows := a.compareRows()
-	var said []string
-	for _, r := range rows {
-		line := r.path
-		for _, fc := range r.in {
-			if fc == nil {
-				line += " -"
-			} else {
-				line += " " + string(fc.Status)
+	a.compareAdd(hash("Rename the notes") + "0") // a sixth is not taken
+	tt.Frame()
+	tt.Frame()
+	if len(cmp.picked) != compareMost || cmp.busy || cmp.err != "" {
+		t.Fatalf("five at most: %+v", cmp)
+	}
+	said := func() []string {
+		var said []string
+		for _, r := range a.compareRows() {
+			line := r.path
+			for _, fc := range r.in {
+				if fc == nil {
+					line += " -"
+				} else {
+					line += " " + string(fc.Status)
+				}
 			}
+			said = append(said, line)
 		}
-		said = append(said, line)
+		return said
 	}
-	if len(rows) == 0 || !slices.Contains(said, "parser.go A -") {
-		t.Fatalf("the files that differ: %q", said)
+	// Each in the column of its commit; nothing in that of the base.
+	if got := said(); !slices.Contains(got, "parser.go - A - A -") {
+		t.Fatalf("the files that differ: %q", got)
 	}
-	wantTexts(t, tt, locales.CompareButtonCount("3"), "parser.go", short(parser), locales.CompareAdded(), locales.CompareUseBase())
-	// A file opens as it is in the base beside what it is in the other.
-	for _, r := range rows {
-		if r.path == "parser.go" {
-			a.openCompared(parser, *r.in[0])
-		}
-	}
-	tt.Frame()
-	tt.Frame()
-	if a.open == nil || a.open.path != "parser.go" || a.diff == nil {
-		t.Fatalf("its diff: %+v", a.open)
-	}
-	wantTexts(t, tt, locales.CompareAt(short(start)), locales.CompareAt(short(parser)))
-	a.closeDiff()
-	tt.Frame()
-	wantTexts(t, tt, locales.CompareTitle())
-	// Another is made the base: the others are compared with it.
+	wantTexts(t, tt, locales.CompareButtonCount("5"), "parser.go", short(parser), locales.CompareAdded(), locales.CompareUseBase())
+
+	// Another is made the base, where it is: the columns keep their
+	// places, and the others are compared with it.
 	a.compareBase(parser)
 	tt.Frame()
 	tt.Frame()
-	if a.compare.picked[0] != parser || a.compare.picked[1] != start {
-		t.Errorf("the base: %q", a.compare.picked)
+	if cmp.base != parser || cmp.picked[0] != start || cmp.picked[1] != parser {
+		t.Fatalf("the base, in its place: %q of %q", cmp.base, cmp.picked)
 	}
+	if got := said(); !slices.Contains(got, "parser.go D - D - D") {
+		t.Errorf("from the commit that has it: %q", got)
+	}
+
+	// A file shows under the files, which stay; large, it has the screen,
+	// with the way back to them; closed, they have it again.
 	for _, r := range a.compareRows() {
-		if r.path == "parser.go" && (r.in[0] == nil || r.in[0].Status != 'D') {
-			t.Errorf("from the commit that has it to the one that has not: %+v", r.in[0])
+		if r.path == "parser.go" {
+			a.openCompared(start, *r.in[0])
 		}
+	}
+	tt.Frame()
+	tt.Frame()
+	if a.open == nil || a.open.path != "parser.go" || a.diff == nil || !a.compareShows() {
+		t.Fatalf("its diff: %+v", a.open)
+	}
+	wantTexts(t, tt, locales.CompareTitle(), locales.CompareUseBase(), locales.CompareAt(short(parser)), locales.CompareAt(short(start)),
+		locales.CompareOf(short(parser), short(start)), locales.CompareEnlarge())
+	if tt.HasText(locales.CompareBack()) {
+		t.Error("under the files, it offers to go back to them")
+	}
+	click(t, tt, locales.CompareEnlarge())
+	tt.Frame()
+	if !cmp.large || tt.HasText(locales.CompareTitle()) || tt.HasText(locales.CompareUseBase()) {
+		t.Error("large, the commits still show")
+	}
+	wantTexts(t, tt, locales.CompareBack(), locales.CompareAt(short(start)))
+	click(t, tt, locales.CompareBack())
+	tt.Frame()
+	if cmp.large || !a.compareShows() {
+		t.Errorf("back to the commits compared: %+v", cmp)
+	}
+	wantTexts(t, tt, locales.CompareTitle(), locales.CompareEnlarge())
+	a.compareClose()
+	tt.Frame()
+	if a.open != nil || cmp.shown != "" || tt.HasText(locales.CompareEnlarge()) {
+		t.Errorf("closed: %+v", cmp)
+	}
+	wantTexts(t, tt, locales.CompareTitle())
+
+	// The base taken out, the first of those left is it.
+	a.compareAdd(parser)
+	tt.Frame()
+	if cmp.base != start || len(cmp.picked) != 4 {
+		t.Errorf("without its base: %q of %q", cmp.base, cmp.picked)
 	}
 	click(t, tt, locales.CompareClear())
 	tt.Frame()

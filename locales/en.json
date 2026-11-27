@@ -2258,7 +2258,7 @@
   "@compareTitle": {
     "description": "Title of the screen that compares commits."
   },
-  "compareAbout": "Up to three: the first is the base the others are compared with",
+  "compareAbout": "Up to five: the others are compared with the one marked as the base",
   "@compareAbout": {
     "description": "Under the title of the compare screen."
   },
@@ -2286,7 +2286,7 @@
   "@compareUseBase": {
     "description": "Button on the card of a compared commit: makes it the one the others are compared with."
   },
-  "compareUseBaseTooltip": "Compare the others with this commit instead",
+  "compareUseBaseTooltip": "Compare the others with this commit instead: it stays where it is",
   "@compareUseBaseTooltip": {
     "description": "Tooltip of the Use as base button."
   },
@@ -2318,7 +2318,7 @@
   "@compareRenamed": {
     "description": "In a cell of the compare screen: the file has another path in this commit."
   },
-  "compareShow": "Show how {path} differs in {hash}",
+  "compareShow": "Show below how {path} differs in {hash}",
   "@compareShow": {
     "description": "Tooltip of a cell of the compare screen: clicking it opens the diff. {path} is the file, {hash} the commit's short hash."
   },
@@ -2334,7 +2334,7 @@
   "@menuCompareRemove": {
     "description": "Menu item of a commit in the graph that is picked to be compared: takes it out."
   },
-  "offCompareFull": "Three commits at most: remove one from the comparison first",
+  "offCompareFull": "Five commits at most: remove one from the comparison first",
   "@offCompareFull": {
     "description": "Tooltip of the disabled Add to compare menu item."
   },
@@ -2369,5 +2369,25 @@
   "reviewSuggestTooltip": "Put these lines here as they are, then rewrite them as they should be",
   "@reviewSuggestTooltip": {
     "description": "Tooltip of the Suggest a change link."
+  },
+  "compareEnlarge": "Enlarge",
+  "@compareEnlarge": {
+    "description": "Button over the diff shown under the compared files: gives the diff the whole screen."
+  },
+  "compareEnlargeTooltip": "Give this diff the whole screen",
+  "@compareEnlargeTooltip": {
+    "description": "Tooltip of the Enlarge button of the compare screen."
+  },
+  "compareBack": "Back to compare",
+  "@compareBack": {
+    "description": "Button over a diff enlarged from the compare screen: shows the compared commits and files again."
+  },
+  "compareCloseDiff": "Close this diff",
+  "@compareCloseDiff": {
+    "description": "Label of the close button over the diff shown under the compared files."
+  },
+  "compareOf": "{base} → {other}",
+  "@compareOf": {
+    "description": "Beside the name of the file shown on the compare screen: the base's short hash, then that of the commit it is compared with."
   }
 }
