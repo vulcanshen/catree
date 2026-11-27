@@ -101,7 +101,7 @@ func (a *App) treeDialogView(c *ui.Context) {
 	d := &a.treeDialog
 	ui.Modal(c, &d.open, func() {
 		t := c.Theme()
-		ui.Column(c).Gap(12).Width(fs(460)).Label(locales.WorktreeTitle(d.branch)).Children(func() {
+		ui.Column(c).Gap(12).Width(fs(560)).Label(locales.WorktreeTitle(d.branch)).Children(func() {
 			ui.Text(c, locales.WorktreeTitle(d.branch)).FontSize(fs(15)).Bold()
 			if d.taken {
 				// A branch is in one directory at a time.

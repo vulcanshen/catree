@@ -109,7 +109,7 @@ func (a *App) sidebar(c *ui.Context) {
 					Background(a.look.sidebar).Children(func() {
 					switch {
 					case r.place == placeTrees:
-						ui.Icon(rc, iconFolder).FontSize(fs(14)).TextColor(color)
+						ui.Icon(rc, iconTree).FontSize(fs(14)).TextColor(color)
 					case r.place == placeSubs:
 						ui.Icon(rc, iconPackage).FontSize(fs(14)).TextColor(color)
 					case r.kind == git.Branch:
