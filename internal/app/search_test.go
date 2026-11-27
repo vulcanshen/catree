@@ -109,6 +109,31 @@ func TestSearchInWhatCommitsChange(t *testing.T) {
 	if got := a.commits[a.chosen-a.offset()].Subject; got != "Add the parser" {
 		t.Errorf("it went to %q", got)
 	}
+	// The file in which the commit changes the words says them, and
+	// they are to be found in its diff; another file says nothing.
+	hash := a.commits[hits[0]].Hash
+	if got := a.insideIn(hash, "parser.go"); got != "package parser" {
+		t.Errorf("in the file that has them: %q of %v", got, a.search.insideHas)
+	}
+	if got := a.insideIn(hash, "README.md"); got != "" {
+		t.Errorf("in a file without them: %q", got)
+	}
+	tt.Frame()
+	if a.detail == nil || len(a.detail.Files) != 1 {
+		t.Fatalf("its files: %+v", a.detail)
+	}
+	wantTip(t, tt, "package parser", locales.SearchInsideHere("package parser"))
+	a.openCommitFile(a.detail.Files[0])
+	if a.openFind != "package parser" {
+		t.Errorf("to find in its diff: %q", a.openFind)
+	}
+	tt.Frame()
+	tt.Frame()
+	if a.diff == nil || a.openFind != "" {
+		t.Errorf("found in its diff: %q", a.openFind)
+	}
+	a.closeDiff()
+	tt.Frame()
 	// Other words are not found until git is asked for them.
 	a.search.query = "Parser"
 	tt.Frame()

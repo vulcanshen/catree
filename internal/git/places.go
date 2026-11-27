@@ -149,13 +149,23 @@ func Init(dir string) error {
 }
 
 // Changing returns the commits, of every branch, that added or took away
-// the text: those whose changes have it more times on one side than on
-// the other, as git's log -S finds them. The text is taken as it is, in
-// its case.
-func (r *Repo) Changing(text string) ([]string, error) {
-	out, err := r.run("log", "--all", "--format=%H", "-S"+text)
+// the text, each with the files in which it did: those whose changes
+// have it more times on one side than on the other, as git's log -S
+// finds them. The text is taken as it is, in its case.
+func (r *Repo) Changing(text string) (map[string][]string, error) {
+	// A line for the commit, marked, then one for each of its files.
+	out, err := r.run("-c", "core.quotepath=off", "log", "--all", "--format=commit %H", "--name-only", "-S"+text)
 	if err != nil {
 		return nil, err
 	}
-	return strings.Fields(string(out)), nil
+	in, hash := map[string][]string{}, ""
+	for _, line := range strings.Split(string(out), "\n") {
+		if h, ok := strings.CutPrefix(line, "commit "); ok && len(h) >= 40 {
+			hash = h
+			in[hash] = nil
+		} else if line != "" && hash != "" {
+			in[hash] = append(in[hash], line)
+		}
+	}
+	return in, nil
 }

@@ -526,5 +526,6 @@
   "compareEnlargeTooltip": "讓這個 diff 佔滿整個畫面",
   "compareBack": "回到比較",
   "compareCloseDiff": "關閉這個 diff",
-  "compareOf": "{base} → {other}"
+  "compareOf": "{base} → {other}",
+  "searchInsideHere": "這個 commit 在這個檔案新增或刪掉了「{words}」"
 }

@@ -7933,3 +7933,19 @@ func CompareOf(base string, other string) string { return In(i18n.Locale()).Comp
 func (msgs Messages) CompareOf(base string, other string) string {
 	return Catalog.Format(msgs.locale, "compareOf", map[string]any{"base": base, "other": other})
 }
+
+// SearchInsideHere says "This commit adds or removes “{words}” in this file"
+// in the language the app shows.
+//
+// Tooltip of the words shown beside a file of a commit, when searching in
+// changes found the commit by that file.
+func SearchInsideHere(words string) string { return In(i18n.Locale()).SearchInsideHere(words) }
+
+// SearchInsideHere says "This commit adds or removes “{words}” in this file"
+// in the language of msgs.
+//
+// Tooltip of the words shown beside a file of a commit, when searching in
+// changes found the commit by that file.
+func (msgs Messages) SearchInsideHere(words string) string {
+	return Catalog.Format(msgs.locale, "searchInsideHere", map[string]any{"words": words})
+}

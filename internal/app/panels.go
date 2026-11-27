@@ -912,7 +912,14 @@ func (a *App) detailView(c *ui.Context) {
 			ui.List(c.Key("files"), &a.files, len(d.Files)).Fill().Padding(0, listInset).Label(locales.DetailFilesLabel()).
 				Rows(func(row ui.ListRow) {
 					fc := d.Files[row.Index]
-					line := a.fileLine(row, fc.Status, fc.Path, nil)
+					// The file in which the commit changes the words looked
+					// for says them, as what a search finds is shown.
+					line := a.fileLine(row, fc.Status, fc.Path, func() {
+						if words := a.insideIn(d.Hash, fc.Path); words != "" {
+							found(row.Context, words, strings.ToLower(words), false, 0).FontSize(fs(11)).SingleLine().
+								Shrink(0).MaxWidth(fs(110)).Tooltip(locales.SearchInsideHere(words))
+						}
+					})
 					if line.RowClicked() {
 						a.openCommitFile(fc)
 					}
@@ -1207,6 +1214,11 @@ func (a *App) diffBody(c *ui.Context) {
 			}
 			a.annotate()
 			view.Children(func() { editor.DiffView(c, a.diff).Grow(1).FillWidth() })
+			if words, diff := a.openFind, a.diff; words != "" {
+				// Its editors built, it can find.
+				a.openFind = ""
+				a.later(func() { diff.Find(words) })
+			}
 		})
 	default:
 		ui.Column(c).Grow(1).FillWidth().Center().Children(func() {

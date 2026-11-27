@@ -2389,5 +2389,9 @@
   "compareOf": "{base} → {other}",
   "@compareOf": {
     "description": "Beside the name of the file shown on the compare screen: the base's short hash, then that of the commit it is compared with."
+  },
+  "searchInsideHere": "This commit adds or removes “{words}” in this file",
+  "@searchInsideHere": {
+    "description": "Tooltip of the words shown beside a file of a commit, when searching in changes found the commit by that file."
   }
 }

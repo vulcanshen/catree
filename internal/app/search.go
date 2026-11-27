@@ -32,10 +32,11 @@ type search struct {
 	// inside looks for the words in what the commits change, not in
 	// what is said of them: asked of git when the user asks, as it reads
 	// every change. insideOf are the words git was last asked for, and
-	// insideHas the commits it found; insideBusy while it looks.
+	// insideHas the commits it found, each with the files in which it
+	// changes them; insideBusy while it looks.
 	inside     bool
 	insideOf   string
-	insideHas  map[string]bool
+	insideHas  map[string][]string
 	insideBusy bool
 }
 
@@ -75,7 +76,8 @@ func (a *App) found() []int {
 	for i := range a.commits {
 		is := false
 		if s.inside {
-			is = s.insideOf == strings.TrimSpace(s.query) && s.insideHas[a.commits[i].Hash]
+			_, is = s.insideHas[a.commits[i].Hash]
+			is = is && s.insideOf == strings.TrimSpace(s.query)
 		} else {
 			is = matches(&a.commits[i], a.refsAt[a.commits[i].Hash], query)
 		}
@@ -105,20 +107,28 @@ func (a *App) findInside() {
 	}
 	s.insideBusy = true
 	a.Go(func() {
-		hashes, err := a.repo.Changing(words)
+		in, err := a.repo.Changing(words)
 		a.Post(func() {
 			s.insideBusy = false
 			if err != nil {
 				a.notice = err.Error()
 				return
 			}
-			s.insideOf, s.insideHas = words, map[string]bool{}
-			for _, h := range hashes {
-				s.insideHas[h] = true
-			}
+			s.insideOf, s.insideHas = words, in
 			a.findFrom(true, true)
 		})
 	})
+}
+
+// insideIn returns the words looked for in what the commits change, when
+// the commit changes them in the file: what its row says, and what its
+// diff shows found.
+func (a *App) insideIn(hash, path string) string {
+	s := &a.search
+	if !s.inside || s.insideOf == "" || s.insideOf != strings.TrimSpace(s.query) || !slices.Contains(s.insideHas[hash], path) {
+		return ""
+	}
+	return s.insideOf
 }
 
 // isFound reports whether the commit of a row is one the search found.

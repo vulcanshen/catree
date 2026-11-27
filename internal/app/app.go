@@ -189,6 +189,7 @@ type App struct {
 	openEntry        *git.StatusEntry
 	openStaged       bool
 	diffOld, diffNew string
+	openFind         string // the words to find in the diff once it is read
 	openLoad         func() (before, after string, binary bool, err error)
 	diffErr          error
 
@@ -705,6 +706,8 @@ func (a *App) showDetail() {
 func (a *App) openCommitFile(fc git.FileChange) {
 	d := a.detail
 	a.openEntry, a.history, a.blame = nil, nil, nil
+	words := a.insideIn(d.Hash, fc.Path)
+	defer func() { a.openFind = words }() // openDiff forgets those of the file before
 	a.openDiff(openFile{fc.Path, fc.OldPath, commitFile(d.Hash, fc), locales.DiffBeforeCommit(), locales.DiffAtCommit(d.Hash[:7])}, func() (before, after string, binary bool, err error) {
 		var binBefore, binAfter bool
 		if fc.Status != 'A' && len(d.Parents) > 0 {
@@ -780,7 +783,7 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 	a.openLoad = load
 	a.lines = linePick{}
 	a.open, a.diff, a.diffBinary, a.diffErr = file, nil, false, nil
-	a.openPull = 0
+	a.openPull, a.openFind = 0, ""
 	a.Go(func() {
 		before, after, binary, err := load()
 		a.Post(func() {
@@ -802,6 +805,12 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 				a.diff = &editor.DiffState{Old: buffer(before), New: buffer(after)}
 				a.styleDiff()
 				a.diffOld, a.diffNew = before, after
+				// The words a search found the file by are found in it
+				// once it shows: on the side the diff finds in, the new
+				// one, when it has them.
+				if !strings.Contains(after, a.openFind) {
+					a.openFind = ""
+				}
 				if a.partly() {
 					a.diff.HunkActions, a.diff.RenderHunkActions = true, a.hunkActions
 				}
