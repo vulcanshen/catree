@@ -26,9 +26,11 @@
 - **GitHub、GitLab**
   - 登入：`github.com`、`gitlab.com` 走 device flow；自架主機貼 personal access token，有填應用程式 ID 才走 device flow；`http://` 與帶埠號的主機可用。token 放系統鑰匙圈，不讀 `gh`／`glab` 的登入。
   - PR／MR：清單（逐頁讀、可搜尋）、開 PR／MR（分支沒推會先推）、說明以 Markdown 顯示、CI 檢查與誰核准、改了哪些檔案與 diff、merge（merge／squash／rebase）、草稿與正式互轉、沒有合併權限時停用。
-  - 討論：看留言、留言、核准、收回核准、要求修改（GitHub）；diff 上的行內留言可以看、寫、回覆。
+  - 討論：看留言、留言、核准、收回核准、要求修改（GitHub）；diff 上的行內留言可以看、寫、回覆，可以一次選多行留言，可以把留言串標成已解決（已解決的收成一行）；所在程式碼後來改過的留言列在討論頁，標「已過時」。
   - 作者頭像：GitHub、GitLab、自架主機、Gravatar，可關掉外部查詢。
   - 側邊欄 Remotes 依 remote 分層，旁邊用文字標出主機（GitHub、GitLab、Bitbucket、Gitee）。
+- **側邊欄的 Worktrees 與 Submodules**：repo 有第二個 worktree 或有 submodule 時才出現；可以在新分頁開啟、移除 worktree、把 submodule 更新到記錄的 commit。新增 worktree 還沒做。
+- **pull 前的衝突預警**：本機分支和它追蹤的遠端分支各自有新 commit 時，用 `merge-tree` 先算 pull 下來會不會衝突，會的話在側邊欄的分支旁標紅色驚嘆號，滑鼠停上去列出檔案。
 - **輸入框**：commit 訊息、PR 說明、留言都是 Markdown 上色的編輯器，可以拉高，可以切到預覽。
 - **不能按的按鈕**：只剩外框並稍微變淡，滑鼠停上去會用主題的 lavender 說明原因；選單裡不能選的項目也會說（Windows 的系統選單不顯示）。
 
@@ -36,19 +38,19 @@
 
 - `github.com`：登入、PR 清單、開 PR、merge、草稿互轉、留言、行內留言（看、寫、回覆）。
 - `gitlab.com`：登入。
-- 自架 GitLab（`https` 一台；本機 `http://localhost:8929` 一台）：登入、clone、MR 清單與內容、留言、行內留言、核准、收回核准。
+- 自架 GitLab（`https` 一台；本機 `http://localhost:8929` 一台）：登入、clone、MR 清單與內容、留言、行內留言、核准、收回核准；多行留言與標成已解決只用程式對它實跑過，還沒在視窗裡操作。
 - 還沒確認：GitHub 上的核准、要求修改、收回核准（自己開的 PR 不能自己核准，要等有別人開的 PR）；Bitbucket、Gitee 只做了名稱標示，沒有整合。
 
 ### 設計裡有、還沒做
 
 - 線圖：Cmd／Ctrl 點兩個 commit 比較、分支拖曳（merge、rebase、開 PR）、隱藏分支與 solo、分支標籤上的 PR 與 CI 小圖示（PR 編號做過又拿掉，理由是不直觀）。
-- 側邊欄：submodule、worktree 的清單與右鍵操作。
-- 解衝突：改用外部 `mergetool`、fetch 後用 `merge-tree` 事先預警。
+- 側邊欄：從 app 裡新增 worktree。
+- 解衝突：改用外部 `mergetool`。
 - Blame：忽略空白、`.git-blame-ignore-revs`、邊算邊顯示。
-- PR／MR review：多行留言、標成已解決、先存草稿最後一次送出、suggestion 區塊、已過時的留言（目前不顯示）。
-- Issue 清單與從 issue 開分支。
+- PR／MR review：先存草稿最後一次送出、suggestion 區塊。
 - 多個 profile、LFS 標示、`git log -S` 搜尋、`init` 新 repo。
 - AI 功能整塊。
+- Issue 清單與從 issue 開分支：決定不做。這是專案管理的事，超出 git 用戶端的範圍（當初列進來是因為 GitKraken 有）。
 - Markdown 輸入框的所見即所得（邊打邊變）：評估過，MyGo 的編輯器有現成的行樣式與替換可用，決定先不做。
 
 ### 發布前要處理
