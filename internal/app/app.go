@@ -1100,7 +1100,14 @@ func (a *App) toolbar(c *ui.Context) {
 		if toolButton(c, iconFetch, locales.FetchButton(), locales.FetchTooltip(), why(a.busy, locales.OffBusy()), a.moving(locales.Fetching(), moveTurn)) {
 			a.fetch()
 		}
-		if toolButton(c, iconPull, locales.PullButton(), locales.PullTooltip(), why(a.busy, locales.OffBusy()), a.moving(locales.Pulling(), moveDown)) {
+		// Pulled, the branch checked out would not go through by itself:
+		// the button says so before it is pressed, in the color of what
+		// goes wrong, and under the pointer in which files.
+		pulls, warns := locales.PullTooltip(), ui.Color{}
+		if files := a.clash[a.current()]; len(files) > 0 {
+			pulls, warns = locales.ClashWarning(clashFiles(files)), c.Theme().Danger
+		}
+		if warnButton(c, iconPull, locales.PullButton(), pulls, why(a.busy, locales.OffBusy()), warns, a.moving(locales.Pulling(), moveDown)) {
 			a.pull()
 		}
 		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), why(a.busy, locales.OffBusy()), a.moving(locales.Pushing(), moveUp)) {

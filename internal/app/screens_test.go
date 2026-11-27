@@ -245,7 +245,12 @@ func TestAPullThatWouldConflict(t *testing.T) {
 	if got := a.clash["main"]; !slices.Equal(got, []string{"README.md"}) {
 		t.Fatalf("it would conflict in %q", a.clash)
 	}
-	wantTexts(t, tt, locales.ClashWarning("README.md"))
+	// Said on the button that pulls, under the pointer; not beside the
+	// branch, where nothing has been pulled yet.
+	if tt.HasText(locales.ClashWarning("README.md")) {
+		t.Error("it is said before the pointer asks")
+	}
+	wantTip(t, tt, locales.PullButton(), locales.ClashWarning("README.md"))
 	if got := clashFiles([]string{"a", "b", "c", "d", "e", "f", "g"}); got != locales.ClashMore("a, b, c, d, e", "2") {
 		t.Errorf("of many: %q", got)
 	}

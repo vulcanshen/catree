@@ -94,7 +94,16 @@ func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip, off string, moving 
 	if off != "" {
 		tooltip = off
 	}
-	return tool(c, icon, label, tooltip, off == "", false, "", moving...)
+	return tool(c, icon, label, tooltip, off == "", false, ui.Color{}, "", moving...)
+}
+
+// warnButton is toolButton in a color that warns of what pressing it
+// would do, when tint is one: its icon, its word and its outline.
+func warnButton(c *ui.Context, icon *ui.SVG, label, tooltip, off string, tint ui.Color, moving ...string) bool {
+	if off != "" {
+		tooltip = off
+	}
+	return tool(c, icon, label, tooltip, off == "", false, tint, "", moving...)
 }
 
 // screenButton is a button of the toolbar that shows a screen in place
@@ -102,14 +111,17 @@ func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip, off string, moving 
 // While what it counts is being read, reading is its name alone, and the
 // icon of Fetch turns where the count will be.
 func screenButton(c *ui.Context, icon *ui.SVG, label, tooltip string, on bool, reading string) bool {
-	return tool(c, icon, label, tooltip, true, on, reading)
+	return tool(c, icon, label, tooltip, true, on, ui.Color{}, reading)
 }
 
-func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, reading string, moving ...string) bool {
+func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, tint ui.Color, reading string, moving ...string) bool {
 	t := c.Theme()
 	fill := func(b ui.Element) ui.Element {
 		if on {
 			b.Background(theme.Mix(t.Background, t.Accent, 0.28))
+		}
+		if tint.A > 0 {
+			b.TextColor(tint).BorderColor(tint)
 		}
 		return b
 	}

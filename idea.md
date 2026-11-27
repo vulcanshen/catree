@@ -30,7 +30,7 @@
   - 作者頭像：GitHub、GitLab、自架主機、Gravatar，可關掉外部查詢。
   - 側邊欄 Remotes 依 remote 分層，旁邊用文字標出主機（GitHub、GitLab、Bitbucket、Gitee）。
 - **側邊欄的 Worktrees 與 Submodules**：repo 有第二個 worktree 或有 submodule 時才出現；可以在新分頁開啟、移除 worktree、把 submodule 更新到記錄的 commit；分支的右鍵選單可以新增 worktree，建好會自動開成新分頁。
-- **pull 前的衝突預警**：本機分支和它追蹤的遠端分支各自有新 commit 時，用 `merge-tree` 先算 pull 下來會不會衝突，會的話在側邊欄的分支旁標紅色驚嘆號，滑鼠停上去列出檔案。
+- **pull 前的衝突預警**：本機分支和它追蹤的遠端分支各自有新 commit 時，用 `merge-tree` 先算 pull 下來會不會衝突，會的話工具列的 Pull 按鈕變成紅色，滑鼠停上去列出會衝突的檔案；其他分支則寫在右鍵選單「Pull」那一項的提示裡。
 - **輸入框**：commit 訊息、PR 說明、留言都是 Markdown 上色的編輯器，可以拉高，可以切到預覽。
 - **不能按的按鈕**：只剩外框並稍微變淡，滑鼠停上去會用主題的 lavender 說明原因；選單裡不能選的項目也會說（Windows 的系統選單不顯示）。
 

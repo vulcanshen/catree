@@ -273,7 +273,11 @@ func (a *App) branchMenu(m *ui.Menu, ref git.Ref) {
 		a.later(func() { a.checkout(name) })
 	}
 	// Of this branch alone, checked out or not.
-	if unlessItem(m.Item(locales.MenuPull(name)), either(why(ref.Upstream == "", locales.OffNoUpstream()), why(a.busy, locales.OffBusy()))).Chosen() {
+	pull := m.Item(locales.MenuPull(name))
+	if files := a.clash[name]; len(files) > 0 {
+		pull.Tooltip(locales.ClashWarning(clashFiles(files))) // said where it is asked for
+	}
+	if unlessItem(pull, either(why(ref.Upstream == "", locales.OffNoUpstream()), why(a.busy, locales.OffBusy()))).Chosen() {
 		a.later(func() { a.pullBranch(ref) })
 	}
 	if unlessItem(m.Item(locales.MenuPush(name)), why(a.busy, locales.OffBusy())).Chosen() {

@@ -164,12 +164,6 @@ func (a *App) sidebar(c *ui.Context) {
 							ui.Text(rc, strconv.Itoa(n)).FontSize(fs(11)).SingleLine().TextColor(color)
 						})
 					}
-					// Pulled, it would not go through by itself: said before
-					// it is, with the files, under the pointer.
-					if files := a.clash[r.ref.Name]; len(files) > 0 {
-						said := locales.ClashWarning(clashFiles(files))
-						ui.Text(rc, "!").FontSize(fs(11)).Bold().SingleLine().TextColor(t.Danger).Shrink(0).Label(said).Tooltip(said)
-					}
 					if n := r.ref.Behind; n > 0 {
 						count(locales.Pulling(), "↓", n, pull, fs(3))
 					}
