@@ -23,6 +23,10 @@ const screenCompare = "compare"
 // as are read side by side.
 const compareMost = 5
 
+// compareColumn is the least width of the column of a commit compared:
+// in less room, the commits and their files scroll sideways together.
+const compareColumn = 156
+
 // A comparison is the commits picked in the graph, in the order they
 // were, one of which the others are compared with, and what was found
 // of them.
@@ -234,76 +238,95 @@ func (a *App) compareView(c *ui.Context) {
 			message(c, locales.CompareEmpty(), t.TextMuted)
 			return
 		}
-		// The commits, side by side, in the order they were picked.
+		// The commits, side by side, in the order they were picked, and
+		// under them their files: in a window too narrow for them, they
+		// scroll sideways together, each column still under its card.
 		cols := len(cmp.picked)
-		ui.Grid(c).Columns(cols).Gap(10).Padding(10, 12).FillWidth().Children(func() {
-			for _, hash := range cmp.picked {
-				a.compareCard(c.Key(hash), hash, hash == cmp.base)
-			}
-		})
-		ui.Divider(c)
-		rows := a.compareRows()
-		switch {
-		case len(cmp.picked) < 2:
-			message(c, locales.CompareOne(), t.TextMuted)
-			return
-		case cmp.busy:
-			waiting(c, locales.CompareLoading())
-			return
-		case cmp.err != "":
-			message(c, cmp.err, t.Danger)
-			return
-		case len(rows) == 0:
-			message(c, locales.CompareSame(), t.TextMuted)
-			return
-		}
-		// The files, in the columns of the cards over them: their paths
-		// under the base, wherever it is, and under each other commit how
-		// the file differs there.
-		ui.Grid(c).Columns(cols).Gap(10).Padding(6, 12, 4, 12).FillWidth().Children(func() {
-			for _, hash := range cmp.picked {
-				if hash == cmp.base {
-					ui.Text(c, locales.DetailFiles(len(rows))).FontSize(fs(11)).Bold().TextColor(t.TextMuted).SingleLine()
-					continue
-				}
-				ui.Text(c, short(hash)).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).TextAlign(ui.Center).SingleLine()
-			}
-		})
-		cmp.list.Selected = &cmp.at
-		cmp.list.Key = func(i int) any { return rows[i].path }
-		cmp.list.Label = func(i int) string { return rows[i].path }
-		files := a.inList(c).FillWidth()
-		if a.compareShows() {
-			// The file looked at has the room: the files keep a few rows.
-			files.Height(min(float32(len(rows))*fs(26)+fs(8), fs(190))).Shrink(0)
+		shows := a.compareShows()
+		wide := float32(cols)*fs(compareColumn) + float32(cols-1)*10 + 24
+		over := ui.ScrollHorizontal(c.Key("compared-over")).FillWidth()
+		if shows {
+			over.Shrink(0) // the file looked at has the room left
 		} else {
-			files.Grow(1)
+			over.Grow(1).Basis(0)
 		}
-		files.Children(func() {
-			ui.List(c.Key("compared"), &cmp.list, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).
-				Rows(func(row ui.ListRow) {
-					rc, r := row.Context, rows[row.Index]
-					ui.Grid(rc).Columns(cols).Gap(10).Padding(3, max(12-listInset, 0)).AlignItems(ui.Center).FillWidth().Children(func() {
-						for k, fc := range r.in {
-							other := cmp.picked[k]
-							cc := rc.Key(other)
-							switch {
-							case other == cmp.base:
-								ui.Text(cc, r.path).SingleLine().Tooltip(r.path)
-							case fc == nil:
-								// As in the base.
-								ui.Text(cc, "—").TextColor(t.TextMuted).TextAlign(ui.Center).Label(locales.CompareSameFile(short(other)))
-							default:
-								a.compareMark(cc, other, *fc)
-							}
-						}
-					})
-				})
+		over.Children(func() {
+			ui.Column(c).Width(max(wide, over.Bounds().W)).FillHeight().Children(func() { a.compareFiles(c, cols, shows) })
 		})
-		if a.compareShows() {
+		if shows {
 			ui.Divider(c)
 			a.compareShown(c, false)
 		}
+	})
+}
+
+// compareFiles is the cards of the commits and, under them, the files
+// in which the others differ from the base, each column under its card.
+func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
+	t := c.Theme()
+	cmp := &a.compare
+	ui.Grid(c).Columns(cols).Gap(10).Padding(10, 12).FillWidth().Children(func() {
+		for _, hash := range cmp.picked {
+			a.compareCard(c.Key(hash), hash, hash == cmp.base)
+		}
+	})
+	ui.Divider(c)
+	rows := a.compareRows()
+	switch {
+	case len(cmp.picked) < 2:
+		message(c, locales.CompareOne(), t.TextMuted)
+		return
+	case cmp.busy:
+		waiting(c, locales.CompareLoading())
+		return
+	case cmp.err != "":
+		message(c, cmp.err, t.Danger)
+		return
+	case len(rows) == 0:
+		message(c, locales.CompareSame(), t.TextMuted)
+		return
+	}
+	// Their paths under the base, wherever it is, and under each other
+	// commit how the file differs there.
+	ui.Grid(c).Columns(cols).Gap(10).Padding(6, 12, 4, 12).FillWidth().Children(func() {
+		for _, hash := range cmp.picked {
+			if hash == cmp.base {
+				ui.Text(c, locales.DetailFiles(len(rows))).FontSize(fs(11)).Bold().TextColor(t.TextMuted).SingleLine()
+				continue
+			}
+			ui.Text(c, short(hash)).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).TextAlign(ui.Center).SingleLine()
+		}
+	})
+	cmp.list.Selected = &cmp.at
+	cmp.list.Key = func(i int) any { return rows[i].path }
+	cmp.list.Label = func(i int) string { return rows[i].path }
+	files := a.inList(c).FillWidth()
+	if shows {
+		// The file looked at has the room: the files keep a few rows.
+		files.Height(min(float32(len(rows))*fs(26)+fs(8), fs(190))).Shrink(0)
+	} else {
+		files.Grow(1)
+	}
+	files.Children(func() {
+		ui.List(c.Key("compared"), &cmp.list, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).
+			Rows(func(row ui.ListRow) {
+				rc, r := row.Context, rows[row.Index]
+				ui.Grid(rc).Columns(cols).Gap(10).Padding(3, max(12-listInset, 0)).AlignItems(ui.Center).FillWidth().Children(func() {
+					for k, fc := range r.in {
+						other := cmp.picked[k]
+						cc := rc.Key(other)
+						switch {
+						case other == cmp.base:
+							ui.Text(cc, r.path).SingleLine().Tooltip(r.path)
+						case fc == nil:
+							// As in the base.
+							ui.Text(cc, "—").TextColor(t.TextMuted).TextAlign(ui.Center).Label(locales.CompareSameFile(short(other)))
+						default:
+							a.compareMark(cc, other, *fc)
+						}
+					}
+				})
+			})
 	})
 }
 
@@ -390,10 +413,7 @@ func (a *App) compareCard(c *ui.Context, hash string, base bool) {
 	}
 	ui.Column(c).Padding(10, 12).Gap(6).Radius(8).Border(1, edge).Background(theme.Mix(t.Background, t.Text, 0.04)).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-			ui.Text(c, short(hash)).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0)
-			if base {
-				chip(c, locales.CompareBase(), a.look.ui.Accent)
-			}
+			ui.Text(c, short(hash)).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
 			ui.Spacer(c)
 			if closeButton(c, locales.CompareRemove(short(hash)), t.TextMuted) {
 				a.later(func() { a.compareAdd(hash) })
@@ -412,7 +432,10 @@ func (a *App) compareCard(c *ui.Context, hash string, base bool) {
 			}
 		}
 		ui.Spacer(c)
-		if !base {
+		if base {
+			// Where the others have the way to be it.
+			ui.Row(c).Height(fs(30)).AlignItems(ui.Center).Children(func() { chip(c, locales.CompareBase(), a.look.ui.Accent) })
+		} else {
 			if ui.Button(c, locales.CompareUseBase()).Tooltip(locales.CompareUseBaseTooltip()).AlignSelf(ui.Start).Clicked() {
 				a.later(func() { a.compareBase(hash) })
 			}
