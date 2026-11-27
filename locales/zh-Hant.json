@@ -527,5 +527,17 @@
   "compareBack": "回到比較",
   "compareCloseDiff": "關閉這個 diff",
   "compareOf": "{base} → {other}",
-  "searchInsideHere": "這個 commit 在這個檔案新增或刪掉了「{words}」"
+  "searchInsideHere": "這個 commit 在這個檔案新增或刪掉了「{words}」",
+  "menuHide": "在線圖中隱藏",
+  "menuUnhide": "在線圖中重新顯示",
+  "menuSolo": "線圖只顯示這個",
+  "menuUnsolo": "取消只顯示這個",
+  "sideHidden": "已隱藏",
+  "sideHiddenTooltip": "已在線圖中隱藏，點一下重新顯示",
+  "sideSolo": "只顯示",
+  "sideSoloTooltip": "線圖只顯示這個，點一下取消",
+  "graphShowAll": "全部顯示",
+  "graphShowAllTooltip": "讓線圖重新顯示所有分支和 tag",
+  "graphHidden": "隱藏了 {count} 個",
+  "graphSolo": "只顯示 {count} 個"
 }

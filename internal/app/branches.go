@@ -322,6 +322,9 @@ func (a *App) refMenu(e ui.Element, ref git.Ref, more ...func(m *ui.Menu)) {
 	with := func(menu func(m *ui.Menu, ref git.Ref)) {
 		e.ContextMenu(func(m *ui.Menu) {
 			menu(m, ref)
+			if ref.Kind != git.Stash {
+				a.graphItems(m, ref)
+			}
 			for _, add := range more {
 				m.Separator()
 				add(m)
@@ -343,6 +346,27 @@ func (a *App) refMenu(e ui.Element, ref git.Ref, more ...func(m *ui.Menu)) {
 		with(a.tagMenu)
 	case git.Stash:
 		with(a.stashMenu)
+	}
+}
+
+// graphItems are the items of a ref's menu that say whether the graph
+// shows its line: left out, or alone.
+func (a *App) graphItems(m *ui.Menu, ref git.Ref) {
+	m.Separator()
+	key := ref.Full()
+	if a.hidden[key] {
+		if m.Item(locales.MenuUnhide()).Chosen() {
+			a.later(func() { a.hide(ref, false) })
+		}
+	} else if m.Item(locales.MenuHide()).Chosen() {
+		a.later(func() { a.hide(ref, true) })
+	}
+	if a.solo[key] {
+		if m.Item(locales.MenuUnsolo()).Chosen() {
+			a.later(func() { a.alone(ref, false) })
+		}
+	} else if m.Item(locales.MenuSolo()).Chosen() {
+		a.later(func() { a.alone(ref, true) })
 	}
 }
 

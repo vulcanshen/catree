@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"sort"
 	"strings"
 	"time"
 
@@ -100,10 +101,14 @@ type App struct {
 	// The line the graph keeps in its first lane: that of the main branch
 	// when all, else that of the ref last chosen in the sidebar, by name,
 	// or of the commit checked out when none was.
-	all    bool
-	pinned string
-	tags   []string // the branches of the graph's tags, by number
-	tagOf  map[string]int32
+	all bool
+	// hidden are the refs whose lines the graph leaves out, and solo
+	// those it shows alone when there are any: by the names git knows
+	// them by. They last as long as the repository is open.
+	hidden, solo map[string]bool
+	pinned       string
+	tags         []string // the branches of the graph's tags, by number
+	tagOf        map[string]int32
 	// The color of each branch is its place among the lanes of the theme,
 	// taken as the branch first shows and kept while the window is open:
 	// no two branches have the same, whatever comes and goes.
@@ -252,6 +257,7 @@ func (a *App) Load(then ...func()) {
 	a.commits, a.loaded = nil, false
 	clear(a.rowOf)
 	kinds := a.kinds()
+	only, without := keys(a.solo), keys(a.hidden)
 	a.Go(func() {
 		refs, err := a.repo.Refs()
 		status, statusErr := a.repo.Status()
@@ -299,7 +305,7 @@ func (a *App) Load(then ...func()) {
 				a.loadReflog()
 			}
 		})
-		err = a.repo.Log(func(cs []git.Commit) bool {
+		err = a.repo.LogOf(only, without, func(cs []git.Commit) bool {
 			a.Post(func() {
 				if load != a.loading {
 					return
@@ -410,6 +416,60 @@ func (a *App) showLine(ref git.Ref) {
 	}
 }
 
+// keys are the names of a set, in order.
+func keys(set map[string]bool) []string {
+	names := make([]string, 0, len(set))
+	for name := range set {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// inGraph reports whether the graph shows the ref: one of those it shows
+// alone, when there are any, or the branch checked out; else any not
+// hidden.
+func (a *App) inGraph(ref git.Ref) bool {
+	if len(a.solo) > 0 {
+		return a.solo[ref.Full()] || ref.Head
+	}
+	return !a.hidden[ref.Full()]
+}
+
+// hide leaves the line of a ref out of the graph, or shows it again.
+func (a *App) hide(ref git.Ref, hidden bool) {
+	if a.hidden == nil {
+		a.hidden = map[string]bool{}
+	}
+	if hidden {
+		a.hidden[ref.Full()] = true
+	} else {
+		delete(a.hidden, ref.Full())
+	}
+	a.Load()
+}
+
+// alone shows the line of a ref without those of the others, with any
+// shown so before it, or lets the others show again.
+func (a *App) alone(ref git.Ref, solo bool) {
+	if a.solo == nil {
+		a.solo = map[string]bool{}
+	}
+	if solo {
+		a.solo[ref.Full()] = true
+	} else {
+		delete(a.solo, ref.Full())
+	}
+	a.Load()
+}
+
+// showEvery shows the lines of every ref again.
+func (a *App) showEvery() {
+	clear(a.hidden)
+	clear(a.solo)
+	a.Load()
+}
+
 // setAll shows the graph with the main branch in its first lane, or with
 // the line chosen in the sidebar.
 func (a *App) setAll(all bool) {
@@ -517,7 +577,7 @@ func (a *App) setRefs(refs []git.Ref) {
 	last, remote := git.RefKind(255), ""
 	for i := range refs {
 		ref := &refs[i]
-		if ref.Kind != git.Stash {
+		if ref.Kind != git.Stash && a.inGraph(*ref) {
 			a.refsAt[ref.Hash] = append(a.refsAt[ref.Hash], *ref)
 		}
 		if ref.Kind != last {

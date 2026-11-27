@@ -59,7 +59,7 @@ func TestCheckoutFromTheSidebar(t *testing.T) {
 
 	// The branch checked out offers neither to check it out nor to delete it.
 	tt.RightClick("main")
-	if items := tt.Menu(); !slices.Equal(items, []string{locales.MenuCheckout("main"), locales.MenuPull("main"), locales.MenuPush("main"), "-", locales.MenuRename(), locales.MenuNewWorktree(), "-", locales.MenuDelete("main")}) {
+	if items := tt.Menu(); !slices.Equal(items, []string{locales.MenuCheckout("main"), locales.MenuPull("main"), locales.MenuPush("main"), "-", locales.MenuRename(), locales.MenuNewWorktree(), "-", locales.MenuDelete("main"), "-", locales.MenuHide(), locales.MenuSolo()}) {
 		t.Errorf("menu of main: %q", items)
 	}
 	if err := tt.ChooseMenuItem(locales.MenuCheckout("main")); err == nil {

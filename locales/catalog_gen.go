@@ -7949,3 +7949,185 @@ func SearchInsideHere(words string) string { return In(i18n.Locale()).SearchInsi
 func (msgs Messages) SearchInsideHere(words string) string {
 	return Catalog.Format(msgs.locale, "searchInsideHere", map[string]any{"words": words})
 }
+
+// MenuHide says "Hide in the graph"
+// in the language the app shows.
+//
+// Item of the menu of a branch or tag: the graph leaves its line out.
+func MenuHide() string { return In(i18n.Locale()).MenuHide() }
+
+// MenuHide says "Hide in the graph"
+// in the language of msgs.
+//
+// Item of the menu of a branch or tag: the graph leaves its line out.
+func (msgs Messages) MenuHide() string {
+	return Catalog.Format(msgs.locale, "menuHide", nil)
+}
+
+// MenuUnhide says "Show in the graph again"
+// in the language the app shows.
+//
+// Item of the menu of a branch or tag hidden in the graph: the graph shows
+// its line again.
+func MenuUnhide() string { return In(i18n.Locale()).MenuUnhide() }
+
+// MenuUnhide says "Show in the graph again"
+// in the language of msgs.
+//
+// Item of the menu of a branch or tag hidden in the graph: the graph shows
+// its line again.
+func (msgs Messages) MenuUnhide() string {
+	return Catalog.Format(msgs.locale, "menuUnhide", nil)
+}
+
+// MenuSolo says "Show only this in the graph"
+// in the language the app shows.
+//
+// Item of the menu of a branch or tag: the graph shows its line and no
+// other, beside the branch checked out. Several can be shown so together.
+func MenuSolo() string { return In(i18n.Locale()).MenuSolo() }
+
+// MenuSolo says "Show only this in the graph"
+// in the language of msgs.
+//
+// Item of the menu of a branch or tag: the graph shows its line and no
+// other, beside the branch checked out. Several can be shown so together.
+func (msgs Messages) MenuSolo() string {
+	return Catalog.Format(msgs.locale, "menuSolo", nil)
+}
+
+// MenuUnsolo says "Stop showing only this"
+// in the language the app shows.
+//
+// Item of the menu of a branch or tag the graph shows alone: the others
+// show again when none is left so.
+func MenuUnsolo() string { return In(i18n.Locale()).MenuUnsolo() }
+
+// MenuUnsolo says "Stop showing only this"
+// in the language of msgs.
+//
+// Item of the menu of a branch or tag the graph shows alone: the others
+// show again when none is left so.
+func (msgs Messages) MenuUnsolo() string {
+	return Catalog.Format(msgs.locale, "menuUnsolo", nil)
+}
+
+// SideHidden says "hidden"
+// in the language the app shows.
+//
+// Small mark beside a branch or tag of the sidebar whose line the graph
+// leaves out. Pressed, it shows again.
+func SideHidden() string { return In(i18n.Locale()).SideHidden() }
+
+// SideHidden says "hidden"
+// in the language of msgs.
+//
+// Small mark beside a branch or tag of the sidebar whose line the graph
+// leaves out. Pressed, it shows again.
+func (msgs Messages) SideHidden() string {
+	return Catalog.Format(msgs.locale, "sideHidden", nil)
+}
+
+// SideHiddenTooltip says "Hidden in the graph: click to show it again"
+// in the language the app shows.
+//
+// Tooltip of the mark beside a hidden branch or tag of the sidebar.
+func SideHiddenTooltip() string { return In(i18n.Locale()).SideHiddenTooltip() }
+
+// SideHiddenTooltip says "Hidden in the graph: click to show it again"
+// in the language of msgs.
+//
+// Tooltip of the mark beside a hidden branch or tag of the sidebar.
+func (msgs Messages) SideHiddenTooltip() string {
+	return Catalog.Format(msgs.locale, "sideHiddenTooltip", nil)
+}
+
+// SideSolo says "only"
+// in the language the app shows.
+//
+// Small mark beside a branch or tag of the sidebar that the graph shows
+// alone. Pressed, it is one of the others again.
+func SideSolo() string { return In(i18n.Locale()).SideSolo() }
+
+// SideSolo says "only"
+// in the language of msgs.
+//
+// Small mark beside a branch or tag of the sidebar that the graph shows
+// alone. Pressed, it is one of the others again.
+func (msgs Messages) SideSolo() string {
+	return Catalog.Format(msgs.locale, "sideSolo", nil)
+}
+
+// SideSoloTooltip says "The graph shows only this: click to stop"
+// in the language the app shows.
+//
+// Tooltip of the mark beside a branch or tag of the sidebar that the graph
+// shows alone.
+func SideSoloTooltip() string { return In(i18n.Locale()).SideSoloTooltip() }
+
+// SideSoloTooltip says "The graph shows only this: click to stop"
+// in the language of msgs.
+//
+// Tooltip of the mark beside a branch or tag of the sidebar that the graph
+// shows alone.
+func (msgs Messages) SideSoloTooltip() string {
+	return Catalog.Format(msgs.locale, "sideSoloTooltip", nil)
+}
+
+// GraphShowAll says "Show all"
+// in the language the app shows.
+//
+// Button over the graph, when branches are hidden or shown alone: shows
+// every branch again.
+func GraphShowAll() string { return In(i18n.Locale()).GraphShowAll() }
+
+// GraphShowAll says "Show all"
+// in the language of msgs.
+//
+// Button over the graph, when branches are hidden or shown alone: shows
+// every branch again.
+func (msgs Messages) GraphShowAll() string {
+	return Catalog.Format(msgs.locale, "graphShowAll", nil)
+}
+
+// GraphShowAllTooltip says "Show every branch and tag in the graph again"
+// in the language the app shows.
+//
+// Tooltip of the Show all button over the graph.
+func GraphShowAllTooltip() string { return In(i18n.Locale()).GraphShowAllTooltip() }
+
+// GraphShowAllTooltip says "Show every branch and tag in the graph again"
+// in the language of msgs.
+//
+// Tooltip of the Show all button over the graph.
+func (msgs Messages) GraphShowAllTooltip() string {
+	return Catalog.Format(msgs.locale, "graphShowAllTooltip", nil)
+}
+
+// GraphHidden says "{count, plural, one {# hidden} other {# hidden}}"
+// in the language the app shows.
+//
+// Over the graph: how many branches and tags it leaves out.
+func GraphHidden(count int) string { return In(i18n.Locale()).GraphHidden(count) }
+
+// GraphHidden says "{count, plural, one {# hidden} other {# hidden}}"
+// in the language of msgs.
+//
+// Over the graph: how many branches and tags it leaves out.
+func (msgs Messages) GraphHidden(count int) string {
+	return Catalog.Format(msgs.locale, "graphHidden", map[string]any{"count": count})
+}
+
+// GraphSolo says "{count, plural, one {Showing only #} other {Showing only #}}"
+// in the language the app shows.
+//
+// Over the graph: how many branches and tags it shows alone.
+func GraphSolo(count int) string { return In(i18n.Locale()).GraphSolo(count) }
+
+// GraphSolo says "{count, plural, one {Showing only #} other {Showing only #}}"
+// in the language of msgs.
+//
+// Over the graph: how many branches and tags it shows alone.
+func (msgs Messages) GraphSolo(count int) string {
+	return Catalog.Format(msgs.locale, "graphSolo", map[string]any{"count": count})
+}

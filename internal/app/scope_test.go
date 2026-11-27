@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/vulcanshen/catree/internal/git/gittest"
@@ -84,4 +85,65 @@ func TestTheLineFollowsACheckout(t *testing.T) {
 	wantLanes(t, a, "after checking feature out", map[string]int32{
 		"Add the parser": 0, "Describe the project": 0, "Merge feature": 1,
 	})
+}
+
+// The graph leaves out the line of a ref when asked to, in the menu of
+// the ref, or shows it without the others; the sidebar says which, and
+// undoes it, and the bar over the graph has them all shown again.
+func TestRefsHiddenAndShownAlone(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("checkout", "-q", "-b", "aside", "feature")
+	s.Commit("Go aside", "aside.txt", "a")
+	s.Git("checkout", "-q", "main")
+	a, tt := open(t, s)
+	has := func(subject string) bool {
+		for _, cm := range a.commits {
+			if cm.Subject == subject {
+				return true
+			}
+		}
+		return false
+	}
+	if !has("Go aside") || tt.HasText(locales.GraphShowAll()) {
+		t.Fatal("every branch shows at first, and nothing says otherwise")
+	}
+	menu(t, tt, "aside", locales.MenuHide())
+	tt.Frame()
+	if has("Go aside") || !has("Add the parser") || !a.hidden["refs/heads/aside"] {
+		t.Errorf("hidden: its own commits alone are left out: %v", a.hidden)
+	}
+	wantTexts(t, tt, locales.GraphHidden(1), locales.GraphShowAll(), locales.SideHidden())
+	// Its menu shows it again, as the word beside it does.
+	tt.RightClick("aside")
+	if items := tt.Menu(); !slices.Contains(items, locales.MenuUnhide()) || slices.Contains(items, locales.MenuHide()) {
+		t.Errorf("the menu of one hidden: %q", items)
+	}
+	tt.CloseMenu()
+	tt.Frame()
+	click(t, tt, locales.SideHidden())
+	tt.Frame()
+	if !has("Go aside") || len(a.hidden) != 0 || tt.HasText(locales.GraphShowAll()) {
+		t.Errorf("shown again: %v", a.hidden)
+	}
+
+	// Alone, with the branch checked out: the others are left out, their
+	// labels too.
+	menu(t, tt, "aside", locales.MenuSolo())
+	tt.Frame()
+	if !has("Go aside") || !has("Merge feature") || !a.solo["refs/heads/aside"] {
+		t.Errorf("alone, with HEAD: %v", a.solo)
+	}
+	for _, refs := range a.refsAt {
+		for _, ref := range refs {
+			if ref.Name != "aside" && !ref.Head {
+				t.Errorf("the label of %s shows", ref.Name)
+			}
+		}
+	}
+	wantTexts(t, tt, locales.GraphSolo(1), locales.SideSolo())
+	click(t, tt, locales.GraphShowAll())
+	tt.Frame()
+	if len(a.solo) != 0 || len(a.refsAt) < 3 || tt.HasText(locales.SideSolo()) {
+		t.Errorf("all shown again: %v", a.solo)
+	}
 }

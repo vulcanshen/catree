@@ -151,6 +151,24 @@ func (a *App) sidebar(c *ui.Context) {
 				if r.ref.Head {
 					name.Bold()
 				}
+				// What the graph does not show is faint, and what it shows
+				// alone says so: pressed, either shows as the others again.
+				if r.ref.Kind != git.Stash {
+					ref, key := *r.ref, r.ref.Full()
+					switch {
+					case a.solo[key]:
+						if a.graphMark(rc, locales.SideSolo(), locales.SideSoloTooltip(), color) {
+							a.later(func() { a.alone(ref, false) })
+						}
+					case len(a.solo) == 0 && a.hidden[key]:
+						name.TextColor(t.TextMuted)
+						if a.graphMark(rc, locales.SideHidden(), locales.SideHiddenTooltip(), t.TextMuted) {
+							a.later(func() { a.hide(ref, false) })
+						}
+					case len(a.solo) > 0 && !r.ref.Head:
+						name.TextColor(t.TextMuted)
+					}
+				}
 				// How far the branch is from its upstream: commits to pull,
 				// commits to push: in the orange and the green of the theme.
 				if r.ref.Ahead > 0 || r.ref.Behind > 0 {
@@ -184,6 +202,20 @@ func (a *App) sidebar(c *ui.Context) {
 			}
 			a.refMenu(line, *r.ref)
 		})
+}
+
+// graphMark is the word beside a ref of the sidebar that says the graph
+// leaves its line out, or shows it alone: a button, that undoes it.
+func (a *App) graphMark(c *ui.Context, text, tip string, color ui.Color) bool {
+	t := c.Theme()
+	ui.Spacer(c)
+	mark := ui.Row(c).Padding(0, 6).Radius(4).Shrink(0).Role(ui.RoleButton).Label(tip).Tooltip(tip).Cursor(ui.CursorPointer).
+		Border(1, theme.Mix(t.Background, color, 0.5))
+	if mark.Hovered() {
+		mark.Background(theme.Mix(t.Background, color, 0.25))
+	}
+	mark.Children(func() { ui.Text(c, text).FontSize(fs(10)).TextColor(color).SingleLine() })
+	return mark.Clicked()
 }
 
 // clashFiles names the files a pull would leave in conflict: the first
@@ -385,6 +417,20 @@ func (a *App) graphBar(c *ui.Context) {
 		ui.Spacer(c)
 		a.searchField(c)
 	})
+	// What the graph leaves out is said over it, in a line of its own,
+	// with the way to have it all again.
+	if n, alone := len(a.hidden), len(a.solo); n > 0 || alone > 0 {
+		said := locales.GraphHidden(n)
+		if alone > 0 {
+			said = locales.GraphSolo(alone)
+		}
+		ui.Row(c).Padding(0, 12, 6, 12).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+			ui.Text(c, said).FontSize(fs(12)).TextColor(c.Theme().TextMuted).SingleLine().Shrink(1)
+			if ui.Button(c, locales.GraphShowAll()).Tooltip(locales.GraphShowAllTooltip()).Padding(2, 8).FontSize(fs(12)).Shrink(0).Clicked() {
+				a.later(a.showEvery)
+			}
+		})
+	}
 	ui.Divider(c)
 }
 

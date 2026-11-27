@@ -2393,5 +2393,65 @@
   "searchInsideHere": "This commit adds or removes “{words}” in this file",
   "@searchInsideHere": {
     "description": "Tooltip of the words shown beside a file of a commit, when searching in changes found the commit by that file."
+  },
+  "menuHide": "Hide in the graph",
+  "@menuHide": {
+    "description": "Item of the menu of a branch or tag: the graph leaves its line out."
+  },
+  "menuUnhide": "Show in the graph again",
+  "@menuUnhide": {
+    "description": "Item of the menu of a branch or tag hidden in the graph: the graph shows its line again."
+  },
+  "menuSolo": "Show only this in the graph",
+  "@menuSolo": {
+    "description": "Item of the menu of a branch or tag: the graph shows its line and no other, beside the branch checked out. Several can be shown so together."
+  },
+  "menuUnsolo": "Stop showing only this",
+  "@menuUnsolo": {
+    "description": "Item of the menu of a branch or tag the graph shows alone: the others show again when none is left so."
+  },
+  "sideHidden": "hidden",
+  "@sideHidden": {
+    "description": "Small mark beside a branch or tag of the sidebar whose line the graph leaves out. Pressed, it shows again."
+  },
+  "sideHiddenTooltip": "Hidden in the graph: click to show it again",
+  "@sideHiddenTooltip": {
+    "description": "Tooltip of the mark beside a hidden branch or tag of the sidebar."
+  },
+  "sideSolo": "only",
+  "@sideSolo": {
+    "description": "Small mark beside a branch or tag of the sidebar that the graph shows alone. Pressed, it is one of the others again."
+  },
+  "sideSoloTooltip": "The graph shows only this: click to stop",
+  "@sideSoloTooltip": {
+    "description": "Tooltip of the mark beside a branch or tag of the sidebar that the graph shows alone."
+  },
+  "graphShowAll": "Show all",
+  "@graphShowAll": {
+    "description": "Button over the graph, when branches are hidden or shown alone: shows every branch again."
+  },
+  "graphShowAllTooltip": "Show every branch and tag in the graph again",
+  "@graphShowAllTooltip": {
+    "description": "Tooltip of the Show all button over the graph."
+  },
+  "graphHidden": "{count, plural, one {# hidden} other {# hidden}}",
+  "@graphHidden": {
+    "description": "Over the graph: how many branches and tags it leaves out.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "graphSolo": "{count, plural, one {Showing only #} other {Showing only #}}",
+  "@graphSolo": {
+    "description": "Over the graph: how many branches and tags it shows alone.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
   }
 }
