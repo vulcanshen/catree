@@ -462,5 +462,17 @@
   "reviewShow": "展開",
   "reviewHide": "收合",
   "reviewOutdated": "已過時",
-  "reviewOutdatedTitle": "留言所在的程式碼後來改過了"
+  "reviewOutdatedTitle": "留言所在的程式碼後來改過了",
+  "sidebarWorktrees": "Worktrees",
+  "sidebarSubmodules": "Submodules",
+  "submoduleNotFetched": "還沒抓下來",
+  "submoduleElsewhere": "不在記錄的 commit 上",
+  "submoduleConflict": "有衝突",
+  "menuOpenInTab": "在新分頁開啟",
+  "menuRemoveWorktree": "移除這個 worktree",
+  "menuUpdateSubmodule": "更新到記錄的 commit",
+  "offHere": "目前就在這裡",
+  "offNotFetched": "還沒抓下來，先更新",
+  "offMainTree": "repo 本體就在這裡，不能移除",
+  "worktreeDirty": "{name} 裡還有沒 commit 的修改，先到那邊 commit 或捨棄。"
 }

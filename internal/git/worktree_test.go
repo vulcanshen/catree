@@ -168,3 +168,48 @@ func TestWhatGitKeepsOutside(t *testing.T) {
 		t.Errorf("a linked worktree keeps %q outside, not %s", out, filepath.Join(s.Dir, ".git"))
 	}
 }
+
+// The directories a repository is checked out in, and the repositories
+// it keeps in its own, are told; a directory added is taken away, unless
+// it has changes not committed.
+func TestWorktreesAndSubmodules(t *testing.T) {
+	s := gittest.Sample(t)
+	r := open(t, s.Dir)
+	if got := r.Worktrees(); len(got) != 1 || !got[0].Main || got[0].Branch != "main" || got[0].Head == "" {
+		t.Fatalf("alone: %+v", got)
+	}
+	if got := r.Submodules(); len(got) != 0 {
+		t.Fatalf("it keeps %+v", got)
+	}
+	side := filepath.Join(t.TempDir(), "side")
+	s.Git("worktree", "add", "-b", "side", side)
+	got := r.Worktrees()
+	if len(got) != 2 || got[1].Main || got[1].Branch != "side" || filepath.Base(got[1].Path) != "side" {
+		t.Fatalf("with one added: %+v", got)
+	}
+	if err := os.WriteFile(filepath.Join(side, "kept.txt"), []byte("kept\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.RemoveWorktree(got[1].Path); err == nil || !strings.Contains(err.Error(), "modified or untracked") {
+		t.Fatalf("with changes not committed, it was taken away: %v", err)
+	}
+	if err := os.Rename(filepath.Join(side, "kept.txt"), filepath.Join(t.TempDir(), "kept.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.RemoveWorktree(got[1].Path); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.Worktrees(); len(got) != 1 {
+		t.Errorf("taken away: %+v", got)
+	}
+
+	other := gittest.Sample(t)
+	s.Git("-c", "protocol.file.allow=always", "submodule", "add", other.Dir, "vendor/lib")
+	subs := r.Submodules()
+	if len(subs) != 1 || subs[0].Path != "vendor/lib" || subs[0].State != ' ' || len(subs[0].Hash) < 7 {
+		t.Fatalf("kept: %+v", subs)
+	}
+	if err := r.UpdateSubmodule("vendor/lib"); err != nil {
+		t.Error(err)
+	}
+}

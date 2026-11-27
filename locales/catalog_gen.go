@@ -6949,3 +6949,187 @@ func ReviewOutdatedTitle() string { return In(i18n.Locale()).ReviewOutdatedTitle
 func (msgs Messages) ReviewOutdatedTitle() string {
 	return Catalog.Format(msgs.locale, "reviewOutdatedTitle", nil)
 }
+
+// SidebarWorktrees says "Worktrees"
+// in the language the app shows.
+//
+// Sidebar section: the directories the repository is checked out in (git
+// worktrees).
+func SidebarWorktrees() string { return In(i18n.Locale()).SidebarWorktrees() }
+
+// SidebarWorktrees says "Worktrees"
+// in the language of msgs.
+//
+// Sidebar section: the directories the repository is checked out in (git
+// worktrees).
+func (msgs Messages) SidebarWorktrees() string {
+	return Catalog.Format(msgs.locale, "sidebarWorktrees", nil)
+}
+
+// SidebarSubmodules says "Submodules"
+// in the language the app shows.
+//
+// Sidebar section: the repositories kept in directories of this one (git
+// submodules).
+func SidebarSubmodules() string { return In(i18n.Locale()).SidebarSubmodules() }
+
+// SidebarSubmodules says "Submodules"
+// in the language of msgs.
+//
+// Sidebar section: the repositories kept in directories of this one (git
+// submodules).
+func (msgs Messages) SidebarSubmodules() string {
+	return Catalog.Format(msgs.locale, "sidebarSubmodules", nil)
+}
+
+// SubmoduleNotFetched says "not fetched"
+// in the language the app shows.
+//
+// Beside a submodule in the sidebar whose directory is still empty.
+func SubmoduleNotFetched() string { return In(i18n.Locale()).SubmoduleNotFetched() }
+
+// SubmoduleNotFetched says "not fetched"
+// in the language of msgs.
+//
+// Beside a submodule in the sidebar whose directory is still empty.
+func (msgs Messages) SubmoduleNotFetched() string {
+	return Catalog.Format(msgs.locale, "submoduleNotFetched", nil)
+}
+
+// SubmoduleElsewhere says "at another commit"
+// in the language the app shows.
+//
+// Beside a submodule in the sidebar that is checked out at a commit other
+// than the one the repository records.
+func SubmoduleElsewhere() string { return In(i18n.Locale()).SubmoduleElsewhere() }
+
+// SubmoduleElsewhere says "at another commit"
+// in the language of msgs.
+//
+// Beside a submodule in the sidebar that is checked out at a commit other
+// than the one the repository records.
+func (msgs Messages) SubmoduleElsewhere() string {
+	return Catalog.Format(msgs.locale, "submoduleElsewhere", nil)
+}
+
+// SubmoduleConflict says "in conflict"
+// in the language the app shows.
+//
+// Beside a submodule in the sidebar that is in conflict.
+func SubmoduleConflict() string { return In(i18n.Locale()).SubmoduleConflict() }
+
+// SubmoduleConflict says "in conflict"
+// in the language of msgs.
+//
+// Beside a submodule in the sidebar that is in conflict.
+func (msgs Messages) SubmoduleConflict() string {
+	return Catalog.Format(msgs.locale, "submoduleConflict", nil)
+}
+
+// MenuOpenInTab says "Open in a tab"
+// in the language the app shows.
+//
+// Menu item of a worktree or a submodule in the sidebar: opens its
+// directory as a tab of its own.
+func MenuOpenInTab() string { return In(i18n.Locale()).MenuOpenInTab() }
+
+// MenuOpenInTab says "Open in a tab"
+// in the language of msgs.
+//
+// Menu item of a worktree or a submodule in the sidebar: opens its
+// directory as a tab of its own.
+func (msgs Messages) MenuOpenInTab() string {
+	return Catalog.Format(msgs.locale, "menuOpenInTab", nil)
+}
+
+// MenuRemoveWorktree says "Remove this worktree"
+// in the language the app shows.
+//
+// Menu item of a worktree in the sidebar: git worktree remove.
+func MenuRemoveWorktree() string { return In(i18n.Locale()).MenuRemoveWorktree() }
+
+// MenuRemoveWorktree says "Remove this worktree"
+// in the language of msgs.
+//
+// Menu item of a worktree in the sidebar: git worktree remove.
+func (msgs Messages) MenuRemoveWorktree() string {
+	return Catalog.Format(msgs.locale, "menuRemoveWorktree", nil)
+}
+
+// MenuUpdateSubmodule says "Update to the recorded commit"
+// in the language the app shows.
+//
+// Menu item of a submodule in the sidebar: git submodule update --init,
+// which fetches it first when it was not.
+func MenuUpdateSubmodule() string { return In(i18n.Locale()).MenuUpdateSubmodule() }
+
+// MenuUpdateSubmodule says "Update to the recorded commit"
+// in the language of msgs.
+//
+// Menu item of a submodule in the sidebar: git submodule update --init,
+// which fetches it first when it was not.
+func (msgs Messages) MenuUpdateSubmodule() string {
+	return Catalog.Format(msgs.locale, "menuUpdateSubmodule", nil)
+}
+
+// OffHere says "This window is already in it"
+// in the language the app shows.
+//
+// Tooltip of a disabled menu item of the worktree the window shows: it
+// cannot be opened again, nor removed.
+func OffHere() string { return In(i18n.Locale()).OffHere() }
+
+// OffHere says "This window is already in it"
+// in the language of msgs.
+//
+// Tooltip of a disabled menu item of the worktree the window shows: it
+// cannot be opened again, nor removed.
+func (msgs Messages) OffHere() string {
+	return Catalog.Format(msgs.locale, "offHere", nil)
+}
+
+// OffNotFetched says "Not fetched yet: update it first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Open in a tab item of a submodule whose directory
+// is empty.
+func OffNotFetched() string { return In(i18n.Locale()).OffNotFetched() }
+
+// OffNotFetched says "Not fetched yet: update it first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Open in a tab item of a submodule whose directory
+// is empty.
+func (msgs Messages) OffNotFetched() string {
+	return Catalog.Format(msgs.locale, "offNotFetched", nil)
+}
+
+// OffMainTree says "The repository itself is here: it is not removed"
+// in the language the app shows.
+//
+// Tooltip of the disabled Remove item of the main worktree.
+func OffMainTree() string { return In(i18n.Locale()).OffMainTree() }
+
+// OffMainTree says "The repository itself is here: it is not removed"
+// in the language of msgs.
+//
+// Tooltip of the disabled Remove item of the main worktree.
+func (msgs Messages) OffMainTree() string {
+	return Catalog.Format(msgs.locale, "offMainTree", nil)
+}
+
+// WorktreeDirty says "{name} has changes that are not committed: commit or discard them there first."
+// in the language the app shows.
+//
+// Shown when a worktree cannot be removed because it has uncommitted
+// changes. {name} is its directory.
+func WorktreeDirty(name string) string { return In(i18n.Locale()).WorktreeDirty(name) }
+
+// WorktreeDirty says "{name} has changes that are not committed: commit or discard them there first."
+// in the language of msgs.
+//
+// Shown when a worktree cannot be removed because it has uncommitted
+// changes. {name} is its directory.
+func (msgs Messages) WorktreeDirty(name string) string {
+	return Catalog.Format(msgs.locale, "worktreeDirty", map[string]any{"name": name})
+}

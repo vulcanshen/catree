@@ -2,6 +2,7 @@ package app
 
 import (
 	"github.com/egoist/mygo/ui/editor"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -169,5 +170,54 @@ func TestTheLineAcrossADiff(t *testing.T) {
 		if got, same := across(hunks, c.line, c.old); same != c.unchanged || same && got != c.want {
 			t.Errorf("line %d, old %v: %d, %v", c.line, c.old, got, same)
 		}
+	}
+}
+
+// The directories the repository is checked out in show in the sidebar
+// once there is more than this one, with the repositories it keeps; one
+// is opened in a tab of its own, and one added is taken away.
+func TestThePlacesOfTheSidebar(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	if tt.HasText(locales.SidebarWorktrees()) || tt.HasText(locales.SidebarSubmodules()) {
+		t.Fatal("alone, the repository shows where else it is")
+	}
+	side := filepath.Join(t.TempDir(), "side")
+	s.Git("worktree", "add", "-b", "side", side)
+	other := gittest.Sample(t)
+	s.Git("-c", "protocol.file.allow=always", "submodule", "add", other.Dir, "vendor/lib")
+	var opened []string
+	a.OpenDir = func(dir string) { opened = append(opened, filepath.Base(dir)) }
+	a.Load()
+	tt.Frame()
+	wantTexts(t, tt, locales.SidebarWorktrees(), locales.SidebarSubmodules(), "vendor/lib")
+	if len(a.trees) != 2 || len(a.subs) != 1 {
+		t.Fatalf("%+v, %+v", a.trees, a.subs)
+	}
+	// The row of the directory added, under the title of its section.
+	at := -1
+	for i, r := range a.side {
+		if r.tree != nil && !r.tree.Main {
+			at = i
+		}
+	}
+	if at < 0 || !a.side[at-2].header() || a.side[at-2].title() != locales.SidebarWorktrees() {
+		t.Fatalf("the rows: %+v", a.side)
+	}
+	if err := tt.RightClick("vendor/lib"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem(locales.MenuOpenInTab()); err != nil {
+		t.Fatal(err, tt.Menu())
+	}
+	tt.Frame()
+	if len(opened) != 1 || opened[0] != "lib" {
+		t.Errorf("opened %q", opened)
+	}
+	a.removeWorktree(a.side[at].tree.Path)
+	tt.Frame()
+	tt.Frame()
+	if len(a.trees) != 1 || tt.HasText(locales.SidebarWorktrees()) {
+		t.Errorf("taken away: %+v", a.trees)
 	}
 }

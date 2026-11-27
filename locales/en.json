@@ -2133,5 +2133,53 @@
   "reviewOutdatedTitle": "On lines that have changed since",
   "@reviewOutdatedTitle": {
     "description": "Heading, in the conversation of a PR or MR, over the comments written on lines of code that changed afterwards."
+  },
+  "sidebarWorktrees": "Worktrees",
+  "@sidebarWorktrees": {
+    "description": "Sidebar section: the directories the repository is checked out in (git worktrees)."
+  },
+  "sidebarSubmodules": "Submodules",
+  "@sidebarSubmodules": {
+    "description": "Sidebar section: the repositories kept in directories of this one (git submodules)."
+  },
+  "submoduleNotFetched": "not fetched",
+  "@submoduleNotFetched": {
+    "description": "Beside a submodule in the sidebar whose directory is still empty."
+  },
+  "submoduleElsewhere": "at another commit",
+  "@submoduleElsewhere": {
+    "description": "Beside a submodule in the sidebar that is checked out at a commit other than the one the repository records."
+  },
+  "submoduleConflict": "in conflict",
+  "@submoduleConflict": {
+    "description": "Beside a submodule in the sidebar that is in conflict."
+  },
+  "menuOpenInTab": "Open in a tab",
+  "@menuOpenInTab": {
+    "description": "Menu item of a worktree or a submodule in the sidebar: opens its directory as a tab of its own."
+  },
+  "menuRemoveWorktree": "Remove this worktree",
+  "@menuRemoveWorktree": {
+    "description": "Menu item of a worktree in the sidebar: git worktree remove."
+  },
+  "menuUpdateSubmodule": "Update to the recorded commit",
+  "@menuUpdateSubmodule": {
+    "description": "Menu item of a submodule in the sidebar: git submodule update --init, which fetches it first when it was not."
+  },
+  "offHere": "This window is already in it",
+  "@offHere": {
+    "description": "Tooltip of a disabled menu item of the worktree the window shows: it cannot be opened again, nor removed."
+  },
+  "offNotFetched": "Not fetched yet: update it first",
+  "@offNotFetched": {
+    "description": "Tooltip of the disabled Open in a tab item of a submodule whose directory is empty."
+  },
+  "offMainTree": "The repository itself is here: it is not removed",
+  "@offMainTree": {
+    "description": "Tooltip of the disabled Remove item of the main worktree."
+  },
+  "worktreeDirty": "{name} has changes that are not committed: commit or discard them there first.",
+  "@worktreeDirty": {
+    "description": "Shown when a worktree cannot be removed because it has uncommitted changes. {name} is its directory."
   }
 }

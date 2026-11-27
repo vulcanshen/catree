@@ -1,0 +1,90 @@
+package git
+
+import (
+	"path/filepath"
+	"strings"
+)
+
+// A Worktree is a directory the repository is checked out in: the one
+// it was made in, Main, or one added to it since.
+type Worktree struct {
+	Path   string
+	Branch string // the branch checked out there; none when Head is detached
+	Head   string // the commit it is on
+	Main   bool
+	Locked bool
+}
+
+// Worktrees returns the directories the repository is checked out in,
+// the one it was made in first.
+func (r *Repo) Worktrees() []Worktree {
+	out, err := r.run("worktree", "list", "--porcelain")
+	if err != nil {
+		return nil
+	}
+	var trees []Worktree
+	for _, line := range strings.Split(string(out), "\n") {
+		key, value, _ := strings.Cut(line, " ")
+		if key == "worktree" {
+			trees = append(trees, Worktree{Path: filepath.FromSlash(value), Main: len(trees) == 0})
+			continue
+		}
+		if len(trees) == 0 {
+			continue
+		}
+		at := &trees[len(trees)-1]
+		switch key {
+		case "HEAD":
+			at.Head = value
+		case "branch":
+			at.Branch = strings.TrimPrefix(value, "refs/heads/")
+		case "locked":
+			at.Locked = true
+		}
+	}
+	return trees
+}
+
+// RemoveWorktree takes away a directory added to the repository, which
+// git refuses while it has changes not committed.
+func (r *Repo) RemoveWorktree(path string) error {
+	_, err := r.run("worktree", "remove", path)
+	return err
+}
+
+// A Submodule is another repository kept in a directory of this one, at
+// a commit this one records.
+type Submodule struct {
+	Path string
+	Hash string
+	// State is how its directory stands to what is recorded: ' ' at the
+	// commit, '-' not fetched yet, '+' at another commit, 'U' in conflict.
+	State byte
+}
+
+// Submodules returns the repositories kept in this one.
+func (r *Repo) Submodules() []Submodule {
+	out, err := r.run("submodule", "status")
+	if err != nil {
+		return nil
+	}
+	var subs []Submodule
+	for _, line := range strings.Split(string(out), "\n") {
+		if len(line) < 2 {
+			continue
+		}
+		hash, rest, _ := strings.Cut(line[1:], " ")
+		path, _, _ := strings.Cut(rest, " (") // what git describes it as follows
+		if path != "" {
+			subs = append(subs, Submodule{Path: path, Hash: hash, State: line[0]})
+		}
+	}
+	return subs
+}
+
+// UpdateSubmodule brings a repository kept in this one to the commit
+// recorded, fetching it first when it was not.
+func (r *Repo) UpdateSubmodule(path string) error {
+	_, err := r.run("submodule", "update", "--init", "--", path)
+	return err
+}

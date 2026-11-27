@@ -4,6 +4,7 @@ import (
 	"hash/fnv"
 	"math"
 	"math/bits"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"unicode"
@@ -24,12 +25,33 @@ type sideRow struct {
 	ref    *git.Ref
 	remote string // the remote: of the row that names it, and of its branches
 	host   string // what the remote's host is called, on the row that names it
+	// place names the section of the directories the repository is in,
+	// or of those it keeps others in: on its title, with neither tree
+	// nor sub, and on each of its rows.
+	place string
+	tree  *git.Worktree
+	sub   *git.Submodule
 }
+
+// The sections of the sidebar that are not of refs.
+const (
+	placeTrees = "trees"
+	placeSubs  = "subs"
+)
+
+// header reports whether the row is a title, of a section or a remote.
+func (r sideRow) header() bool { return r.ref == nil && r.tree == nil && r.sub == nil }
 
 // title is that of a section, in the language shown, or the remote's.
 func (r sideRow) title() string {
 	if r.remote != "" {
 		return r.remote
+	}
+	switch r.place {
+	case placeTrees:
+		return locales.SidebarWorktrees()
+	case placeSubs:
+		return locales.SidebarSubmodules()
 	}
 	switch r.kind {
 	case git.Branch:
@@ -45,16 +67,25 @@ func (r sideRow) title() string {
 func (a *App) sidebar(c *ui.Context) {
 	t := c.Theme()
 	a.sideUI.Selected = &a.sideRow
-	a.sideUI.Header = func(i int) bool { return a.side[i].ref == nil }
+	a.sideUI.Header = func(i int) bool { return a.side[i].header() }
 	a.sideUI.Label = func(i int) string {
-		if r := a.side[i].ref; r != nil {
-			return r.Name
+		switch r := a.side[i]; {
+		case r.ref != nil:
+			return r.ref.Name
+		case r.tree != nil:
+			return treeName(r.tree)
+		case r.sub != nil:
+			return r.sub.Path
 		}
 		return a.side[i].title()
 	}
 	ui.List(c.Key("sidebar"), &a.sideUI, len(a.side)).Fill().Padding(0, listInset).Label(locales.SidebarLabel()).Background(a.look.sidebar).
 		Rows(func(row ui.ListRow) {
 			rc, r := row.Context, a.side[row.Index]
+			if r.tree != nil || r.sub != nil {
+				a.placeRow(row, r)
+				return
+			}
 			if r.ref == nil && r.remote != "" {
 				// A remote, over its branches, and where it is: the name
 				// of its host, each in a color of its own.
@@ -76,16 +107,20 @@ func (a *App) sidebar(c *ui.Context) {
 				color := a.kindColor(t)
 				ui.Row(rc).Padding(10, 12, 4, 10).Gap(5).AlignItems(ui.Center).FillWidth().
 					Background(a.look.sidebar).Children(func() {
-					switch r.kind {
-					case git.Branch:
+					switch {
+					case r.place == placeTrees:
+						ui.Icon(rc, iconFolder).FontSize(fs(14)).TextColor(color)
+					case r.place == placeSubs:
+						ui.Icon(rc, iconPackage).FontSize(fs(14)).TextColor(color)
+					case r.kind == git.Branch:
 						ui.Box(rc).Size(fs(14), fs(14)).Draw(func(p *ui.Painter, b ui.Rect) {
 							drawTrail(p, b.X+b.W/2, b.Y+b.H/2, b.W, color)
 						})
-					case git.Tag:
+					case r.kind == git.Tag:
 						ui.Box(rc).Size(fs(14), fs(14)).Draw(func(p *ui.Painter, b ui.Rect) {
 							drawTag(p, b.X+b.W/2, b.Y+b.H/2, fs(13), color)
 						})
-					case git.Remote:
+					case r.kind == git.Remote:
 						ui.Icon(rc, iconCloud).FontSize(fs(14)).TextColor(color)
 					default:
 						ui.Icon(rc, iconStash).FontSize(fs(14)).TextColor(color)
@@ -149,6 +184,116 @@ func (a *App) sidebar(c *ui.Context) {
 			}
 			a.refMenu(line, *r.ref)
 		})
+}
+
+// treeName is what a directory the repository is checked out in is
+// called in the sidebar: the name of the directory.
+func treeName(w *git.Worktree) string { return filepath.Base(w.Path) }
+
+// placeRow is a row of the sidebar for a directory the repository is
+// checked out in, or for a repository it keeps in one of its own: its
+// name, and what it is on. Opened, it is a tab of its own.
+func (a *App) placeRow(row ui.ListRow, r sideRow) {
+	rc, t := row.Context, row.Context.Theme()
+	name, note, here, dir := "", "", false, ""
+	if w := r.tree; w != nil {
+		name, dir, here = treeName(w), w.Path, w.Path == a.repo.Dir
+		if note = w.Branch; note == "" && len(w.Head) >= 7 {
+			note = w.Head[:7] // on no branch
+		}
+	} else {
+		name, dir = r.sub.Path, filepath.Join(a.repo.Dir, filepath.FromSlash(r.sub.Path))
+		switch r.sub.State {
+		case '-':
+			note = locales.SubmoduleNotFetched()
+		case '+':
+			note = locales.SubmoduleElsewhere()
+		case 'U':
+			note = locales.SubmoduleConflict()
+		}
+	}
+	// A repository not fetched yet has nothing to open.
+	closed := r.sub != nil && r.sub.State == '-'
+	line := ui.Row(rc).Padding(4, 12, 4, 6).Gap(4).AlignItems(ui.Center).FillWidth().Children(func() {
+		color := t.Accent
+		if a.look.ui != nil {
+			color = a.look.ui.Accent
+		}
+		// The paw print is where the cat stands: this window's directory.
+		ui.Box(rc).Size(fs(13), fs(13)).Draw(func(p *ui.Painter, b ui.Rect) {
+			if here {
+				drawPaw(p, b.X+b.W/2, b.Y+b.H/2, b.W, 0, color)
+			}
+		})
+		shown := ui.Text(rc, name).MaxLines(1).Shrink(1)
+		if here {
+			shown.Bold()
+		}
+		if note != "" {
+			ui.Text(rc, note).FontSize(fs(11)).MaxLines(1).Grow(1).Shrink(1).TextColor(t.TextMuted)
+		}
+	})
+	open := func() {
+		if a.OpenDir != nil {
+			a.OpenDir(dir)
+		}
+	}
+	if line.RowDoubleClicked() && !here && !closed {
+		a.later(open)
+	}
+	line.ContextMenu(func(m *ui.Menu) {
+		if unlessItem(m.Item(locales.MenuOpenInTab()), either(why(here, locales.OffHere()), why(closed, locales.OffNotFetched()))).Chosen() {
+			a.later(open)
+		}
+		if w := r.tree; w != nil {
+			path := w.Path
+			off := either(why(w.Main, locales.OffMainTree()), why(here, locales.OffHere()), why(a.busy, locales.OffBusy()))
+			if unlessItem(m.Item(locales.MenuRemoveWorktree()), off).Chosen() {
+				a.later(func() { a.removeWorktree(path) })
+			}
+			return
+		}
+		path := r.sub.Path
+		if unlessItem(m.Item(locales.MenuUpdateSubmodule()), why(a.busy, locales.OffBusy())).Chosen() {
+			a.later(func() { a.updateSubmodule(path) })
+		}
+	})
+}
+
+// removeWorktree takes away a directory added to the repository; git
+// keeps one that has changes not committed, which is said as it is.
+func (a *App) removeWorktree(path string) {
+	a.elsewhere(func() error { return a.repo.RemoveWorktree(path) }, func(err error) string {
+		if strings.Contains(err.Error(), "modified or untracked") {
+			return locales.WorktreeDirty(filepath.Base(path))
+		}
+		return err.Error()
+	})
+}
+
+// updateSubmodule brings a repository kept in this one to the commit
+// recorded, fetching it first when it was not.
+func (a *App) updateSubmodule(path string) {
+	a.elsewhere(func() error { return a.repo.UpdateSubmodule(path) }, func(err error) string { return err.Error() })
+}
+
+// elsewhere does something to the directories of the repository, away from
+// the window, then reads them again; said tells the user what failed.
+func (a *App) elsewhere(do func() error, said func(error) string) {
+	if a.busy {
+		return
+	}
+	a.busy = true
+	a.Go(func() {
+		err := do()
+		a.Post(func() {
+			a.busy = false
+			a.reload(a.head)
+			if err != nil {
+				a.notice = said(err)
+			}
+		})
+	})
 }
 
 // kindColor is the color of the titles of the sidebar's sections: the

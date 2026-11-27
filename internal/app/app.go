@@ -53,6 +53,8 @@ type App struct {
 	Accounts *Accounts
 	// OpenURL opens a page in the user's browser.
 	OpenURL func(address string)
+	// OpenDir opens the repository of a directory in a tab of its own.
+	OpenDir func(dir string)
 	// The requests to merge that are open on the host, when they were
 	// asked for, and whether they are being.
 	pulls       []forge.Pull
@@ -124,9 +126,13 @@ type App struct {
 	// row of the changes too, where it is concluded or given up.
 	doing git.Progress
 
-	refs    []git.Ref
-	refsAt  map[string][]git.Ref
-	side    []sideRow
+	refs   []git.Ref
+	refsAt map[string][]git.Ref
+	side   []sideRow
+	// The directories the repository is checked out in, and the
+	// repositories it keeps in directories of its own.
+	trees   []git.Worktree
+	subs    []git.Submodule
 	sideUI  ui.ListState
 	sideRow int
 
@@ -245,11 +251,12 @@ func (a *App) Load(then ...func()) {
 		head, doing := a.repo.Head(), a.repo.Progress()
 		hosted, _ := forge.Parse(a.repo.RemoteURL(), kinds)
 		remotes := a.repo.Remotes()
+		trees, subs := a.repo.Worktrees(), a.repo.Submodules()
 		a.Post(func() {
 			if load != a.loading {
 				return
 			}
-			a.remotes = remotes
+			a.remotes, a.trees, a.subs = remotes, trees, subs
 			if a.forge != hosted {
 				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
 			}
@@ -508,6 +515,20 @@ func (a *App) setRefs(refs []git.Ref) {
 			}
 		}
 		a.side = append(a.side, sideRow{ref: ref, remote: remote})
+	}
+	// Where else the repository is checked out, when it is anywhere but
+	// here, and the repositories it keeps in directories of its own.
+	if len(a.trees) > 1 {
+		a.side = append(a.side, sideRow{place: placeTrees})
+		for i := range a.trees {
+			a.side = append(a.side, sideRow{place: placeTrees, tree: &a.trees[i]})
+		}
+	}
+	if len(a.subs) > 0 {
+		a.side = append(a.side, sideRow{place: placeSubs})
+		for i := range a.subs {
+			a.side = append(a.side, sideRow{place: placeSubs, sub: &a.subs[i]})
+		}
 	}
 }
 
