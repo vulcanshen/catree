@@ -513,5 +513,13 @@
   "compareSameFile": "在 {hash} 跟基準相同",
   "menuCompareAdd": "加入比較",
   "menuCompareRemove": "移出比較",
-  "offCompareFull": "最多比較三個，先把其中一個移出比較"
+  "offCompareFull": "最多比較三個，先把其中一個移出比較",
+  "reviewAddToReview": "加入 review",
+  "reviewAddToReviewTooltip": "先留在這裡，等你送出 review 時跟其他留言一起送",
+  "reviewPending": "待送出",
+  "reviewDraftRemove": "移除",
+  "reviewSubmit": "送出 review（{count}）",
+  "reviewSubmitting": "送出中…",
+  "reviewSuggest": "建議修改",
+  "reviewSuggestTooltip": "把這幾行的原文放進來，再改成你建議的樣子"
 }

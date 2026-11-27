@@ -58,6 +58,9 @@ type Accounts struct {
 	// Resolve says a talk on the lines of a request is settled, or is
 	// not after all.
 	Resolve func(repo forge.Repo, number int, thread string, resolved bool) error
+	// Review sends together what was written on the lines of a request
+	// and kept until then.
+	Review func(repo forge.Repo, d *forge.PullDetail, drafts []forge.Draft) error
 	// Repos returns the repositories the account signed in on a host can
 	// reach, none when nobody is signed in there. Those read so far are
 	// given to sofar before each further page.

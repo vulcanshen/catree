@@ -2337,5 +2337,37 @@
   "offCompareFull": "Three commits at most: remove one from the comparison first",
   "@offCompareFull": {
     "description": "Tooltip of the disabled Add to compare menu item."
+  },
+  "reviewAddToReview": "Add to review",
+  "@reviewAddToReview": {
+    "description": "Button under a new comment on a line of a diff: keeps the comment, unsent, to be submitted with the others."
+  },
+  "reviewAddToReviewTooltip": "Keep it here, and send it with the others when you submit the review",
+  "@reviewAddToReviewTooltip": {
+    "description": "Tooltip of the Add to review button."
+  },
+  "reviewPending": "Pending",
+  "@reviewPending": {
+    "description": "Chip on a comment kept to be submitted with a review: it has not been sent yet."
+  },
+  "reviewDraftRemove": "Remove",
+  "@reviewDraftRemove": {
+    "description": "Button on a pending comment of a review: discards it."
+  },
+  "reviewSubmit": "Submit review ({count})",
+  "@reviewSubmit": {
+    "description": "Button of a PR or MR: sends the pending comments together. {count} is how many there are."
+  },
+  "reviewSubmitting": "Submitting…",
+  "@reviewSubmitting": {
+    "description": "Shown on the Submit review button while the comments are sent."
+  },
+  "reviewSuggest": "Suggest a change",
+  "@reviewSuggest": {
+    "description": "Link over a new comment on lines of a diff: inserts those lines in a suggestion block, to be rewritten as they should be."
+  },
+  "reviewSuggestTooltip": "Put these lines here as they are, then rewrite them as they should be",
+  "@reviewSuggestTooltip": {
+    "description": "Tooltip of the Suggest a change link."
   }
 }

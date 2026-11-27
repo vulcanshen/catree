@@ -26,6 +26,18 @@ type lineAt struct {
 	thread string
 }
 
+// A lineDraft is something written on lines of a file of the request,
+// kept to be sent with the others: where it shows, and where the host
+// is told it is.
+type lineDraft struct {
+	path string
+	line int // from 1: the last of its lines
+	from int
+	old  bool
+	at   forge.Place
+	body string
+}
+
 // loadLines reads what was written on the lines of the request shown.
 func (a *App) loadLines(v *viewing) {
 	acc := a.Accounts
@@ -153,6 +165,17 @@ func (a *App) annotate() {
 		// Over where it is written: the lines it is on, or how to take more.
 		notes = append(notes, editor.DiffAnnotation{Side: side, Line: v.at.line - 1, Height: noteWrite() + fs(20) + fs(18), Key: "write"})
 	}
+	for i, k := range v.drafts {
+		if k.path != path {
+			continue
+		}
+		side := editor.DiffNew
+		if k.old {
+			side = editor.DiffOld
+		}
+		high := noteHigh(forge.LineComment{Body: k.body}) + fs(64)
+		notes = append(notes, editor.DiffAnnotation{Side: side, Line: k.line - 1, Height: min(high, noteTalk()), Key: "draft " + strconv.Itoa(i)})
+	}
 	d.Annotations, d.RenderAnnotation = notes, a.lineNote
 	d.OnGutterButton, d.LineSelection, d.OnLineSelection = nil, false, nil
 	if acc.SayOnLine != nil && v.detail.State == "open" {
@@ -227,6 +250,12 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 	if key == "write" {
 		thread = ""
 	}
+	if rest, ok := strings.CutPrefix(key, "draft "); ok {
+		if i, err := strconv.Atoi(rest); err == nil && i < len(v.drafts) {
+			a.draftNote(c, key, i)
+		}
+		return
+	}
 	// The first of the talk tells where it is, and whether it is settled.
 	var first *forge.LineComment
 	count := 0
@@ -259,13 +288,29 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 			} else if v.at != nil && key == "write" {
 				from, to = v.at.from, v.at.line
 			}
-			switch {
-			case from > 0:
-				ui.Text(c, locales.ReviewLines(strconv.Itoa(from), strconv.Itoa(to))).FontSize(fs(11)).TextColor(t.TextMuted).SingleLine()
-			case key == "write":
-				// On one line so far: how it is put on several.
-				ui.Text(c, locales.ReviewLinesHint()).FontSize(fs(11)).TextColor(t.TextMuted).SingleLine()
-			}
+			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+				switch {
+				case from > 0:
+					ui.Text(c, locales.ReviewLines(strconv.Itoa(from), strconv.Itoa(to))).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(1).SingleLine()
+				case key == "write":
+					// On one line so far: how it is put on several.
+					ui.Text(c, locales.ReviewLinesHint()).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(1).SingleLine()
+				}
+				// The lines as they are, to be written as they should be:
+				// of what the request brings, which is what can change.
+				if key == "write" && v.at != nil && !v.at.old {
+					ui.Spacer(c)
+					said := locales.ReviewSuggestTooltip()
+					link := ui.Text(c, locales.ReviewSuggest()).FontSize(fs(11)).TextColor(a.look.ui.Accent).Shrink(0).SingleLine().
+						Role(ui.RoleButton).Label(locales.ReviewSuggest()).Tooltip(said).Cursor(ui.CursorPointer)
+					if link.Hovered() {
+						link.Underline()
+					}
+					if link.Clicked() {
+						a.later(func() { a.suggest(v) })
+					}
+				}
+			})
 			var at *forge.LineComment
 			if thread != "" {
 				ui.Scroll(c.Key("said")).Grow(1).Shrink(1).Basis(0).FillWidth().Children(func() {
@@ -297,6 +342,14 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 						busyButton(c, "line-sending", locales.ReviewSending())
 					} else if unless(c, ui.PrimaryButton(c, locales.ReviewComment()), why(strings.TrimSpace(v.lineIn.text()) == "", locales.OffEmpty())).Clicked() {
 						a.later(func() { a.sayOnLine(v) })
+					}
+					// Kept to be sent with the others, when it starts a talk
+					// of its own: an answer goes where it answers, at once.
+					if key == "write" && a.Accounts.Review != nil {
+						if unless(c, ui.Button(c, locales.ReviewAddToReview()).Tooltip(locales.ReviewAddToReviewTooltip()),
+							either(why(strings.TrimSpace(v.lineIn.text()) == "", locales.OffEmpty()), why(v.lineBusy, locales.OffBusy()))).Clicked() {
+							a.later(func() { a.keepOnLine(v) })
+						}
 					}
 					if unless(c, ui.Button(c, locales.DialogCancel()), why(v.lineBusy, locales.OffBusy())).Clicked() {
 						a.later(func() { v.at = nil })
@@ -429,6 +482,138 @@ func (a *App) outdatedTalk(c *ui.Context, v *viewing) {
 	}
 }
 
+// placeOf is where the host is told the user writes: the line, on its
+// side, and the line of the other side it stands for when it has one.
+func (a *App) placeOf(at *lineAt) forge.Place {
+	place := forge.Place{Path: at.path, OldPath: a.open.oldPath}
+	if at.thread != "" {
+		return place
+	}
+	var hunks []editor.DiffHunk
+	if a.diff != nil {
+		hunks = a.diff.Hunks()
+	}
+	other, same := across(hunks, at.line-1, at.old)
+	if at.old {
+		place.OldLine, place.OldFrom = at.line, at.from
+		if same {
+			place.Line = other + 1
+		}
+	} else {
+		place.Line, place.From = at.line, at.from
+		if same {
+			place.OldLine = other + 1
+		}
+	}
+	return place
+}
+
+// keepOnLine keeps what the user wrote on a line to be sent with what
+// else is kept, and shows it there until then.
+func (a *App) keepOnLine(v *viewing) {
+	at := v.at
+	body := strings.TrimSpace(v.lineIn.text())
+	if at == nil || at.thread != "" || body == "" || a.open == nil {
+		return
+	}
+	v.drafts = append(v.drafts, lineDraft{path: at.path, line: at.line, from: at.from, old: at.old, at: a.placeOf(at), body: body})
+	v.at = nil
+}
+
+// submitReview sends what was kept, together, then reads again what is
+// written on the lines of the request.
+func (a *App) submitReview(v *viewing) {
+	acc := a.Accounts
+	if acc == nil || acc.Review == nil || v.submitting || len(v.drafts) == 0 {
+		return
+	}
+	drafts := make([]forge.Draft, len(v.drafts))
+	for i, k := range v.drafts {
+		drafts[i] = forge.Draft{At: k.at, Body: k.body}
+	}
+	v.submitting, v.said = true, ""
+	repo, d := a.forge, v.detail
+	a.Go(func() {
+		err := acc.Review(repo, d, drafts)
+		var lines []forge.LineComment
+		var lerr error
+		if acc.LineComments != nil {
+			lines, lerr = acc.LineComments(repo, d.Number)
+		}
+		a.Post(func() {
+			v.submitting = false
+			if lerr == nil && lines != nil {
+				v.lines = lines
+			}
+			if err != nil {
+				// Beside the button that sent them; what GitLab took of
+				// them before it refused one shows with the others.
+				v.said = a.forgeError(err)
+				return
+			}
+			v.drafts = nil
+		})
+	})
+}
+
+// suggest puts in what the user writes the lines written on, as they
+// are, in the block the host reads as a change it can make: the user
+// writes them as they should be.
+func (a *App) suggest(v *viewing) {
+	at := v.at
+	if at == nil || at.old || a.diff == nil || a.diff.New == nil {
+		return
+	}
+	lines := strings.Split(a.diff.New.String(), "\n")
+	from := at.line
+	if at.from > 0 {
+		from = at.from
+	}
+	if from < 1 || at.line > len(lines) {
+		return
+	}
+	fence := "```suggestion"
+	if a.forge.Kind == forge.GitLab {
+		// GitLab is told how many lines over the one written on it takes.
+		fence += ":-" + strconv.Itoa(at.line-from) + "+0"
+	}
+	block := fence + "\n" + strings.Join(lines[from-1:at.line], "\n") + "\n```\n"
+	if was := strings.TrimRight(v.lineIn.text(), "\n"); was != "" {
+		block = was + "\n\n" + block
+	}
+	v.lineIn.set(block)
+	v.lineRead = false
+}
+
+// draftNote is something kept to be sent, under its lines: what it
+// says, that it is not sent yet, and the way to take it back.
+func (a *App) draftNote(c *ui.Context, key string, i int) {
+	v := a.viewing
+	t := c.Theme()
+	k := v.drafts[i]
+	ui.Column(c.Key(key)).Fill().Padding(6, 12).Children(func() {
+		ui.Column(c).Fill().Padding(8, 10).Gap(6).Radius(6).Border(1, t.Warning).Background(theme.Mix(t.Background, t.Warning, 0.06)).Children(func() {
+			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+				chip(c, locales.ReviewPending(), t.Warning)
+				if k.from > 0 {
+					ui.Text(c, locales.ReviewLines(strconv.Itoa(k.from), strconv.Itoa(k.line))).FontSize(fs(11)).TextColor(t.TextMuted).SingleLine()
+				}
+				ui.Spacer(c)
+				if unless(c, ui.Button(c, locales.ReviewDraftRemove()), why(v.submitting, locales.OffBusy())).Clicked() {
+					a.later(func() {
+						if i < len(v.drafts) {
+							v.drafts = slices.Delete(v.drafts, i, i+1)
+						}
+					})
+				}
+			})
+			ui.Scroll(c.Key("kept")).Grow(1).Shrink(1).Basis(0).FillWidth().Children(func() {
+				a.prose(c, k.body)
+			})
+		})
+	})
+}
+
 // sayOnLine sends what the user wrote on a line, then reads again what
 // is written on the lines of the request.
 func (a *App) sayOnLine(v *viewing) {
@@ -440,25 +625,7 @@ func (a *App) sayOnLine(v *viewing) {
 	if body == "" {
 		return
 	}
-	place := forge.Place{Path: at.path, OldPath: a.open.oldPath}
-	if at.thread == "" {
-		var hunks []editor.DiffHunk
-		if a.diff != nil {
-			hunks = a.diff.Hunks()
-		}
-		other, same := across(hunks, at.line-1, at.old)
-		if at.old {
-			place.OldLine, place.OldFrom = at.line, at.from
-			if same {
-				place.Line = other + 1
-			}
-		} else {
-			place.Line, place.From = at.line, at.from
-			if same {
-				place.OldLine = other + 1
-			}
-		}
-	}
+	place := a.placeOf(at)
 	v.lineBusy, v.lineErr = true, ""
 	repo, d, thread := a.forge, v.detail, at.thread
 	a.Go(func() {

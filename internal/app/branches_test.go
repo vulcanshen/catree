@@ -334,7 +334,7 @@ func TestARequestInTheApp(t *testing.T) {
 	onLines := []forge.LineComment{{Thread: "7", Path: "remote.txt", Line: 1, Author: "bob", Body: "Why this line?"},
 		{Thread: "9", Path: "elsewhere.txt", Line: 3, Author: "bob", Body: "Not here."},
 		{Thread: "4", Path: "remote.txt", Line: 8, Outdated: true, Author: "eve", Body: "On what was there before."}}
-	var settled []string
+	var settled, reviewed []string
 	var wrote []string
 	a.Accounts = &Accounts{
 		LineComments: func(forge.Repo, int) ([]forge.LineComment, error) { return slices.Clone(onLines), nil },
@@ -347,6 +347,12 @@ func TestARequestInTheApp(t *testing.T) {
 				to.Line = 1
 			}
 			onLines = append(onLines, to)
+			return nil
+		},
+		Review: func(repo forge.Repo, d *forge.PullDetail, drafts []forge.Draft) error {
+			for _, k := range drafts {
+				reviewed = append(reviewed, fmt.Sprintf("#%d %s:%d: %s", d.Number, k.At.Path, k.At.Line, k.Body))
+			}
 			return nil
 		},
 		Resolve: func(repo forge.Repo, number int, thread string, resolved bool) error {
@@ -727,6 +733,53 @@ func TestARequestInTheApp(t *testing.T) {
 		t.Errorf("written on several lines: %q", got)
 	}
 	v.at = nil
+
+	before := len(wrote)
+	// What is written is kept in place of sent, and shows under its line
+	// as not sent yet; kept ones are sent together from beside Merge, and
+	// one is taken back before it is.
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 0})
+	tt.Frame()
+	if v.at == nil || v.at.thread == "" {
+		t.Fatalf("on the line with a talk: %+v", v.at)
+	}
+	if tt.HasText(locales.ReviewAddToReview()) {
+		t.Error("an answer is kept for a review")
+	}
+	v.at = &lineAt{path: "remote.txt", line: 1}
+	v.lineIn = newWriter("")
+	tt.Frame()
+	wantTexts(t, tt, locales.ReviewAddToReview(), locales.ReviewSuggest())
+	// The line as it is, in the block the host reads as a change.
+	click(t, tt, locales.ReviewSuggest())
+	tt.Frame()
+	if got, want := v.lineIn.text(), "```suggestion\nr\n```\n"; got != want {
+		t.Errorf("suggested %q, want %q", got, want)
+	}
+	v.lineIn.set("Kept for later.")
+	tt.Frame()
+	click(t, tt, locales.ReviewAddToReview())
+	tt.Frame()
+	if len(v.drafts) != 1 || v.at != nil || len(wrote) != before {
+		t.Fatalf("kept: %+v, %+v, sent %q", v.drafts, v.at, wrote)
+	}
+	wantTexts(t, tt, locales.ReviewPending(), "Kept for later.", locales.ReviewDraftRemove(), locales.ReviewSubmit("1"))
+	v.at = &lineAt{path: "remote.txt", line: 1}
+	v.lineIn = newWriter("Thought better of.")
+	a.keepOnLine(v)
+	tt.Frame()
+	wantTexts(t, tt, locales.ReviewSubmit("2"))
+	v.drafts = v.drafts[:1]
+	tt.Frame()
+	click(t, tt, locales.ReviewSubmit("1"))
+	tt.Frame()
+	tt.Frame()
+	if want := []string{"#12 remote.txt:1: Kept for later."}; !slices.Equal(reviewed, want) || len(v.drafts) != 0 || v.submitting {
+		t.Errorf("sent together: %q, %+v", reviewed, v.drafts)
+	}
+	if tt.HasText(locales.ReviewPending()) {
+		t.Error("sent, it still shows as kept")
+	}
 	a.closeDiff()
 	tt.Frame()
 

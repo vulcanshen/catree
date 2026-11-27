@@ -369,6 +369,18 @@ func TestWhatIsWrittenOnTheLines(t *testing.T) {
 	if err := Resolve(ctx, client, hub, "", 12, "99", true); err == nil {
 		t.Error("a talk GitHub does not have was settled")
 	}
+	// What was written and kept is sent together: one review of GitHub's,
+	// one talk after the other of GitLab's.
+	kept := []Draft{{Place{Path: "a.go", Line: 3}, "One"}, {Place{Path: "a.go", Line: 8, From: 6}, "Two"}}
+	if err := SendReview(ctx, client, hub, "", pull, kept); err != nil {
+		t.Error(err)
+	}
+	if err := SendReview(ctx, client, lab, "", mr, kept[:1]); err != nil {
+		t.Error(err)
+	}
+	if err := SendReview(ctx, client, hub, "", pull, nil); err != nil {
+		t.Error(err)
+	}
 	want := []string{
 		`api.github.com/repos/ada/engine/pulls/12/comments {"body":"Hi","commit_id":"cafe","line":3,"path":"a.go","side":"RIGHT"}`,
 		`api.github.com/repos/ada/engine/pulls/12/comments {"body":"Hi","commit_id":"cafe","line":9,"path":"a.go","side":"LEFT"}`,
@@ -384,6 +396,8 @@ func TestWhatIsWrittenOnTheLines(t *testing.T) {
 		`api.github.com/graphql {"query":"mutation($thread: ID!) { resolveReviewThread(input: {threadId: $thread}) { thread { id } } }","variables":{"thread":"T7"}}`,
 		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions/abc?resolved=false {}`,
 		`api.github.com/graphql {"query":"mutation($thread: ID!) { unresolveReviewThread(input: {threadId: $thread}) { thread { id } } }","variables":{"thread":"T7"}}`,
+		`api.github.com/repos/ada/engine/pulls/12/reviews {"comments":[{"body":"One","line":3,"path":"a.go","side":"RIGHT"},{"body":"Two","line":8,"path":"a.go","side":"RIGHT","start_line":6,"start_side":"RIGHT"}],"commit_id":"cafe","event":"COMMENT"}`,
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"One","position":{"base_sha":"b","head_sha":"h","new_line":3,"new_path":"a.go","old_path":"a.go","position_type":"text","start_sha":"s"}}`,
 	}
 	if !slices.Equal(sent, want) {
 		t.Errorf("sent:\n%s", strings.Join(sent, "\n"))

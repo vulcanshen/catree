@@ -7737,3 +7737,123 @@ func OffCompareFull() string { return In(i18n.Locale()).OffCompareFull() }
 func (msgs Messages) OffCompareFull() string {
 	return Catalog.Format(msgs.locale, "offCompareFull", nil)
 }
+
+// ReviewAddToReview says "Add to review"
+// in the language the app shows.
+//
+// Button under a new comment on a line of a diff: keeps the comment,
+// unsent, to be submitted with the others.
+func ReviewAddToReview() string { return In(i18n.Locale()).ReviewAddToReview() }
+
+// ReviewAddToReview says "Add to review"
+// in the language of msgs.
+//
+// Button under a new comment on a line of a diff: keeps the comment,
+// unsent, to be submitted with the others.
+func (msgs Messages) ReviewAddToReview() string {
+	return Catalog.Format(msgs.locale, "reviewAddToReview", nil)
+}
+
+// ReviewAddToReviewTooltip says "Keep it here, and send it with the others when you submit the review"
+// in the language the app shows.
+//
+// Tooltip of the Add to review button.
+func ReviewAddToReviewTooltip() string { return In(i18n.Locale()).ReviewAddToReviewTooltip() }
+
+// ReviewAddToReviewTooltip says "Keep it here, and send it with the others when you submit the review"
+// in the language of msgs.
+//
+// Tooltip of the Add to review button.
+func (msgs Messages) ReviewAddToReviewTooltip() string {
+	return Catalog.Format(msgs.locale, "reviewAddToReviewTooltip", nil)
+}
+
+// ReviewPending says "Pending"
+// in the language the app shows.
+//
+// Chip on a comment kept to be submitted with a review: it has not been
+// sent yet.
+func ReviewPending() string { return In(i18n.Locale()).ReviewPending() }
+
+// ReviewPending says "Pending"
+// in the language of msgs.
+//
+// Chip on a comment kept to be submitted with a review: it has not been
+// sent yet.
+func (msgs Messages) ReviewPending() string {
+	return Catalog.Format(msgs.locale, "reviewPending", nil)
+}
+
+// ReviewDraftRemove says "Remove"
+// in the language the app shows.
+//
+// Button on a pending comment of a review: discards it.
+func ReviewDraftRemove() string { return In(i18n.Locale()).ReviewDraftRemove() }
+
+// ReviewDraftRemove says "Remove"
+// in the language of msgs.
+//
+// Button on a pending comment of a review: discards it.
+func (msgs Messages) ReviewDraftRemove() string {
+	return Catalog.Format(msgs.locale, "reviewDraftRemove", nil)
+}
+
+// ReviewSubmit says "Submit review ({count})"
+// in the language the app shows.
+//
+// Button of a PR or MR: sends the pending comments together. {count} is how
+// many there are.
+func ReviewSubmit(count string) string { return In(i18n.Locale()).ReviewSubmit(count) }
+
+// ReviewSubmit says "Submit review ({count})"
+// in the language of msgs.
+//
+// Button of a PR or MR: sends the pending comments together. {count} is how
+// many there are.
+func (msgs Messages) ReviewSubmit(count string) string {
+	return Catalog.Format(msgs.locale, "reviewSubmit", map[string]any{"count": count})
+}
+
+// ReviewSubmitting says "Submitting…"
+// in the language the app shows.
+//
+// Shown on the Submit review button while the comments are sent.
+func ReviewSubmitting() string { return In(i18n.Locale()).ReviewSubmitting() }
+
+// ReviewSubmitting says "Submitting…"
+// in the language of msgs.
+//
+// Shown on the Submit review button while the comments are sent.
+func (msgs Messages) ReviewSubmitting() string {
+	return Catalog.Format(msgs.locale, "reviewSubmitting", nil)
+}
+
+// ReviewSuggest says "Suggest a change"
+// in the language the app shows.
+//
+// Link over a new comment on lines of a diff: inserts those lines in a
+// suggestion block, to be rewritten as they should be.
+func ReviewSuggest() string { return In(i18n.Locale()).ReviewSuggest() }
+
+// ReviewSuggest says "Suggest a change"
+// in the language of msgs.
+//
+// Link over a new comment on lines of a diff: inserts those lines in a
+// suggestion block, to be rewritten as they should be.
+func (msgs Messages) ReviewSuggest() string {
+	return Catalog.Format(msgs.locale, "reviewSuggest", nil)
+}
+
+// ReviewSuggestTooltip says "Put these lines here as they are, then rewrite them as they should be"
+// in the language the app shows.
+//
+// Tooltip of the Suggest a change link.
+func ReviewSuggestTooltip() string { return In(i18n.Locale()).ReviewSuggestTooltip() }
+
+// ReviewSuggestTooltip says "Put these lines here as they are, then rewrite them as they should be"
+// in the language of msgs.
+//
+// Tooltip of the Suggest a change link.
+func (msgs Messages) ReviewSuggestTooltip() string {
+	return Catalog.Format(msgs.locale, "reviewSuggestTooltip", nil)
+}

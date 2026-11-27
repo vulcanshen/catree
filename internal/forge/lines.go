@@ -310,3 +310,44 @@ func SayOnLine(ctx context.Context, client *http.Client, repo Repo, token string
 	}
 	return call(ctx, client, http.MethodPost, base, token, send, nil)
 }
+
+// A Draft is something written on the lines of a request and not sent
+// yet: where, and what.
+type Draft struct {
+	At   Place
+	Body string
+}
+
+// SendReview sends what was written on the lines of a request together, as
+// the account the token is of: one review on GitHub, which tells of it
+// once; one after the other on GitLab, which has them each a talk.
+func SendReview(ctx context.Context, client *http.Client, repo Repo, token string, d *PullDetail, drafts []Draft) error {
+	if len(drafts) == 0 {
+		return nil
+	}
+	if repo.Kind == GitLab {
+		for _, draft := range drafts {
+			if err := SayOnLine(ctx, client, repo, token, d, draft.At, "", draft.Body); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	comments := make([]map[string]any, 0, len(drafts))
+	for _, draft := range drafts {
+		at := draft.At
+		one := map[string]any{"path": at.Path, "body": draft.Body, "line": at.Line, "side": "RIGHT"}
+		if at.From > 0 {
+			one["start_line"], one["start_side"] = at.From, "RIGHT"
+		}
+		if at.Line == 0 {
+			one["line"], one["side"] = at.OldLine, "LEFT"
+			if at.OldFrom > 0 {
+				one["start_line"], one["start_side"] = at.OldFrom, "LEFT"
+			}
+		}
+		comments = append(comments, one)
+	}
+	address := fmt.Sprintf("%s/repos/%s/pulls/%d/reviews", repo.api(), repo.Path(), d.Number)
+	return call(ctx, client, http.MethodPost, address, token, map[string]any{"commit_id": d.Head, "event": "COMMENT", "comments": comments}, nil)
+}

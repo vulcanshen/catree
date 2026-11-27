@@ -64,6 +64,10 @@ type viewing struct {
 	// to be written on together.
 	taken   *editor.DiffLineRange
 	takenIn string
+	// drafts are what was written on the lines of the request and kept to
+	// be sent together; submitting while they are.
+	drafts     []lineDraft
+	submitting bool
 }
 
 // The tabs under a request.
@@ -529,6 +533,15 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 					}
 				}
 			})
+		}
+		// What was written on its lines and kept is sent from here, at
+		// once: it is of the request, whichever file shows.
+		if n := len(v.drafts); n > 0 && open && a.Accounts.Review != nil {
+			if v.submitting {
+				busyButton(c, "submitting", locales.ReviewSubmitting())
+			} else if ui.PrimaryButton(c, locales.ReviewSubmit(strconv.Itoa(n))).Clicked() {
+				a.later(func() { a.submitReview(v) })
+			}
 		}
 		// What the account thinks of it is said beside what is done with
 		// it, from its files as from what was written on it; given once,
