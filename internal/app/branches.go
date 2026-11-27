@@ -257,7 +257,7 @@ func (a *App) branchDialogView(c *ui.Context) {
 				if ui.Button(c, locales.DialogCancel()).Clicked() {
 					d.open = false
 				}
-				if unless(ui.PrimaryButton(c, action), why(strings.TrimSpace(d.name) == "", locales.OffNoName())).Clicked() {
+				if unless(c, ui.PrimaryButton(c, action), why(strings.TrimSpace(d.name) == "", locales.OffNoName())).Clicked() {
 					a.later(a.submitBranch)
 				}
 			})

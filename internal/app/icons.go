@@ -134,12 +134,12 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 		} else {
 			tooltip = label + ": " + tooltip
 		}
-		b := fill(ui.Button(c, "").Label(label).Tooltip(tooltip).Padding(7, 9).Shrink(0)).Children(func() {
+		b := fill(ui.Button(c, "").Label(label).Padding(7, 9).Shrink(0)).Children(func() {
 			mark()
 		})
-		return unless(b, why(!enabled, tooltip)).Clicked()
+		return unlessTip(c, b, tooltip, why(!enabled, tooltip)).Clicked()
 	}
-	b := fill(ui.Button(c, "").Label(label).Tooltip(tooltip).Padding(5, 10).MinWidth(58).Shrink(0)).Children(func() {
+	b := fill(ui.Button(c, "").Label(label).Padding(5, 10).MinWidth(58).Shrink(0)).Children(func() {
 		ui.Column(c).AlignItems(ui.Center).Gap(2).Grow(1).Children(func() {
 			mark()
 			if reading == "" {
@@ -158,7 +158,7 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 			})
 		})
 	})
-	return unless(b, why(!enabled, tooltip)).Clicked()
+	return unlessTip(c, b, tooltip, why(!enabled, tooltip)).Clicked()
 }
 
 // compactTools: the window is too narrow for the words of the toolbar's

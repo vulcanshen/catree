@@ -2,10 +2,6 @@ package app
 
 import "github.com/egoist/mygo/ui"
 
-// The outline and the words of a button that is off, of the theme of the
-// window, which sets them with the text of the settings.
-var offBorder, offText = ui.RGBA(128, 128, 128, 0.6), ui.RGBA(128, 128, 128, 1)
-
 // why is the reason something cannot be done, while it cannot.
 func why(is bool, reason string) string {
 	if is {
@@ -43,11 +39,33 @@ func (o offable) Clicked() bool { return !o.off && o.Element.Clicked() }
 // over it does not change, in place of one only paler. The outline is
 // drawn inside its edge, and takes no room: a button with no border of
 // its own is as large off as on, and nothing beside it moves.
-func unless(e ui.Element, reason string) offable {
+//
+// The reason is in the color of a warning, on a tip as any other: what
+// keeps from something is told from what something does.
+func unless(c *ui.Context, e ui.Element, reason string) offable {
 	if reason == "" {
 		return offable{Element: e}
 	}
-	return offable{Element: e.AccessDisabled(true).Background(ui.RGBA(0, 0, 0, 0.004)).BorderColor(ui.RGBA(0, 0, 0, 0)).InsetShadow(0, 0, 0, 1, offBorder).TextColor(offText).Opacity(0.8).Tooltip(reason), off: true}
+	t := c.Theme()
+	e.AccessDisabled(true).Background(ui.RGBA(0, 0, 0, 0.004)).BorderColor(ui.RGBA(0, 0, 0, 0)).
+		InsetShadow(0, 0, 0, 1, t.Border).TextColor(t.TextMuted).Opacity(0.8).Description(reason)
+	ui.TooltipBase(c, e, func(tip ui.Element) {
+		tip.MaxWidth(t.Space(80)).Padding(t.Space(1.25), t.Space(2)).Radius(t.Space(1.25)).
+			Background(t.Inverse).TextColor(t.Warning).FontSize(t.FontSize - 1)
+		tip.Shadow(0, 2, 8, 0, ui.RGBA(0, 0, 0, 0.2))
+		tip.Children(func() { ui.Text(c, reason) })
+		tip.AttachTo(e, ui.AnchorTop, ui.AnchorBottom).Margin(0, 0, t.Space(1.5), 0)
+	})
+	return offable{Element: e, off: true}
+}
+
+// unlessTip is unless for a button with a tip of its own, which says
+// what it does while it is on: off, it says why in its place.
+func unlessTip(c *ui.Context, e ui.Element, tip, reason string) offable {
+	if reason == "" {
+		return offable{Element: e.Tooltip(tip)}
+	}
+	return unless(c, e, reason)
 }
 
 // unlessItem is unless for the item of a menu.

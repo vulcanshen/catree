@@ -191,7 +191,7 @@ func (a *App) reworkView(c *ui.Context) {
 				if ui.Button(c, locales.DialogCancel()).Clicked() {
 					d.open = false
 				}
-				if unless(ui.PrimaryButton(c, locales.ReworkStart()), problem).Clicked() {
+				if unless(c, ui.PrimaryButton(c, locales.ReworkStart()), problem).Clicked() {
 					a.later(a.submitRework)
 				}
 			})
@@ -287,7 +287,7 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 			d.dragged = ""
 		}
 		move := func(label, tip string, to int) {
-			if unless(ui.Button(rc.Key(label), label).Label(tip).Tooltip(tip), either(why(to < 0, locales.OffTop()), why(to >= len(d.rows), locales.OffBottom()))).Clicked() {
+			if unlessTip(rc, ui.Button(rc.Key(label), label).Label(tip), tip, either(why(to < 0, locales.OffTop()), why(to >= len(d.rows), locales.OffBottom()))).Clicked() {
 				a.later(func() { d.rows[i], d.rows[to] = d.rows[to], d.rows[i] })
 			}
 		}

@@ -193,7 +193,7 @@ func (a *App) historyView(c *ui.Context) {
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.viewBar(c, h.file.path, about, func() {
-			if unless(ui.Button(c, locales.BlameButton()), why(h.file.fresh, locales.OffFresh())).Clicked() {
+			if unless(c, ui.Button(c, locales.BlameButton()), why(h.file.fresh, locales.OffFresh())).Clicked() {
 				a.later(func() { a.showBlame(h.file) })
 			}
 		})

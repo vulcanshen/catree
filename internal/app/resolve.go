@@ -130,7 +130,7 @@ func (a *App) conflictView(c *ui.Context) {
 				ui.Text(c, r.path).Bold().MaxLines(1)
 				ui.Text(c, locales.ConflictProgress(r.picked(), len(r.picks))).FontSize(fs(12)).TextColor(t.TextMuted).MaxLines(1)
 			})
-			if unless(ui.PrimaryButton(c, locales.ConflictSave()), either(why(r.picked() < len(r.picks), locales.OffUnpicked()), why(a.busy, locales.OffBusy()))).Clicked() {
+			if unless(c, ui.PrimaryButton(c, locales.ConflictSave()), either(why(r.picked() < len(r.picks), locales.OffUnpicked()), why(a.busy, locales.OffBusy()))).Clicked() {
 				a.later(a.saveResolved)
 			}
 		})
@@ -191,7 +191,7 @@ func (a *App) conflictBlock(c *ui.Context, b conflict.Block, r *resolving, n int
 			if ui.Button(c, locales.ConflictUseBoth()).Clicked() {
 				*pick, r.typing[n] = conflict.Both, false
 			}
-			if unless(ui.Button(c, locales.ConflictType()), why(typing, locales.OffTyping())).Clicked() {
+			if unless(c, ui.Button(c, locales.ConflictType()), why(typing, locales.OffTyping())).Clicked() {
 				// From what is picked, or both: less to type.
 				from := *pick
 				if from == conflict.None {

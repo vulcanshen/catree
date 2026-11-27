@@ -167,10 +167,10 @@ func (a *App) searchField(c *ui.Context) {
 			count = locales.SearchFound(len(hits))
 		}
 		ui.Text(c, count).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine()
-		if unless(ui.Button(c, "↑").Label(locales.SearchPrevious()).Tooltip(locales.SearchPrevious()), why(len(hits) == 0, locales.OffNoMatch())).Clicked() {
+		if unlessTip(c, ui.Button(c, "↑").Label(locales.SearchPrevious()), locales.SearchPrevious(), why(len(hits) == 0, locales.OffNoMatch())).Clicked() {
 			a.later(func() { a.findFrom(false, false) })
 		}
-		if unless(ui.Button(c, "↓").Label(locales.SearchNext()).Tooltip(locales.SearchNext()), why(len(hits) == 0, locales.OffNoMatch())).Clicked() {
+		if unlessTip(c, ui.Button(c, "↓").Label(locales.SearchNext()), locales.SearchNext(), why(len(hits) == 0, locales.OffNoMatch())).Clicked() {
 			a.later(func() { a.findFrom(true, false) })
 		}
 	}
@@ -267,10 +267,10 @@ func (a *App) finderField(c *ui.Context, f *finder, key, hint string, find func(
 			count = locales.SearchFound(len(hits))
 		}
 		ui.Text(c, count).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine().Shrink(0)
-		if unless(ui.Button(c, "↑").Label(locales.SearchPrevious()).Tooltip(locales.SearchPrevious()), why(len(hits) == 0, locales.OffNoMatch())).Shrink(0).Clicked() {
+		if unlessTip(c, ui.Button(c, "↑").Label(locales.SearchPrevious()), locales.SearchPrevious(), why(len(hits) == 0, locales.OffNoMatch())).Shrink(0).Clicked() {
 			a.later(func() { step(false, false) })
 		}
-		if unless(ui.Button(c, "↓").Label(locales.SearchNext()).Tooltip(locales.SearchNext()), why(len(hits) == 0, locales.OffNoMatch())).Shrink(0).Clicked() {
+		if unlessTip(c, ui.Button(c, "↓").Label(locales.SearchNext()), locales.SearchNext(), why(len(hits) == 0, locales.OffNoMatch())).Shrink(0).Clicked() {
 			a.later(func() { step(true, false) })
 		}
 	}

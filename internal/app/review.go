@@ -214,7 +214,7 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 				if primary {
 					make = ui.PrimaryButton
 				}
-				if unless(make(c, name), either(why(busy, locales.OffBusy()), off)).Clicked() {
+				if unless(c, make(c, name), either(why(busy, locales.OffBusy()), off)).Clicked() {
 					a.later(func() { a.say(v, what) })
 				}
 			}
@@ -496,7 +496,7 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 		if open && a.Accounts.Merge != nil && v.merging {
 			busyButton(c, "merging", locales.ReviewMerging())
 		} else if open && a.Accounts.Merge != nil {
-			merge := unless(ui.PrimaryButton(c, locales.ReviewMerge()), either(
+			merge := unless(c, ui.PrimaryButton(c, locales.ReviewMerge()), either(
 				why(d.Draft, locales.ReviewStillDraft(a.pullKind())), why(d.Denied, locales.ReviewNoRight()),
 				why(d.Merge == forge.MergeConflict, locales.ReviewConflicts(d.Base))))
 			// Off, it opens no menu of the ways to.
@@ -531,7 +531,7 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 			}
 			if v.sending == what {
 				busyButton(c, "saying-"+what, locales.ReviewSending())
-			} else if unless(ui.Button(c, name), either(why(v.sending != "", locales.OffBusy()), off)).Clicked() {
+			} else if unless(c, ui.Button(c, name), either(why(v.sending != "", locales.OffBusy()), off)).Clicked() {
 				a.later(func() { a.say(v, what) })
 			}
 		}
@@ -543,13 +543,13 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 			}
 			if v.changing {
 				busyButton(c, "changing", locales.ReviewChanging())
-			} else if unless(ui.Button(c, name), why(v.merging, locales.OffBusy())).Clicked() {
+			} else if unless(c, ui.Button(c, name), why(v.merging, locales.OffBusy())).Clicked() {
 				a.later(func() { a.setDraft(v, !d.Draft) })
 			}
 		}
 		if ref := a.pullRef(&v.pull); ref != nil && !ref.Head && !v.pull.Fork {
 			name := ref.Name
-			if unless(ui.Button(c, locales.ReviewCheckout()).Tooltip(locales.MenuCheckout(name)), why(a.busy, locales.OffBusy())).Clicked() {
+			if unlessTip(c, ui.Button(c, locales.ReviewCheckout()), locales.MenuCheckout(name), why(a.busy, locales.OffBusy())).Clicked() {
 				if ref.Kind == git.Remote {
 					a.later(func() { a.checkoutRemote(name) })
 				} else {
@@ -884,7 +884,7 @@ func (a *App) draftView(c *ui.Context) {
 					busyButton(c, "opening", locales.Pushing())
 				} else if d.busy {
 					busyButton(c, "opening", locales.DraftOpening(kind))
-				} else if unless(ui.PrimaryButton(c, locales.DraftOpen(kind)), either(why(strings.TrimSpace(d.title) == "", locales.OffNoTitle()), why(d.base == "", locales.OffNoBase()))).Clicked() {
+				} else if unless(c, ui.PrimaryButton(c, locales.DraftOpen(kind)), either(why(strings.TrimSpace(d.title) == "", locales.OffNoTitle()), why(d.base == "", locales.OffNoBase()))).Clicked() {
 					a.later(a.submitPull)
 				}
 			})

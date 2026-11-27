@@ -59,7 +59,7 @@ func (a *App) rewordView(c *ui.Context) {
 				if ui.Button(c, locales.DialogCancel()).Clicked() {
 					d.open = false
 				}
-				if unless(ui.PrimaryButton(c, locales.RewordSave()), why(strings.TrimSpace(d.message) == "", locales.OffNoMessage())).Clicked() {
+				if unless(c, ui.PrimaryButton(c, locales.RewordSave()), why(strings.TrimSpace(d.message) == "", locales.OffNoMessage())).Clicked() {
 					a.later(a.submitReword)
 				}
 			})
