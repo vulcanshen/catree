@@ -214,10 +214,10 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 					if v.lineBusy {
 						busyButton(c, "line-sending", locales.ReviewSending())
-					} else if ui.PrimaryButton(c, locales.ReviewComment()).Disabled(strings.TrimSpace(v.lineIn.text()) == "").Clicked() {
+					} else if unless(ui.PrimaryButton(c, locales.ReviewComment()), why(strings.TrimSpace(v.lineIn.text()) == "", locales.OffEmpty())).Clicked() {
 						a.later(func() { a.sayOnLine(v) })
 					}
-					if ui.Button(c, locales.DialogCancel()).Disabled(v.lineBusy).Clicked() {
+					if unless(ui.Button(c, locales.DialogCancel()), why(v.lineBusy, locales.OffBusy())).Clicked() {
 						a.later(func() { v.at = nil })
 					}
 					ui.Spacer(c)

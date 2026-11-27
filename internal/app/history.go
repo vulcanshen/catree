@@ -35,10 +35,10 @@ func changedFile(e git.StatusEntry) fileAt {
 
 // fileMenu adds to a file's menu what shows where it comes from.
 func (a *App) fileMenu(m *ui.Menu, f fileAt) {
-	if m.Item(locales.MenuFileHistory()).Disabled(f.fresh).Chosen() {
+	if unlessItem(m.Item(locales.MenuFileHistory()), why(f.fresh, locales.OffFresh())).Chosen() {
 		a.later(func() { a.showHistory(f) })
 	}
-	if m.Item(locales.MenuBlame()).Disabled(f.fresh).Chosen() {
+	if unlessItem(m.Item(locales.MenuBlame()), why(f.fresh, locales.OffFresh())).Chosen() {
 		a.later(func() { a.showBlame(f) })
 	}
 }
@@ -193,7 +193,7 @@ func (a *App) historyView(c *ui.Context) {
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.viewBar(c, h.file.path, about, func() {
-			if ui.Button(c, locales.BlameButton()).Disabled(h.file.fresh).Clicked() {
+			if unless(ui.Button(c, locales.BlameButton()), why(h.file.fresh, locales.OffFresh())).Clicked() {
 				a.later(func() { a.showBlame(h.file) })
 			}
 		})

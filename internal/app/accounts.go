@@ -347,12 +347,12 @@ func (a *App) accountSettings(c *ui.Context) {
 					}
 				case !row.known:
 				case row.has:
-					if ui.Button(hc.Key("out"), locales.AccountSignOut()).Disabled(row.busy).Clicked() {
+					if unless(ui.Button(hc.Key("out"), locales.AccountSignOut()), why(row.busy, locales.OffBusy())).Clicked() {
 						a.later(func() { a.signOut(host) })
 					}
 				case a.pastes(host):
 				default:
-					if ui.PrimaryButton(hc.Key("in"), locales.AccountSignIn()).Disabled(row.busy || a.clientID(host) == "").Clicked() {
+					if unless(ui.PrimaryButton(hc.Key("in"), locales.AccountSignIn()), either(why(a.clientID(host) == "", locales.OffNoApp()), why(row.busy, locales.OffBusy()))).Clicked() {
 						a.later(func() { a.signIn(host) })
 					}
 				}
@@ -416,7 +416,7 @@ func (a *App) accountSettings(c *ui.Context) {
 					if pasted {
 						save = ui.PrimaryButton
 					}
-					if save(hc.Key("save"), locales.AccountSave()).Disabled(!pasted || row.busy).Clicked() {
+					if unless(save(hc.Key("save"), locales.AccountSave()), either(why(!pasted, locales.OffNoToken()), why(row.busy, locales.OffBusy()))).Clicked() {
 						a.later(func() { a.saveToken(host) })
 					}
 				})
@@ -441,8 +441,9 @@ func (a *App) accountSettings(c *ui.Context) {
 		host = strings.TrimSuffix(strings.TrimPrefix(host, "https://"), "/")
 		client := strings.TrimSpace(acc.client)
 		name := strings.TrimPrefix(host, "http://")
-		bad := name == "" || strings.ContainsAny(name, "/ ") || slices.Contains(a.hosts(), host)
-		if ui.Button(c, locales.AccountAddHost()).Disabled(bad).Clicked() {
+		bad := either(why(name == "", locales.OffNoHost()), why(strings.ContainsAny(name, "/ "), locales.OffBadHost()),
+			why(slices.Contains(a.hosts(), host), locales.OffHostListed()))
+		if unless(ui.Button(c, locales.AccountAddHost()), bad).Clicked() {
 			kind := forge.GitLab
 			if acc.kind != kinds[0] {
 				kind = forge.GitHub

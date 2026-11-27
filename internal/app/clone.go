@@ -297,7 +297,7 @@ func (s *Shell) cloneView(c *ui.Context, themed *App) {
 			setting(c, locales.CloneInto(), func() {
 				ui.Row(c).Gap(8).FillWidth().AlignItems(ui.Center).Children(func() {
 					ui.TextInput(c.Key("parent"), &d.parent).Label(locales.CloneInto()).Disabled(d.busy).Grow(1).Shrink(1).Basis(0)
-					if ui.Button(c, locales.CloneBrowse()).Disabled(d.busy || s.PickFolder == nil).Clicked() {
+					if unless(ui.Button(c, locales.CloneBrowse()), either(why(d.busy, locales.OffBusy()), why(s.PickFolder == nil, locales.OffUnavailable()))).Clicked() {
 						if picked := s.PickFolder(); picked != "" {
 							d.parent = picked
 						}
@@ -338,7 +338,7 @@ func (s *Shell) cloneView(c *ui.Context, themed *App) {
 				}
 				if d.busy {
 					busyButton(c, "cloning", locales.CloneCloning())
-				} else if ui.PrimaryButton(c, locales.CloneStart()).Disabled(!ready).Clicked() {
+				} else if unless(ui.PrimaryButton(c, locales.CloneStart()), why(!ready, locales.OffCloneNeeds())).Clicked() {
 					s.later(s.clone)
 				}
 			})

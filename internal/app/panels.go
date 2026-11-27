@@ -838,7 +838,7 @@ func (a *App) progressBanner(c *ui.Context) {
 	ui.Column(c).Padding(10, 12).Gap(6).FillWidth().Children(func() {
 		ui.Text(c, title).Bold().TextColor(t.Warning)
 		ui.Text(c, how).FontSize(fs(12)).TextColor(t.TextMuted)
-		if ui.Button(c, abort).Disabled(a.busy).Clicked() {
+		if unless(ui.Button(c, abort), why(a.busy, locales.OffBusy())).Clicked() {
 			a.later(a.abort)
 		}
 	})
@@ -864,7 +864,7 @@ func (a *App) stagingView(c *ui.Context) {
 	// Narrow, the buttons of the headings are a sign, as those of the
 	// files: their words would leave the panel.
 	narrow := false
-	section := func(title, all, sign string, enabled bool, do func()) ui.Element {
+	section := func(title, all, sign, off string, do func()) ui.Element {
 		return ui.Row(c).AlignItems(ui.Center).Padding(6, 8, 6, 12).Gap(6).FillWidth().Children(func() {
 			ui.Text(c, title).FontSize(fs(11)).Bold().TextColor(t.TextMuted).Grow(1).Shrink(1).MaxLines(1)
 			var button ui.Element
@@ -873,7 +873,7 @@ func (a *App) stagingView(c *ui.Context) {
 			} else {
 				button = ui.Button(c, all)
 			}
-			if button.Shrink(0).Disabled(!enabled || a.busy).Clicked() {
+			if unless(button.Shrink(0), either(off, why(a.busy, locales.OffBusy()))).Clicked() {
 				do()
 			}
 		})
@@ -886,11 +886,11 @@ func (a *App) stagingView(c *ui.Context) {
 		a.progressBanner(c)
 		// The menu of the panel, on its heading and where it has no file.
 		discardAll := func(m *ui.Menu) {
-			if m.Item(locales.MenuDiscardAll()).Disabled(len(unstaged) == 0 || a.busy).Chosen() {
+			if unlessItem(m.Item(locales.MenuDiscardAll()), either(why(len(unstaged) == 0, locales.OffNoDiscard()), why(a.busy, locales.OffBusy()))).Chosen() {
 				a.later(func() { a.discard("", nil) })
 			}
 		}
-		section(locales.StagingUnstaged(len(unstaged)), locales.StagingStageAll(), "+", len(unstaged) > 0,
+		section(locales.StagingUnstaged(len(unstaged)), locales.StagingStageAll(), "+", why(len(unstaged) == 0, locales.OffNoUnstaged()),
 			func() { a.change(a.repo.StageAll) }).ContextMenu(discardAll)
 		a.unstaged.Selected = &a.unstagedRow
 		a.unstaged.Key = func(i int) any { return unstaged[i].Path }
@@ -900,7 +900,7 @@ func (a *App) stagingView(c *ui.Context) {
 				Rows(func(row ui.ListRow) {
 					e := unstaged[row.Index]
 					line := a.fileLine(row, e.Unstaged, e.Path, func() {
-						if ui.Button(row.Context, "+").Shrink(0).Label(locales.StagingStage(e.Path)).Disabled(a.busy).Clicked() {
+						if unless(ui.Button(row.Context, "+").Shrink(0).Label(locales.StagingStage(e.Path)), why(a.busy, locales.OffBusy())).Clicked() {
 							a.change(func() error { return a.repo.Stage(e.Path) })
 						}
 					})
@@ -928,7 +928,7 @@ func (a *App) stagingView(c *ui.Context) {
 				})
 		})
 		ui.Divider(c)
-		section(locales.StagingStaged(len(staged)), locales.StagingUnstageAll(), "−", len(staged) > 0,
+		section(locales.StagingStaged(len(staged)), locales.StagingUnstageAll(), "−", why(len(staged) == 0, locales.OffNoStaged()),
 			func() { a.change(a.repo.UnstageAll) })
 		a.staged.Selected = &a.stagedRow
 		a.staged.Key = func(i int) any { return staged[i].Path }
@@ -938,7 +938,7 @@ func (a *App) stagingView(c *ui.Context) {
 				Rows(func(row ui.ListRow) {
 					e := staged[row.Index]
 					line := a.fileLine(row, e.Staged, e.Path, func() {
-						if ui.Button(row.Context, "−").Shrink(0).Label(locales.StagingUnstage(e.Path)).Disabled(a.busy).Clicked() {
+						if unless(ui.Button(row.Context, "−").Shrink(0).Label(locales.StagingUnstage(e.Path)), why(a.busy, locales.OffBusy())).Clicked() {
 							a.change(func() error { return a.repo.Unstage(e.Path) })
 						}
 					})
@@ -951,7 +951,7 @@ func (a *App) stagingView(c *ui.Context) {
 		ui.Divider(c)
 		ui.Column(c).Padding(10, 12, 12, 12).Gap(8).FillWidth().Children(func() {
 			if a.doing.Kind == "rebase" {
-				if ui.PrimaryButton(c, locales.RebaseContinue()).Disabled(!a.canCommit()).FillWidth().Clicked() {
+				if unless(ui.PrimaryButton(c, locales.RebaseContinue()).FillWidth(), a.cannotCommit()).Clicked() {
 					a.later(a.continueRebase)
 				}
 				return
@@ -986,7 +986,7 @@ func (a *App) stagingView(c *ui.Context) {
 			// As large as the button that comments on a request, with
 			// the way to read what is written beside it.
 			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-				if ui.PrimaryButton(c, locales.CommitButton()).Disabled(!a.canCommit()).Clicked() {
+				if unless(ui.PrimaryButton(c, locales.CommitButton()), a.cannotCommit()).Clicked() {
 					a.commit()
 				}
 				ui.Spacer(c)
@@ -1004,10 +1004,10 @@ func (a *App) diffView(c *ui.Context) {
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.viewBar(c, of.path, about, func() {
-			if ui.Button(c, locales.HistoryButton()).Disabled(of.at.fresh).Clicked() {
+			if unless(ui.Button(c, locales.HistoryButton()), why(of.at.fresh, locales.OffFresh())).Clicked() {
 				a.later(func() { a.showHistory(of.at) })
 			}
-			if ui.Button(c, locales.BlameButton()).Disabled(of.at.fresh).Clicked() {
+			if unless(ui.Button(c, locales.BlameButton()), why(of.at.fresh, locales.OffFresh())).Clicked() {
 				a.later(func() { a.showBlame(of.at) })
 			}
 		})

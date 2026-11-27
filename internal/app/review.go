@@ -95,10 +95,16 @@ func (a *App) loadTalk(v *viewing) {
 func (a *App) say(v *viewing, what string) {
 	acc := a.Accounts
 	body := strings.TrimSpace(v.saying.text())
-	if acc == nil || acc.Say == nil || v.sending != "" || body == "" && what != forge.SayApprove && what != forge.SayWithdraw {
+	// An approval, given or taken back, is said beside Merge, away from
+	// what is being written: it sends none of it, and leaves it there.
+	verdict := what == forge.SayApprove || what == forge.SayWithdraw
+	if verdict {
+		body = ""
+	}
+	if acc == nil || acc.Say == nil || v.sending != "" || body == "" && !verdict {
 		return
 	}
-	v.sending, v.sayErr = what, ""
+	v.sending, v.sayErr, v.said = what, "", ""
 	repo, number := a.forge, v.pull.Number
 	a.Go(func() {
 		err := acc.Say(repo, number, what, body)
@@ -109,12 +115,15 @@ func (a *App) say(v *viewing, what string) {
 		}
 		a.Post(func() {
 			v.sending = ""
+			if err != nil && verdict {
+				v.said = a.forgeError(err) // where it was asked
+				return
+			}
 			if err != nil {
 				v.sayErr = a.forgeError(err)
 				return
 			}
-			if what != forge.SayWithdraw {
-				// Taken back, an approval sends nothing of what is written.
+			if !verdict {
 				v.saying.set("")
 				v.reading = false
 			}
@@ -126,6 +135,12 @@ func (a *App) say(v *viewing, what string) {
 			}
 		})
 	})
+}
+
+// noReview is why the account cannot review a request: a review is of
+// what somebody else wrote, once they say it is ready.
+func (a *App) noReview(v *viewing) string {
+	return either(why(a.mine(v.detail.Author), locales.OffOwn(a.pullKind())), why(v.detail.Draft, locales.OffDraft(a.pullKind())))
 }
 
 // talkView is what was written on a request, and where the user writes.
@@ -190,7 +205,7 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 		}
 		empty := strings.TrimSpace(v.saying.text()) == ""
 		ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).FillWidth().Children(func() {
-			button := func(what, name, doing string, primary, off bool) {
+			button := func(what, name, doing string, primary bool, off string) {
 				if v.sending == what {
 					busyButton(c, "saying-"+what, doing)
 					return
@@ -199,7 +214,7 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 				if primary {
 					make = ui.PrimaryButton
 				}
-				if make(c, name).Disabled(busy || off).Clicked() {
+				if unless(make(c, name), either(why(busy, locales.OffBusy()), off)).Clicked() {
 					a.later(func() { a.say(v, what) })
 				}
 			}
@@ -207,21 +222,12 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 				ui.Spacer(c)
 				readButton(c, v.saying, &v.reading)
 			}()
-			button(forge.SayComment, locales.ReviewComment(), locales.ReviewSending(), true, empty)
-			// A review is of what somebody else wrote.
-			if !a.mine(v.detail.Author) && !v.detail.Draft {
-				// Given once, it is taken back from where it was given.
-				given := slices.ContainsFunc(v.detail.Reviews, func(r forge.Review) bool {
-					return r.State == forge.ReviewApproved && a.mine(r.User)
-				})
-				if given {
-					button(forge.SayWithdraw, locales.ReviewWithdraw(), locales.ReviewSending(), false, false)
-				} else {
-					button(forge.SayApprove, locales.ReviewApprove(), locales.ReviewSending(), false, false)
-				}
-				if a.forge.Kind != forge.GitLab {
-					button(forge.SayChanges, locales.ReviewAskChanges(), locales.ReviewSending(), false, empty)
-				}
+			nothing := why(empty, locales.OffEmpty())
+			button(forge.SayComment, locales.ReviewComment(), locales.ReviewSending(), true, nothing)
+			// Asking for changes says which: it is beside what is written.
+			// The approval is beside Merge.
+			if a.forge.Kind != forge.GitLab {
+				button(forge.SayChanges, locales.ReviewAskChanges(), locales.ReviewSending(), false, either(a.noReview(v), nothing))
 			}
 		})
 	})
@@ -490,8 +496,15 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 		if open && a.Accounts.Merge != nil && v.merging {
 			busyButton(c, "merging", locales.ReviewMerging())
 		} else if open && a.Accounts.Merge != nil {
-			merge := ui.PrimaryButton(c, locales.ReviewMerge()).Disabled(v.merging || d.Merge == forge.MergeConflict || d.Draft || d.Denied)
-			merge.PopoverMenuButton(func(m *ui.Menu) {
+			merge := unless(ui.PrimaryButton(c, locales.ReviewMerge()), either(
+				why(d.Draft, locales.ReviewStillDraft(a.pullKind())), why(d.Denied, locales.ReviewNoRight()),
+				why(d.Merge == forge.MergeConflict, locales.ReviewConflicts(d.Base))))
+			// Off, it opens no menu of the ways to.
+			ways := merge.PopoverMenuButton
+			if merge.off {
+				ways = func(func(*ui.Menu), ...ui.PopoverMenuButtonOptions) ui.Element { return merge.Element }
+			}
+			ways(func(m *ui.Menu) {
 				ways := []struct{ how, name string }{
 					{forge.ByMerge, locales.ReviewByMerge()}, {forge.BySquash, locales.ReviewBySquash()}, {forge.ByRebase, locales.ReviewByRebase()},
 				}
@@ -505,6 +518,23 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 				}
 			})
 		}
+		// What the account thinks of it is said beside what is done with
+		// it, from its files as from what was written on it; given once,
+		// it is taken back from where it was given.
+		if open && a.Accounts.Say != nil {
+			given := slices.ContainsFunc(d.Reviews, func(r forge.Review) bool {
+				return r.State == forge.ReviewApproved && a.mine(r.User)
+			})
+			what, name, off := forge.SayApprove, locales.ReviewApprove(), a.noReview(v)
+			if given {
+				what, name, off = forge.SayWithdraw, locales.ReviewWithdraw(), ""
+			}
+			if v.sending == what {
+				busyButton(c, "saying-"+what, locales.ReviewSending())
+			} else if unless(ui.Button(c, name), either(why(v.sending != "", locales.OffBusy()), off)).Clicked() {
+				a.later(func() { a.say(v, what) })
+			}
+		}
 		// A draft is made ready, and back, by who may merge it or wrote it.
 		if open && a.Accounts.SetDraft != nil && (!d.Denied || a.mine(d.Author)) {
 			name := locales.ReviewMakeDraft()
@@ -513,13 +543,13 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 			}
 			if v.changing {
 				busyButton(c, "changing", locales.ReviewChanging())
-			} else if ui.Button(c, name).Disabled(v.merging).Clicked() {
+			} else if unless(ui.Button(c, name), why(v.merging, locales.OffBusy())).Clicked() {
 				a.later(func() { a.setDraft(v, !d.Draft) })
 			}
 		}
 		if ref := a.pullRef(&v.pull); ref != nil && !ref.Head && !v.pull.Fork {
 			name := ref.Name
-			if ui.Button(c, locales.ReviewCheckout()).Tooltip(locales.MenuCheckout(name)).Disabled(a.busy).Clicked() {
+			if unless(ui.Button(c, locales.ReviewCheckout()).Tooltip(locales.MenuCheckout(name)), why(a.busy, locales.OffBusy())).Clicked() {
 				if ref.Kind == git.Remote {
 					a.later(func() { a.checkoutRemote(name) })
 				} else {
@@ -854,7 +884,7 @@ func (a *App) draftView(c *ui.Context) {
 					busyButton(c, "opening", locales.Pushing())
 				} else if d.busy {
 					busyButton(c, "opening", locales.DraftOpening(kind))
-				} else if ui.PrimaryButton(c, locales.DraftOpen(kind)).Disabled(strings.TrimSpace(d.title) == "" || d.base == "").Clicked() {
+				} else if unless(ui.PrimaryButton(c, locales.DraftOpen(kind)), either(why(strings.TrimSpace(d.title) == "", locales.OffNoTitle()), why(d.base == "", locales.OffNoBase()))).Clicked() {
 					a.later(a.submitPull)
 				}
 			})

@@ -257,7 +257,7 @@ func (a *App) branchDialogView(c *ui.Context) {
 				if ui.Button(c, locales.DialogCancel()).Clicked() {
 					d.open = false
 				}
-				if ui.PrimaryButton(c, action).Disabled(strings.TrimSpace(d.name) == "").Clicked() {
+				if unless(ui.PrimaryButton(c, action), why(strings.TrimSpace(d.name) == "", locales.OffNoName())).Clicked() {
 					a.later(a.submitBranch)
 				}
 			})
@@ -269,14 +269,14 @@ func (a *App) branchDialogView(c *ui.Context) {
 // label in the graph.
 func (a *App) branchMenu(m *ui.Menu, ref git.Ref) {
 	name := ref.Name
-	if m.Item(locales.MenuCheckout(name)).Disabled(ref.Head).Chosen() {
+	if unlessItem(m.Item(locales.MenuCheckout(name)), why(ref.Head, locales.OffCheckedOut())).Chosen() {
 		a.later(func() { a.checkout(name) })
 	}
 	// Of this branch alone, checked out or not.
-	if m.Item(locales.MenuPull(name)).Disabled(a.busy || ref.Upstream == "").Chosen() {
+	if unlessItem(m.Item(locales.MenuPull(name)), either(why(ref.Upstream == "", locales.OffNoUpstream()), why(a.busy, locales.OffBusy()))).Chosen() {
 		a.later(func() { a.pullBranch(ref) })
 	}
-	if m.Item(locales.MenuPush(name)).Disabled(a.busy).Chosen() {
+	if unlessItem(m.Item(locales.MenuPush(name)), why(a.busy, locales.OffBusy())).Chosen() {
 		a.later(func() { a.pushBranch(ref) })
 	}
 	m.Separator()
@@ -286,7 +286,7 @@ func (a *App) branchMenu(m *ui.Menu, ref git.Ref) {
 	a.mergeItem(m, name)
 	a.pullItems(m, ref)
 	m.Separator()
-	if m.Item(locales.MenuDelete(name)).Disabled(ref.Head).Chosen() {
+	if unlessItem(m.Item(locales.MenuDelete(name)), why(ref.Head, locales.OffDeleteHead())).Chosen() {
 		a.later(func() { a.deleteBranch(name) })
 	}
 }
@@ -359,10 +359,10 @@ func (a *App) commitMenu(c *ui.Context, m *ui.Menu, cm *git.Commit) {
 	}
 	// A merge has no one change to pick or to revert.
 	one, picked := len(cm.Parents) < 2, *cm
-	if m.Item(locales.MenuCherryPick()).Disabled(!one || hash == a.head).Chosen() {
+	if unlessItem(m.Item(locales.MenuCherryPick()), either(why(!one, locales.OffMergeCommit()), why(hash == a.head, locales.OffIsHead()))).Chosen() {
 		a.later(func() { a.cherryPick(picked) })
 	}
-	if m.Item(locales.MenuRevert()).Disabled(!one).Chosen() {
+	if unlessItem(m.Item(locales.MenuRevert()), why(!one, locales.OffMergeCommit())).Chosen() {
 		a.later(func() { a.revert(picked) })
 	}
 	a.resetMenu(m, picked)

@@ -6295,3 +6295,535 @@ func ReviewWithdraw() string { return In(i18n.Locale()).ReviewWithdraw() }
 func (msgs Messages) ReviewWithdraw() string {
 	return Catalog.Format(msgs.locale, "reviewWithdraw", nil)
 }
+
+// OffBusy says "Wait for what is under way to finish"
+// in the language the app shows.
+//
+// Tooltip of a button or menu item that is disabled while the app is busy
+// with another operation.
+func OffBusy() string { return In(i18n.Locale()).OffBusy() }
+
+// OffBusy says "Wait for what is under way to finish"
+// in the language of msgs.
+//
+// Tooltip of a button or menu item that is disabled while the app is busy
+// with another operation.
+func (msgs Messages) OffBusy() string {
+	return Catalog.Format(msgs.locale, "offBusy", nil)
+}
+
+// OffNoMessage says "Write a commit message first"
+// in the language the app shows.
+//
+// Tooltip of a disabled Commit or Save button: there is no commit message
+// yet.
+func OffNoMessage() string { return In(i18n.Locale()).OffNoMessage() }
+
+// OffNoMessage says "Write a commit message first"
+// in the language of msgs.
+//
+// Tooltip of a disabled Commit or Save button: there is no commit message
+// yet.
+func (msgs Messages) OffNoMessage() string {
+	return Catalog.Format(msgs.locale, "offNoMessage", nil)
+}
+
+// OffNothingStaged says "Stage something to commit first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Commit button: nothing is staged.
+func OffNothingStaged() string { return In(i18n.Locale()).OffNothingStaged() }
+
+// OffNothingStaged says "Stage something to commit first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Commit button: nothing is staged.
+func (msgs Messages) OffNothingStaged() string {
+	return Catalog.Format(msgs.locale, "offNothingStaged", nil)
+}
+
+// OffConflicts says "Resolve the conflicts first"
+// in the language the app shows.
+//
+// Tooltip of a disabled Commit or Continue button: files are still in
+// conflict.
+func OffConflicts() string { return In(i18n.Locale()).OffConflicts() }
+
+// OffConflicts says "Resolve the conflicts first"
+// in the language of msgs.
+//
+// Tooltip of a disabled Commit or Continue button: files are still in
+// conflict.
+func (msgs Messages) OffConflicts() string {
+	return Catalog.Format(msgs.locale, "offConflicts", nil)
+}
+
+// OffEmpty says "Write something first"
+// in the language the app shows.
+//
+// Tooltip of a disabled Comment or Request changes button: the text box is
+// empty.
+func OffEmpty() string { return In(i18n.Locale()).OffEmpty() }
+
+// OffEmpty says "Write something first"
+// in the language of msgs.
+//
+// Tooltip of a disabled Comment or Request changes button: the text box is
+// empty.
+func (msgs Messages) OffEmpty() string {
+	return Catalog.Format(msgs.locale, "offEmpty", nil)
+}
+
+// OffNothingToRead says "Nothing written to preview yet"
+// in the language the app shows.
+//
+// Tooltip of the disabled Preview button: the text box is empty.
+func OffNothingToRead() string { return In(i18n.Locale()).OffNothingToRead() }
+
+// OffNothingToRead says "Nothing written to preview yet"
+// in the language of msgs.
+//
+// Tooltip of the disabled Preview button: the text box is empty.
+func (msgs Messages) OffNothingToRead() string {
+	return Catalog.Format(msgs.locale, "offNothingToRead", nil)
+}
+
+// OffFresh says "This file is in no commit yet, so it has no history"
+// in the language the app shows.
+//
+// Tooltip of the disabled File History and Blame buttons and menu items of
+// a file that was never committed.
+func OffFresh() string { return In(i18n.Locale()).OffFresh() }
+
+// OffFresh says "This file is in no commit yet, so it has no history"
+// in the language of msgs.
+//
+// Tooltip of the disabled File History and Blame buttons and menu items of
+// a file that was never committed.
+func (msgs Messages) OffFresh() string {
+	return Catalog.Format(msgs.locale, "offFresh", nil)
+}
+
+// OffNoMatch says "No matches"
+// in the language the app shows.
+//
+// Tooltip of the disabled previous and next buttons of a search that found
+// nothing.
+func OffNoMatch() string { return In(i18n.Locale()).OffNoMatch() }
+
+// OffNoMatch says "No matches"
+// in the language of msgs.
+//
+// Tooltip of the disabled previous and next buttons of a search that found
+// nothing.
+func (msgs Messages) OffNoMatch() string {
+	return Catalog.Format(msgs.locale, "offNoMatch", nil)
+}
+
+// OffNoUnstaged says "Nothing to stage"
+// in the language the app shows.
+//
+// Tooltip of the disabled Stage all button.
+func OffNoUnstaged() string { return In(i18n.Locale()).OffNoUnstaged() }
+
+// OffNoUnstaged says "Nothing to stage"
+// in the language of msgs.
+//
+// Tooltip of the disabled Stage all button.
+func (msgs Messages) OffNoUnstaged() string {
+	return Catalog.Format(msgs.locale, "offNoUnstaged", nil)
+}
+
+// OffNoStaged says "Nothing to unstage"
+// in the language the app shows.
+//
+// Tooltip of the disabled Unstage all button.
+func OffNoStaged() string { return In(i18n.Locale()).OffNoStaged() }
+
+// OffNoStaged says "Nothing to unstage"
+// in the language of msgs.
+//
+// Tooltip of the disabled Unstage all button.
+func (msgs Messages) OffNoStaged() string {
+	return Catalog.Format(msgs.locale, "offNoStaged", nil)
+}
+
+// OffNoDiscard says "No changes to discard"
+// in the language the app shows.
+//
+// Tooltip of the disabled Discard all menu item.
+func OffNoDiscard() string { return In(i18n.Locale()).OffNoDiscard() }
+
+// OffNoDiscard says "No changes to discard"
+// in the language of msgs.
+//
+// Tooltip of the disabled Discard all menu item.
+func (msgs Messages) OffNoDiscard() string {
+	return Catalog.Format(msgs.locale, "offNoDiscard", nil)
+}
+
+// OffNoChanges says "No changes to stash"
+// in the language the app shows.
+//
+// Tooltip of the disabled Stash button.
+func OffNoChanges() string { return In(i18n.Locale()).OffNoChanges() }
+
+// OffNoChanges says "No changes to stash"
+// in the language of msgs.
+//
+// Tooltip of the disabled Stash button.
+func (msgs Messages) OffNoChanges() string {
+	return Catalog.Format(msgs.locale, "offNoChanges", nil)
+}
+
+// OffNoStash says "No stash to pop"
+// in the language the app shows.
+//
+// Tooltip of the disabled Pop button.
+func OffNoStash() string { return In(i18n.Locale()).OffNoStash() }
+
+// OffNoStash says "No stash to pop"
+// in the language of msgs.
+//
+// Tooltip of the disabled Pop button.
+func (msgs Messages) OffNoStash() string {
+	return Catalog.Format(msgs.locale, "offNoStash", nil)
+}
+
+// OffUnderWay says "Finish or abort the {kind} under way first"
+// in the language the app shows.
+//
+// Tooltip of a button disabled in the middle of an operation. {kind} is
+// merge, rebase, cherry-pick or revert, as git names it.
+func OffUnderWay(kind string) string { return In(i18n.Locale()).OffUnderWay(kind) }
+
+// OffUnderWay says "Finish or abort the {kind} under way first"
+// in the language of msgs.
+//
+// Tooltip of a button disabled in the middle of an operation. {kind} is
+// merge, rebase, cherry-pick or revert, as git names it.
+func (msgs Messages) OffUnderWay(kind string) string {
+	return Catalog.Format(msgs.locale, "offUnderWay", map[string]any{"kind": kind})
+}
+
+// OffCloneNeeds says "Fill in the address, the folder and the name first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Clone button of the clone dialog.
+func OffCloneNeeds() string { return In(i18n.Locale()).OffCloneNeeds() }
+
+// OffCloneNeeds says "Fill in the address, the folder and the name first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Clone button of the clone dialog.
+func (msgs Messages) OffCloneNeeds() string {
+	return Catalog.Format(msgs.locale, "offCloneNeeds", nil)
+}
+
+// OffUnavailable says "Not available on this system"
+// in the language the app shows.
+//
+// Tooltip of a button disabled because the system lacks what it needs.
+func OffUnavailable() string { return In(i18n.Locale()).OffUnavailable() }
+
+// OffUnavailable says "Not available on this system"
+// in the language of msgs.
+//
+// Tooltip of a button disabled because the system lacks what it needs.
+func (msgs Messages) OffUnavailable() string {
+	return Catalog.Format(msgs.locale, "offUnavailable", nil)
+}
+
+// OffNoName says "Give it a name first"
+// in the language the app shows.
+//
+// Tooltip of the disabled confirm button of the dialog that names a branch
+// or a tag.
+func OffNoName() string { return In(i18n.Locale()).OffNoName() }
+
+// OffNoName says "Give it a name first"
+// in the language of msgs.
+//
+// Tooltip of the disabled confirm button of the dialog that names a branch
+// or a tag.
+func (msgs Messages) OffNoName() string {
+	return Catalog.Format(msgs.locale, "offNoName", nil)
+}
+
+// OffTop says "Already at the top"
+// in the language the app shows.
+//
+// Tooltip of the disabled move-up button of a row.
+func OffTop() string { return In(i18n.Locale()).OffTop() }
+
+// OffTop says "Already at the top"
+// in the language of msgs.
+//
+// Tooltip of the disabled move-up button of a row.
+func (msgs Messages) OffTop() string {
+	return Catalog.Format(msgs.locale, "offTop", nil)
+}
+
+// OffBottom says "Already at the bottom"
+// in the language the app shows.
+//
+// Tooltip of the disabled move-down button of a row.
+func OffBottom() string { return In(i18n.Locale()).OffBottom() }
+
+// OffBottom says "Already at the bottom"
+// in the language of msgs.
+//
+// Tooltip of the disabled move-down button of a row.
+func (msgs Messages) OffBottom() string {
+	return Catalog.Format(msgs.locale, "offBottom", nil)
+}
+
+// OffOwn says "You opened this {kind}: its review is somebody else's to give"
+// in the language the app shows.
+//
+// Tooltip of the disabled Approve and Request changes buttons on the user's
+// own PR or MR. {kind} is PR or MR.
+func OffOwn(kind string) string { return In(i18n.Locale()).OffOwn(kind) }
+
+// OffOwn says "You opened this {kind}: its review is somebody else's to give"
+// in the language of msgs.
+//
+// Tooltip of the disabled Approve and Request changes buttons on the user's
+// own PR or MR. {kind} is PR or MR.
+func (msgs Messages) OffOwn(kind string) string {
+	return Catalog.Format(msgs.locale, "offOwn", map[string]any{"kind": kind})
+}
+
+// OffDraft says "This {kind} is still a draft: mark it as ready first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Approve and Request changes buttons on a draft.
+// {kind} is PR or MR.
+func OffDraft(kind string) string { return In(i18n.Locale()).OffDraft(kind) }
+
+// OffDraft says "This {kind} is still a draft: mark it as ready first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Approve and Request changes buttons on a draft.
+// {kind} is PR or MR.
+func (msgs Messages) OffDraft(kind string) string {
+	return Catalog.Format(msgs.locale, "offDraft", map[string]any{"kind": kind})
+}
+
+// OffNoTitle says "Give it a title first"
+// in the language the app shows.
+//
+// Tooltip of the disabled button that opens a PR or MR: it has no title.
+func OffNoTitle() string { return In(i18n.Locale()).OffNoTitle() }
+
+// OffNoTitle says "Give it a title first"
+// in the language of msgs.
+//
+// Tooltip of the disabled button that opens a PR or MR: it has no title.
+func (msgs Messages) OffNoTitle() string {
+	return Catalog.Format(msgs.locale, "offNoTitle", nil)
+}
+
+// OffNoBase says "Choose the branch to merge into first"
+// in the language the app shows.
+//
+// Tooltip of the disabled button that opens a PR or MR: no base branch is
+// chosen.
+func OffNoBase() string { return In(i18n.Locale()).OffNoBase() }
+
+// OffNoBase says "Choose the branch to merge into first"
+// in the language of msgs.
+//
+// Tooltip of the disabled button that opens a PR or MR: no base branch is
+// chosen.
+func (msgs Messages) OffNoBase() string {
+	return Catalog.Format(msgs.locale, "offNoBase", nil)
+}
+
+// OffUnpicked says "Choose what to keep for every conflict first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Save button of the conflict screen.
+func OffUnpicked() string { return In(i18n.Locale()).OffUnpicked() }
+
+// OffUnpicked says "Choose what to keep for every conflict first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Save button of the conflict screen.
+func (msgs Messages) OffUnpicked() string {
+	return Catalog.Format(msgs.locale, "offUnpicked", nil)
+}
+
+// OffTyping says "You are already typing this one"
+// in the language the app shows.
+//
+// Tooltip of the disabled Type button of a conflict that is already being
+// typed.
+func OffTyping() string { return In(i18n.Locale()).OffTyping() }
+
+// OffTyping says "You are already typing this one"
+// in the language of msgs.
+//
+// Tooltip of the disabled Type button of a conflict that is already being
+// typed.
+func (msgs Messages) OffTyping() string {
+	return Catalog.Format(msgs.locale, "offTyping", nil)
+}
+
+// OffNoApp says "This build of Catree is not registered with this host"
+// in the language the app shows.
+//
+// Tooltip of the disabled Sign in button of a host the build has no
+// application ID for.
+func OffNoApp() string { return In(i18n.Locale()).OffNoApp() }
+
+// OffNoApp says "This build of Catree is not registered with this host"
+// in the language of msgs.
+//
+// Tooltip of the disabled Sign in button of a host the build has no
+// application ID for.
+func (msgs Messages) OffNoApp() string {
+	return Catalog.Format(msgs.locale, "offNoApp", nil)
+}
+
+// OffNoToken says "Paste a token first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Save button beside the token field.
+func OffNoToken() string { return In(i18n.Locale()).OffNoToken() }
+
+// OffNoToken says "Paste a token first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Save button beside the token field.
+func (msgs Messages) OffNoToken() string {
+	return Catalog.Format(msgs.locale, "offNoToken", nil)
+}
+
+// OffNoHost says "Type the address of the host first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Add host button: the field is empty.
+func OffNoHost() string { return In(i18n.Locale()).OffNoHost() }
+
+// OffNoHost says "Type the address of the host first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Add host button: the field is empty.
+func (msgs Messages) OffNoHost() string {
+	return Catalog.Format(msgs.locale, "offNoHost", nil)
+}
+
+// OffBadHost says "Only the address of the host: no path and no spaces"
+// in the language the app shows.
+//
+// Tooltip of the disabled Add host button: what is typed is not an address.
+func OffBadHost() string { return In(i18n.Locale()).OffBadHost() }
+
+// OffBadHost says "Only the address of the host: no path and no spaces"
+// in the language of msgs.
+//
+// Tooltip of the disabled Add host button: what is typed is not an address.
+func (msgs Messages) OffBadHost() string {
+	return Catalog.Format(msgs.locale, "offBadHost", nil)
+}
+
+// OffHostListed says "This host is already listed"
+// in the language the app shows.
+//
+// Tooltip of the disabled Add host button.
+func OffHostListed() string { return In(i18n.Locale()).OffHostListed() }
+
+// OffHostListed says "This host is already listed"
+// in the language of msgs.
+//
+// Tooltip of the disabled Add host button.
+func (msgs Messages) OffHostListed() string {
+	return Catalog.Format(msgs.locale, "offHostListed", nil)
+}
+
+// OffCheckedOut says "Already checked out"
+// in the language the app shows.
+//
+// Tooltip of the disabled Check out menu item of the current branch.
+func OffCheckedOut() string { return In(i18n.Locale()).OffCheckedOut() }
+
+// OffCheckedOut says "Already checked out"
+// in the language of msgs.
+//
+// Tooltip of the disabled Check out menu item of the current branch.
+func (msgs Messages) OffCheckedOut() string {
+	return Catalog.Format(msgs.locale, "offCheckedOut", nil)
+}
+
+// OffNoUpstream says "This branch follows no branch of a remote"
+// in the language the app shows.
+//
+// Tooltip of the disabled Pull menu item of a branch without an upstream.
+func OffNoUpstream() string { return In(i18n.Locale()).OffNoUpstream() }
+
+// OffNoUpstream says "This branch follows no branch of a remote"
+// in the language of msgs.
+//
+// Tooltip of the disabled Pull menu item of a branch without an upstream.
+func (msgs Messages) OffNoUpstream() string {
+	return Catalog.Format(msgs.locale, "offNoUpstream", nil)
+}
+
+// OffDeleteHead says "Check out another branch first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Delete menu item of the current branch.
+func OffDeleteHead() string { return In(i18n.Locale()).OffDeleteHead() }
+
+// OffDeleteHead says "Check out another branch first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Delete menu item of the current branch.
+func (msgs Messages) OffDeleteHead() string {
+	return Catalog.Format(msgs.locale, "offDeleteHead", nil)
+}
+
+// OffMergeCommit says "A merge commit has no single change to pick or revert"
+// in the language the app shows.
+//
+// Tooltip of the disabled Cherry-pick and Revert menu items of a merge
+// commit.
+func OffMergeCommit() string { return In(i18n.Locale()).OffMergeCommit() }
+
+// OffMergeCommit says "A merge commit has no single change to pick or revert"
+// in the language of msgs.
+//
+// Tooltip of the disabled Cherry-pick and Revert menu items of a merge
+// commit.
+func (msgs Messages) OffMergeCommit() string {
+	return Catalog.Format(msgs.locale, "offMergeCommit", nil)
+}
+
+// OffIsHead says "This is the commit you are on"
+// in the language the app shows.
+//
+// Tooltip of the disabled Cherry-pick menu item of the current commit.
+func OffIsHead() string { return In(i18n.Locale()).OffIsHead() }
+
+// OffIsHead says "This is the commit you are on"
+// in the language of msgs.
+//
+// Tooltip of the disabled Cherry-pick menu item of the current commit.
+func (msgs Messages) OffIsHead() string {
+	return Catalog.Format(msgs.locale, "offIsHead", nil)
+}
+
+// OffOnlyTab says "This is the only tab"
+// in the language the app shows.
+//
+// Tooltip of the disabled Close other tabs menu item.
+func OffOnlyTab() string { return In(i18n.Locale()).OffOnlyTab() }
+
+// OffOnlyTab says "This is the only tab"
+// in the language of msgs.
+//
+// Tooltip of the disabled Close other tabs menu item.
+func (msgs Messages) OffOnlyTab() string {
+	return Catalog.Format(msgs.locale, "offOnlyTab", nil)
+}

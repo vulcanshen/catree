@@ -1957,5 +1957,149 @@
   "reviewWithdraw": "Withdraw approval",
   "@reviewWithdraw": {
     "description": "Button shown in place of Approve once the signed-in user has approved the pull request: it takes the approval back."
+  },
+  "offBusy": "Wait for what is under way to finish",
+  "@offBusy": {
+    "description": "Tooltip of a button or menu item that is disabled while the app is busy with another operation."
+  },
+  "offNoMessage": "Write a commit message first",
+  "@offNoMessage": {
+    "description": "Tooltip of a disabled Commit or Save button: there is no commit message yet."
+  },
+  "offNothingStaged": "Stage something to commit first",
+  "@offNothingStaged": {
+    "description": "Tooltip of the disabled Commit button: nothing is staged."
+  },
+  "offConflicts": "Resolve the conflicts first",
+  "@offConflicts": {
+    "description": "Tooltip of a disabled Commit or Continue button: files are still in conflict."
+  },
+  "offEmpty": "Write something first",
+  "@offEmpty": {
+    "description": "Tooltip of a disabled Comment or Request changes button: the text box is empty."
+  },
+  "offNothingToRead": "Nothing written to preview yet",
+  "@offNothingToRead": {
+    "description": "Tooltip of the disabled Preview button: the text box is empty."
+  },
+  "offFresh": "This file is in no commit yet, so it has no history",
+  "@offFresh": {
+    "description": "Tooltip of the disabled File History and Blame buttons and menu items of a file that was never committed."
+  },
+  "offNoMatch": "No matches",
+  "@offNoMatch": {
+    "description": "Tooltip of the disabled previous and next buttons of a search that found nothing."
+  },
+  "offNoUnstaged": "Nothing to stage",
+  "@offNoUnstaged": {
+    "description": "Tooltip of the disabled Stage all button."
+  },
+  "offNoStaged": "Nothing to unstage",
+  "@offNoStaged": {
+    "description": "Tooltip of the disabled Unstage all button."
+  },
+  "offNoDiscard": "No changes to discard",
+  "@offNoDiscard": {
+    "description": "Tooltip of the disabled Discard all menu item."
+  },
+  "offNoChanges": "No changes to stash",
+  "@offNoChanges": {
+    "description": "Tooltip of the disabled Stash button."
+  },
+  "offNoStash": "No stash to pop",
+  "@offNoStash": {
+    "description": "Tooltip of the disabled Pop button."
+  },
+  "offUnderWay": "Finish or abort the {kind} under way first",
+  "@offUnderWay": {
+    "description": "Tooltip of a button disabled in the middle of an operation. {kind} is merge, rebase, cherry-pick or revert, as git names it."
+  },
+  "offCloneNeeds": "Fill in the address, the folder and the name first",
+  "@offCloneNeeds": {
+    "description": "Tooltip of the disabled Clone button of the clone dialog."
+  },
+  "offUnavailable": "Not available on this system",
+  "@offUnavailable": {
+    "description": "Tooltip of a button disabled because the system lacks what it needs."
+  },
+  "offNoName": "Give it a name first",
+  "@offNoName": {
+    "description": "Tooltip of the disabled confirm button of the dialog that names a branch or a tag."
+  },
+  "offTop": "Already at the top",
+  "@offTop": {
+    "description": "Tooltip of the disabled move-up button of a row."
+  },
+  "offBottom": "Already at the bottom",
+  "@offBottom": {
+    "description": "Tooltip of the disabled move-down button of a row."
+  },
+  "offOwn": "You opened this {kind}: its review is somebody else's to give",
+  "@offOwn": {
+    "description": "Tooltip of the disabled Approve and Request changes buttons on the user's own PR or MR. {kind} is PR or MR."
+  },
+  "offDraft": "This {kind} is still a draft: mark it as ready first",
+  "@offDraft": {
+    "description": "Tooltip of the disabled Approve and Request changes buttons on a draft. {kind} is PR or MR."
+  },
+  "offNoTitle": "Give it a title first",
+  "@offNoTitle": {
+    "description": "Tooltip of the disabled button that opens a PR or MR: it has no title."
+  },
+  "offNoBase": "Choose the branch to merge into first",
+  "@offNoBase": {
+    "description": "Tooltip of the disabled button that opens a PR or MR: no base branch is chosen."
+  },
+  "offUnpicked": "Choose what to keep for every conflict first",
+  "@offUnpicked": {
+    "description": "Tooltip of the disabled Save button of the conflict screen."
+  },
+  "offTyping": "You are already typing this one",
+  "@offTyping": {
+    "description": "Tooltip of the disabled Type button of a conflict that is already being typed."
+  },
+  "offNoApp": "This build of Catree is not registered with this host",
+  "@offNoApp": {
+    "description": "Tooltip of the disabled Sign in button of a host the build has no application ID for."
+  },
+  "offNoToken": "Paste a token first",
+  "@offNoToken": {
+    "description": "Tooltip of the disabled Save button beside the token field."
+  },
+  "offNoHost": "Type the address of the host first",
+  "@offNoHost": {
+    "description": "Tooltip of the disabled Add host button: the field is empty."
+  },
+  "offBadHost": "Only the address of the host: no path and no spaces",
+  "@offBadHost": {
+    "description": "Tooltip of the disabled Add host button: what is typed is not an address."
+  },
+  "offHostListed": "This host is already listed",
+  "@offHostListed": {
+    "description": "Tooltip of the disabled Add host button."
+  },
+  "offCheckedOut": "Already checked out",
+  "@offCheckedOut": {
+    "description": "Tooltip of the disabled Check out menu item of the current branch."
+  },
+  "offNoUpstream": "This branch follows no branch of a remote",
+  "@offNoUpstream": {
+    "description": "Tooltip of the disabled Pull menu item of a branch without an upstream."
+  },
+  "offDeleteHead": "Check out another branch first",
+  "@offDeleteHead": {
+    "description": "Tooltip of the disabled Delete menu item of the current branch."
+  },
+  "offMergeCommit": "A merge commit has no single change to pick or revert",
+  "@offMergeCommit": {
+    "description": "Tooltip of the disabled Cherry-pick and Revert menu items of a merge commit."
+  },
+  "offIsHead": "This is the commit you are on",
+  "@offIsHead": {
+    "description": "Tooltip of the disabled Cherry-pick menu item of the current commit."
+  },
+  "offOnlyTab": "This is the only tab",
+  "@offOnlyTab": {
+    "description": "Tooltip of the disabled Close other tabs menu item."
   }
 }

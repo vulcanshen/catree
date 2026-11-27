@@ -80,7 +80,7 @@ func readButton(c *ui.Context, w *writer, reading *bool) {
 	if *reading {
 		name = locales.PreviewEdit()
 	}
-	if ui.Button(c, name).Disabled(strings.TrimSpace(w.text()) == "").Clicked() {
+	if unless(ui.Button(c, name), why(strings.TrimSpace(w.text()) == "", locales.OffNothingToRead())).Clicked() {
 		*reading = !*reading
 	}
 }

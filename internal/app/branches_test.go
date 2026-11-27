@@ -548,7 +548,7 @@ func TestARequestInTheApp(t *testing.T) {
 	if a.viewing != v {
 		v = a.viewing
 	}
-	if approved || sent[len(sent)-1] != "withdraw #12: kept" || v.saying.text() != "kept" {
+	if approved || sent[len(sent)-1] != "withdraw #12: " || v.saying.text() != "kept" {
 		t.Errorf("taken back: %v, %q, writing %q", approved, sent, v.saying.text())
 	}
 	wantTexts(t, tt, locales.ReviewApprove())
@@ -565,7 +565,20 @@ func TestARequestInTheApp(t *testing.T) {
 	}
 	click(t, tt, locales.ReviewTabFiles())
 	tt.Frame()
-	wantTexts(t, tt, "remote.txt")
+	// The approval is beside Merge, over the files as over the talk; on a
+	// request of the account it is off, and says why under the pointer.
+	wantTexts(t, tt, "remote.txt", locales.ReviewWithdraw())
+	if got, want := a.noReview(v), ""; got != want {
+		t.Errorf("the request of another cannot be reviewed: %q", got)
+	}
+	approved, v.detail.Reviews, v.detail.Author = false, nil, "me"
+	tt.Frame()
+	if tt.Click(locales.ReviewApprove()) == nil && approved {
+		t.Error("the account approved what it asked for itself")
+	}
+	wantTip(t, tt, locales.ReviewApprove(), locales.OffOwn("PR"))
+	v.detail.Author = "ada"
+	tt.Frame()
 
 	// What was written on the lines of a file shows under them, in the
 	// diff of the file, and is answered there; a line nobody wrote on is

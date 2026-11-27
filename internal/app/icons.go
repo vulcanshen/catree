@@ -83,8 +83,12 @@ const (
 	moveUp   = "up"   // up and back, as the arrow of a push
 )
 
-func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled bool, moving ...string) bool {
-	return tool(c, icon, label, tooltip, enabled, false, "", moving...)
+func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip, off string, moving ...string) bool {
+	// Off, it says why in place of what it would do.
+	if off != "" {
+		tooltip = off
+	}
+	return tool(c, icon, label, tooltip, off == "", false, "", moving...)
 }
 
 // screenButton is a button of the toolbar that shows a screen in place

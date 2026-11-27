@@ -272,7 +272,7 @@ func (s *Shell) tabMenu(m *ui.Menu, c *ui.Context, i int) {
 	if m.Item(locales.TabCloseThis()).Chosen() {
 		s.later(func() { s.Close(i) })
 	}
-	if m.Item(locales.TabCloseOthers()).Disabled(len(s.tabs) < 2).Chosen() {
+	if unlessItem(m.Item(locales.TabCloseOthers()), why(len(s.tabs) < 2, locales.OffOnlyTab())).Chosen() {
 		s.later(func() {
 			s.tabs, s.active = []*App{s.tabs[i]}, 0
 			s.remember()

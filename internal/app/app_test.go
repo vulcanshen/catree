@@ -42,6 +42,23 @@ func click(t *testing.T, tt *ui.Tester, text string) {
 	tt.Frame()
 }
 
+// wantTip rests the pointer on what says text, and wants tip shown.
+func wantTip(t *testing.T, tt *ui.Tester, text, tip string) {
+	t.Helper()
+	r, ok := tt.Find(text)
+	if !ok {
+		t.Fatalf("%q is not shown: %q", text, tt.Texts())
+	}
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Advance(2 * time.Second)
+	tt.Frame()
+	if tip != "" && !tt.HasText(tip) {
+		t.Errorf("resting on %q does not say %q: %q", text, tip, tt.Texts())
+	}
+	tt.Move(0, 0)
+	tt.Frame()
+}
+
 func wantTexts(t *testing.T, tt *ui.Tester, texts ...string) {
 	t.Helper()
 	for _, s := range texts {

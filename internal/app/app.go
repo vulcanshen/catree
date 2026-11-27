@@ -808,21 +808,41 @@ func (a *App) change(do func() error) {
 
 // canCommit reports whether something is staged and the message says
 // something.
-func (a *App) canCommit() bool {
-	if a.doing.Kind == "rebase" {
-		return !a.busy && a.conflicts() == 0
-	}
-	if a.busy || strings.TrimSpace(a.message) == "" || a.conflicts() > 0 {
-		return false
+func (a *App) canCommit() bool { return a.cannotCommit() == "" }
+
+// cannotCommit is why there is nothing to commit yet, said to the user,
+// and nothing while there is.
+func (a *App) cannotCommit() string {
+	switch {
+	case a.busy:
+		return locales.OffBusy()
+	case a.conflicts() > 0:
+		return locales.OffConflicts()
+	case a.doing.Kind == "rebase":
+		return ""
+	case strings.TrimSpace(a.message) == "":
+		return locales.OffNoMessage()
 	}
 	for _, e := range a.status {
 		if e.Staged != 0 {
-			return true
+			return ""
 		}
 	}
 	// What is under way is concluded by a commit, even one of nothing;
 	// amending may change the message alone.
-	return a.doing.Kind != "" || (a.amend && a.head != "")
+	if a.doing.Kind != "" || (a.amend && a.head != "") {
+		return ""
+	}
+	return locales.OffNothingStaged()
+}
+
+// held is why nothing new is started: something runs, or a merge, a
+// rebase or the like waits to be concluded or given up.
+func (a *App) held() string {
+	if a.busy {
+		return locales.OffBusy()
+	}
+	return why(a.doing.Kind != "", locales.OffUnderWay(a.doing.Kind))
 }
 
 // conflicts counts the files still in conflict.
@@ -1034,29 +1054,28 @@ func (a *App) toolbar(c *ui.Context) {
 			redo = locales.RedoTooltip(describe(next))
 		}
 		// Not in the middle of a merge: it is concluded or given up first.
-		free := !a.busy && a.doing.Kind == ""
-		if toolButton(c, iconUndo, locales.UndoButton(), undo, last != nil && free) {
+		if toolButton(c, iconUndo, locales.UndoButton(), undo, either(why(last == nil, undo), a.held())) {
 			a.Undo()
 		}
-		if toolButton(c, iconRedo, locales.RedoButton(), redo, next != nil && free) {
+		if toolButton(c, iconRedo, locales.RedoButton(), redo, either(why(next == nil, redo), a.held())) {
 			a.Redo()
 		}
 		ui.Divider(c).Vertical()
-		if toolButton(c, iconFetch, locales.FetchButton(), locales.FetchTooltip(), !a.busy, a.moving(locales.Fetching(), moveTurn)) {
+		if toolButton(c, iconFetch, locales.FetchButton(), locales.FetchTooltip(), why(a.busy, locales.OffBusy()), a.moving(locales.Fetching(), moveTurn)) {
 			a.fetch()
 		}
-		if toolButton(c, iconPull, locales.PullButton(), locales.PullTooltip(), !a.busy, a.moving(locales.Pulling(), moveDown)) {
+		if toolButton(c, iconPull, locales.PullButton(), locales.PullTooltip(), why(a.busy, locales.OffBusy()), a.moving(locales.Pulling(), moveDown)) {
 			a.pull()
 		}
-		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), !a.busy, a.moving(locales.Pushing(), moveUp)) {
+		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), why(a.busy, locales.OffBusy()), a.moving(locales.Pushing(), moveUp)) {
 			a.push()
 		}
 		ui.Divider(c).Vertical()
-		if toolButton(c, iconStash, locales.StashButton(), locales.StashTooltip(), a.wip && free) {
+		if toolButton(c, iconStash, locales.StashButton(), locales.StashTooltip(), either(why(!a.wip, locales.OffNoChanges()), a.held())) {
 			a.stash()
 		}
 		last := a.lastStash()
-		if toolButton(c, iconPop, locales.PopButton(), locales.PopTooltip(), last != "" && !a.busy) {
+		if toolButton(c, iconPop, locales.PopButton(), locales.PopTooltip(), either(why(last == "", locales.OffNoStash()), why(a.busy, locales.OffBusy()))) {
 			a.popStash(last)
 		}
 		ui.Divider(c).Vertical()
@@ -1084,10 +1103,10 @@ func (a *App) toolbar(c *ui.Context) {
 		} else {
 			ui.Spacer(c)
 		}
-		if toolButton(c, iconCommands, locales.PaletteButton(), locales.PaletteTooltip(), true) {
+		if toolButton(c, iconCommands, locales.PaletteButton(), locales.PaletteTooltip(), "") {
 			a.openPalette()
 		}
-		if toolButton(c, iconTerminal, locales.TerminalButton(), locales.TerminalTooltip(), true) {
+		if toolButton(c, iconTerminal, locales.TerminalButton(), locales.TerminalTooltip(), "") {
 			a.later(a.toggleTerminal)
 		}
 	})
