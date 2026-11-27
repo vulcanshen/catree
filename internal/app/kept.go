@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/oplog"
 )
 
@@ -16,6 +17,10 @@ type kept struct {
 	// were picked, and Base the one the others are compared with.
 	Compare []string `json:"compare,omitempty"`
 	Base    string   `json:"base,omitempty"`
+	// Hidden are the refs whose lines the graph leaves out, and Solo
+	// those it shows alone: by the names git knows them by.
+	Hidden []string `json:"hidden,omitempty"`
+	Solo   []string `json:"solo,omitempty"`
 }
 
 // keptPath is the file it is kept in, "" for a repository that has no
@@ -49,7 +54,36 @@ func (a *App) recall() {
 		}
 	}
 	cmp.base = k.Base
+	// The refs gone since are forgotten once the refs are read.
+	a.hidden, a.solo = map[string]bool{}, map[string]bool{}
+	for _, ref := range k.Hidden {
+		a.hidden[ref] = true
+	}
+	for _, ref := range k.Solo {
+		a.solo[ref] = true
+	}
 	a.comparePicked() // the base is one of those left
+}
+
+// forget drops the refs hidden or shown alone that the repository no
+// longer has, deleted since: a name left there would hide, or show alone,
+// a branch made later under it.
+func (a *App) forget(refs []git.Ref) {
+	if len(a.hidden) == 0 && len(a.solo) == 0 {
+		return
+	}
+	have := map[string]bool{}
+	for _, ref := range refs {
+		have[ref.Full()] = true
+	}
+	for _, set := range []map[string]bool{a.hidden, a.solo} {
+		for name := range set {
+			if !have[name] {
+				delete(set, name)
+			}
+		}
+	}
+	a.keep()
 }
 
 // keep writes what is to be remembered, when it changed. It makes the
@@ -59,12 +93,12 @@ func (a *App) keep() {
 	if path == "" {
 		return
 	}
-	k := kept{Compare: a.compare.picked, Base: a.compare.base}
+	k := kept{Compare: a.compare.picked, Base: a.compare.base, Hidden: keys(a.hidden), Solo: keys(a.solo)}
 	data, err := json.MarshalIndent(k, "", "\t")
 	if err != nil || string(data) == a.keptAs {
 		return
 	}
-	if len(k.Compare) == 0 && !exists(path) {
+	if len(k.Compare)+len(k.Hidden)+len(k.Solo) == 0 && !exists(path) {
 		return // nothing kept, and nothing to keep
 	}
 	dir := filepath.Dir(path)

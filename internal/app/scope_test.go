@@ -147,3 +147,55 @@ func TestRefsHiddenAndShownAlone(t *testing.T) {
 		t.Errorf("all shown again: %v", a.solo)
 	}
 }
+
+// What the graph hides, and what it shows alone, is remembered from one
+// time the repository is open to the next; a branch deleted since is
+// forgotten, and the graph shows what is left.
+func TestHiddenRefsAreKept(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("checkout", "-q", "-b", "aside", "feature")
+	s.Commit("Go aside", "aside.txt", "a")
+	s.Git("checkout", "-q", "main")
+	a, tt := open(t, s)
+	has := func(a *App, subject string) bool {
+		for _, cm := range a.commits {
+			if cm.Subject == subject {
+				return true
+			}
+		}
+		return false
+	}
+	menu(t, tt, "aside", locales.MenuHide())
+	tt.Frame()
+
+	again := New(a.repo)
+	again.Load()
+	if !again.hidden["refs/heads/aside"] || has(again, "Go aside") || !has(again, "Merge feature") {
+		t.Fatalf("opened again: hidden %v", again.hidden)
+	}
+	again.showEvery()
+	again = New(a.repo)
+	again.Load()
+	if len(again.hidden) != 0 || !has(again, "Go aside") {
+		t.Errorf("after showing all: hidden %v", again.hidden)
+	}
+
+	// Shown alone, then deleted elsewhere: the graph has the others again.
+	for _, ref := range again.refs {
+		if ref.Name == "aside" {
+			again.alone(ref, true)
+		}
+	}
+	if !again.solo["refs/heads/aside"] {
+		t.Fatalf("alone: %v", again.solo)
+	}
+	s.Git("branch", "-q", "-D", "aside")
+	again = New(a.repo)
+	again.Load()
+	if again.err != nil || len(again.solo) != 0 || !has(again, "Add the parser") || len(again.refsAt) < 3 {
+		t.Errorf("its branch gone: %v, alone %v", again.err, again.solo)
+	}
+	if now := New(a.repo); len(now.solo) != 0 {
+		t.Errorf("still kept: %v", now.solo)
+	}
+}

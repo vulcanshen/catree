@@ -267,6 +267,15 @@ func (a *App) Load(then ...func()) {
 	only, without := keys(a.solo), keys(a.hidden)
 	a.Go(func() {
 		refs, err := a.repo.Refs()
+		if len(only) > 0 {
+			// Those of them the repository still has: git reads no log of
+			// a ref that is gone.
+			have := map[string]bool{}
+			for _, ref := range refs {
+				have[ref.Full()] = true
+			}
+			only = slices.DeleteFunc(only, func(name string) bool { return !have[name] })
+		}
 		status, statusErr := a.repo.Status()
 		head, doing := a.repo.Head(), a.repo.Progress()
 		hosted, _ := forge.Parse(a.repo.RemoteURL(), kinds)
@@ -304,6 +313,7 @@ func (a *App) Load(then ...func()) {
 				return
 			}
 			a.err = nil
+			a.forget(refs)
 			a.setRefs(refs)
 			a.head, a.status, a.wip = head, status, len(status) > 0 || doing.Kind != ""
 			a.setDoing(doing)
@@ -453,6 +463,7 @@ func (a *App) hide(ref git.Ref, hidden bool) {
 	} else {
 		delete(a.hidden, ref.Full())
 	}
+	a.keep()
 	a.Load()
 }
 
@@ -467,6 +478,7 @@ func (a *App) alone(ref git.Ref, solo bool) {
 	} else {
 		delete(a.solo, ref.Full())
 	}
+	a.keep()
 	a.Load()
 }
 
@@ -474,6 +486,7 @@ func (a *App) alone(ref git.Ref, solo bool) {
 func (a *App) showEvery() {
 	clear(a.hidden)
 	clear(a.solo)
+	a.keep()
 	a.Load()
 }
 
