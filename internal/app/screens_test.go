@@ -316,7 +316,8 @@ func TestANewWorktree(t *testing.T) {
 	}
 }
 
-// Commits are picked in the graph to be compared, five at most, and
+// Commits are picked in the graph to be compared, one at a time or
+// several chosen together, and
 // shown side by side on a screen of their own, each in the column it
 // was picked in: one is the base, where it is, and the files in which
 // each other differs from it are listed under their cards. A file shows
@@ -360,11 +361,10 @@ func TestCommitsCompared(t *testing.T) {
 	for _, h := range []string{parser, notes, merge, hash("Describe the project")} {
 		a.compareAdd(h)
 	}
-	a.compareAdd(hash("Rename the notes") + "0") // a sixth is not taken
 	tt.Frame()
 	tt.Frame()
-	if len(cmp.picked) != compareMost || cmp.busy || cmp.err != "" {
-		t.Fatalf("five at most: %+v", cmp)
+	if len(cmp.picked) != 5 || cmp.busy || cmp.err != "" {
+		t.Fatalf("the five picked: %+v", cmp)
 	}
 	said := func() []string {
 		var said []string
@@ -444,4 +444,39 @@ func TestCommitsCompared(t *testing.T) {
 	click(t, tt, locales.CompareClear())
 	tt.Frame()
 	wantTexts(t, tt, locales.CompareEmpty(), locales.CompareButton())
+
+	// Several chosen in the graph, the menu of one of them is of them
+	// all: it picks those not yet picked, in the order of the graph, and
+	// takes out those that are. The menu of another row is its own.
+	a.show(screenCompare) // the graph again
+	a.compareAdd(notes)
+	for _, h := range []string{start, notes, merge} {
+		a.picks.Add(h)
+	}
+	tt.Frame()
+	tt.RightClick("Add the parser")
+	if items := tt.Menu(); !slices.Contains(items, locales.MenuCompareAdd()) {
+		t.Errorf("the menu of a row not chosen: %q", items)
+	}
+	tt.CloseMenu()
+	tt.Frame()
+	tt.RightClick("Start")
+	if items := tt.Menu(); !slices.Equal(items, []string{locales.MenuCompareAddMany(2), locales.MenuCompareRemoveMany(1)}) {
+		t.Fatalf("the menu of several: %q", items)
+	}
+	if err := tt.ChooseMenuItem(locales.MenuCompareAddMany(2)); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !slices.Equal(cmp.picked, []string{notes, merge, start}) || cmp.base != notes {
+		t.Errorf("picked together: %q of base %q", cmp.picked, cmp.base)
+	}
+	tt.RightClick("Start")
+	if err := tt.ChooseMenuItem(locales.MenuCompareRemoveMany(3)); err != nil {
+		t.Fatal(err, tt.Menu())
+	}
+	tt.Frame()
+	if len(cmp.picked) != 0 || cmp.base != "" {
+		t.Errorf("taken out together: %q", cmp.picked)
+	}
 }

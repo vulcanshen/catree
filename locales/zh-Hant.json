@@ -494,7 +494,7 @@
   "compareButtonCount": "比較 ({count})",
   "compareTooltip": "顯示挑出來比較的 commit，取代線圖。再按一次回到線圖。",
   "compareTitle": "比較 commit",
-  "compareAbout": "最多五個：其他的都跟標為基準的那個比",
+  "compareAbout": "其他的都跟標為基準的那個比",
   "compareEmpty": "還沒有要比較的 commit。在線圖的 commit 上按右鍵，選「加入比較」。",
   "compareOne": "再加入一個 commit 才能比較。",
   "compareLoading": "正在讀取差異…",
@@ -513,7 +513,6 @@
   "compareSameFile": "在 {hash} 跟基準相同",
   "menuCompareAdd": "加入比較",
   "menuCompareRemove": "移出比較",
-  "offCompareFull": "最多比較五個，先把其中一個移出比較",
   "reviewAddToReview": "加入 review",
   "reviewAddToReviewTooltip": "先留在這裡，等你送出 review 時跟其他留言一起送",
   "reviewPending": "待送出",
@@ -541,5 +540,7 @@
   "graphHidden": "隱藏了 {count} 個",
   "graphSolo": "只顯示 {count} 個",
   "menuSoloTag": "線圖只顯示這個 tag",
-  "menuUnsoloTag": "取消只顯示這個 tag"
+  "menuUnsoloTag": "取消只顯示這個 tag",
+  "menuCompareAddMany": "把 {count} 個 commit 加入比較",
+  "menuCompareRemoveMany": "把 {count} 個 commit 移出比較"
 }

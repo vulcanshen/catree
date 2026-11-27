@@ -5,6 +5,7 @@ import (
 	"math"
 	"math/bits"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -461,6 +462,9 @@ func (a *App) graphView(c *ui.Context) {
 		return locales.WipTitle()
 	}
 	a.list.Selected = &a.chosen
+	// Several can be chosen: a right-click on one of them is of them all,
+	// and on another row of that row alone, the choice left as it is.
+	a.list.Selection, a.list.MenuKeepsSelection = &a.picks, true
 	list := ui.List(c.Key("graph"), &a.list, rows).Fill().Padding(2, listInset).Label(locales.GraphLabel())
 	// A row is as wide as the list, whatever it holds: what ends the rows
 	// is one under the other, and what has no room is cut short.
@@ -476,7 +480,13 @@ func (a *App) graphView(c *ui.Context) {
 		}
 		line := ui.Row(rc).Height(rowH()).AlignItems(ui.Center).Gap(8).Padding(0, 12, 0, 0)
 		if cm != nil {
-			line.ContextMenu(func(m *ui.Menu) { a.commitMenu(rc, m, cm) })
+			line.ContextMenu(func(m *ui.Menu) {
+				if many := a.chosenCommits(); slices.Contains(many, cm.Hash) {
+					a.commitsMenu(m, many)
+					return
+				}
+				a.commitMenu(rc, m, cm)
+			})
 		}
 		if rowW > 0 {
 			line.Width(rowW)

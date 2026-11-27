@@ -117,6 +117,9 @@ type App struct {
 	theme  *theme.Theme
 	list   ui.ListState
 	chosen int // the row selected, -1 for none
+	// picks are the rows chosen when several are, with Cmd or Shift, by
+	// their commits: what their menu acts on together.
+	picks ui.Selection[string]
 
 	head   string            // the commit checked out
 	status []git.StatusEntry // the uncommitted changes

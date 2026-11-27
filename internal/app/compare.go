@@ -19,10 +19,6 @@ import (
 // at.
 const screenCompare = "compare"
 
-// compareMost is how many commits are compared at once: as many columns
-// as are read side by side.
-const compareMost = 5
-
 // compareColumn is the least width of the column of a commit compared:
 // in less room, the commits and their files scroll sideways together.
 const compareColumn = 156
@@ -56,9 +52,16 @@ func (a *App) compareAdd(hash string) {
 	cmp := &a.compare
 	if i := slices.Index(cmp.picked, hash); i >= 0 {
 		cmp.picked = slices.Delete(cmp.picked, i, i+1)
-	} else if len(cmp.picked) < compareMost {
+	} else {
 		cmp.picked = append(cmp.picked, hash)
 	}
+	a.comparePicked()
+}
+
+// comparePicked keeps the comparison right once its commits changed: one
+// of them is the base, and the screen, when it shows, reads them again.
+func (a *App) comparePicked() {
+	cmp := &a.compare
 	if !slices.Contains(cmp.picked, cmp.base) {
 		cmp.base = ""
 		if len(cmp.picked) > 0 {
@@ -68,6 +71,37 @@ func (a *App) compareAdd(hash string) {
 	if a.screen == screenCompare {
 		a.loadCompare()
 	}
+}
+
+// chosenCommits are the commits of the rows chosen in the graph, in the
+// order of the graph, when several are.
+func (a *App) chosenCommits() []string {
+	if a.picks.Len() < 2 {
+		return nil
+	}
+	var hashes []string
+	for i := range a.commits {
+		if a.picks.Has(a.commits[i].Hash) {
+			hashes = append(hashes, a.commits[i].Hash)
+		}
+	}
+	return hashes
+}
+
+// compareMany picks the commits not yet picked to be compared, or takes
+// out those that are.
+func (a *App) compareMany(hashes []string, add bool) {
+	cmp := &a.compare
+	for _, hash := range hashes {
+		i := slices.Index(cmp.picked, hash)
+		switch {
+		case add && i < 0:
+			cmp.picked = append(cmp.picked, hash)
+		case !add && i >= 0:
+			cmp.picked = slices.Delete(cmp.picked, i, i+1)
+		}
+	}
+	a.comparePicked()
 }
 
 // compareBase makes one of the commits picked the one the others are

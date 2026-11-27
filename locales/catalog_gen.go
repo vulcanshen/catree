@@ -7432,13 +7432,13 @@ func (msgs Messages) CompareTitle() string {
 	return Catalog.Format(msgs.locale, "compareTitle", nil)
 }
 
-// CompareAbout says "Up to five: the others are compared with the one marked as the base"
+// CompareAbout says "The others are compared with the one marked as the base"
 // in the language the app shows.
 //
 // Under the title of the compare screen.
 func CompareAbout() string { return In(i18n.Locale()).CompareAbout() }
 
-// CompareAbout says "Up to five: the others are compared with the one marked as the base"
+// CompareAbout says "The others are compared with the one marked as the base"
 // in the language of msgs.
 //
 // Under the title of the compare screen.
@@ -7722,20 +7722,6 @@ func MenuCompareRemove() string { return In(i18n.Locale()).MenuCompareRemove() }
 // it out.
 func (msgs Messages) MenuCompareRemove() string {
 	return Catalog.Format(msgs.locale, "menuCompareRemove", nil)
-}
-
-// OffCompareFull says "Five commits at most: remove one from the comparison first"
-// in the language the app shows.
-//
-// Tooltip of the disabled Add to compare menu item.
-func OffCompareFull() string { return In(i18n.Locale()).OffCompareFull() }
-
-// OffCompareFull says "Five commits at most: remove one from the comparison first"
-// in the language of msgs.
-//
-// Tooltip of the disabled Add to compare menu item.
-func (msgs Messages) OffCompareFull() string {
-	return Catalog.Format(msgs.locale, "offCompareFull", nil)
 }
 
 // ReviewAddToReview says "Add to review"
@@ -8162,4 +8148,36 @@ func MenuUnsoloTag() string { return In(i18n.Locale()).MenuUnsoloTag() }
 // when none is left so.
 func (msgs Messages) MenuUnsoloTag() string {
 	return Catalog.Format(msgs.locale, "menuUnsoloTag", nil)
+}
+
+// MenuCompareAddMany says "{count, plural, one {Add # commit to compare} other {Add # commits to compare}}"
+// in the language the app shows.
+//
+// Item of the menu of several commits chosen in the graph: picks those of
+// them not yet picked to be compared.
+func MenuCompareAddMany(count int) string { return In(i18n.Locale()).MenuCompareAddMany(count) }
+
+// MenuCompareAddMany says "{count, plural, one {Add # commit to compare} other {Add # commits to compare}}"
+// in the language of msgs.
+//
+// Item of the menu of several commits chosen in the graph: picks those of
+// them not yet picked to be compared.
+func (msgs Messages) MenuCompareAddMany(count int) string {
+	return Catalog.Format(msgs.locale, "menuCompareAddMany", map[string]any{"count": count})
+}
+
+// MenuCompareRemoveMany says "{count, plural, one {Remove # commit from compare} other {Remove # commits from compare}}"
+// in the language the app shows.
+//
+// Item of the menu of several commits chosen in the graph: takes those of
+// them that are picked out of the comparison.
+func MenuCompareRemoveMany(count int) string { return In(i18n.Locale()).MenuCompareRemoveMany(count) }
+
+// MenuCompareRemoveMany says "{count, plural, one {Remove # commit from compare} other {Remove # commits from compare}}"
+// in the language of msgs.
+//
+// Item of the menu of several commits chosen in the graph: takes those of
+// them that are picked out of the comparison.
+func (msgs Messages) MenuCompareRemoveMany(count int) string {
+	return Catalog.Format(msgs.locale, "menuCompareRemoveMany", map[string]any{"count": count})
 }

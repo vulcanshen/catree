@@ -349,6 +349,23 @@ func (a *App) refMenu(e ui.Element, ref git.Ref, more ...func(m *ui.Menu)) {
 	}
 }
 
+// commitsMenu is the menu of several commits chosen in the graph: what is
+// done with them together.
+func (a *App) commitsMenu(m *ui.Menu, hashes []string) {
+	in := 0
+	for _, hash := range hashes {
+		if a.comparing(hash) {
+			in++
+		}
+	}
+	if n := len(hashes) - in; n > 0 && m.Item(locales.MenuCompareAddMany(n)).Chosen() {
+		a.later(func() { a.compareMany(hashes, true) })
+	}
+	if in > 0 && m.Item(locales.MenuCompareRemoveMany(in)).Chosen() {
+		a.later(func() { a.compareMany(hashes, false) })
+	}
+}
+
 // graphItems are the items of a ref's menu that say whether the graph
 // shows its line: left out, or alone.
 func (a *App) graphItems(m *ui.Menu, ref git.Ref) {
@@ -392,7 +409,7 @@ func (a *App) commitMenu(c *ui.Context, m *ui.Menu, cm *git.Commit) {
 		if m.Item(locales.MenuCompareRemove()).Chosen() {
 			a.later(func() { a.compareAdd(hash) })
 		}
-	} else if unlessItem(m.Item(locales.MenuCompareAdd()), why(len(a.compare.picked) >= compareMost, locales.OffCompareFull())).Chosen() {
+	} else if m.Item(locales.MenuCompareAdd()).Chosen() {
 		a.later(func() { a.compareAdd(hash) })
 	}
 	// A merge has no one change to pick or to revert.

@@ -2258,7 +2258,7 @@
   "@compareTitle": {
     "description": "Title of the screen that compares commits."
   },
-  "compareAbout": "Up to five: the others are compared with the one marked as the base",
+  "compareAbout": "The others are compared with the one marked as the base",
   "@compareAbout": {
     "description": "Under the title of the compare screen."
   },
@@ -2333,10 +2333,6 @@
   "menuCompareRemove": "Remove from compare",
   "@menuCompareRemove": {
     "description": "Menu item of a commit in the graph that is picked to be compared: takes it out."
-  },
-  "offCompareFull": "Five commits at most: remove one from the comparison first",
-  "@offCompareFull": {
-    "description": "Tooltip of the disabled Add to compare menu item."
   },
   "reviewAddToReview": "Add to review",
   "@reviewAddToReview": {
@@ -2461,5 +2457,25 @@
   "menuUnsoloTag": "Stop showing only this tag",
   "@menuUnsoloTag": {
     "description": "Item of the menu of a tag the graph shows alone: the others show again when none is left so."
+  },
+  "menuCompareAddMany": "{count, plural, one {Add # commit to compare} other {Add # commits to compare}}",
+  "@menuCompareAddMany": {
+    "description": "Item of the menu of several commits chosen in the graph: picks those of them not yet picked to be compared.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "menuCompareRemoveMany": "{count, plural, one {Remove # commit from compare} other {Remove # commits from compare}}",
+  "@menuCompareRemoveMany": {
+    "description": "Item of the menu of several commits chosen in the graph: takes those of them that are picked out of the comparison.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
   }
 }
