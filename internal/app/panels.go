@@ -546,11 +546,18 @@ func refBadge(c *ui.Context, ref git.Ref, lane ui.Color, query string, swell flo
 		edge = theme.Mix(t.Background, lane, 0.45)
 	}
 	text, mark, bold := color, color, ref.Head
+	// The outline of the branch checked out is the thicker, within the
+	// same size.
+	thick := float32(1)
+	if ref.Head && !bare {
+		thick = 2
+		b.Padding(0, 5, 0, 3)
+	}
 	if hover != (bare && ref.Head) {
-		b.Background(color).Border(1, color)
+		b.Background(color).Border(thick, color)
 		text, mark = t.Background, t.Background
 	} else {
-		b.Border(1, edge)
+		b.Border(thick, edge)
 	}
 	return b.Children(func() {
 		switch {
