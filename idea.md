@@ -48,12 +48,28 @@
 
 ### 設計裡有、還沒做
 
-- 線圖：分支拖曳（merge、rebase、開 PR）、分支標籤上的 PR 與 CI 小圖示（PR 編號做過又拿掉，理由是不直觀）。
+照 2026-11-27 排的先後：
+
+接下來做：
+
+1. PR／MR review：在 app 裡套用別人的 suggestion。
+2. AI 功能整塊（一定要做，細節見下面「AI」一節）。
+
+暫緩：
+
+- 草稿 review 存到磁碟。下次啟動時 PR／MR 可能已經變了（有新 commit、被 merge、留言的那幾行不在了），存下來的草稿不一定還對得上。
+- 線圖：分支標籤上的 PR 與 CI 小圖示（PR 編號做過又拿掉，理由是不直觀）。
+- 線圖：分支拖曳（merge、rebase、開 PR）。
+- 發布準備（見下面「發布前要處理」）。
+
+還沒決定要不要做：
+
 - 解衝突：改用外部 `mergetool`。
 - Blame：忽略空白、`.git-blame-ignore-revs`、邊算邊顯示。
-- PR／MR review：在 app 裡套用別人的 suggestion；草稿 review 存到磁碟。
 - 多個 profile、LFS 標示。
-- AI 功能整塊。
+
+不做：
+
 - Issue 清單與從 issue 開分支：決定不做。這是專案管理的事，超出 git 用戶端的範圍（當初列進來是因為 GitKraken 有）。
 - Markdown 輸入框的所見即所得（邊打邊變）：評估過，MyGo 的編輯器有現成的行樣式與替換可用，決定先不做。
 
