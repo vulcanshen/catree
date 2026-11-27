@@ -190,9 +190,11 @@ func (t *Theme) UI() *ui.Theme {
 	u.Warning = t.Color("yellow")
 	u.Success = t.Color("green")
 	u.Scrollbar = t.Color("overlay0")
-	u.Inverse, u.InverseText = t.Color("crust"), t.Color("text")
+	// What shows under the pointer is in the lavender of the theme, on
+	// its darkest: told from the text of the window it shows over.
+	u.Inverse, u.InverseText = t.Color("crust"), t.Color("lavender")
 	if !t.Dark {
-		u.Inverse, u.InverseText = t.Color("text"), t.Color("base")
+		u.Inverse = t.Color("text")
 	}
 	return &u
 }

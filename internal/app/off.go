@@ -2,11 +2,6 @@ package app
 
 import "github.com/egoist/mygo/ui"
 
-// offTip is the color of the reason a button is off, of the theme of the
-// window, which sets it with the text of the settings: its lavender,
-// which the theme of the widgets has no name for.
-var offTip = ui.Hex("#b4befe")
-
 // why is the reason something cannot be done, while it cannot.
 func why(is bool, reason string) string {
 	if is {
@@ -44,24 +39,29 @@ func (o offable) Clicked() bool { return !o.off && o.Element.Clicked() }
 // over it does not change, in place of one only paler. The outline is
 // drawn inside its edge, and takes no room: a button with no border of
 // its own is as large off as on, and nothing beside it moves.
-//
-// The reason is in a color of its own, on a tip as any other: what keeps
-// from something is told from what something does.
 func unless(c *ui.Context, e ui.Element, reason string) offable {
 	if reason == "" {
 		return offable{Element: e}
 	}
 	t := c.Theme()
 	e.AccessDisabled(true).Background(ui.RGBA(0, 0, 0, 0.004)).BorderColor(ui.RGBA(0, 0, 0, 0)).
-		InsetShadow(0, 0, 0, 1, t.Border).TextColor(t.TextMuted).Opacity(0.8).Description(reason)
+		InsetShadow(0, 0, 0, 1, t.Border).TextColor(t.TextMuted).Opacity(0.8).Tooltip(reason)
+	return offable{Element: e, off: true}
+}
+
+// warnTip shows a tip as any other, in the color of what goes wrong: of
+// what pressing the element would do, said before it is pressed.
+func warnTip(c *ui.Context, e ui.Element, text string) ui.Element {
+	t := c.Theme()
+	e.Description(text)
 	ui.TooltipBase(c, e, func(tip ui.Element) {
 		tip.MaxWidth(t.Space(80)).Padding(t.Space(1.25), t.Space(2)).Radius(t.Space(1.25)).
-			Background(t.Inverse).TextColor(offTip).FontSize(t.FontSize - 1)
+			Background(t.Inverse).TextColor(t.Danger).FontSize(t.FontSize - 1)
 		tip.Shadow(0, 2, 8, 0, ui.RGBA(0, 0, 0, 0.2))
-		tip.Children(func() { ui.Text(c, reason) })
+		tip.Children(func() { ui.Text(c, text) })
 		tip.AttachTo(e, ui.AnchorTop, ui.AnchorBottom).Margin(0, 0, t.Space(1.5), 0)
 	})
-	return offable{Element: e, off: true}
+	return e
 }
 
 // unlessTip is unless for a button with a tip of its own, which says

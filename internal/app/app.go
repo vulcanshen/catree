@@ -1222,7 +1222,6 @@ func (a *App) useTheme(c *ui.Context) {
 			base = c.Theme().FontSize
 		}
 		textScale, codeFamily = 1, "monospace"
-		offTip = th.Color("lavender")
 		for _, u := range []*ui.Theme{a.look.ui, a.look.list} {
 			u.Font = set.Font
 			if set.FontSize > 0 {

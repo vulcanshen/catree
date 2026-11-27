@@ -155,6 +155,9 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 		b := fill(ui.Button(c, "").Label(label).Padding(7, 9).Shrink(0)).Children(func() {
 			mark()
 		})
+		if tint.A > 0 && enabled {
+			return warnTip(c, b, tooltip).Clicked()
+		}
 		return unlessTip(c, b, tooltip, why(!enabled, tooltip)).Clicked()
 	}
 	b := fill(ui.Button(c, "").Label(label).Padding(5, 10).MinWidth(58).Shrink(0)).Children(func() {
@@ -176,6 +179,9 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 			})
 		})
 	})
+	if tint.A > 0 && enabled {
+		return warnTip(c, b, tooltip).Clicked()
+	}
 	return unlessTip(c, b, tooltip, why(!enabled, tooltip)).Clicked()
 }
 
