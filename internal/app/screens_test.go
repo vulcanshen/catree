@@ -2,8 +2,10 @@ package app
 
 import (
 	"github.com/egoist/mygo/ui/editor"
+	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/vulcanshen/catree/internal/forge"
@@ -478,5 +480,52 @@ func TestCommitsCompared(t *testing.T) {
 	tt.Frame()
 	if len(cmp.picked) != 0 || cmp.base != "" {
 		t.Errorf("taken out together: %q", cmp.picked)
+	}
+}
+
+// The commits picked to be compared are remembered from one time the
+// repository is open to the next, with their base; one the repository no
+// longer has is left out.
+func TestTheComparisonIsKept(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	hash := func(subject string) string {
+		for _, cm := range a.commits {
+			if cm.Subject == subject {
+				return cm.Hash
+			}
+		}
+		t.Fatalf("no commit %q", subject)
+		return ""
+	}
+	start, parser, notes := hash("Start"), hash("Add the parser"), hash("Rename the notes")
+	if _, err := os.Stat(filepath.Join(s.Dir, ".catree", "view.json")); err == nil {
+		t.Fatal("kept before there is anything to keep")
+	}
+	a.compareAdd(start)
+	a.compareAdd(parser)
+	a.compareAdd(notes)
+	a.compareBase(parser)
+	tt.Frame()
+
+	again := New(a.repo)
+	if cmp := &again.compare; !slices.Equal(cmp.picked, []string{start, parser, notes}) || cmp.base != parser {
+		t.Fatalf("opened again: %q of base %q", cmp.picked, cmp.base)
+	}
+	if out := s.Git("status", "--porcelain"); out != "" {
+		t.Errorf("what is kept shows among the changes: %q", out)
+	}
+	// One gone from the repository is left out, and the base with it.
+	data, _ := os.ReadFile(filepath.Join(s.Dir, ".catree", "view.json"))
+	gone := strings.Repeat("0", 40)
+	os.WriteFile(filepath.Join(s.Dir, ".catree", "view.json"), []byte(strings.ReplaceAll(string(data), parser, gone)), 0o644)
+	again = New(a.repo)
+	if cmp := &again.compare; !slices.Equal(cmp.picked, []string{start, notes}) || cmp.base != start {
+		t.Errorf("without the one gone: %q of base %q", cmp.picked, cmp.base)
+	}
+	// Cleared, nothing is picked the next time.
+	again.compareMany([]string{start, notes}, false)
+	if cmp := &New(a.repo).compare; len(cmp.picked) != 0 || cmp.base != "" {
+		t.Errorf("after clearing: %q", cmp.picked)
 	}
 }

@@ -120,6 +120,9 @@ type App struct {
 	// picks are the rows chosen when several are, with Cmd or Shift, by
 	// their commits: what their menu acts on together.
 	picks ui.Selection[string]
+	// keptAs is what was last written of what the window remembers of
+	// the repository, so that it is written only when it changed.
+	keptAs string
 
 	head   string            // the commit checked out
 	status []git.StatusEntry // the uncommitted changes
@@ -241,6 +244,7 @@ func New(repo *git.Repo) *App {
 		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1,
 		sidebarW: defaultSidebarW, centerPct: defaultCenterPct, historyPct: defaultHistoryPct, terminal: termPane{pct: defaultTerminalPct},
 	}
+	a.recall()
 	// How far a fetch, a pull or a push is shows beside what it is.
 	repo.Told = func(line string) {
 		a.Post(func() {

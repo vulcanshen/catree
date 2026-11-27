@@ -68,6 +68,7 @@ func (a *App) comparePicked() {
 			cmp.base = cmp.picked[0]
 		}
 	}
+	a.keep()
 	if a.screen == screenCompare {
 		a.loadCompare()
 	}
@@ -109,6 +110,7 @@ func (a *App) compareMany(hashes []string, add bool) {
 func (a *App) compareBase(hash string) {
 	if cmp := &a.compare; slices.Contains(cmp.picked, hash) && cmp.base != hash {
 		cmp.base = hash
+		a.keep()
 		a.loadCompare()
 	}
 }
@@ -264,6 +266,7 @@ func (a *App) compareView(c *ui.Context) {
 			if len(cmp.picked) > 0 && ui.Button(c, locales.CompareClear()).Shrink(0).Clicked() {
 				a.later(func() {
 					cmp.picked, cmp.base = nil, ""
+					a.keep()
 					a.loadCompare()
 				})
 			}
