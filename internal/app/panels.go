@@ -526,8 +526,11 @@ func columns(width float32) (author, date, tight bool) {
 func refBadge(c *ui.Context, ref git.Ref, lane ui.Color, query string, swell float32, bare bool) ui.Element {
 	t := c.Theme()
 	b := ui.Row(c).AlignItems(ui.Center).Gap(3).Padding(1, 6, 1, 4).Radius(4).Shrink(0).MaxWidth(fs(140))
-	if bare {
+	switch {
+	case bare:
 		b.Padding(2, 4).Tooltip(ref.Name)
+	case ref.Kind != git.Tag && !ref.Head:
+		b.Padding(1, 6) // its name alone
 	}
 	// Under the pointer its colors change places, the filled one emptied
 	// and the others filled: it has a menu of its own, the ref's over the
@@ -551,11 +554,15 @@ func refBadge(c *ui.Context, ref git.Ref, lane ui.Color, query string, swell flo
 		}
 	}
 	return b.Children(func() {
-		if ref.Kind == git.Tag {
+		switch {
+		case ref.Kind == git.Tag:
 			ui.Box(c).Size(fs(12), fs(12)).Draw(func(p *ui.Painter, r ui.Rect) {
 				drawTag(p, r.X+r.W/2, r.Y+r.H/2, r.H, mark)
 			})
-		} else {
+		case ref.Head || bare:
+			// The paw print is of the branch checked out alone, which it
+			// tells from the others; without room for names, it is all
+			// there is of any branch.
 			ui.Box(c).Size(fs(10), fs(10)).Draw(func(p *ui.Painter, r ui.Rect) {
 				drawPaw(p, r.X+r.W/2, r.Y+r.H/2, r.W, 0, mark)
 			})
