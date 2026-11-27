@@ -49,9 +49,11 @@ var (
 	// Into a tray, and out of it.
 	iconComment = icon(`<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>`)
 	iconCloud   = icon(`<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>`)
-	// A tree by its branches, bare, and a box: where the repository is
-	// checked out, each a tree of its own, and the repositories it keeps.
-	iconTree    = icon(`<path d="M12 21V3.5"/><path d="M12 16 6.5 10.5"/><path d="M12 12l5.5-5.5"/><path d="M6.5 10.5V6"/><path d="M6.5 10.5H3"/><path d="M17.5 6.5V3"/><path d="M17.5 6.5H21"/><path d="M9 21h6"/>`)
+	// A tree whose branches each end in a ring, on its roots, and a box:
+	// where the repository is checked out, each a tree of its own with a
+	// commit it stands on, and the repositories it keeps.
+	iconTree = icon(`<path d="M12 19.5V8"/><path d="M9.5 22 12 19.5l2.5 2.5"/><circle cx="12" cy="5.5" r="2.5"/>` +
+		`<path d="M12 16.5l-3-3H7.5"/><circle cx="5" cy="13.5" r="2.5"/><path d="M12 13l3-3h1.5"/><circle cx="19" cy="10" r="2.5"/>`)
 	iconPackage = icon(`<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>`)
 	iconStash   = icon(`<path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>`)
 	iconPop     = icon(`<path d="M12 13V3"/><path d="m8 7 4-4 4 4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>`)
