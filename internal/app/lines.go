@@ -150,11 +150,8 @@ func (a *App) annotate() {
 		if v.at.old {
 			side = editor.DiffOld
 		}
-		high := noteWrite() + fs(20)
-		if v.at.from > 0 {
-			high += fs(18)
-		}
-		notes = append(notes, editor.DiffAnnotation{Side: side, Line: v.at.line - 1, Height: high, Key: "write"})
+		// Over where it is written: the lines it is on, or how to take more.
+		notes = append(notes, editor.DiffAnnotation{Side: side, Line: v.at.line - 1, Height: noteWrite() + fs(20) + fs(18), Key: "write"})
 	}
 	d.Annotations, d.RenderAnnotation = notes, a.lineNote
 	d.OnGutterButton, d.LineSelection, d.OnLineSelection = nil, false, nil
@@ -173,6 +170,20 @@ func (a *App) annotate() {
 			v.taken, v.takenIn = &r, path
 		}
 		d.OnGutterButton = func(r editor.DiffLineRange) {
+			// While the user writes on a line, the button of another line
+			// of its side takes the lines between too: what is written
+			// stays, on more lines. The button is what the pointer finds
+			// there, and so what is pressed.
+			if at := v.at; at != nil && at.thread == "" && at.path == path && at.old == (r.Side == editor.DiffOld) && r.End+1 != at.line {
+				lo, hi := min(at.line, r.End+1), max(at.line, r.End+1)
+				if at.from > 0 {
+					lo = min(lo, at.from)
+				}
+				at.from, at.line = lo, hi
+				v.taken = nil
+				d.SetSelectedLines(editor.DiffLineRange{}, false)
+				return
+			}
 			from, last := 0, r.End
 			if t := v.taken; t != nil && v.takenIn == path && t.Side == r.Side {
 				if lo, hi := min(t.Start, r.End), max(t.End, r.End); lo < hi {
@@ -248,8 +259,12 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 			} else if v.at != nil && key == "write" {
 				from, to = v.at.from, v.at.line
 			}
-			if from > 0 {
+			switch {
+			case from > 0:
 				ui.Text(c, locales.ReviewLines(strconv.Itoa(from), strconv.Itoa(to))).FontSize(fs(11)).TextColor(t.TextMuted).SingleLine()
+			case key == "write":
+				// On one line so far: how it is put on several.
+				ui.Text(c, locales.ReviewLinesHint()).FontSize(fs(11)).TextColor(t.TextMuted).SingleLine()
 			}
 			var at *forge.LineComment
 			if thread != "" {

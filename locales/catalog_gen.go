@@ -7273,3 +7273,21 @@ func OffNoFolder() string { return In(i18n.Locale()).OffNoFolder() }
 func (msgs Messages) OffNoFolder() string {
 	return Catalog.Format(msgs.locale, "offNoFolder", nil)
 }
+
+// ReviewLinesHint says "For several lines, press + on another line"
+// in the language the app shows.
+//
+// Hint over the box where a comment on one line of a diff is written:
+// pressing the + button of another line extends the comment to the lines in
+// between.
+func ReviewLinesHint() string { return In(i18n.Locale()).ReviewLinesHint() }
+
+// ReviewLinesHint says "For several lines, press + on another line"
+// in the language of msgs.
+//
+// Hint over the box where a comment on one line of a diff is written:
+// pressing the + button of another line extends the comment to the lines in
+// between.
+func (msgs Messages) ReviewLinesHint() string {
+	return Catalog.Format(msgs.locale, "reviewLinesHint", nil)
+}

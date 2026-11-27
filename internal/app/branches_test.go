@@ -669,6 +669,29 @@ func TestARequestInTheApp(t *testing.T) {
 	if !a.diff.LineSelection {
 		t.Fatal("the numbers of the lines take none")
 	}
+	// Writing on a line, the button of another takes the lines between,
+	// and what is written stays; the button of one further, more.
+	v.at = nil
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 4, End: 4})
+	tt.Frame()
+	if v.at == nil || v.at.from != 0 || v.at.line != 5 {
+		t.Fatalf("on a line: %+v", v.at)
+	}
+	v.lineIn.set("Kept.")
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 2, End: 2})
+	if v.at.from != 3 || v.at.line != 5 || v.lineIn.text() != "Kept." {
+		t.Fatalf("to another line: %+v, %q", v.at, v.lineIn.text())
+	}
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 6, End: 6})
+	if v.at.from != 3 || v.at.line != 7 {
+		t.Fatalf("further: %+v", v.at)
+	}
+	// On the other side, it is another place: written on anew.
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffOld, Start: 0, End: 0})
+	if v.at.from != 0 || v.at.line != 1 || !v.at.old {
+		t.Fatalf("on the other side: %+v", v.at)
+	}
+	v.at = nil
 	// One line taken, and the button on another: from the one to the
 	// other, whichever is first.
 	a.diff.OnLineSelection(editor.DiffLineRange{Side: editor.DiffNew, Start: 3, End: 3})
@@ -676,12 +699,14 @@ func TestARequestInTheApp(t *testing.T) {
 	if v.at == nil || v.at.from != 2 || v.at.line != 4 || v.taken != nil {
 		t.Fatalf("from a line taken to the button: %+v, %+v", v.at, v.taken)
 	}
+	v.at = nil
 	// Taken on the other side, they are not of this one.
 	a.diff.OnLineSelection(editor.DiffLineRange{Side: editor.DiffOld, Start: 0, End: 0})
 	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 1, End: 1})
 	if v.at == nil || v.at.from != 0 || v.at.line != 2 {
 		t.Fatalf("taken on the other side: %+v", v.at)
 	}
+	v.at = nil
 	// Several taken, then the press on the button taking its own line
 	// before the button hears it: the several stay.
 	a.diff.OnLineSelection(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 1})

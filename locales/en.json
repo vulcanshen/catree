@@ -2217,5 +2217,9 @@
   "offNoFolder": "Choose the folder first",
   "@offNoFolder": {
     "description": "Tooltip of the disabled Add button of the new worktree dialog: the folder field is empty."
+  },
+  "reviewLinesHint": "For several lines, press + on another line",
+  "@reviewLinesHint": {
+    "description": "Hint over the box where a comment on one line of a diff is written: pressing the + button of another line extends the comment to the lines in between."
   }
 }

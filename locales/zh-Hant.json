@@ -483,5 +483,6 @@
   "worktreeAdd": "新增",
   "worktreeAdding": "新增中…",
   "worktreeExists": "{path} 已經存在，換一個資料夾。",
-  "offNoFolder": "先選資料夾"
+  "offNoFolder": "先選資料夾",
+  "reviewLinesHint": "要留在好幾行上，再按另一行的 +"
 }
