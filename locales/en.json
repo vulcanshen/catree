@@ -2202,10 +2202,6 @@
   "@worktreeTaken": {
     "description": "Explains, in the new worktree dialog, why a new branch name is asked for."
   },
-  "worktreeFolder": "Folder",
-  "@worktreeFolder": {
-    "description": "Label of the field of the new worktree dialog: the path of the directory to create."
-  },
   "worktreeAdd": "Add",
   "@worktreeAdd": {
     "description": "Confirm button of the new worktree dialog."

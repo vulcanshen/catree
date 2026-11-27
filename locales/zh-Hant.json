@@ -480,7 +480,6 @@
   "menuNewWorktree": "新增 worktree…",
   "worktreeTitle": "為 {branch} 新增 worktree",
   "worktreeTaken": "{branch} 已經在某個資料夾裡 checkout 了，同一個分支一次只能在一個地方。這個 worktree 會用一個從它開出來的新分支。",
-  "worktreeFolder": "資料夾",
   "worktreeAdd": "新增",
   "worktreeAdding": "新增中…",
   "worktreeExists": "{path} 已經存在，換一個資料夾。",

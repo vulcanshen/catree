@@ -19,9 +19,11 @@ type treeDialog struct {
 	branch string
 	taken  bool // checked out already: a new branch is made of it
 	fresh  string
-	path   string
-	busy   bool
-	err    string
+	// Where it goes, and what it is called there: apart, as where a
+	// clone goes, so that the name shows whole however long the way is.
+	parent, name string
+	busy         bool
+	err          string
 }
 
 // askNewWorktree opens the dialog for a branch, with a directory beside
@@ -38,17 +40,29 @@ func (a *App) askNewWorktree(branch string) {
 	for _, ref := range a.refs {
 		taken = taken || ref.Kind == git.Branch && ref.Name == branch && ref.Head
 	}
-	a.treeDialog = treeDialog{open: true, branch: branch, taken: taken, path: home + "-" + strings.ReplaceAll(branch, "/", "-")}
+	a.treeDialog = treeDialog{open: true, branch: branch, taken: taken,
+		parent: filepath.Dir(home), name: filepath.Base(home) + "-" + strings.ReplaceAll(branch, "/", "-")}
+}
+
+// path is the directory asked for, and nothing while either part of it
+// is missing.
+func (d *treeDialog) path() string {
+	parent, name := strings.TrimSpace(d.parent), strings.TrimSpace(d.name)
+	if parent == "" || name == "" {
+		return ""
+	}
+	return filepath.Join(parent, name)
 }
 
 // submitWorktree adds the directory, then opens it in a tab of its own:
 // it is added to be worked in.
 func (a *App) submitWorktree() {
 	d := &a.treeDialog
-	path, fresh := strings.TrimSpace(d.path), strings.TrimSpace(d.fresh)
-	if d.busy || path == "" || d.taken && fresh == "" {
+	fresh := strings.TrimSpace(d.fresh)
+	if d.busy || d.path() == "" || d.taken && fresh == "" {
 		return
 	}
+	path := d.path()
 	if d.taken {
 		if !a.repo.ValidBranchName(fresh) {
 			d.err = locales.BranchNameInvalid()
@@ -94,17 +108,19 @@ func (a *App) treeDialogView(c *ui.Context) {
 				ui.Text(c, locales.WorktreeTaken(d.branch)).FontSize(fs(12)).TextColor(t.TextMuted)
 				ui.TextInput(c.Key("fresh"), &d.fresh).Label(locales.BranchName()).Placeholder(locales.BranchName()).AutoFocus().Disabled(d.busy).FillWidth()
 			}
-			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-				in := ui.TextInput(c.Key("path"), &d.path).Label(locales.WorktreeFolder()).Placeholder(locales.WorktreeFolder()).Disabled(d.busy).Grow(1).Shrink(1).Basis(0)
-				if in.Submitted() {
-					a.later(a.submitWorktree)
-				}
-				// Picked, a directory is where the new one goes, under the
-				// name it has.
-				if unless(c, ui.Button(c, locales.CloneBrowse()), either(why(d.busy, locales.OffBusy()), why(a.PickFolder == nil, locales.OffUnavailable()))).Clicked() {
-					if picked := a.PickFolder(); picked != "" {
-						d.path = filepath.Join(picked, filepath.Base(d.path))
+			setting(c, locales.CloneInto(), func() {
+				ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+					ui.TextInput(c.Key("parent"), &d.parent).Label(locales.CloneInto()).Disabled(d.busy).Grow(1).Shrink(1).Basis(0)
+					if unless(c, ui.Button(c, locales.CloneBrowse()), either(why(d.busy, locales.OffBusy()), why(a.PickFolder == nil, locales.OffUnavailable()))).Clicked() {
+						if picked := a.PickFolder(); picked != "" {
+							d.parent = picked
+						}
 					}
+				})
+			})
+			setting(c, locales.CloneName(), func() {
+				if ui.TextInput(c.Key("name"), &d.name).Label(locales.CloneName()).Disabled(d.busy).FillWidth().Submitted() {
+					a.later(a.submitWorktree)
 				}
 			})
 			if d.err != "" {
@@ -118,7 +134,7 @@ func (a *App) treeDialogView(c *ui.Context) {
 					busyButton(c, "adding-tree", locales.WorktreeAdding())
 					return
 				}
-				off := either(why(strings.TrimSpace(d.path) == "", locales.OffNoFolder()), why(d.taken && strings.TrimSpace(d.fresh) == "", locales.OffNoName()))
+				off := either(why(d.path() == "", locales.OffNoFolder()), why(d.taken && strings.TrimSpace(d.fresh) == "", locales.OffNoName()))
 				if unless(c, ui.PrimaryButton(c, locales.WorktreeAdd()), off).Clicked() {
 					a.later(a.submitWorktree)
 				}

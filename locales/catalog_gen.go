@@ -7214,22 +7214,6 @@ func (msgs Messages) WorktreeTaken(branch string) string {
 	return Catalog.Format(msgs.locale, "worktreeTaken", map[string]any{"branch": branch})
 }
 
-// WorktreeFolder says "Folder"
-// in the language the app shows.
-//
-// Label of the field of the new worktree dialog: the path of the directory
-// to create.
-func WorktreeFolder() string { return In(i18n.Locale()).WorktreeFolder() }
-
-// WorktreeFolder says "Folder"
-// in the language of msgs.
-//
-// Label of the field of the new worktree dialog: the path of the directory
-// to create.
-func (msgs Messages) WorktreeFolder() string {
-	return Catalog.Format(msgs.locale, "worktreeFolder", nil)
-}
-
 // WorktreeAdd says "Add"
 // in the language the app shows.
 //

@@ -262,16 +262,16 @@ func TestANewWorktree(t *testing.T) {
 	a.askNewWorktree("feature")
 	tt.Frame()
 	d := &a.treeDialog
-	if d.taken || filepath.Base(d.path) != filepath.Base(s.Dir)+"-feature" {
+	if d.taken || d.name != filepath.Base(s.Dir)+"-feature" || filepath.Base(d.parent) != filepath.Base(filepath.Dir(s.Dir)) {
 		t.Fatalf("for a branch nobody is on: %+v", d)
 	}
 	wantTexts(t, tt, locales.WorktreeTitle("feature"), locales.WorktreeAdd())
-	d.path = filepath.Join(t.TempDir(), "beside")
+	d.parent, d.name = t.TempDir(), "beside"
 	tt.Frame()
 	click(t, tt, locales.WorktreeAdd())
 	tt.Frame()
 	tt.Frame()
-	if d.open || len(opened) != 1 || opened[0] != d.path || len(a.trees) != 2 || a.trees[1].Branch != "feature" {
+	if d.open || len(opened) != 1 || opened[0] != d.path() || len(a.trees) != 2 || a.trees[1].Branch != "feature" {
 		t.Fatalf("added: %+v, opened %q, %+v", d, opened, a.trees)
 	}
 	wantTexts(t, tt, locales.SidebarWorktrees(), "beside")
@@ -288,12 +288,12 @@ func TestANewWorktree(t *testing.T) {
 		tt.Frame()
 	}
 	a.askNewWorktree("main")
-	d.fresh, d.path = "feature", filepath.Join(t.TempDir(), "again")
+	d.fresh, d.parent, d.name = "feature", t.TempDir(), "again"
 	a.submitWorktree()
 	if d.err != locales.BranchNameTaken() {
 		t.Errorf("a name that is taken: %q", d.err)
 	}
-	d.fresh, d.path = "hotfix", opened[0]
+	d.fresh, d.parent, d.name = "hotfix", filepath.Dir(opened[0]), filepath.Base(opened[0])
 	a.submitWorktree()
 	tt.Frame()
 	if d.err != locales.WorktreeExists(tilde(opened[0])) || !d.open {
@@ -303,7 +303,7 @@ func TestANewWorktree(t *testing.T) {
 	if got := s.Git("branch", "--list", "hotfix"); got != "" {
 		t.Errorf("a branch was left behind: %q", got)
 	}
-	d.path = filepath.Join(t.TempDir(), "again")
+	d.parent, d.name = t.TempDir(), "again"
 	a.submitWorktree()
 	tt.Frame()
 	if d.open || len(a.trees) != 3 || a.trees[2].Branch != "hotfix" {
