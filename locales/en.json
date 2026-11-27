@@ -2226,7 +2226,7 @@
   "@newRepository": {
     "description": "Menu item and command: asks for a folder and makes a git repository of it (git init), then opens it."
   },
-  "searchInside": "In changes",
+  "searchInside": "Search in changes",
   "@searchInside": {
     "description": "Toggle beside the search field of the graph: when on, the search looks in what the commits change instead of their message, author, branch, tag or hash."
   },

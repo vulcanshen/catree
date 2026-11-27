@@ -10,7 +10,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
-	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -231,12 +230,11 @@ func (a *App) searchField(c *ui.Context) {
 	}
 	// Where it looks: in what is said of the commits, or in what they
 	// change, which git is asked for with Enter.
-	where := ui.Button(c, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
-	if s.inside {
-		where.Background(theme.Mix(t.Background, t.Accent, 0.28))
-	}
-	if where.Clicked() {
-		s.inside, s.focus = !s.inside, true
+	// A box to tick: on or off is plain to see.
+	was := s.inside
+	ui.Checkbox(c, &s.inside, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
+	if s.inside != was {
+		s.focus = true
 	}
 	hint, label := locales.SearchPlaceholder(), locales.SearchLabel()
 	if s.inside {

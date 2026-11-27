@@ -7308,7 +7308,7 @@ func (msgs Messages) NewRepository() string {
 	return Catalog.Format(msgs.locale, "newRepository", nil)
 }
 
-// SearchInside says "In changes"
+// SearchInside says "Search in changes"
 // in the language the app shows.
 //
 // Toggle beside the search field of the graph: when on, the search looks in
@@ -7316,7 +7316,7 @@ func (msgs Messages) NewRepository() string {
 // hash.
 func SearchInside() string { return In(i18n.Locale()).SearchInside() }
 
-// SearchInside says "In changes"
+// SearchInside says "Search in changes"
 // in the language of msgs.
 //
 // Toggle beside the search field of the graph: when on, the search looks in
