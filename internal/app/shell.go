@@ -171,6 +171,25 @@ func (s *Shell) open(dir string) {
 	}
 }
 
+// make asks for a directory and makes a repository of it, then opens it;
+// one that is a repository already is opened as it is.
+func (s *Shell) make() {
+	if s.PickFolder == nil {
+		return
+	}
+	dir := s.PickFolder()
+	if dir == "" {
+		return
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		if err := git.Init(dir); err != nil {
+			s.problem = err.Error()
+			return
+		}
+	}
+	s.open(dir)
+}
+
 // pick asks for a directory and opens it.
 func (s *Shell) pick() {
 	if s.PickFolder != nil {
@@ -300,6 +319,7 @@ func (s *Shell) commandsIn(m locales.Messages) []Command {
 	cmds := []Command{
 		{Name: m.OpenRepository(), Detail: "⌘O", Do: func() { s.later(s.pick) }},
 		{Name: m.CloneRepository(), Detail: "⇧⌘O", Do: func() { s.later(s.AskClone) }},
+		{Name: m.NewRepository(), Do: func() { s.later(s.make) }},
 		{Name: m.MenuCloseTab(), Detail: "⌘W", Do: func() { s.later(func() { s.Close(s.active) }) }},
 	}
 	open := map[string]bool{}
@@ -414,6 +434,9 @@ func (s *Shell) openMenu(m *ui.Menu) {
 	}
 	if m.Item(locales.CloneRepository()).Chosen() {
 		s.later(s.AskClone)
+	}
+	if m.Item(locales.NewRepository()).Chosen() {
+		s.later(s.make)
 	}
 	open := map[string]bool{}
 	for _, tab := range s.tabs {

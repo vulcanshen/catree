@@ -7291,3 +7291,85 @@ func ReviewLinesHint() string { return In(i18n.Locale()).ReviewLinesHint() }
 func (msgs Messages) ReviewLinesHint() string {
 	return Catalog.Format(msgs.locale, "reviewLinesHint", nil)
 }
+
+// NewRepository says "New repository…"
+// in the language the app shows.
+//
+// Menu item and command: asks for a folder and makes a git repository of it
+// (git init), then opens it.
+func NewRepository() string { return In(i18n.Locale()).NewRepository() }
+
+// NewRepository says "New repository…"
+// in the language of msgs.
+//
+// Menu item and command: asks for a folder and makes a git repository of it
+// (git init), then opens it.
+func (msgs Messages) NewRepository() string {
+	return Catalog.Format(msgs.locale, "newRepository", nil)
+}
+
+// SearchInside says "In changes"
+// in the language the app shows.
+//
+// Toggle beside the search field of the graph: when on, the search looks in
+// what the commits change instead of their message, author, branch, tag or
+// hash.
+func SearchInside() string { return In(i18n.Locale()).SearchInside() }
+
+// SearchInside says "In changes"
+// in the language of msgs.
+//
+// Toggle beside the search field of the graph: when on, the search looks in
+// what the commits change instead of their message, author, branch, tag or
+// hash.
+func (msgs Messages) SearchInside() string {
+	return Catalog.Format(msgs.locale, "searchInside", nil)
+}
+
+// SearchInsideTooltip says "Find the commits that added or removed this text"
+// in the language the app shows.
+//
+// Tooltip of the In changes toggle and of the search field while it is on
+// (git log -S).
+func SearchInsideTooltip() string { return In(i18n.Locale()).SearchInsideTooltip() }
+
+// SearchInsideTooltip says "Find the commits that added or removed this text"
+// in the language of msgs.
+//
+// Tooltip of the In changes toggle and of the search field while it is on
+// (git log -S).
+func (msgs Messages) SearchInsideTooltip() string {
+	return Catalog.Format(msgs.locale, "searchInsideTooltip", nil)
+}
+
+// SearchInsidePlaceholder says "Text added or removed, then Enter"
+// in the language the app shows.
+//
+// Placeholder of the search field while it looks in what the commits
+// change: the search runs when Enter is pressed.
+func SearchInsidePlaceholder() string { return In(i18n.Locale()).SearchInsidePlaceholder() }
+
+// SearchInsidePlaceholder says "Text added or removed, then Enter"
+// in the language of msgs.
+//
+// Placeholder of the search field while it looks in what the commits
+// change: the search runs when Enter is pressed.
+func (msgs Messages) SearchInsidePlaceholder() string {
+	return Catalog.Format(msgs.locale, "searchInsidePlaceholder", nil)
+}
+
+// SearchInsideBusy says "Searching the changes…"
+// in the language the app shows.
+//
+// Shown beside the search field while git looks through what every commit
+// changes.
+func SearchInsideBusy() string { return In(i18n.Locale()).SearchInsideBusy() }
+
+// SearchInsideBusy says "Searching the changes…"
+// in the language of msgs.
+//
+// Shown beside the search field while git looks through what every commit
+// changes.
+func (msgs Messages) SearchInsideBusy() string {
+	return Catalog.Format(msgs.locale, "searchInsideBusy", nil)
+}

@@ -484,5 +484,10 @@
   "worktreeAdding": "新增中…",
   "worktreeExists": "{path} 已經存在，換一個資料夾。",
   "offNoFolder": "先選資料夾",
-  "reviewLinesHint": "要留在好幾行上，再按另一行的 +"
+  "reviewLinesHint": "要留在好幾行上，再按另一行的 +",
+  "newRepository": "新增 repo…",
+  "searchInside": "搜尋修改內容",
+  "searchInsideTooltip": "找出新增或刪掉這段文字的 commit",
+  "searchInsidePlaceholder": "輸入被新增或刪掉的文字，按 Enter",
+  "searchInsideBusy": "正在搜尋修改內容…"
 }

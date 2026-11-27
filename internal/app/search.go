@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -28,6 +29,15 @@ type search struct {
 	match []bool
 	of    string
 	among int
+	key   string // what the hits were found for: the words, and where
+	// inside looks for the words in what the commits change, not in
+	// what is said of them: asked of git when the user asks, as it reads
+	// every change. insideOf are the words git was last asked for, and
+	// insideHas the commits it found; insideBusy while it looks.
+	inside     bool
+	insideOf   string
+	insideHas  map[string]bool
+	insideBusy bool
 }
 
 // matches reports whether a commit has the words, which are in lower
@@ -50,16 +60,27 @@ func matches(c *git.Commit, refs []git.Ref, query string) bool {
 func (a *App) found() []int {
 	s := &a.search
 	query := strings.ToLower(strings.TrimSpace(s.query))
-	if query == s.of && len(a.commits) == s.among {
+	key := query
+	if s.inside {
+		// Of what git found, for the words it was asked: none until then.
+		key = "inside " + s.insideOf + "\x00" + strings.TrimSpace(s.query)
+	}
+	if key == s.key && len(a.commits) == s.among {
 		return s.hits
 	}
-	s.of, s.among, s.hits, s.match = query, len(a.commits), nil, nil
+	s.of, s.key, s.among, s.hits, s.match = query, key, len(a.commits), nil, nil
 	if query == "" {
 		return nil
 	}
 	s.match = make([]bool, len(a.commits))
 	for i := range a.commits {
-		if matches(&a.commits[i], a.refsAt[a.commits[i].Hash], query) {
+		is := false
+		if s.inside {
+			is = s.insideOf == strings.TrimSpace(s.query) && s.insideHas[a.commits[i].Hash]
+		} else {
+			is = matches(&a.commits[i], a.refsAt[a.commits[i].Hash], query)
+		}
+		if is {
 			s.match[i] = true
 			s.hits = append(s.hits, i)
 		}
@@ -67,8 +88,39 @@ func (a *App) found() []int {
 	return s.hits
 }
 
-// searching reports whether the graph shows what a search found.
-func (a *App) searching() bool { return strings.TrimSpace(a.search.query) != "" }
+// searching reports whether the graph shows what a search found: of
+// what the commits change, once git was asked.
+func (a *App) searching() bool {
+	s := &a.search
+	words := strings.TrimSpace(s.query)
+	return words != "" && (!s.inside || s.insideOf == words)
+}
+
+// findInside asks git for the commits that changed how often the words
+// are in the files, then goes to the first of them.
+func (a *App) findInside() {
+	s := &a.search
+	words := strings.TrimSpace(s.query)
+	if words == "" || s.insideBusy {
+		return
+	}
+	s.insideBusy = true
+	a.Go(func() {
+		hashes, err := a.repo.Changing(words)
+		a.Post(func() {
+			s.insideBusy = false
+			if err != nil {
+				a.notice = err.Error()
+				return
+			}
+			s.insideOf, s.insideHas = words, map[string]bool{}
+			for _, h := range hashes {
+				s.insideHas[h] = true
+			}
+			a.findFrom(true, true)
+		})
+	})
+}
 
 // isFound reports whether the commit of a row is one the search found.
 func (a *App) isFound(row int) bool {
@@ -154,7 +206,10 @@ func (a *App) searchField(c *ui.Context) {
 		s.focus = true
 	}
 	hits := a.found()
-	if a.searching() {
+	if s.insideBusy {
+		turning(c, t.TextMuted)
+		ui.Text(c, locales.SearchInsideBusy()).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine()
+	} else if a.searching() {
 		at := 0
 		if k, on := slices.BinarySearch(hits, a.chosen-a.offset()); on {
 			at = k + 1
@@ -174,14 +229,31 @@ func (a *App) searchField(c *ui.Context) {
 			a.later(func() { a.findFrom(true, false) })
 		}
 	}
+	// Where it looks: in what is said of the commits, or in what they
+	// change, which git is asked for with Enter.
+	where := ui.Button(c, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
+	if s.inside {
+		where.Background(theme.Mix(t.Background, t.Accent, 0.28))
+	}
+	if where.Clicked() {
+		s.inside, s.focus = !s.inside, true
+	}
+	hint, label := locales.SearchPlaceholder(), locales.SearchLabel()
+	if s.inside {
+		hint, label = locales.SearchInsidePlaceholder(), locales.SearchInsideTooltip()
+	}
 	// With a key: what shows before it comes and goes, and it keeps the focus.
-	field := ui.SearchField(c.Key("search"), &s.query).Placeholder(locales.SearchPlaceholder()).Label(locales.SearchLabel()).
-		Tooltip(locales.SearchLabel()).Width(fs(240)).Shrink(1).MinWidth(fs(80))
+	field := ui.SearchField(c.Key("search"), &s.query).Placeholder(hint).Label(label).
+		Tooltip(label).Width(fs(240)).Shrink(1).MinWidth(fs(80))
 	if s.focus {
 		s.focus = false
 		field.Focus()
 	}
 	switch {
+	case s.inside && field.Submitted() && s.insideOf != strings.TrimSpace(s.query):
+		a.later(a.findInside)
+	case s.inside && field.Changed():
+		// Nothing is found of what git was not asked.
 	case field.Changed():
 		a.later(func() { a.findFrom(true, true) })
 	case field.Submitted():

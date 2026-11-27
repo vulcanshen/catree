@@ -2,6 +2,7 @@ package git
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 )
@@ -133,4 +134,28 @@ func (r *Repo) WouldConflict(ours, theirs string) []string {
 		return nil
 	}
 	return lines[1:]
+}
+
+// Init makes a repository of a directory, which it makes when it is not
+// there: git's init, with the name the user's git gives the first branch.
+func Init(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	cmd := exec.Command("git", "init", "--quiet")
+	cmd.Dir = dir
+	_, err := output(cmd, "init")
+	return err
+}
+
+// Changing returns the commits, of every branch, that added or took away
+// the text: those whose changes have it more times on one side than on
+// the other, as git's log -S finds them. The text is taken as it is, in
+// its case.
+func (r *Repo) Changing(text string) ([]string, error) {
+	out, err := r.run("log", "--all", "--format=%H", "-S"+text)
+	if err != nil {
+		return nil, err
+	}
+	return strings.Fields(string(out)), nil
 }

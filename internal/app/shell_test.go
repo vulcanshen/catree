@@ -490,3 +490,33 @@ func TestCloneOneOfTheAccountsRepositories(t *testing.T) {
 		t.Error("a list of no repositories shows")
 	}
 }
+
+// A directory is made a repository from the menu that opens one, and
+// opened; one that is a repository already is opened as it is.
+func TestANewRepository(t *testing.T) {
+	s, tt := shell(t)
+	dir := filepath.Join(t.TempDir(), "fresh")
+	s.PickFolder = func() string { return dir }
+	s.make()
+	tt.Frame()
+	if len(s.tabs) != 1 || filepath.Base(s.tabs[0].repo.Dir) != "fresh" || s.problem != "" {
+		t.Fatalf("made: %d tabs, %q", len(s.tabs), s.problem)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		t.Error(err)
+	}
+	one := gittest.Sample(t)
+	s.PickFolder = func() string { return one.Dir }
+	s.make()
+	tt.Frame()
+	if len(s.tabs) != 2 || s.tabs[1].head == "" {
+		t.Errorf("a repository that was there: %d tabs", len(s.tabs))
+	}
+	var names []string
+	for _, cmd := range s.commands() {
+		names = append(names, cmd.Name)
+	}
+	if !slices.Contains(names, locales.NewRepository()) {
+		t.Errorf("not among the commands: %q", names)
+	}
+}

@@ -2221,5 +2221,25 @@
   "reviewLinesHint": "For several lines, press + on another line",
   "@reviewLinesHint": {
     "description": "Hint over the box where a comment on one line of a diff is written: pressing the + button of another line extends the comment to the lines in between."
+  },
+  "newRepository": "New repository…",
+  "@newRepository": {
+    "description": "Menu item and command: asks for a folder and makes a git repository of it (git init), then opens it."
+  },
+  "searchInside": "In changes",
+  "@searchInside": {
+    "description": "Toggle beside the search field of the graph: when on, the search looks in what the commits change instead of their message, author, branch, tag or hash."
+  },
+  "searchInsideTooltip": "Find the commits that added or removed this text",
+  "@searchInsideTooltip": {
+    "description": "Tooltip of the In changes toggle and of the search field while it is on (git log -S)."
+  },
+  "searchInsidePlaceholder": "Text added or removed, then Enter",
+  "@searchInsidePlaceholder": {
+    "description": "Placeholder of the search field while it looks in what the commits change: the search runs when Enter is pressed."
+  },
+  "searchInsideBusy": "Searching the changes…",
+  "@searchInsideBusy": {
+    "description": "Shown beside the search field while git looks through what every commit changes."
   }
 }

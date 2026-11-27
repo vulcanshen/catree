@@ -83,3 +83,42 @@ func TestSearchCommits(t *testing.T) {
 		t.Errorf("finding nothing moved the selection to %q", subject(a))
 	}
 }
+
+// The search looks in what the commits change when asked to: git is
+// asked with Enter, and the commits that added or took away the words
+// are found, whatever is said of them.
+func TestSearchInWhatCommitsChange(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	click(t, tt, locales.SearchInside())
+	tt.Frame()
+	if !a.search.inside {
+		t.Fatal("it does not look in what they change")
+	}
+	a.search.query = "package parser"
+	tt.Frame()
+	if a.searching() || len(a.found()) != 0 {
+		t.Errorf("found before git was asked: %v", a.found())
+	}
+	a.findInside()
+	tt.Frame()
+	hits := a.found()
+	if len(hits) != 1 || a.commits[hits[0]].Subject != "Add the parser" || !a.searching() {
+		t.Fatalf("found %v", hits)
+	}
+	if got := a.commits[a.chosen-a.offset()].Subject; got != "Add the parser" {
+		t.Errorf("it went to %q", got)
+	}
+	// Other words are not found until git is asked for them.
+	a.search.query = "Parser"
+	tt.Frame()
+	if a.searching() || len(a.found()) != 0 {
+		t.Errorf("of other words: %v", a.found())
+	}
+	// Back in what is said of them, the same words find by their names.
+	click(t, tt, locales.SearchInside())
+	tt.Frame()
+	if hits := a.found(); len(hits) != 1 || a.commits[hits[0]].Subject != "Add the parser" {
+		t.Errorf("by what is said of them: %v", hits)
+	}
+}
