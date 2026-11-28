@@ -4626,6 +4626,22 @@ func (msgs Messages) AccountOwnHint() string {
 	return Catalog.Format(msgs.locale, "accountOwnHint", nil)
 }
 
+// AccountOwnTitle says "Add a host of your own"
+// in the language the app shows.
+//
+// Heading in the Accounts settings, over the fields that add a self-hosted
+// GitLab or GitHub Enterprise server to the list.
+func AccountOwnTitle() string { return In(i18n.Locale()).AccountOwnTitle() }
+
+// AccountOwnTitle says "Add a host of your own"
+// in the language of msgs.
+//
+// Heading in the Accounts settings, over the fields that add a self-hosted
+// GitLab or GitHub Enterprise server to the list.
+func (msgs Messages) AccountOwnTitle() string {
+	return Catalog.Format(msgs.locale, "accountOwnTitle", nil)
+}
+
 // AccountTokenSteps says "This host has no browser sign-in set up, so Catree needs a token you make on it:\n1. Press “Open the token page”. …"
 // in the language the app shows.
 //

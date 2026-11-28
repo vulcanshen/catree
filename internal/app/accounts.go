@@ -82,6 +82,7 @@ type account struct {
 	login string
 	err   string
 	busy  bool
+	away  bool // the host did not answer: what is kept may well be right
 	// A sign-in under way: the code the host wants, the page to give it
 	// on, whether the page is still to open, and what gives up.
 	code, address string
@@ -173,7 +174,7 @@ func (a *App) check(host string, row *account) {
 			if row.has != (token != "") && a.Pictures != nil {
 				a.Pictures.forget()
 			}
-			row.has, row.login, row.err, row.busy = token != "", login, "", false
+			row.has, row.login, row.err, row.busy, row.away = token != "", login, "", false, false
 			if !row.known || host == a.forge.Host {
 				// The sidebar says to sign in, or no longer does.
 				row.known = true
@@ -183,7 +184,7 @@ func (a *App) check(host string, row *account) {
 			case errors.Is(err, forge.ErrRefused):
 				row.err = locales.AccountRefused()
 			case err != nil:
-				row.err = locales.AccountUnreachable(err.Error())
+				row.err, row.away = locales.AccountUnreachable(err.Error()), true
 			}
 		})
 	})
@@ -397,7 +398,8 @@ func (a *App) accountSettings(c *ui.Context) {
 					a.browse(address)
 				}
 			case !row.known:
-			case row.err != "" && !a.pastes(host):
+			case row.err != "" && (!a.pastes(host) || row.away):
+				// A host that did not answer needs no other token.
 				ui.Text(hc, row.err).FontSize(fs(12)).TextColor(t.Danger)
 			case a.pastes(host) && (!row.has || row.err != ""):
 				// How to make a token, step by step, then where it goes.
@@ -432,16 +434,22 @@ func (a *App) accountSettings(c *ui.Context) {
 			}
 		})
 	}
+	heading := func(title string) {
+		group(c)
+		ui.Text(c, title).FontSize(fs(13)).Bold()
+	}
 	// A host of one's own: its name does not say what it is, and it knows
 	// the app only by what somebody registered there.
+	heading(locales.AccountOwnTitle())
+	ui.Text(c, locales.AccountOwnHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+	ui.TextInput(c.Key("host"), &acc.host).Label(locales.AccountHost()).Placeholder(locales.AccountHostPlaceholder()).FillWidth()
 	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.TextInput(c.Key("host"), &acc.host).Label(locales.AccountHost()).Placeholder(locales.AccountHostPlaceholder()).Grow(1).Shrink(1).Basis(0)
 		kinds := []string{"GitLab", "GitHub Enterprise"}
 		if acc.kind == "" {
 			acc.kind = kinds[0]
 		}
-		ui.Select(c, &acc.kind, kinds).Label(locales.AccountKind()).Width(fs(150))
-		ui.TextInput(c.Key("client"), &acc.client).Label(locales.AccountClient()).Placeholder(locales.AccountClientOptional()).Width(fs(170))
+		ui.Select(c, &acc.kind, kinds).Label(locales.AccountKind()).Width(fs(170))
+		ui.TextInput(c.Key("client"), &acc.client).Label(locales.AccountClient()).Placeholder(locales.AccountClientOptional()).Grow(1).Shrink(1).Basis(0)
 		// Where its pages are: a name or a number, with its port if it
 		// has one, and http:// before it when it does not answer https.
 		host := strings.ToLower(strings.TrimSpace(acc.host))
@@ -471,18 +479,17 @@ func (a *App) accountSettings(c *ui.Context) {
 			})
 		}
 	})
-	ui.Text(c, locales.AccountOwnHint()).FontSize(fs(11)).TextColor(t.TextMuted)
-	group(c)
 	// Who is asked for the pictures of authors, and what they then learn.
-	setting(c, locales.SettingsAvatars(), func() {
+	heading(locales.SettingsAvatars())
+	func() {
 		modes := []string{"", settings.AvatarsHost, settings.AvatarsOff}
 		options := []string{locales.SettingsAvatarsAnywhere(), locales.SettingsAvatarsHost(), locales.SettingsAvatarsOff()}
 		chosen := options[max(0, slices.Index(modes, a.Settings.Avatars))]
+		ui.Text(c, locales.SettingsAvatarsHint()).FontSize(fs(11)).TextColor(t.TextMuted)
 		if ui.Select(c, &chosen, options).Label(locales.SettingsAvatars()).Width(fs(300)).Changed() {
 			a.Settings.Avatars = modes[slices.Index(options, chosen)]
 			a.changed()
 		}
-		ui.Text(c, locales.SettingsAvatarsHint()).FontSize(fs(11)).TextColor(t.TextMuted)
 		// Where one whose picture does not show gets one that does.
 		link := ui.Text(c, locales.SettingsAvatarsMake()).FontSize(fs(11)).TextColor(t.Accent).Role(ui.RoleButton).
 			Cursor(ui.CursorPointer).AlignSelf(ui.Start)
@@ -492,7 +499,7 @@ func (a *App) accountSettings(c *ui.Context) {
 		if link.Clicked() {
 			a.browse("https://gravatar.com")
 		}
-	})
+	}()
 	group(c)
 	// Whose the names of the hosts are, where the app names them most.
 	ui.Text(c, locales.AccountMarks()).FontSize(fs(10)).TextColor(t.TextMuted)

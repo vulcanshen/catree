@@ -364,7 +364,7 @@ func TestATokenForAHostOfOnesOwn(t *testing.T) {
 		t.Fatalf("settings %+v", a.Settings.Hosts)
 	}
 	wantTexts(t, tt, "http://10.0.0.5:8080", locales.AccountPlain())
-	tt.Scroll(700, 430, 0, 400)
+	tt.Scroll(700, 430, 0, 100)
 	tt.Frame()
 	opened = nil
 	click(t, tt, locales.AccountTokenOpen())
