@@ -61,6 +61,9 @@ var ErrHidden = errors.New("the repository is not visible")
 // account since 2017, the name alone before.
 var noreply = regexp.MustCompile(`^(?:(\d+)\+)?([^@]+)@users\.noreply\.github\.com$`)
 
+// errRefused is in what fails when the host would not answer who asked.
+var errRefused = errors.New("refused")
+
 func (a *Avatars) now() time.Time {
 	if a.Now != nil {
 		return a.Now()
@@ -94,7 +97,7 @@ func (a *Avatars) Lookup(ctx context.Context, repo Repo, email, commit string) (
 	email = strings.ToLower(strings.TrimSpace(email))
 	return a.kept(repo.Host, email, func() ([]byte, error) {
 		data, err := a.ask(ctx, repo, email, commit)
-		a.trace("avatar of %s on %s (kind %d, commit %.8s): %d bytes, %v", email, repo.Host, repo.Kind, commit, len(data), err)
+		a.trace("avatar of %s on %s (%v, commit %.8s): %d bytes, %v", email, repo.Host, repo.Kind, commit, len(data), err)
 		return data, err
 	})
 }
@@ -115,7 +118,11 @@ func (a *Avatars) LookupAt(ctx context.Context, repo Repo, key, address string) 
 		if repo.Kind == GitHub {
 			address = sized(address, "s")
 		}
-		return a.get(ctx, address, token)
+		data, err := a.get(ctx, address, token)
+		if errors.Is(err, errRefused) {
+			return nil, ErrNoAvatar // kept for its pages alone
+		}
+		return data, err
 	})
 }
 
@@ -160,7 +167,9 @@ func (a *Avatars) ask(ctx context.Context, repo Repo, email, commit string) ([]b
 			token = a.Token(repo.Host)
 		}
 		data, err := a.get(ctx, address, token)
-		if err == nil || !errors.Is(err, ErrNoAvatar) {
+		// A picture the host keeps for those signed in on its pages, which
+		// is not what lets the app in, is none the app can show.
+		if err == nil || !errors.Is(err, ErrNoAvatar) && !errors.Is(err, errRefused) {
 			return data, err
 		}
 	}
@@ -361,6 +370,8 @@ func (a *Avatars) do(ctx context.Context, method, address, token string, body []
 	switch {
 	case res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusUnprocessableEntity:
 		return nil, ErrNoAvatar
+	case res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden:
+		return nil, fmt.Errorf("%s: %s: %w", req.URL.Host, res.Status, errRefused)
 	case res.StatusCode != http.StatusOK:
 		return nil, fmt.Errorf("%s: %s", req.URL.Host, res.Status)
 	}

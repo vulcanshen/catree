@@ -100,6 +100,10 @@ func TestAvatars(t *testing.T) {
 			w.Write([]byte(`{"avatar_url": "https://gitlab.com/uploads/grace.png"}`))
 		case at == "gitlab.com/uploads/grace.png":
 			w.Write([]byte("picture of grace"))
+		case strings.HasPrefix(at, "git.example.com/api/v4/avatar?email=locked"):
+			w.Write([]byte(`{"avatar_url": "https://git.example.com/uploads/locked.png"}`))
+		case at == "git.example.com/uploads/locked.png":
+			w.WriteHeader(http.StatusUnauthorized) // for those signed in on its pages alone
 		case strings.HasPrefix(at, "git.example.com/api/v4/avatar?email=refused"):
 			w.WriteHeader(http.StatusForbidden) // what lets the user in may not ask this
 		case strings.HasPrefix(at, "git.example.com/api/v4/avatar?email="):
@@ -202,6 +206,14 @@ func TestAvatars(t *testing.T) {
 	want(own, "refused@example.com", "c0ffee", "picture at /uploads/-/system/user/avatar/7/hopper.png")
 	if _, err := a.Lookup(ctx, own, "refused-too@example.com", "beef"); err == nil || errors.Is(err, ErrNoAvatar) {
 		t.Errorf("refused, and nothing found: %v", err)
+	}
+	// A picture the host keeps for its pages alone is none, and is not
+	// asked for again.
+	want(own, "locked@example.com", "", "")
+	n = len(asked)
+	want(own, "locked@example.com", "", "")
+	if len(asked) != n {
+		t.Error("a picture refused was asked for again")
 	}
 	// The lack of a picture is of the host asked: another may have one.
 	want(lab, "nobody@example.com", "", "")
