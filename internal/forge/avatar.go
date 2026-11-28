@@ -1,6 +1,7 @@
 package forge
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -64,12 +65,15 @@ func (a *Avatars) file(email, ext string) string {
 }
 
 // none is the end of the name of the file that says nobody had a picture:
-// another once Gravatar may be asked, which may have one.
-func (a *Avatars) none() string {
+// of the host that was asked, as another may have one for the same
+// address, and another once Gravatar may be asked, which may have one.
+func (a *Avatars) none(host string) string {
+	sum := sha256.Sum256([]byte(host))
+	end := "." + hex.EncodeToString(sum[:4])
 	if a.Gravatar {
-		return ".nowhere"
+		return end + ".nowhere"
 	}
-	return ".nohost"
+	return end + ".none"
 }
 
 // Lookup returns the picture of an author, an image file as it came: from
@@ -79,14 +83,14 @@ func (a *Avatars) none() string {
 // picture, and otherwise when one could not be asked, which is not kept.
 func (a *Avatars) Lookup(ctx context.Context, repo Repo, email, commit string) ([]byte, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
-	return a.kept(email, func() ([]byte, error) { return a.ask(ctx, repo, email, commit) })
+	return a.kept(repo.Host, email, func() ([]byte, error) { return a.ask(ctx, repo, email, commit) })
 }
 
 // LookupAt returns the picture of an account of the host, which the host
 // said where it has: kept under key, as an author's under their address.
 // A picture that is Gravatar's is asked for only if Gravatar may be.
 func (a *Avatars) LookupAt(ctx context.Context, repo Repo, key, address string) ([]byte, error) {
-	return a.kept(strings.ToLower(key), func() ([]byte, error) {
+	return a.kept(repo.Host, strings.ToLower(key), func() ([]byte, error) {
 		if address == "" || strings.Contains(address, "gravatar.com") && !a.Gravatar {
 			return nil, ErrNoAvatar
 		}
@@ -103,8 +107,8 @@ func (a *Avatars) LookupAt(ctx context.Context, repo Repo, key, address string) 
 }
 
 // kept returns the picture kept under a name, or asks for it and keeps
-// what came: the picture, or that there is none.
-func (a *Avatars) kept(email string, ask func() ([]byte, error)) ([]byte, error) {
+// what came: the picture, or that the host has none.
+func (a *Avatars) kept(host, email string, ask func() ([]byte, error)) ([]byte, error) {
 	if email == "" {
 		return nil, ErrNoAvatar
 	}
@@ -112,7 +116,7 @@ func (a *Avatars) kept(email string, ask func() ([]byte, error)) ([]byte, error)
 		if data, err := os.ReadFile(a.file(email, ".img")); err == nil {
 			return data, nil
 		}
-		if info, err := os.Stat(a.file(email, a.none())); err == nil && a.now().Sub(info.ModTime()) < avatarNone {
+		if info, err := os.Stat(a.file(email, a.none(host))); err == nil && a.now().Sub(info.ModTime()) < avatarNone {
 			return nil, ErrNoAvatar
 		}
 	}
@@ -122,8 +126,8 @@ func (a *Avatars) kept(email string, ask func() ([]byte, error)) ([]byte, error)
 		if err == nil {
 			os.WriteFile(a.file(email, ".img"), data, 0o644)
 		} else {
-			os.WriteFile(a.file(email, a.none()), nil, 0o644)
-			os.Chtimes(a.file(email, a.none()), a.now(), a.now())
+			os.WriteFile(a.file(email, a.none(host)), nil, 0o644)
+			os.Chtimes(a.file(email, a.none(host)), a.now(), a.now())
 		}
 	}
 	return data, err
@@ -136,7 +140,13 @@ func (a *Avatars) ask(ctx context.Context, repo Repo, email, commit string) ([]b
 		return nil, err
 	}
 	if address != "" {
-		data, err := a.get(ctx, address, "")
+		// The host's own may be for who is signed in alone; another's is
+		// not asked with what lets one in there.
+		token := ""
+		if a.Token != nil && repo.Kind == GitLab && strings.HasPrefix(address, Origin(repo.Host)+"/") {
+			token = a.Token(repo.Host)
+		}
+		data, err := a.get(ctx, address, token)
 		if err == nil || !errors.Is(err, ErrNoAvatar) {
 			return data, err
 		}
@@ -184,19 +194,89 @@ func (a *Avatars) onHost(ctx context.Context, repo Repo, email, commit string) (
 		}
 		return sized(found[0].Author.AvatarURL, "s"), nil
 	case GitLab:
-		var found struct {
-			AvatarURL string `json:"avatar_url"`
+		return a.onGitLab(ctx, repo, email, commit, token)
+	}
+	return "", ErrNoAvatar
+}
+
+// onGitLab returns where GitLab has the picture of an author. Three ways,
+// each for those the one before does not find:
+//
+//   - by the address, which finds an account only by the address it shows
+//     to all, that few set;
+//   - by the commit, when the host has it: GitLab tells its author by any
+//     address the account has confirmed, as its own pages do;
+//   - as who is signed in, whose addresses it tells: for one's own commits
+//     that are not pushed yet.
+//
+// A picture GitLab has from Gravatar is none: Gravatar is asked only if it
+// may be, and for a picture that is one.
+func (a *Avatars) onGitLab(ctx context.Context, repo Repo, email, commit, token string) (string, error) {
+	own := func(address string) string {
+		switch {
+		case address == "" || strings.Contains(address, "gravatar.com"):
+			return ""
+		case strings.HasPrefix(address, "/"):
+			return Origin(repo.Host) + address // as the GraphQL API gives it
 		}
-		body, err := a.get(ctx, fmt.Sprintf("%s/avatar?email=%s&size=%d", repo.api(), url.QueryEscape(email), avatarSide), token)
-		if err != nil {
-			return "", err
+		return address
+	}
+	var found struct {
+		AvatarURL string `json:"avatar_url"`
+	}
+	body, err := a.get(ctx, fmt.Sprintf("%s/avatar?email=%s&size=%d", repo.api(), url.QueryEscape(email), avatarSide), token)
+	if err != nil && !errors.Is(err, ErrNoAvatar) {
+		return "", err
+	}
+	if err == nil && json.Unmarshal(body, &found) == nil {
+		if address := own(found.AvatarURL); address != "" {
+			return address, nil
 		}
-		// For an address it does not know, GitLab answers with Gravatar's,
-		// which is asked only if it may be, and for a picture that is one.
-		if json.Unmarshal(body, &found) != nil || found.AvatarURL == "" || strings.Contains(found.AvatarURL, "gravatar.com") {
-			return "", ErrNoAvatar
+	}
+	if commit != "" {
+		var got struct {
+			Data struct {
+				Project *struct {
+					Repository *struct {
+						Commit *struct {
+							Author *struct {
+								AvatarURL string `json:"avatarUrl"`
+							} `json:"author"`
+						} `json:"commit"`
+					} `json:"repository"`
+				} `json:"project"`
+			} `json:"data"`
 		}
-		return found.AvatarURL, nil
+		ask, _ := json.Marshal(map[string]any{
+			"query":     `query($path: ID!, $ref: String!) { project(fullPath: $path) { repository { commit(ref: $ref) { author { avatarUrl } } } } }`,
+			"variables": map[string]string{"path": repo.Path(), "ref": commit},
+		})
+		// A host too old for it, or one that does not show the repository,
+		// answers otherwise: the next way is tried.
+		if body, err := a.post(ctx, Origin(repo.Host)+"/api/graphql", token, ask); err == nil && json.Unmarshal(body, &got) == nil {
+			if p := got.Data.Project; p != nil && p.Repository != nil && p.Repository.Commit != nil && p.Repository.Commit.Author != nil {
+				if address := own(p.Repository.Commit.Author.AvatarURL); address != "" {
+					return address, nil
+				}
+			}
+		}
+	}
+	if token != "" {
+		var me struct {
+			Email       string `json:"email"`
+			CommitEmail string `json:"commit_email"`
+			PublicEmail string `json:"public_email"`
+			AvatarURL   string `json:"avatar_url"`
+		}
+		if body, err := a.get(ctx, repo.api()+"/user", token); err == nil && json.Unmarshal(body, &me) == nil {
+			for _, mine := range []string{me.Email, me.CommitEmail, me.PublicEmail} {
+				if mine != "" && strings.EqualFold(mine, email) {
+					if address := own(me.AvatarURL); address != "" {
+						return address, nil
+					}
+				}
+			}
+		}
 	}
 	return "", ErrNoAvatar
 }
@@ -215,11 +295,27 @@ func sized(address, param string) string {
 
 // get reads what is at an address: ErrNoAvatar when nothing is.
 func (a *Avatars) get(ctx context.Context, address, token string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	return a.do(ctx, http.MethodGet, address, token, nil)
+}
+
+// post sends a question in JSON to an address and reads the answer.
+func (a *Avatars) post(ctx context.Context, address, token string, body []byte) ([]byte, error) {
+	return a.do(ctx, http.MethodPost, address, token, body)
+}
+
+func (a *Avatars) do(ctx context.Context, method, address, token string, body []byte) ([]byte, error) {
+	var sent io.Reader
+	if body != nil {
+		sent = bytes.NewReader(body)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, address, sent)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", "catree")
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
