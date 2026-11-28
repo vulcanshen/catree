@@ -254,7 +254,7 @@ func (a *App) messageFromAI(c *ui.Context) {
 
 // aiHue names the color of what a model does, among those of the theme:
 // its own, so that what asks one is told at a glance from what does not.
-var aiHue = "sky"
+var aiHue = "sapphire"
 
 // aiColor is the color of what a model does, in the theme shown.
 func (a *App) aiColor() ui.Color {
