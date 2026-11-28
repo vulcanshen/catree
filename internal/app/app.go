@@ -953,7 +953,7 @@ func (a *App) canCommit() bool { return a.cannotCommit() == "" }
 // and nothing while there is.
 func (a *App) cannotCommit() string {
 	switch {
-	case a.busy:
+	case a.busy, a.aiWriting:
 		return locales.OffBusy()
 	case a.conflicts() > 0:
 		return locales.OffConflicts()

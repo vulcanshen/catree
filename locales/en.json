@@ -2697,5 +2697,9 @@
   "aiErrBusy": "The service is too busy to answer right now. Try again in a moment, or choose another model.",
   "@aiErrBusy": {
     "description": "Shown when the AI service says the model is overloaded or temporarily unavailable."
+  },
+  "aiWriting": "Writing…",
+  "@aiWriting": {
+    "description": "Shown beside the Stop button while the AI service is writing the commit message."
   }
 }

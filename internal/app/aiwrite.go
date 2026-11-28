@@ -224,6 +224,10 @@ func (a *App) messageFromAI(c *ui.Context) {
 	}
 	v, _ := ai.VendorOf(a.Settings.AIVendor)
 	if a.aiWriting {
+		// That it is being written shows until the first of it comes, and
+		// after: a model may think a while before it writes.
+		turning(c, c.Theme().TextMuted)
+		ui.Text(c, locales.AiWriting()).FontSize(fs(12)).TextColor(c.Theme().TextMuted).Shrink(1).SingleLine()
 		if ui.Button(c, locales.AiStop()).Clicked() {
 			if a.aiStop != nil {
 				a.aiStop()

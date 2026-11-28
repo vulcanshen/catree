@@ -9025,3 +9025,19 @@ func AiErrBusy() string { return In(i18n.Locale()).AiErrBusy() }
 func (msgs Messages) AiErrBusy() string {
 	return Catalog.Format(msgs.locale, "aiErrBusy", nil)
 }
+
+// AiWriting says "Writing…"
+// in the language the app shows.
+//
+// Shown beside the Stop button while the AI service is writing the commit
+// message.
+func AiWriting() string { return In(i18n.Locale()).AiWriting() }
+
+// AiWriting says "Writing…"
+// in the language of msgs.
+//
+// Shown beside the Stop button while the AI service is writing the commit
+// message.
+func (msgs Messages) AiWriting() string {
+	return Catalog.Format(msgs.locale, "aiWriting", nil)
+}
