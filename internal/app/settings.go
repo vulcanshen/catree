@@ -225,6 +225,15 @@ func (a *App) generalSettings(c *ui.Context) {
 			a.changed()
 		}
 		ui.Text(c, locales.SettingsAvatarsHint()).FontSize(fs(11)).TextColor(c.Theme().TextMuted)
+		// Where one whose picture does not show gets one that does.
+		link := ui.Text(c, locales.SettingsAvatarsMake()).FontSize(fs(11)).TextColor(c.Theme().Accent).Role(ui.RoleButton).
+			Cursor(ui.CursorPointer).AlignSelf(ui.Start)
+		if link.Hovered() {
+			link.Underline()
+		}
+		if link.Clicked() {
+			a.browse("https://gravatar.com")
+		}
 	})
 }
 

@@ -286,6 +286,7 @@
   "settingsAvatarsAnywhere": "也向 Gravatar 查",
   "settingsAvatarsOff": "只顯示名字縮寫",
   "settingsAvatarsHint": "查頭像時，作者的 email 會送到這個 repo 所在的平台；Gravatar 收到的則是 email 的雜湊值。查到的頭像會存在這台電腦上，不會重複查。",
+  "settingsAvatarsMake": "沒有頭像？到 Gravatar 用你 commit 的 email 上傳一張。",
   "settingsAccounts": "帳號",
   "accountsAbout": "一個平台一個帳號，那個平台上的 repo 都共用。登入是在瀏覽器裡、平台自己的頁面上完成的；平台交給 Catree 的憑證存在系統的密碼庫，不會寫進檔案。",
   "accountNone": "還沒登入",

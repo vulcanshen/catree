@@ -146,6 +146,13 @@ func TestLanguageAndText(t *testing.T) {
 	tt.Frame()
 	// The languages go by their own names, whatever the app shows.
 	wantTexts(t, tt, locales.SettingsLanguage(), locales.SettingsLanguageSystem())
+	// One whose picture does not show is led to where to get one.
+	var opened []string
+	a.OpenURL = func(address string) { opened = append(opened, address) }
+	click(t, tt, locales.SettingsAvatarsMake())
+	if len(opened) != 1 || opened[0] != "https://gravatar.com" {
+		t.Errorf("opened %q", opened)
+	}
 	click(t, tt, locales.SettingsAppearance())
 	wantTexts(t, tt, locales.SettingsFont(), locales.SettingsCodeFont(), locales.SettingsFontSize())
 

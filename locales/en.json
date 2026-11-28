@@ -1426,6 +1426,10 @@
   "@settingsAvatarsHint": {
     "description": "Under the Author pictures setting: what is sent, and to whom, when pictures are looked up."
   },
+  "settingsAvatarsMake": "No picture? Add one on Gravatar for the email address your commits use.",
+  "@settingsAvatarsMake": {
+    "description": "A link under the Author pictures setting, which opens Gravatar's site: how somebody whose picture does not show gets one."
+  },
   "settingsAccounts": "Accounts",
   "@settingsAccounts": {
     "description": "Tab of the settings dialog: the user's accounts on GitHub, GitLab and hosts of their own."

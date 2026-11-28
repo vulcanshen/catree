@@ -4216,6 +4216,22 @@ func (msgs Messages) SettingsAvatarsHint() string {
 	return Catalog.Format(msgs.locale, "settingsAvatarsHint", nil)
 }
 
+// SettingsAvatarsMake says "No picture? Add one on Gravatar for the email address your commits use."
+// in the language the app shows.
+//
+// A link under the Author pictures setting, which opens Gravatar's site:
+// how somebody whose picture does not show gets one.
+func SettingsAvatarsMake() string { return In(i18n.Locale()).SettingsAvatarsMake() }
+
+// SettingsAvatarsMake says "No picture? Add one on Gravatar for the email address your commits use."
+// in the language of msgs.
+//
+// A link under the Author pictures setting, which opens Gravatar's site:
+// how somebody whose picture does not show gets one.
+func (msgs Messages) SettingsAvatarsMake() string {
+	return Catalog.Format(msgs.locale, "settingsAvatarsMake", nil)
+}
+
 // SettingsAccounts says "Accounts"
 // in the language the app shows.
 //
