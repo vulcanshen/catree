@@ -117,41 +117,25 @@ func TestThePageOfAI(t *testing.T) {
 	if last := listed[len(listed)-1]; last != "https://generativelanguage.googleapis.com/v1beta/openai good" {
 		t.Errorf("listed: %q", listed)
 	}
-	// The model chosen is tried there: one that answers is said to, one
-	// the vendor has not for the key is offered no more, and one refused
-	// for anything else stays.
+	// The model chosen is tried there: one that answers is said to, and
+	// one that is refused stays chosen and on the list, with why.
 	a.aiTry()
 	tt.Frame()
 	wantTexts(t, tt, locales.AiModelAnswers())
-	a.Settings.AIModel = "small"
-	a.aiTry()
-	tt.Frame()
-	if a.Settings.AIModel != "" || !slices.Equal(a.Settings.AIUnusable, []string{"small"}) || a.aiReady() {
-		t.Errorf("refused: chosen %q, unusable %q", a.Settings.AIModel, a.Settings.AIUnusable)
+	for model, why := range map[string]string{"small": locales.AiErrModel("no longer available"), "busy": locales.AiErrBusy(), "odd": locales.AiErrSaid("something else")} {
+		a.Settings.AIModel = model
+		a.aiTry()
+		tt.Frame()
+		if a.Settings.AIModel != model || !slices.Equal(a.AI.models, []string{"small", "large"}) {
+			t.Errorf("%s, refused: chosen %q of %q", model, a.Settings.AIModel, a.AI.models)
+		}
+		wantTexts(t, tt, why)
+		if tt.HasText(locales.AiModelAnswers()) {
+			t.Errorf("%s is said to answer", model)
+		}
 	}
-	wantTexts(t, tt, locales.AiModelUnusable("small", "no longer available"))
-	a.Settings.AIModel = "busy"
-	a.aiTry()
-	tt.Frame()
-	if a.Settings.AIModel != "busy" || len(a.Settings.AIUnusable) != 1 {
-		t.Errorf("too busy: chosen %q, unusable %q", a.Settings.AIModel, a.Settings.AIUnusable)
-	}
-	wantTexts(t, tt, locales.AiErrBusy())
-	a.Settings.AIModel = "odd"
-	a.aiTry()
-	tt.Frame()
-	if a.Settings.AIModel != "odd" || len(a.Settings.AIUnusable) != 1 {
-		t.Errorf("refused for something else: chosen %q, unusable %q", a.Settings.AIModel, a.Settings.AIUnusable)
-	}
-	wantTexts(t, tt, locales.AiErrSaid("something else"))
-	if want := []string{"large", "small", "busy", "odd"}; !slices.Equal(tried, want) {
+	if len(tried) != 4 || tried[0] != "large" {
 		t.Errorf("tried %q", tried)
-	}
-	click(t, tt, locales.AiModelsAgain())
-	tt.Frame()
-	tt.Frame()
-	if len(a.Settings.AIUnusable) != 0 {
-		t.Errorf("read again, some are still left out: %q", a.Settings.AIUnusable)
 	}
 
 	// A model on this computer: nothing leaves it, it has an address and

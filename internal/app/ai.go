@@ -147,9 +147,9 @@ func (a *App) aiKeep(key string) {
 
 // aiTry asks the model chosen for a word, to find whether it answers at
 // all: the vendors list models they then refuse, and where the user
-// chooses one is where they can choose another. One that is refused for
-// not being there for the key is offered no more; one refused for
-// anything else stays, for it may answer another time.
+// chooses one is where they can choose another. One that is refused
+// stays on the list: what the vendor said of it is shown, and it may
+// answer another time.
 func (a *App) aiTry() {
 	h, set := a.AI, &a.Settings
 	v, ok := ai.VendorOf(set.AIVendor)
@@ -169,20 +169,11 @@ func (a *App) aiTry() {
 			if set.AIModel != model || set.AIVendor != v.ID {
 				return
 			}
-			var said *ai.Error
-			switch {
-			case err == nil:
-				h.tried = model
-			case errors.Is(err, ai.ErrModel) && errors.As(err, &said):
-				// The vendor has it not, for this key: no use offering it.
-				h.tryErr = locales.AiModelUnusable(model, said.Said)
-				set.AIUnusable, set.AIModel = append(slices.Clone(set.AIUnusable), model), ""
-				a.changed()
-			default:
-				// The key, what is left to spend, too many asking, or
-				// anything else: it may well answer another time.
+			if err != nil {
 				h.tryErr = aiError(err)
+				return
 			}
+			h.tried = model
 		})
 	})
 }
@@ -201,7 +192,7 @@ func (a *App) aiSettings(c *ui.Context) {
 			}
 		}
 		if ui.Select(c, &chosen, options).Label(locales.AiVendor()).Width(fs(300)).Changed() {
-			set.AIVendor, set.AIModel, set.AIBase, set.AIUnusable, h.input = "", "", "", nil, ""
+			set.AIVendor, set.AIModel, set.AIBase, h.input = "", "", "", ""
 			h.tried, h.tryErr = "", ""
 			if i := slices.Index(options, chosen); i > 0 {
 				set.AIVendor = ai.Vendors[i-1].ID
@@ -276,13 +267,8 @@ func (a *App) aiSettings(c *ui.Context) {
 			})
 			return
 		case len(h.models) > 0:
-			options, chosen := []string{locales.AiModelChoose()}, locales.AiModelChoose()
-			for _, m := range h.models {
-				if !slices.Contains(set.AIUnusable, m) {
-					options = append(options, m)
-				}
-			}
-			if slices.Contains(options[1:], ai.Named(set.AIModel)) {
+			options, chosen := append([]string{locales.AiModelChoose()}, h.models...), locales.AiModelChoose()
+			if slices.Contains(h.models, ai.Named(set.AIModel)) {
 				chosen = ai.Named(set.AIModel)
 			}
 			if unless(c, ui.Combobox(c, &chosen, options).Label(locales.AiModel()).FillWidth(), why(h.trying, locales.OffBusy())).Changed() {
@@ -325,15 +311,7 @@ func (a *App) aiSettings(c *ui.Context) {
 			ui.Text(c, h.err).FontSize(fs(12)).TextColor(t.Danger).Selectable()
 		}
 		if ui.Button(c, locales.AiModelsAgain()).AlignSelf(ui.Start).Clicked() {
-			// All of them again, those that would not answer too: one may
-			// by now.
-			a.later(func() {
-				h.again++
-				if len(set.AIUnusable) > 0 {
-					set.AIUnusable = nil
-					a.changed()
-				}
-			})
+			a.later(func() { h.again++ })
 		}
 	})
 }

@@ -9010,26 +9010,6 @@ func (msgs Messages) AiModelAnswers() string {
 	return Catalog.Format(msgs.locale, "aiModelAnswers", nil)
 }
 
-// AiModelUnusable says "{model} cannot be used with this key, and was taken off the list. Choose another. The service said: {why}"
-// in the language the app shows.
-//
-// Shown under the Model setting when the model just chosen refused a short
-// test question. {model} is its name, {why} is the service's own message,
-// usually in English.
-func AiModelUnusable(model string, why string) string {
-	return In(i18n.Locale()).AiModelUnusable(model, why)
-}
-
-// AiModelUnusable says "{model} cannot be used with this key, and was taken off the list. Choose another. The service said: {why}"
-// in the language of msgs.
-//
-// Shown under the Model setting when the model just chosen refused a short
-// test question. {model} is its name, {why} is the service's own message,
-// usually in English.
-func (msgs Messages) AiModelUnusable(model string, why string) string {
-	return Catalog.Format(msgs.locale, "aiModelUnusable", map[string]any{"model": model, "why": why})
-}
-
 // AiErrBusy says "The service is too busy to answer right now. Try again in a moment, or choose another model."
 // in the language the app shows.
 //
