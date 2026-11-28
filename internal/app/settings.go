@@ -49,16 +49,23 @@ func (a *App) settingsView(c *ui.Context) {
 					chosen := i == a.settingsTab
 					b := ui.Column(c).Role(ui.RoleButton).Label(tab.name).AlignItems(ui.Center).Gap(3).
 						Padding(7, 16).MinWidth(fs(84)).Radius(8).Cursor(ui.CursorPointer)
-					color := t.TextMuted
+					color, tint := t.TextMuted, t.Accent
+					if i == settingsAI {
+						tint = a.aiColor() // what a model does has its color
+					}
 					switch {
 					case chosen:
-						b.Background(theme.Mix(t.Background, t.Accent, 0.18))
-						color = t.Accent
+						b.Background(theme.Mix(t.Background, tint, 0.18))
+						color = tint
 					case b.Hovered():
 						b.Background(theme.Mix(t.Background, t.Text, 0.08))
 					}
 					b.Children(func() {
-						ui.Icon(c, tab.icon).FontSize(fs(20)).TextColor(color)
+						mark := color
+						if i == settingsAI {
+							mark = tint
+						}
+						ui.Icon(c, tab.icon).FontSize(fs(20)).TextColor(mark)
 						ui.Text(c, tab.name).FontSize(fs(11)).TextColor(color).SingleLine()
 					})
 					if b.Clicked() {

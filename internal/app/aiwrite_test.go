@@ -81,7 +81,7 @@ func TestAModelWritesTheCommitMessage(t *testing.T) {
 	if q.Base != "https://generativelanguage.googleapis.com/v1beta/openai" || q.Key != "k-gemini" || q.Model != "flash" {
 		t.Errorf("asked of %+v", q)
 	}
-	for _, part := range []string{"<format>\ntype(scope): summary\n</format>", "<message>\nMerge feature\n</message>", "+four", "NOTES.txt"} {
+	for _, part := range []string{"<format>\ntype(scope): summary\n</format>", "<message>\nMerge feature\n</message>", "+four", "NOTES.txt", "Branch: main\n", "Never invent a ticket"} {
 		if !strings.Contains(q.User, part) {
 			t.Errorf("the question has no %q:\n%s", part, q.User)
 		}
@@ -138,11 +138,11 @@ func TestAModelWritesTheCommitMessage(t *testing.T) {
 // what a model wrote has no fence around it.
 func TestTheQuestionOfACommitMessage(t *testing.T) {
 	long := strings.Repeat("+a line of the change\n", aiMostDiff/22+10)
-	_, user, cut := commitQuestion(long, nil, "")
+	_, user, cut := commitQuestion(long, "", nil, "")
 	if !cut || len(user) > aiMostDiff+2000 || !strings.Contains(user, "the rest was too long") || strings.Contains(user, "Recent commit messages") {
 		t.Errorf("cut %v, %d long", cut, len(user))
 	}
-	if _, _, cut := commitQuestion("+short\n", []string{"One"}, " "); cut {
+	if _, _, cut := commitQuestion("+short\n", "main", []string{"One"}, " "); cut {
 		t.Error("a short one is cut")
 	}
 	for in, want := range map[string]string{"```\nFix it\n\nBecause.\n```": "Fix it\n\nBecause.", "```text\nFix it\n```\n": "Fix it", " Fix it\n": "Fix it", "Use ``` here": "Use ``` here", "```": "```"} {

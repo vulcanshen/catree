@@ -10,6 +10,7 @@ import (
 
 	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/settings"
+	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -105,7 +106,7 @@ const aiMostDiff = 120_000
 // commitQuestion is what a model is asked for a commit message: what is
 // staged, the messages of the commits before, and the format the user
 // set for the repository when there is one.
-func commitQuestion(diff string, messages []string, format string) (system, user string, cut bool) {
+func commitQuestion(diff, branch string, messages []string, format string) (system, user string, cut bool) {
 	system = "You write git commit messages. Answer with the commit message alone: no explanation before or after it, no quotation marks around it, no code fence."
 	var b strings.Builder
 	b.WriteString("Write the commit message for the staged changes below.\n\n")
@@ -114,6 +115,13 @@ func commitQuestion(diff string, messages []string, format string) (system, user
 		b.WriteString("Where the format leaves a choice, such as the language or the wording, do as the recent commit messages of the repository do.\n\n")
 	} else {
 		b.WriteString("Write it as the recent commit messages of the repository are written: the same language, tense, length, and prefixes if they have any.\n\n")
+	}
+	// What it does not know it is not to make up: a format often asks
+	// for the number of a ticket, which is in the name of the branch or
+	// nowhere it can see.
+	b.WriteString("State only what the changes, the branch name and the recent messages show. Never invent a ticket or issue number, a name or a reason: take it from the branch name or the changes when it is there, and leave that part of the format out when it is not.\n\n")
+	if branch != "" {
+		b.WriteString("Branch: " + branch + "\n\n")
 	}
 	if len(messages) > 0 {
 		b.WriteString("Recent commit messages, the newest first, each between <message> tags:\n")
@@ -174,7 +182,7 @@ func (a *App) writeMessage() {
 	a.aiWas, a.aiCanPutBack = a.message, false
 	v, _ := ai.VendorOf(a.Settings.AIVendor)
 	q := ai.Question{Base: a.aiBase(), Model: a.Settings.AIModel}
-	format, repo := a.repoSet().CommitFormat, a.repo
+	format, repo, branch := a.repoSet().CommitFormat, a.repo, a.current()
 	done := func(text string, err error) {
 		cancel()
 		a.aiWriting, a.aiStop = false, nil
@@ -197,7 +205,7 @@ func (a *App) writeMessage() {
 			return
 		}
 		var cut bool
-		q.System, q.User, cut = commitQuestion(diff, repo.Messages(15), format)
+		q.System, q.User, cut = commitQuestion(diff, branch, repo.Messages(15), format)
 		if !v.Local && h.Key != nil {
 			q.Key = h.Key(v.ID)
 		}
@@ -226,8 +234,8 @@ func (a *App) messageFromAI(c *ui.Context) {
 	if a.aiWriting {
 		// That it is being written shows until the first of it comes, and
 		// after: a model may think a while before it writes.
-		turning(c, c.Theme().TextMuted)
-		ui.Text(c, locales.AiWriting()).FontSize(fs(12)).TextColor(c.Theme().TextMuted).Shrink(1).SingleLine()
+		turning(c, a.aiColor())
+		ui.Text(c, locales.AiWriting()).FontSize(fs(12)).TextColor(a.aiColor()).Shrink(1).SingleLine()
 		if ui.Button(c, locales.AiStop()).Clicked() {
 			if a.aiStop != nil {
 				a.aiStop()
@@ -239,9 +247,45 @@ func (a *App) messageFromAI(c *ui.Context) {
 	if v.Local {
 		tip = locales.AiWriteTooltipLocal()
 	}
-	if unless(c, ui.Button(c, locales.AiWrite()).Tooltip(tip), a.noMessageFromAI()).Clicked() {
+	if a.aiButton(c, locales.AiWrite(), tip, a.noMessageFromAI()) {
 		a.later(a.writeMessage)
 	}
+}
+
+// aiHue names the color of what a model does, among those of the theme:
+// its own, so that what asks one is told at a glance from what does not.
+var aiHue = "sky"
+
+// aiColor is the color of what a model does, in the theme shown.
+func (a *App) aiColor() ui.Color {
+	if a.theme == nil {
+		return a.look.ui.Accent
+	}
+	return a.theme.Color(aiHue)
+}
+
+// aiButton is a button that asks a model: in the color of what a model
+// does, with its mark. Off, it is as any button that is, and says why.
+func (a *App) aiButton(c *ui.Context, label, tip, off string) bool {
+	t, color := c.Theme(), a.aiColor()
+	b := ui.Button(c.Key("ai "+label), "").Label(label)
+	tint := color
+	if off != "" {
+		tint = t.TextMuted
+	} else {
+		by := float32(0.14)
+		if b.Hovered() {
+			by = 0.26
+		}
+		b.Background(theme.Mix(t.Background, color, by)).BorderColor(theme.Mix(t.Background, color, 0.55))
+	}
+	b.Children(func() {
+		ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
+			ui.Icon(c, iconAI).FontSize(fs(13)).TextColor(tint)
+			ui.Text(c, label).TextColor(tint).SingleLine()
+		})
+	})
+	return unlessTip(c, b, tip, off).Clicked()
 }
 
 // messageFromAINotes are what is said under the message once a model
