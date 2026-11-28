@@ -1530,9 +1530,9 @@
   "@accountOwnHint": {
     "description": "Under the row that adds a self-hosted host on the Accounts page."
   },
-  "accountOwnTitle": "Add a host of your own",
+  "accountOwnTitle": "Hosts of your own",
   "@accountOwnTitle": {
-    "description": "Heading in the Accounts settings, over the fields that add a self-hosted GitLab or GitHub Enterprise server to the list."
+    "description": "Heading in the Accounts settings, over the self-hosted GitLab and GitHub Enterprise servers the user added, and the fields that add another. github.com and gitlab.com are listed above it."
   },
   "accountTokenSteps": "This host has no browser sign-in set up, so Catree needs a token you make on it:\n1. Press “Open the token page”. {host} opens in your browser with the name and the scopes ({scopes}) already filled in.\n2. Pick an expiry date if the page asks for one, then create the token.\n3. Copy the token right away: the host shows it only once.\n4. Paste it here and press Save.",
   "@accountTokenSteps": {

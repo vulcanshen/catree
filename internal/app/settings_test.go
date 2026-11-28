@@ -328,6 +328,8 @@ func TestATokenForAHostOfOnesOwn(t *testing.T) {
 		t.Fatalf("settings %+v %+v", a.Settings.Hosts, a.Settings.Clients)
 	}
 	wantTexts(t, tt, locales.AccountTokenSteps("git.example.org", "api, read_repository, write_repository"))
+	tt.Scroll(700, 430, 0, 150) // under the hosts all know
+	tt.Frame()
 	click(t, tt, locales.AccountTokenOpen())
 	if len(opened) != 1 || opened[0] != "https://git.example.org/-/user_settings/personal_access_tokens?name=Catree&scopes=api,read_repository,write_repository" {
 		t.Errorf("opened %q", opened)

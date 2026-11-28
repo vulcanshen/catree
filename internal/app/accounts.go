@@ -315,7 +315,7 @@ func (a *App) accountSettings(c *ui.Context) {
 		return
 	}
 	ui.Text(c, locales.AccountsAbout()).FontSize(fs(12)).TextColor(t.TextMuted)
-	for _, host := range a.hosts() {
+	card := func(host string) {
 		hc := c.Key(host)
 		row := a.account(host)
 		if row.open {
@@ -438,9 +438,22 @@ func (a *App) accountSettings(c *ui.Context) {
 		group(c)
 		ui.Text(c, title).FontSize(fs(13)).Bold()
 	}
+	// Those everybody knows first, then the hosts of one's own, with
+	// what adds another.
+	public := func(host string) bool { return host == "github.com" || host == "gitlab.com" }
+	for _, host := range a.hosts() {
+		if public(host) {
+			card(host)
+		}
+	}
 	// A host of one's own: its name does not say what it is, and it knows
 	// the app only by what somebody registered there.
 	heading(locales.AccountOwnTitle())
+	for _, host := range a.hosts() {
+		if !public(host) {
+			card(host)
+		}
+	}
 	ui.Text(c, locales.AccountOwnHint()).FontSize(fs(11)).TextColor(t.TextMuted)
 	ui.TextInput(c.Key("host"), &acc.host).Label(locales.AccountHost()).Placeholder(locales.AccountHostPlaceholder()).FillWidth()
 	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
