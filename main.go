@@ -40,6 +40,11 @@ func main() {
 			}
 			// The pictures of authors are kept there too.
 			avatars := &forge.Avatars{Dir: filepath.Join(dir, "avatars"), Token: token}
+			if os.Getenv("CATREE_TRACE_AVATARS") != "" {
+				// To find why a picture does not show: what is asked, and
+				// what comes of it, on the standard error.
+				avatars.Trace = log.Printf
+			}
 			anywhere := *avatars
 			anywhere.Gravatar = true
 			s.Pictures.Lookup = func(repo forge.Repo, email, commit string, any bool) ([]byte, error) {

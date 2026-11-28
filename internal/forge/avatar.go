@@ -33,6 +33,15 @@ type Avatars struct {
 	Token func(host string) string
 	// Now is the time, time.Now when nil.
 	Now func() time.Time
+	// Trace, when set, is told each thing asked and what came of it, to
+	// find why a picture does not show: never what lets the user in.
+	Trace func(format string, args ...any)
+}
+
+func (a *Avatars) trace(format string, args ...any) {
+	if a.Trace != nil {
+		a.Trace(format, args...)
+	}
 }
 
 const (
@@ -83,7 +92,11 @@ func (a *Avatars) none(host string) string {
 // picture, and otherwise when one could not be asked, which is not kept.
 func (a *Avatars) Lookup(ctx context.Context, repo Repo, email, commit string) ([]byte, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
-	return a.kept(repo.Host, email, func() ([]byte, error) { return a.ask(ctx, repo, email, commit) })
+	return a.kept(repo.Host, email, func() ([]byte, error) {
+		data, err := a.ask(ctx, repo, email, commit)
+		a.trace("avatar of %s on %s (kind %d, commit %.8s): %d bytes, %v", email, repo.Host, repo.Kind, commit, len(data), err)
+		return data, err
+	})
 }
 
 // LookupAt returns the picture of an account of the host, which the host
@@ -325,9 +338,11 @@ func (a *Avatars) do(ctx context.Context, method, address, token string, body []
 	}
 	res, err := client.Do(req)
 	if err != nil {
+		a.trace("avatar: %s %s (signed in: %t): %v", method, address, token != "", err)
 		return nil, err
 	}
 	defer res.Body.Close()
+	a.trace("avatar: %s %s (signed in: %t): %s, %s", method, address, token != "", res.Status, res.Header.Get("Content-Type"))
 	switch {
 	case res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusUnprocessableEntity:
 		return nil, ErrNoAvatar
