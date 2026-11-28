@@ -237,9 +237,13 @@ func (a *Avatars) onGitLab(ctx context.Context, repo Repo, email, commit, token 
 	var found struct {
 		AvatarURL string `json:"avatar_url"`
 	}
+	// One way refused is no reason not to try the next: what lets the
+	// user in may not be let do everything. Refused and nothing found, it
+	// is not the lack of a picture, and is asked again later.
+	var refused error
 	body, err := a.get(ctx, fmt.Sprintf("%s/avatar?email=%s&size=%d", repo.api(), url.QueryEscape(email), avatarSide), token)
 	if err != nil && !errors.Is(err, ErrNoAvatar) {
-		return "", err
+		refused = err
 	}
 	if err == nil && json.Unmarshal(body, &found) == nil {
 		if address := own(found.AvatarURL); address != "" {
@@ -266,7 +270,11 @@ func (a *Avatars) onGitLab(ctx context.Context, repo Repo, email, commit, token 
 		})
 		// A host too old for it, or one that does not show the repository,
 		// answers otherwise: the next way is tried.
-		if body, err := a.post(ctx, Origin(repo.Host)+"/api/graphql", token, ask); err == nil && json.Unmarshal(body, &got) == nil {
+		body, err := a.post(ctx, Origin(repo.Host)+"/api/graphql", token, ask)
+		if err != nil && !errors.Is(err, ErrNoAvatar) && refused == nil {
+			refused = err
+		}
+		if err == nil && json.Unmarshal(body, &got) == nil {
 			if p := got.Data.Project; p != nil && p.Repository != nil && p.Repository.Commit != nil && p.Repository.Commit.Author != nil {
 				if address := own(p.Repository.Commit.Author.AvatarURL); address != "" {
 					return address, nil
@@ -281,7 +289,11 @@ func (a *Avatars) onGitLab(ctx context.Context, repo Repo, email, commit, token 
 			PublicEmail string `json:"public_email"`
 			AvatarURL   string `json:"avatar_url"`
 		}
-		if body, err := a.get(ctx, repo.api()+"/user", token); err == nil && json.Unmarshal(body, &me) == nil {
+		body, err := a.get(ctx, repo.api()+"/user", token)
+		if err != nil && !errors.Is(err, ErrNoAvatar) && refused == nil {
+			refused = err
+		}
+		if err == nil && json.Unmarshal(body, &me) == nil {
 			for _, mine := range []string{me.Email, me.CommitEmail, me.PublicEmail} {
 				if mine != "" && strings.EqualFold(mine, email) {
 					if address := own(me.AvatarURL); address != "" {
@@ -290,6 +302,9 @@ func (a *Avatars) onGitLab(ctx context.Context, repo Repo, email, commit, token 
 				}
 			}
 		}
+	}
+	if refused != nil {
+		return "", refused
 	}
 	return "", ErrNoAvatar
 }

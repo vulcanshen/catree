@@ -100,6 +100,8 @@ func TestAvatars(t *testing.T) {
 			w.Write([]byte(`{"avatar_url": "https://gitlab.com/uploads/grace.png"}`))
 		case at == "gitlab.com/uploads/grace.png":
 			w.Write([]byte("picture of grace"))
+		case strings.HasPrefix(at, "git.example.com/api/v4/avatar?email=refused"):
+			w.WriteHeader(http.StatusForbidden) // what lets the user in may not ask this
 		case strings.HasPrefix(at, "git.example.com/api/v4/avatar?email="):
 			// The host of one's own knows nobody by an address shown to all.
 			w.Write([]byte(`{"avatar_url": null}`))
@@ -195,6 +197,12 @@ func TestAvatars(t *testing.T) {
 	want(own, "hopper@example.com", "c0ffee", "picture at /uploads/-/system/user/avatar/7/hopper.png")
 	want(own, "me@work.example.com", "fresh", "picture at /uploads/me.png")
 	want(own, "stranger@example.com", "beef", "")
+	// One way refused, the next is tried; refused and nothing found is
+	// not the lack of a picture.
+	want(own, "refused@example.com", "c0ffee", "picture at /uploads/-/system/user/avatar/7/hopper.png")
+	if _, err := a.Lookup(ctx, own, "refused-too@example.com", "beef"); err == nil || errors.Is(err, ErrNoAvatar) {
+		t.Errorf("refused, and nothing found: %v", err)
+	}
 	// The lack of a picture is of the host asked: another may have one.
 	want(lab, "nobody@example.com", "", "")
 	want(hub, "ghost@example.com", "beef", "")
