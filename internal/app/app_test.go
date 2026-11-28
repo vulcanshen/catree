@@ -333,7 +333,7 @@ func TestThePictureOfTheAuthor(t *testing.T) {
 	click(t, tt, "Add the parser")
 	tt.Frame()
 	head := s.Git("rev-parse", "--short=7", "HEAD")
-	if len(asked) != 1 || asked[0] != "ada/engine ada@example.com "+head+" false" {
+	if len(asked) != 1 || asked[0] != "ada/engine ada@example.com "+head+" true" {
 		t.Fatalf("asked %q", asked)
 	}
 	if a.picture("ada@example.com", "") == nil {
@@ -344,10 +344,11 @@ func TestThePictureOfTheAuthor(t *testing.T) {
 	if r, ok := tt.Find("Ada"); !ok || r.W != 16 || r.H != 16 {
 		t.Errorf("the first picture of Ada is %v by %v, want 16 by 16", r.W, r.H)
 	}
-	// Others asked too, the answers start over; nobody asked, there is none.
-	a.Settings.Avatars = settings.AvatarsAnywhere
+	// The host alone asked, the answers start over; nobody asked, there
+	// is none.
+	a.Settings.Avatars = settings.AvatarsHost
 	tt.Frame()
-	if len(asked) != 2 || !strings.HasSuffix(asked[1], " true") {
+	if len(asked) != 2 || !strings.HasSuffix(asked[1], " false") {
 		t.Errorf("asked %q", asked)
 	}
 	a.Settings.Avatars = settings.AvatarsOff

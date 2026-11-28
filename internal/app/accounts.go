@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"github.com/vulcanshen/catree/internal/settings"
 	"maps"
 	"slices"
 	"strings"
@@ -471,6 +472,28 @@ func (a *App) accountSettings(c *ui.Context) {
 		}
 	})
 	ui.Text(c, locales.AccountOwnHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+	group(c)
+	// Who is asked for the pictures of authors, and what they then learn.
+	setting(c, locales.SettingsAvatars(), func() {
+		modes := []string{"", settings.AvatarsHost, settings.AvatarsOff}
+		options := []string{locales.SettingsAvatarsAnywhere(), locales.SettingsAvatarsHost(), locales.SettingsAvatarsOff()}
+		chosen := options[max(0, slices.Index(modes, a.Settings.Avatars))]
+		if ui.Select(c, &chosen, options).Label(locales.SettingsAvatars()).Width(fs(300)).Changed() {
+			a.Settings.Avatars = modes[slices.Index(options, chosen)]
+			a.changed()
+		}
+		ui.Text(c, locales.SettingsAvatarsHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+		// Where one whose picture does not show gets one that does.
+		link := ui.Text(c, locales.SettingsAvatarsMake()).FontSize(fs(11)).TextColor(t.Accent).Role(ui.RoleButton).
+			Cursor(ui.CursorPointer).AlignSelf(ui.Start)
+		if link.Hovered() {
+			link.Underline()
+		}
+		if link.Clicked() {
+			a.browse("https://gravatar.com")
+		}
+	})
+	group(c)
 	// Whose the names of the hosts are, where the app names them most.
 	ui.Text(c, locales.AccountMarks()).FontSize(fs(10)).TextColor(t.TextMuted)
 }

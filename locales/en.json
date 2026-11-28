@@ -1410,13 +1410,13 @@
   "@settingsAvatars": {
     "description": "Label of the setting that chooses where the pictures (avatars) of commit authors are looked up."
   },
-  "settingsAvatarsHost": "From GitHub or GitLab",
+  "settingsAvatarsHost": "From GitHub or GitLab only",
   "@settingsAvatarsHost": {
-    "description": "A choice of the Author pictures setting: ask only the host the repository's remote is on."
+    "description": "A choice of the Author pictures setting: ask only the host the repository's remote is on, never Gravatar."
   },
-  "settingsAvatarsAnywhere": "Also from Gravatar",
+  "settingsAvatarsAnywhere": "From GitHub or GitLab, then Gravatar",
   "@settingsAvatarsAnywhere": {
-    "description": "A choice of the Author pictures setting: after the repository's host, ask Gravatar too."
+    "description": "The default choice of the Author pictures setting: ask the repository's host, then Gravatar for those it has no picture of."
   },
   "settingsAvatarsOff": "Initials only",
   "@settingsAvatarsOff": {

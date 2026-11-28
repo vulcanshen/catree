@@ -4152,34 +4152,34 @@ func (msgs Messages) SettingsAvatars() string {
 	return Catalog.Format(msgs.locale, "settingsAvatars", nil)
 }
 
-// SettingsAvatarsHost says "From GitHub or GitLab"
+// SettingsAvatarsHost says "From GitHub or GitLab only"
 // in the language the app shows.
 //
 // A choice of the Author pictures setting: ask only the host the
-// repository's remote is on.
+// repository's remote is on, never Gravatar.
 func SettingsAvatarsHost() string { return In(i18n.Locale()).SettingsAvatarsHost() }
 
-// SettingsAvatarsHost says "From GitHub or GitLab"
+// SettingsAvatarsHost says "From GitHub or GitLab only"
 // in the language of msgs.
 //
 // A choice of the Author pictures setting: ask only the host the
-// repository's remote is on.
+// repository's remote is on, never Gravatar.
 func (msgs Messages) SettingsAvatarsHost() string {
 	return Catalog.Format(msgs.locale, "settingsAvatarsHost", nil)
 }
 
-// SettingsAvatarsAnywhere says "Also from Gravatar"
+// SettingsAvatarsAnywhere says "From GitHub or GitLab, then Gravatar"
 // in the language the app shows.
 //
-// A choice of the Author pictures setting: after the repository's host, ask
-// Gravatar too.
+// The default choice of the Author pictures setting: ask the repository's
+// host, then Gravatar for those it has no picture of.
 func SettingsAvatarsAnywhere() string { return In(i18n.Locale()).SettingsAvatarsAnywhere() }
 
-// SettingsAvatarsAnywhere says "Also from Gravatar"
+// SettingsAvatarsAnywhere says "From GitHub or GitLab, then Gravatar"
 // in the language of msgs.
 //
-// A choice of the Author pictures setting: after the repository's host, ask
-// Gravatar too.
+// The default choice of the Author pictures setting: ask the repository's
+// host, then Gravatar for those it has no picture of.
 func (msgs Messages) SettingsAvatarsAnywhere() string {
 	return Catalog.Format(msgs.locale, "settingsAvatarsAnywhere", nil)
 }

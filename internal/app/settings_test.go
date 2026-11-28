@@ -146,13 +146,6 @@ func TestLanguageAndText(t *testing.T) {
 	tt.Frame()
 	// The languages go by their own names, whatever the app shows.
 	wantTexts(t, tt, locales.SettingsLanguage(), locales.SettingsLanguageSystem())
-	// One whose picture does not show is led to where to get one.
-	var opened []string
-	a.OpenURL = func(address string) { opened = append(opened, address) }
-	click(t, tt, locales.SettingsAvatarsMake())
-	if len(opened) != 1 || opened[0] != "https://gravatar.com" {
-		t.Errorf("opened %q", opened)
-	}
 	click(t, tt, locales.SettingsAppearance())
 	wantTexts(t, tt, locales.SettingsFont(), locales.SettingsCodeFont(), locales.SettingsFontSize())
 
@@ -174,6 +167,26 @@ func TestLanguageAndText(t *testing.T) {
 	tt.Frame()
 	if mono() != "monospace" {
 		t.Errorf("code font %q", mono())
+	}
+}
+
+// Who is asked for the pictures of authors is said with the accounts: the
+// host, then Gravatar, unless the user says otherwise. One whose picture
+// does not show is led to where to get one.
+func TestThePicturesAreAskedForAsTheAccountsSay(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	a.Accounts = &Accounts{Token: func(string) string { return "" }}
+	var opened []string
+	a.OpenURL = func(address string) { opened = append(opened, address) }
+	a.OpenSettings()
+	tt.Frame()
+	click(t, tt, locales.SettingsAccounts())
+	tt.Scroll(700, 430, 0, 400) // under the accounts
+	tt.Frame()
+	wantTexts(t, tt, locales.SettingsAvatars(), locales.SettingsAvatarsAnywhere())
+	click(t, tt, locales.SettingsAvatarsMake())
+	if len(opened) != 1 || opened[0] != "https://gravatar.com" {
+		t.Errorf("opened %q", opened)
 	}
 }
 

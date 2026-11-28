@@ -1,7 +1,6 @@
 package app
 
 import (
-	"slices"
 	"strconv"
 
 	"github.com/egoist/mygo/ui"
@@ -212,27 +211,6 @@ func (a *App) generalSettings(c *ui.Context) {
 				}
 			}
 			a.changed()
-		}
-	})
-	group(c)
-	// Who is asked for the pictures of authors, and what they then learn.
-	setting(c, locales.SettingsAvatars(), func() {
-		modes := []string{"", settings.AvatarsAnywhere, settings.AvatarsOff}
-		options := []string{locales.SettingsAvatarsHost(), locales.SettingsAvatarsAnywhere(), locales.SettingsAvatarsOff()}
-		chosen := options[max(0, slices.Index(modes, a.Settings.Avatars))]
-		if ui.Select(c, &chosen, options).Label(locales.SettingsAvatars()).Width(fs(220)).Changed() {
-			a.Settings.Avatars = modes[slices.Index(options, chosen)]
-			a.changed()
-		}
-		ui.Text(c, locales.SettingsAvatarsHint()).FontSize(fs(11)).TextColor(c.Theme().TextMuted)
-		// Where one whose picture does not show gets one that does.
-		link := ui.Text(c, locales.SettingsAvatarsMake()).FontSize(fs(11)).TextColor(c.Theme().Accent).Role(ui.RoleButton).
-			Cursor(ui.CursorPointer).AlignSelf(ui.Start)
-		if link.Hovered() {
-			link.Underline()
-		}
-		if link.Clicked() {
-			a.browse("https://gravatar.com")
 		}
 	})
 }
