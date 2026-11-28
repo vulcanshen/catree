@@ -68,6 +68,13 @@ type Settings struct {
 	// CloneDir is the directory the last repository cloned was put in,
 	// where the next one goes unless the user says otherwise.
 	CloneDir string `json:"cloneDir,omitempty"`
+	// AIVendor is who is asked for text, one of those of the package ai,
+	// and nobody when empty; AIModel is the model of theirs, and AIBase
+	// the address of one that has none of its own, or runs here. The key
+	// is not here: it is the system's to keep.
+	AIVendor string `json:"aiVendor,omitempty"`
+	AIModel  string `json:"aiModel,omitempty"`
+	AIBase   string `json:"aiBase,omitempty"`
 }
 
 // Who is asked for the pictures of authors, beside the default: the host

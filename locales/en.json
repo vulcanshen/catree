@@ -2505,5 +2505,113 @@
         "example": "3"
       }
     }
+  },
+  "settingsAi": "AI",
+  "@settingsAi": {
+    "description": "Name of the tab of the preferences where the user chooses which AI service the app may ask."
+  },
+  "aiAbout": "Catree can write a first version for you where you would otherwise write it yourself, such as a commit message. It only suggests: nothing is committed or sent until you say so. It is off until you choose who to ask.",
+  "@aiAbout": {
+    "description": "Text at the top of the AI page of the preferences."
+  },
+  "aiVendor": "Ask",
+  "@aiVendor": {
+    "description": "Name of the setting that chooses which AI service is asked. Its options are Off, then names such as Gemini, Claude, ChatGPT."
+  },
+  "aiOff": "Off",
+  "@aiOff": {
+    "description": "First option of the Ask setting: no AI service is used."
+  },
+  "aiLocal": "A model on this computer (Ollama, LM Studio)",
+  "@aiLocal": {
+    "description": "Option of the Ask setting: a model run by a program on the user's own computer."
+  },
+  "aiOther": "Another service",
+  "@aiOther": {
+    "description": "Option of the Ask setting: a service not in the list, whose address the user types."
+  },
+  "aiSends": "When you use it, the changes you are working on (the diff) are sent to {name}.",
+  "@aiSends": {
+    "description": "Notice under the Ask setting. {name} is the service chosen, such as Gemini."
+  },
+  "aiSendsNothing": "Nothing leaves this computer.",
+  "@aiSendsNothing": {
+    "description": "Notice under the Ask setting when the model runs on the user's computer."
+  },
+  "aiAddress": "Address",
+  "@aiAddress": {
+    "description": "Name of the setting for the address of a model on this computer or of another service."
+  },
+  "aiKey": "API key",
+  "@aiKey": {
+    "description": "Name of the setting where the user pastes the key the AI service gave them."
+  },
+  "aiKeyPlaceholder": "Paste the key here",
+  "@aiKeyPlaceholder": {
+    "description": "Placeholder of the API key field."
+  },
+  "aiKeyKept": "A key is saved with the passwords of this computer.",
+  "@aiKeyKept": {
+    "description": "Shown in place of the API key field once a key is saved."
+  },
+  "aiKeyRemove": "Remove",
+  "@aiKeyRemove": {
+    "description": "Button beside the saved API key: forgets it."
+  },
+  "aiKeyGet": "Get a key from {name}",
+  "@aiKeyGet": {
+    "description": "Link under the API key field: opens the page of the service where keys are made. {name} is the service, such as Gemini."
+  },
+  "aiKeyHint": "A chat subscription such as ChatGPT Plus or Claude Pro does not include a key. Keys are made, and billed, separately.",
+  "@aiKeyHint": {
+    "description": "Hint under the API key field."
+  },
+  "aiModel": "Model",
+  "@aiModel": {
+    "description": "Name of the setting that chooses the model of the service."
+  },
+  "aiModelChoose": "Choose a model",
+  "@aiModelChoose": {
+    "description": "First option of the Model setting, shown until one is chosen."
+  },
+  "aiModelNeedsKey": "Save a key to see the models.",
+  "@aiModelNeedsKey": {
+    "description": "Shown in place of the Model setting before a key is saved."
+  },
+  "aiModelType": "The name of the model",
+  "@aiModelType": {
+    "description": "Placeholder of the Model field when the service does not list its models."
+  },
+  "aiModelsReading": "Reading the models…",
+  "@aiModelsReading": {
+    "description": "Shown while the list of models is being fetched."
+  },
+  "aiModelsAgain": "Read the models again",
+  "@aiModelsAgain": {
+    "description": "Button under the Model setting: fetches the list of models again."
+  },
+  "aiErrKey": "The key was not accepted. Check that it was copied whole, and that it has not been revoked.",
+  "@aiErrKey": {
+    "description": "Shown when the AI service refuses the API key."
+  },
+  "aiErrQuota": "The service says there is nothing left to use: the free allowance ran out, there is no credit left, or too much was asked in a short time.",
+  "@aiErrQuota": {
+    "description": "Shown when the AI service refuses for lack of quota, credit, or for asking too often."
+  },
+  "aiErrLarge": "This is more than the model can read at once.",
+  "@aiErrLarge": {
+    "description": "Shown when what was sent to the model is too long for it."
+  },
+  "aiErrModel": "The service has no model of that name.",
+  "@aiErrModel": {
+    "description": "Shown when the model chosen does not exist at the service."
+  },
+  "aiErrSaid": "The service would not do that: {why}",
+  "@aiErrSaid": {
+    "description": "Shown when the AI service refused and said why. {why} is its own message, usually in English."
+  },
+  "aiErrUnreachable": "The service could not be reached: {why}",
+  "@aiErrUnreachable": {
+    "description": "Shown when the AI service did not answer at all. {why} is the technical reason."
   }
 }

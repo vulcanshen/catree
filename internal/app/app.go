@@ -52,6 +52,8 @@ type App struct {
 	remotes  []git.RemoteAt
 	// Accounts are the user's on the hosts, nil for none to set.
 	Accounts *Accounts
+	// AI is how a model is asked, nil when none can be.
+	AI *AI
 	// OpenURL opens a page in the user's browser.
 	OpenURL func(address string)
 	// OpenDir opens the repository of a directory in a tab of its own.

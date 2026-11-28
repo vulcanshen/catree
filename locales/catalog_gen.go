@@ -8299,3 +8299,403 @@ func MenuCompareRemoveMany(count int) string { return In(i18n.Locale()).MenuComp
 func (msgs Messages) MenuCompareRemoveMany(count int) string {
 	return Catalog.Format(msgs.locale, "menuCompareRemoveMany", map[string]any{"count": count})
 }
+
+// SettingsAi says "AI"
+// in the language the app shows.
+//
+// Name of the tab of the preferences where the user chooses which AI
+// service the app may ask.
+func SettingsAi() string { return In(i18n.Locale()).SettingsAi() }
+
+// SettingsAi says "AI"
+// in the language of msgs.
+//
+// Name of the tab of the preferences where the user chooses which AI
+// service the app may ask.
+func (msgs Messages) SettingsAi() string {
+	return Catalog.Format(msgs.locale, "settingsAi", nil)
+}
+
+// AiAbout says "Catree can write a first version for you where you would otherwise write it yourself, such as a commit message. It on…"
+// in the language the app shows.
+//
+// Text at the top of the AI page of the preferences.
+func AiAbout() string { return In(i18n.Locale()).AiAbout() }
+
+// AiAbout says "Catree can write a first version for you where you would otherwise write it yourself, such as a commit message. It on…"
+// in the language of msgs.
+//
+// Text at the top of the AI page of the preferences.
+func (msgs Messages) AiAbout() string {
+	return Catalog.Format(msgs.locale, "aiAbout", nil)
+}
+
+// AiVendor says "Ask"
+// in the language the app shows.
+//
+// Name of the setting that chooses which AI service is asked. Its options
+// are Off, then names such as Gemini, Claude, ChatGPT.
+func AiVendor() string { return In(i18n.Locale()).AiVendor() }
+
+// AiVendor says "Ask"
+// in the language of msgs.
+//
+// Name of the setting that chooses which AI service is asked. Its options
+// are Off, then names such as Gemini, Claude, ChatGPT.
+func (msgs Messages) AiVendor() string {
+	return Catalog.Format(msgs.locale, "aiVendor", nil)
+}
+
+// AiOff says "Off"
+// in the language the app shows.
+//
+// First option of the Ask setting: no AI service is used.
+func AiOff() string { return In(i18n.Locale()).AiOff() }
+
+// AiOff says "Off"
+// in the language of msgs.
+//
+// First option of the Ask setting: no AI service is used.
+func (msgs Messages) AiOff() string {
+	return Catalog.Format(msgs.locale, "aiOff", nil)
+}
+
+// AiLocal says "A model on this computer (Ollama, LM Studio)"
+// in the language the app shows.
+//
+// Option of the Ask setting: a model run by a program on the user's own
+// computer.
+func AiLocal() string { return In(i18n.Locale()).AiLocal() }
+
+// AiLocal says "A model on this computer (Ollama, LM Studio)"
+// in the language of msgs.
+//
+// Option of the Ask setting: a model run by a program on the user's own
+// computer.
+func (msgs Messages) AiLocal() string {
+	return Catalog.Format(msgs.locale, "aiLocal", nil)
+}
+
+// AiOther says "Another service"
+// in the language the app shows.
+//
+// Option of the Ask setting: a service not in the list, whose address the
+// user types.
+func AiOther() string { return In(i18n.Locale()).AiOther() }
+
+// AiOther says "Another service"
+// in the language of msgs.
+//
+// Option of the Ask setting: a service not in the list, whose address the
+// user types.
+func (msgs Messages) AiOther() string {
+	return Catalog.Format(msgs.locale, "aiOther", nil)
+}
+
+// AiSends says "When you use it, the changes you are working on (the diff) are sent to {name}."
+// in the language the app shows.
+//
+// Notice under the Ask setting. {name} is the service chosen, such as
+// Gemini.
+func AiSends(name string) string { return In(i18n.Locale()).AiSends(name) }
+
+// AiSends says "When you use it, the changes you are working on (the diff) are sent to {name}."
+// in the language of msgs.
+//
+// Notice under the Ask setting. {name} is the service chosen, such as
+// Gemini.
+func (msgs Messages) AiSends(name string) string {
+	return Catalog.Format(msgs.locale, "aiSends", map[string]any{"name": name})
+}
+
+// AiSendsNothing says "Nothing leaves this computer."
+// in the language the app shows.
+//
+// Notice under the Ask setting when the model runs on the user's computer.
+func AiSendsNothing() string { return In(i18n.Locale()).AiSendsNothing() }
+
+// AiSendsNothing says "Nothing leaves this computer."
+// in the language of msgs.
+//
+// Notice under the Ask setting when the model runs on the user's computer.
+func (msgs Messages) AiSendsNothing() string {
+	return Catalog.Format(msgs.locale, "aiSendsNothing", nil)
+}
+
+// AiAddress says "Address"
+// in the language the app shows.
+//
+// Name of the setting for the address of a model on this computer or of
+// another service.
+func AiAddress() string { return In(i18n.Locale()).AiAddress() }
+
+// AiAddress says "Address"
+// in the language of msgs.
+//
+// Name of the setting for the address of a model on this computer or of
+// another service.
+func (msgs Messages) AiAddress() string {
+	return Catalog.Format(msgs.locale, "aiAddress", nil)
+}
+
+// AiKey says "API key"
+// in the language the app shows.
+//
+// Name of the setting where the user pastes the key the AI service gave
+// them.
+func AiKey() string { return In(i18n.Locale()).AiKey() }
+
+// AiKey says "API key"
+// in the language of msgs.
+//
+// Name of the setting where the user pastes the key the AI service gave
+// them.
+func (msgs Messages) AiKey() string {
+	return Catalog.Format(msgs.locale, "aiKey", nil)
+}
+
+// AiKeyPlaceholder says "Paste the key here"
+// in the language the app shows.
+//
+// Placeholder of the API key field.
+func AiKeyPlaceholder() string { return In(i18n.Locale()).AiKeyPlaceholder() }
+
+// AiKeyPlaceholder says "Paste the key here"
+// in the language of msgs.
+//
+// Placeholder of the API key field.
+func (msgs Messages) AiKeyPlaceholder() string {
+	return Catalog.Format(msgs.locale, "aiKeyPlaceholder", nil)
+}
+
+// AiKeyKept says "A key is saved with the passwords of this computer."
+// in the language the app shows.
+//
+// Shown in place of the API key field once a key is saved.
+func AiKeyKept() string { return In(i18n.Locale()).AiKeyKept() }
+
+// AiKeyKept says "A key is saved with the passwords of this computer."
+// in the language of msgs.
+//
+// Shown in place of the API key field once a key is saved.
+func (msgs Messages) AiKeyKept() string {
+	return Catalog.Format(msgs.locale, "aiKeyKept", nil)
+}
+
+// AiKeyRemove says "Remove"
+// in the language the app shows.
+//
+// Button beside the saved API key: forgets it.
+func AiKeyRemove() string { return In(i18n.Locale()).AiKeyRemove() }
+
+// AiKeyRemove says "Remove"
+// in the language of msgs.
+//
+// Button beside the saved API key: forgets it.
+func (msgs Messages) AiKeyRemove() string {
+	return Catalog.Format(msgs.locale, "aiKeyRemove", nil)
+}
+
+// AiKeyGet says "Get a key from {name}"
+// in the language the app shows.
+//
+// Link under the API key field: opens the page of the service where keys
+// are made. {name} is the service, such as Gemini.
+func AiKeyGet(name string) string { return In(i18n.Locale()).AiKeyGet(name) }
+
+// AiKeyGet says "Get a key from {name}"
+// in the language of msgs.
+//
+// Link under the API key field: opens the page of the service where keys
+// are made. {name} is the service, such as Gemini.
+func (msgs Messages) AiKeyGet(name string) string {
+	return Catalog.Format(msgs.locale, "aiKeyGet", map[string]any{"name": name})
+}
+
+// AiKeyHint says "A chat subscription such as ChatGPT Plus or Claude Pro does not include a key. Keys are made, and billed, separately."
+// in the language the app shows.
+//
+// Hint under the API key field.
+func AiKeyHint() string { return In(i18n.Locale()).AiKeyHint() }
+
+// AiKeyHint says "A chat subscription such as ChatGPT Plus or Claude Pro does not include a key. Keys are made, and billed, separately."
+// in the language of msgs.
+//
+// Hint under the API key field.
+func (msgs Messages) AiKeyHint() string {
+	return Catalog.Format(msgs.locale, "aiKeyHint", nil)
+}
+
+// AiModel says "Model"
+// in the language the app shows.
+//
+// Name of the setting that chooses the model of the service.
+func AiModel() string { return In(i18n.Locale()).AiModel() }
+
+// AiModel says "Model"
+// in the language of msgs.
+//
+// Name of the setting that chooses the model of the service.
+func (msgs Messages) AiModel() string {
+	return Catalog.Format(msgs.locale, "aiModel", nil)
+}
+
+// AiModelChoose says "Choose a model"
+// in the language the app shows.
+//
+// First option of the Model setting, shown until one is chosen.
+func AiModelChoose() string { return In(i18n.Locale()).AiModelChoose() }
+
+// AiModelChoose says "Choose a model"
+// in the language of msgs.
+//
+// First option of the Model setting, shown until one is chosen.
+func (msgs Messages) AiModelChoose() string {
+	return Catalog.Format(msgs.locale, "aiModelChoose", nil)
+}
+
+// AiModelNeedsKey says "Save a key to see the models."
+// in the language the app shows.
+//
+// Shown in place of the Model setting before a key is saved.
+func AiModelNeedsKey() string { return In(i18n.Locale()).AiModelNeedsKey() }
+
+// AiModelNeedsKey says "Save a key to see the models."
+// in the language of msgs.
+//
+// Shown in place of the Model setting before a key is saved.
+func (msgs Messages) AiModelNeedsKey() string {
+	return Catalog.Format(msgs.locale, "aiModelNeedsKey", nil)
+}
+
+// AiModelType says "The name of the model"
+// in the language the app shows.
+//
+// Placeholder of the Model field when the service does not list its models.
+func AiModelType() string { return In(i18n.Locale()).AiModelType() }
+
+// AiModelType says "The name of the model"
+// in the language of msgs.
+//
+// Placeholder of the Model field when the service does not list its models.
+func (msgs Messages) AiModelType() string {
+	return Catalog.Format(msgs.locale, "aiModelType", nil)
+}
+
+// AiModelsReading says "Reading the models…"
+// in the language the app shows.
+//
+// Shown while the list of models is being fetched.
+func AiModelsReading() string { return In(i18n.Locale()).AiModelsReading() }
+
+// AiModelsReading says "Reading the models…"
+// in the language of msgs.
+//
+// Shown while the list of models is being fetched.
+func (msgs Messages) AiModelsReading() string {
+	return Catalog.Format(msgs.locale, "aiModelsReading", nil)
+}
+
+// AiModelsAgain says "Read the models again"
+// in the language the app shows.
+//
+// Button under the Model setting: fetches the list of models again.
+func AiModelsAgain() string { return In(i18n.Locale()).AiModelsAgain() }
+
+// AiModelsAgain says "Read the models again"
+// in the language of msgs.
+//
+// Button under the Model setting: fetches the list of models again.
+func (msgs Messages) AiModelsAgain() string {
+	return Catalog.Format(msgs.locale, "aiModelsAgain", nil)
+}
+
+// AiErrKey says "The key was not accepted. Check that it was copied whole, and that it has not been revoked."
+// in the language the app shows.
+//
+// Shown when the AI service refuses the API key.
+func AiErrKey() string { return In(i18n.Locale()).AiErrKey() }
+
+// AiErrKey says "The key was not accepted. Check that it was copied whole, and that it has not been revoked."
+// in the language of msgs.
+//
+// Shown when the AI service refuses the API key.
+func (msgs Messages) AiErrKey() string {
+	return Catalog.Format(msgs.locale, "aiErrKey", nil)
+}
+
+// AiErrQuota says "The service says there is nothing left to use: the free allowance ran out, there is no credit left, or too much was a…"
+// in the language the app shows.
+//
+// Shown when the AI service refuses for lack of quota, credit, or for
+// asking too often.
+func AiErrQuota() string { return In(i18n.Locale()).AiErrQuota() }
+
+// AiErrQuota says "The service says there is nothing left to use: the free allowance ran out, there is no credit left, or too much was a…"
+// in the language of msgs.
+//
+// Shown when the AI service refuses for lack of quota, credit, or for
+// asking too often.
+func (msgs Messages) AiErrQuota() string {
+	return Catalog.Format(msgs.locale, "aiErrQuota", nil)
+}
+
+// AiErrLarge says "This is more than the model can read at once."
+// in the language the app shows.
+//
+// Shown when what was sent to the model is too long for it.
+func AiErrLarge() string { return In(i18n.Locale()).AiErrLarge() }
+
+// AiErrLarge says "This is more than the model can read at once."
+// in the language of msgs.
+//
+// Shown when what was sent to the model is too long for it.
+func (msgs Messages) AiErrLarge() string {
+	return Catalog.Format(msgs.locale, "aiErrLarge", nil)
+}
+
+// AiErrModel says "The service has no model of that name."
+// in the language the app shows.
+//
+// Shown when the model chosen does not exist at the service.
+func AiErrModel() string { return In(i18n.Locale()).AiErrModel() }
+
+// AiErrModel says "The service has no model of that name."
+// in the language of msgs.
+//
+// Shown when the model chosen does not exist at the service.
+func (msgs Messages) AiErrModel() string {
+	return Catalog.Format(msgs.locale, "aiErrModel", nil)
+}
+
+// AiErrSaid says "The service would not do that: {why}"
+// in the language the app shows.
+//
+// Shown when the AI service refused and said why. {why} is its own message,
+// usually in English.
+func AiErrSaid(why string) string { return In(i18n.Locale()).AiErrSaid(why) }
+
+// AiErrSaid says "The service would not do that: {why}"
+// in the language of msgs.
+//
+// Shown when the AI service refused and said why. {why} is its own message,
+// usually in English.
+func (msgs Messages) AiErrSaid(why string) string {
+	return Catalog.Format(msgs.locale, "aiErrSaid", map[string]any{"why": why})
+}
+
+// AiErrUnreachable says "The service could not be reached: {why}"
+// in the language the app shows.
+//
+// Shown when the AI service did not answer at all. {why} is the technical
+// reason.
+func AiErrUnreachable(why string) string { return In(i18n.Locale()).AiErrUnreachable(why) }
+
+// AiErrUnreachable says "The service could not be reached: {why}"
+// in the language of msgs.
+//
+// Shown when the AI service did not answer at all. {why} is the technical
+// reason.
+func (msgs Messages) AiErrUnreachable(why string) string {
+	return Catalog.Format(msgs.locale, "aiErrUnreachable", map[string]any{"why": why})
+}

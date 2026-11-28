@@ -16,6 +16,7 @@ const (
 	settingsAppearance
 	settingsOfTerminal
 	settingsAccounts
+	settingsAI
 )
 
 // How high a page of the settings is, before the size of the text.
@@ -40,8 +41,9 @@ func (a *App) settingsView(c *ui.Context) {
 					{iconAppearance, locales.SettingsAppearance()},
 					{iconTerminal, locales.SettingsTerminal()},
 					{iconAccount, locales.SettingsAccounts()},
+					{iconAI, locales.SettingsAi()},
 				} {
-					if i == settingsAccounts && a.Accounts == nil {
+					if i == settingsAccounts && a.Accounts == nil || i == settingsAI && a.AI == nil {
 						continue
 					}
 					chosen := i == a.settingsTab
@@ -77,6 +79,8 @@ func (a *App) settingsView(c *ui.Context) {
 						a.terminalSettings(c)
 					case settingsAccounts:
 						a.accountSettings(c)
+					case settingsAI:
+						a.aiSettings(c)
 					default:
 						a.generalSettings(c)
 					}

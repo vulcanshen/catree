@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/app"
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/settings"
@@ -71,6 +72,18 @@ func main() {
 		}
 		// The user's accounts on the hosts: their tokens are the system's
 		// to keep.
+		// Who is asked for text: the key is the system's to keep too.
+		s.AI.Key, s.AI.Save = aiKey, saveAIKey
+		s.AI.Models = func(base, key string) ([]string, error) {
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			return ai.Models(ctx, nil, base, key)
+		}
+		s.AI.Ask = func(ctx context.Context, q ai.Question, sofar func(string)) (string, error) {
+			ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+			defer cancel()
+			return ai.Ask(ctx, nil, q, sofar)
+		}
 		s.Accounts.ClientIDs = clientIDs
 		s.Accounts.Token, s.Accounts.SignIn, s.Accounts.SignOut = token, signIn, signOut
 		s.Accounts.Save = saveToken

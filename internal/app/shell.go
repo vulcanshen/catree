@@ -46,6 +46,8 @@ type Shell struct {
 	// and Accounts are the user's on their hosts.
 	Pictures Pictures
 	Accounts Accounts
+	// AI is how a model is asked, for all the tabs.
+	AI AI
 	// OpenURL opens a page in the user's browser.
 	OpenURL func(address string)
 	// OnTitle is called with the name of the repository shown, "" for none.
@@ -105,7 +107,7 @@ func (s *Shell) Open(dir string) error {
 	a.Go, a.Post, a.Themes, a.SetLocale = s.Go, s.Post, s.Themes, s.SetLocale
 	a.Settings = s.Settings
 	a.OnSettings = s.set
-	a.Pictures, a.Accounts = &s.Pictures, &s.Accounts
+	a.Pictures, a.Accounts, a.AI = &s.Pictures, &s.Accounts, &s.AI
 	a.OpenURL = func(address string) {
 		if s.OpenURL != nil {
 			s.OpenURL(address)
@@ -390,7 +392,7 @@ func (s *Shell) View(c *ui.Context) {
 		if tab == nil {
 			s.welcome(c)
 			// The settings are there without a repository too.
-			s.home.OnSettings, s.home.SetLocale, s.home.Accounts = s.set, s.SetLocale, &s.Accounts
+			s.home.OnSettings, s.home.SetLocale, s.home.Accounts, s.home.AI = s.set, s.SetLocale, &s.Accounts, &s.AI
 			s.home.settingsView(c)
 			return
 		}
