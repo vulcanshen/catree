@@ -75,10 +75,17 @@ type Settings struct {
 	AIVendor string `json:"aiVendor,omitempty"`
 	AIModel  string `json:"aiModel,omitempty"`
 	AIBase   string `json:"aiBase,omitempty"`
+	// AILanguage is the language a model is told to write in: as the
+	// commits before are written when empty, the language of the app for
+	// AILanguageApp, and otherwise the language of that tag.
+	AILanguage string `json:"aiLanguage,omitempty"`
 	// Repos are what the user set for one repository and no other, by
 	// its directory.
 	Repos map[string]Repo `json:"repos,omitempty"`
 }
+
+// AILanguageApp: a model writes in the language the app shows.
+const AILanguageApp = "app"
 
 // A Repo is what the user set for one repository. The zero value is the
 // defaults.

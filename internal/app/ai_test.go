@@ -71,7 +71,7 @@ func TestThePageOfAI(t *testing.T) {
 	a.Settings.AIVendor = "gemini"
 	tt.Frame()
 	tt.Frame()
-	wantTexts(t, tt, locales.AiSends("Gemini"), locales.AiKeyGet("Gemini"), locales.AiKeyHint(), locales.AiModelNeedsKey())
+	wantTexts(t, tt, locales.AiSends("Gemini"), locales.AiKeyGet("Gemini"), locales.AiKeyHint(), locales.AiModelNeedsKey(), locales.AiLanguage(), locales.AiLanguageHint())
 	if len(listed) != 0 {
 		t.Errorf("the models were asked for without a key: %q", listed)
 	}

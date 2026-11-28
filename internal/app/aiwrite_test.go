@@ -115,9 +115,22 @@ func TestAModelWritesTheCommitMessage(t *testing.T) {
 	click(t, tt, locales.AiWrite())
 	tt.Frame()
 	tt.Frame()
-	if q := asked[len(asked)-1]; strings.Contains(q.User, "<format>") || !strings.Contains(q.User, "the same language") {
+	if q := asked[len(asked)-1]; strings.Contains(q.User, "<format>") || !strings.Contains(q.User, "in the language the recent commit messages") {
 		t.Errorf("with no format:\n%s", q.User)
 	}
+	// The language is the one set, or the one the app shows: whatever
+	// the commits before are written in.
+	for set, told := range map[string]string{"zh-Hant": "Write the message in Traditional Chinese", "ja": "Write the message in Japanese", settings.AILanguageApp: "Write the message in English", "xx": "in the language the recent commit messages"} {
+		a.Settings.AILanguage = set
+		tt.Frame()
+		click(t, tt, locales.AiWrite())
+		tt.Frame()
+		tt.Frame()
+		if q := asked[len(asked)-1]; !strings.Contains(q.User, told) {
+			t.Errorf("set to %s:\n%s", set, q.User)
+		}
+	}
+	a.Settings.AILanguage = ""
 	s.Git("reset", "-q")
 	a.Refresh()
 	tt.Frame()
@@ -138,11 +151,11 @@ func TestAModelWritesTheCommitMessage(t *testing.T) {
 // what a model wrote has no fence around it.
 func TestTheQuestionOfACommitMessage(t *testing.T) {
 	long := strings.Repeat("+a line of the change\n", aiMostDiff/22+10)
-	_, user, cut := commitQuestion(long, "", nil, "")
+	_, user, cut := commitQuestion(long, "", "", nil, "")
 	if !cut || len(user) > aiMostDiff+2000 || !strings.Contains(user, "the rest was too long") || strings.Contains(user, "Recent commit messages") {
 		t.Errorf("cut %v, %d long", cut, len(user))
 	}
-	if _, _, cut := commitQuestion("+short\n", "main", []string{"One"}, " "); cut {
+	if _, _, cut := commitQuestion("+short\n", "main", "", []string{"One"}, " "); cut {
 		t.Error("a short one is cut")
 	}
 	for in, want := range map[string]string{"```\nFix it\n\nBecause.\n```": "Fix it\n\nBecause.", "```text\nFix it\n```\n": "Fix it", " Fix it\n": "Fix it", "Use ``` here": "Use ``` here", "```": "```"} {

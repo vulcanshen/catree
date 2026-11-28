@@ -2701,5 +2701,21 @@
   "aiWriting": "Writing…",
   "@aiWriting": {
     "description": "Shown beside the Stop button while the AI service is writing the commit message."
+  },
+  "aiLanguage": "Writes in",
+  "@aiLanguage": {
+    "description": "Name of the setting, on the AI page of the preferences, that chooses the language the AI service writes in."
+  },
+  "aiLanguageCommits": "The language of the commits before",
+  "@aiLanguageCommits": {
+    "description": "First option of the Writes in setting: the AI writes in whatever language the repository's earlier commit messages are in."
+  },
+  "aiLanguageApp": "The language of Catree",
+  "@aiLanguageApp": {
+    "description": "Option of the Writes in setting: the AI writes in the language the app itself is shown in."
+  },
+  "aiLanguageHint": "The language of what AI writes for you, whatever language Catree itself is shown in.",
+  "@aiLanguageHint": {
+    "description": "Hint under the Writes in setting."
   }
 }

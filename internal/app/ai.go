@@ -7,9 +7,11 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/ai"
+	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -42,6 +44,34 @@ type AI struct {
 	trying bool
 	tried  string
 	tryErr string
+}
+
+// The languages a model can be told to write in: the tag the settings
+// keep, the name its speakers read, and the name the model is told.
+var aiLanguages = []struct{ tag, name, told string }{
+	{"en", "English", "English"},
+	{"zh-Hant", "繁體中文", "Traditional Chinese as written in Taiwan (never Simplified Chinese)"},
+	{"ja", "日本語", "Japanese"},
+	{"ko", "한국어", "Korean"},
+	{"es", "Español", "Spanish"},
+	{"fr", "Français", "French"},
+	{"de", "Deutsch", "German"},
+}
+
+// aiLanguage is the language a model is told to write in, as it is
+// told, and "" when it is to write as the commits before are written.
+func (a *App) aiLanguage() string {
+	tag := a.Settings.AILanguage
+	if tag == settings.AILanguageApp {
+		tag = i18n.Locale()
+	}
+	for _, l := range aiLanguages {
+		// The language of the app may say more than the tag: of where.
+		if tag == l.tag || strings.HasPrefix(tag, l.tag+"-") {
+			return l.told
+		}
+	}
+	return ""
 }
 
 // aiName is a vendor as the user reads it.
@@ -204,6 +234,33 @@ func (a *App) aiSettings(c *ui.Context) {
 	if !ok {
 		return
 	}
+	// The language it writes in, whatever the app shows: a team writes
+	// its commits in one, whoever reads the app in another.
+	setting(c, locales.AiLanguage(), func() {
+		options := []string{locales.AiLanguageCommits(), locales.AiLanguageApp()}
+		chosen := options[0]
+		if set.AILanguage == settings.AILanguageApp {
+			chosen = options[1]
+		}
+		for _, l := range aiLanguages {
+			options = append(options, l.name)
+			if l.tag == set.AILanguage {
+				chosen = l.name
+			}
+		}
+		if ui.Select(c, &chosen, options).Label(locales.AiLanguage()).Width(fs(300)).Changed() {
+			switch i := slices.Index(options, chosen); {
+			case i == 1:
+				set.AILanguage = settings.AILanguageApp
+			case i >= 2:
+				set.AILanguage = aiLanguages[i-2].tag
+			default:
+				set.AILanguage = ""
+			}
+			a.changed()
+		}
+		ui.Text(c, locales.AiLanguageHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+	})
 	if want := v.ID + " " + strconv.Itoa(h.again); h.loaded != want && !h.loading {
 		a.later(func() { a.aiRead(want) })
 	}

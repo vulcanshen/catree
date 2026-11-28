@@ -9041,3 +9041,65 @@ func AiWriting() string { return In(i18n.Locale()).AiWriting() }
 func (msgs Messages) AiWriting() string {
 	return Catalog.Format(msgs.locale, "aiWriting", nil)
 }
+
+// AiLanguage says "Writes in"
+// in the language the app shows.
+//
+// Name of the setting, on the AI page of the preferences, that chooses the
+// language the AI service writes in.
+func AiLanguage() string { return In(i18n.Locale()).AiLanguage() }
+
+// AiLanguage says "Writes in"
+// in the language of msgs.
+//
+// Name of the setting, on the AI page of the preferences, that chooses the
+// language the AI service writes in.
+func (msgs Messages) AiLanguage() string {
+	return Catalog.Format(msgs.locale, "aiLanguage", nil)
+}
+
+// AiLanguageCommits says "The language of the commits before"
+// in the language the app shows.
+//
+// First option of the Writes in setting: the AI writes in whatever language
+// the repository's earlier commit messages are in.
+func AiLanguageCommits() string { return In(i18n.Locale()).AiLanguageCommits() }
+
+// AiLanguageCommits says "The language of the commits before"
+// in the language of msgs.
+//
+// First option of the Writes in setting: the AI writes in whatever language
+// the repository's earlier commit messages are in.
+func (msgs Messages) AiLanguageCommits() string {
+	return Catalog.Format(msgs.locale, "aiLanguageCommits", nil)
+}
+
+// AiLanguageApp says "The language of Catree"
+// in the language the app shows.
+//
+// Option of the Writes in setting: the AI writes in the language the app
+// itself is shown in.
+func AiLanguageApp() string { return In(i18n.Locale()).AiLanguageApp() }
+
+// AiLanguageApp says "The language of Catree"
+// in the language of msgs.
+//
+// Option of the Writes in setting: the AI writes in the language the app
+// itself is shown in.
+func (msgs Messages) AiLanguageApp() string {
+	return Catalog.Format(msgs.locale, "aiLanguageApp", nil)
+}
+
+// AiLanguageHint says "The language of what AI writes for you, whatever language Catree itself is shown in."
+// in the language the app shows.
+//
+// Hint under the Writes in setting.
+func AiLanguageHint() string { return In(i18n.Locale()).AiLanguageHint() }
+
+// AiLanguageHint says "The language of what AI writes for you, whatever language Catree itself is shown in."
+// in the language of msgs.
+//
+// Hint under the Writes in setting.
+func (msgs Messages) AiLanguageHint() string {
+	return Catalog.Format(msgs.locale, "aiLanguageHint", nil)
+}

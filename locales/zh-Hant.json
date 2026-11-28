@@ -598,5 +598,9 @@
   "aiModelTrying": "正在試試看…",
   "aiModelAnswers": "可以使用。",
   "aiErrBusy": "對方現在太忙，暫時沒辦法回應。請稍後再試，或換一個模型。",
-  "aiWriting": "正在寫…"
+  "aiWriting": "正在寫…",
+  "aiLanguage": "用什麼語言寫",
+  "aiLanguageCommits": "跟之前的 commit 一樣",
+  "aiLanguageApp": "跟 Catree 的介面一樣",
+  "aiLanguageHint": "AI 幫你寫的內容要用哪種語言，跟 Catree 介面顯示的語言無關。"
 }

@@ -106,15 +106,22 @@ const aiMostDiff = 120_000
 // commitQuestion is what a model is asked for a commit message: what is
 // staged, the messages of the commits before, and the format the user
 // set for the repository when there is one.
-func commitQuestion(diff, branch string, messages []string, format string) (system, user string, cut bool) {
+func commitQuestion(diff, branch, language string, messages []string, format string) (system, user string, cut bool) {
 	system = "You write git commit messages. Answer with the commit message alone: no explanation before or after it, no quotation marks around it, no code fence."
 	var b strings.Builder
 	b.WriteString("Write the commit message for the staged changes below.\n\n")
 	if format = strings.TrimSpace(format); format != "" {
 		b.WriteString("The team set this format for commit messages. Follow it exactly, and fill in every part of it from the changes:\n<format>\n" + format + "\n</format>\n\n")
-		b.WriteString("Where the format leaves a choice, such as the language or the wording, do as the recent commit messages of the repository do.\n\n")
+		b.WriteString("Where the format leaves a choice, such as the wording, do as the recent commit messages of the repository do.\n\n")
 	} else {
-		b.WriteString("Write it as the recent commit messages of the repository are written: the same language, tense, length, and prefixes if they have any.\n\n")
+		b.WriteString("Write it as the recent commit messages of the repository are written: the same tense, length, and prefixes if they have any.\n\n")
+	}
+	// The language is the user's to say, and theirs alone: what the
+	// commits before are written in when they did not.
+	if language != "" {
+		b.WriteString("Write the message in " + language + ", whatever language the recent messages or the format are in. Leave as they are the names of files and of things in the code, and conventional prefixes such as feat or fix.\n\n")
+	} else {
+		b.WriteString("Write it in the language the recent commit messages are written in.\n\n")
 	}
 	// What it does not know it is not to make up: a format often asks
 	// for the number of a ticket, which is in the name of the branch or
@@ -182,7 +189,7 @@ func (a *App) writeMessage() {
 	a.aiWas, a.aiCanPutBack = a.message, false
 	v, _ := ai.VendorOf(a.Settings.AIVendor)
 	q := ai.Question{Base: a.aiBase(), Model: a.Settings.AIModel}
-	format, repo, branch := a.repoSet().CommitFormat, a.repo, a.current()
+	format, repo, branch, language := a.repoSet().CommitFormat, a.repo, a.current(), a.aiLanguage()
 	done := func(text string, err error) {
 		cancel()
 		a.aiWriting, a.aiStop = false, nil
@@ -205,7 +212,7 @@ func (a *App) writeMessage() {
 			return
 		}
 		var cut bool
-		q.System, q.User, cut = commitQuestion(diff, branch, repo.Messages(15), format)
+		q.System, q.User, cut = commitQuestion(diff, branch, language, repo.Messages(15), format)
 		if !v.Local && h.Key != nil {
 			q.Key = h.Key(v.ID)
 		}
