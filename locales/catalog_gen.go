@@ -982,13 +982,13 @@ func (msgs Messages) OpDeleteTag(name string) string {
 	return Catalog.Format(msgs.locale, "opDeleteTag", map[string]any{"name": name})
 }
 
-// SettingsButton says "Settings"
+// SettingsButton says "Preferences"
 // in the language the app shows.
 //
 // Toolbar button that opens the settings. Cmd+, does the same.
 func SettingsButton() string { return In(i18n.Locale()).SettingsButton() }
 
-// SettingsButton says "Settings"
+// SettingsButton says "Preferences"
 // in the language of msgs.
 //
 // Toolbar button that opens the settings. Cmd+, does the same.
@@ -996,13 +996,13 @@ func (msgs Messages) SettingsButton() string {
 	return Catalog.Format(msgs.locale, "settingsButton", nil)
 }
 
-// SettingsTitle says "Settings"
+// SettingsTitle says "Preferences"
 // in the language the app shows.
 //
 // Title of the settings dialog.
 func SettingsTitle() string { return In(i18n.Locale()).SettingsTitle() }
 
-// SettingsTitle says "Settings"
+// SettingsTitle says "Preferences"
 // in the language of msgs.
 //
 // Title of the settings dialog.
@@ -4076,14 +4076,14 @@ func (msgs Messages) UndoStashed() string {
 	return Catalog.Format(msgs.locale, "undoStashed", nil)
 }
 
-// SettingsTooltip says "Settings (⌘,)"
+// SettingsTooltip says "Preferences (⌘,)"
 // in the language the app shows.
 //
 // Tooltip of the settings button at the end of the tab bar, with its
 // shortcut Command+comma.
 func SettingsTooltip() string { return In(i18n.Locale()).SettingsTooltip() }
 
-// SettingsTooltip says "Settings (⌘,)"
+// SettingsTooltip says "Preferences (⌘,)"
 // in the language of msgs.
 //
 // Tooltip of the settings button at the end of the tab bar, with its
@@ -4760,14 +4760,14 @@ func (msgs Messages) SidebarSignIn(host string) string {
 	return Catalog.Format(msgs.locale, "sidebarSignIn", map[string]any{"host": host})
 }
 
-// SidebarSignInTooltip says "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings."
+// SidebarSignInTooltip says "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the preferences."
 // in the language the app shows.
 //
 // Text beside the button that opens the Accounts page, over the list of PRs
 // or MRs. {kind} is PR or MR.
 func SidebarSignInTooltip(kind string) string { return In(i18n.Locale()).SidebarSignInTooltip(kind) }
 
-// SidebarSignInTooltip says "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings."
+// SidebarSignInTooltip says "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the preferences."
 // in the language of msgs.
 //
 // Text beside the button that opens the Accounts page, over the list of PRs
@@ -4942,14 +4942,14 @@ func (msgs Messages) CloneNeedsSignIn() string {
 	return Catalog.Format(msgs.locale, "cloneNeedsSignIn", nil)
 }
 
-// CloneOpenAccounts says "Open Accounts in the settings"
+// CloneOpenAccounts says "Open Accounts in the preferences"
 // in the language the app shows.
 //
 // Button under the sign-in error of the clone dialog: open the Accounts
 // page of the settings.
 func CloneOpenAccounts() string { return In(i18n.Locale()).CloneOpenAccounts() }
 
-// CloneOpenAccounts says "Open Accounts in the settings"
+// CloneOpenAccounts says "Open Accounts in the preferences"
 // in the language of msgs.
 //
 // Button under the sign-in error of the clone dialog: open the Accounts
@@ -5020,14 +5020,14 @@ func (msgs Messages) ForgeRefused(host string, why string) string {
 	return Catalog.Format(msgs.locale, "forgeRefused", map[string]any{"host": host, "why": why})
 }
 
-// ForgeSignIn says "{host} wants you to sign in again. Open the settings, then Accounts."
+// ForgeSignIn says "{host} wants you to sign in again. Open the preferences, then Accounts."
 // in the language the app shows.
 //
 // Shown when the host no longer accepts the saved sign-in. {host} is the
 // host.
 func ForgeSignIn(host string) string { return In(i18n.Locale()).ForgeSignIn(host) }
 
-// ForgeSignIn says "{host} wants you to sign in again. Open the settings, then Accounts."
+// ForgeSignIn says "{host} wants you to sign in again. Open the preferences, then Accounts."
 // in the language of msgs.
 //
 // Shown when the host no longer accepts the saved sign-in. {host} is the

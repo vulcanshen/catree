@@ -24,7 +24,7 @@
 - **Undo／redo**：操作紀錄放 `.catree/`，discard 有備份；工作目錄在 app 外被改過、目標 commit 不在了都會拒絕並說明原因。
 - **解衝突**：三欄畫面、逐段選用、可以直接打字；merge、rebase、cherry-pick 停在衝突時可以繼續或放棄。
 - **檔案歷史與 blame**：跟著改名往前找、未 commit 的修改排在最上面。
-- **Reflog 畫面、command palette、內建終端機、設定（外觀、字型、終端機、帳號）、英文與繁體中文介面。**
+- **Reflog 畫面、command palette、內建終端機、偏好設定（外觀、字型、終端機、帳號）、英文與繁體中文介面。**
 - **Clone**：貼網址，或從已登入帳號的 repo 清單直接選。
 - **新增 repo**：選一個資料夾做 `git init` 後開啟。
 - **搜尋修改內容**：搜尋欄旁的「搜尋修改內容」開著時，找出新增或刪掉某段文字的 commit（`git log -S`）；commit 的檔案清單會標出是哪些檔案，打開時 diff 自動找到那段文字（只在新的那一側）。
@@ -32,7 +32,7 @@
   - 登入：`github.com`、`gitlab.com` 走 device flow；自架主機貼 personal access token，有填應用程式 ID 才走 device flow；`http://` 與帶埠號的主機可用。token 放系統鑰匙圈，不讀 `gh`／`glab` 的登入。
   - PR／MR：清單（逐頁讀、可搜尋）、開 PR／MR（分支沒推會先推）、說明以 Markdown 顯示、CI 檢查與誰核准、改了哪些檔案與 diff、merge（merge／squash／rebase）、草稿與正式互轉、沒有合併權限時停用。
   - 討論：看留言、留言、核准、收回核准、要求修改（GitHub）；diff 上的行內留言可以看、寫、回覆，可以一次選多行留言，可以把留言串標成已解決（已解決的收成一行）；所在程式碼後來改過的留言列在討論頁，標「已過時」；留言可以先「加入 review」存著，最後一次送出（存在 app 裡，關掉 app 就沒了）；留言框可以插入 suggestion 區塊；別人留的 suggestion 可以在留言下面按「套用建議」，確認後在 PR／MR 的分支上加一個 commit（GitLab 用它的套用 API；GitHub 沒有公開的套用 API，由 app 讀出檔案、換掉那幾行、透過 Contents API 寫回分支，檔案在分支上已經變了就會被拒絕）。套用後本機分支要自己 pull。
-  - 作者頭像：先問 repo 的主機（GitHub、GitLab、自架主機），沒有再問 Gravatar（預設開啟，設定的「帳號」分頁可改成只問主機或都不問，並附上去 Gravatar 設定頭像的連結）。自架 GitLab 若限制公開可見度，頭像只給瀏覽器登入的人看，token 拿不到，只能靠 Gravatar。
+  - 作者頭像：先問 repo 的主機（GitHub、GitLab、自架主機），沒有再問 Gravatar（預設開啟，偏好設定的「帳號」分頁可改成只問主機或都不問，並附上去 Gravatar 設定頭像的連結）。自架 GitLab 若限制公開可見度，頭像只給瀏覽器登入的人看，token 拿不到，只能靠 Gravatar。
   - 側邊欄 Remotes 依 remote 分層，旁邊用文字標出主機（GitHub、GitLab、Bitbucket、Gitee）。
 - **側邊欄的 Worktrees 與 Submodules**：repo 有第二個 worktree 或有 submodule 時才出現；可以在新分頁開啟、移除 worktree、把 submodule 更新到記錄的 commit；分支的右鍵選單可以新增 worktree，建好會自動開成新分頁。
 - **pull 前的衝突預警**：本機分支和它追蹤的遠端分支各自有新 commit 時，用 `merge-tree` 先算 pull 下來會不會衝突，會的話工具列的 Pull 按鈕變成紅色，滑鼠停上去列出會衝突的檔案；其他分支則寫在右鍵選單「Pull」那一項的提示裡。
@@ -188,16 +188,29 @@
 
 ### AI
 
-- [ ] 原則：AI 只提建議，不直接動 repo；都要使用者確認才執行，執行後一樣能 undo
-- [ ] 使用者自己設定送給誰：自己的 API key（Anthropic、OpenAI 相容格式，可接 OpenAI、OpenRouter、Ollama、LM Studio 等），key 存系統鑰匙圈；本機模型免費、程式碼不離開電腦
-- [ ] 預設關閉；每個 repo 可以單獨設定「這個 repo 不用 AI」（公司的 repo 可能不允許程式碼送出去）
+2026-11-28 和使用者談定的方向：
+
+- 定位：AI 是補強 Catree 在介面和 git 細節上的每個步驟，不是另外一塊功能。決勝在細節。
+- 名稱：整個 app 的設定叫「偏好設定」（Preferences），「設定」（Settings）留給單一 repo 的設定。
+- [ ] 原則：AI 只提建議，不直接動 repo；都要使用者確認才執行，執行後一樣能 undo；結果寫進原本的欄位讓使用者改，絕不自動送出
+- [ ] 偏好設定的「AI」分頁（全部 repo 共用）：先選「用哪一家」，清單用大家認得的產品名（Gemini、Claude、ChatGPT、Grok、本機模型、其他），不講 provider；再貼 API key，旁邊附「去哪裡拿 key」的連結；模型替使用者選好預設，進階才改。key 存系統鑰匙圈。只放文字名稱，不放 logo
+  - Gemini 排第一：免費額度多，多數人會從它開始
+  - 要白話講清楚：ChatGPT Plus、Claude Pro 這類訂閱不含 API，key 要另外申請
+  - 不沿用這台機器上其他工具的登入（Catree 自帶一切）
+- [ ] 預設關閉；沒設定的人完全看不到 AI 的按鈕
+- [ ] repo 的「設定」（工具列補回 Settings 按鈕，只管目前這個 repo）：這個 repo 要不要用 AI、commit 訊息的格式、PR／MR 說明的範本、review 原則
+  - 規則只來自使用者在這裡填的內容，沒填就沒有；Catree 不讀 repo 裡的範本檔或規範檔，也不往 repo 寫。團隊要統一就各自貼同一份
+  - 存在 app 自己的設定裡，以 repo 為單位
+- [ ] 第一次在某個 repo 送出前，講清楚會把什麼送給誰；錯誤用白話說是哪一種（key 不對、額度用完、內容太大）
 - [ ] 功能：
-  - commit 訊息（讀已 stage 的 diff，風格照 repo 過去的 commit）
-  - PR／MR 標題和說明
+  - commit 訊息（讀已 stage 的 diff 和 repo 過去的 commit 推出內容，再套使用者填的格式；沒填格式就照過去 commit 的樣子）
+  - PR／MR 標題和說明（套使用者填的範本）
+  - Review 幫手（照使用者填的 review 原則先看一圈，把發現做成草稿留言，送不送由使用者決定）
+  - 摘要（一段 commit 範圍做了什麼，可以寫 release notes）
   - 解衝突建議（像 suggestion 一樣採用或不要；採用等於手動編輯，左右兩邊仍要各自選）
   - 拆 commit（把一大包修改建議拆成幾個 commit，確認後依序 commit）
-  - 摘要（一段 commit 範圍做了什麼，可以寫 release notes）
-  - Review 幫手（review PR／MR 時先讓 AI 看，把可疑的地方做成草稿留言）
+  - 其他可以補的細節：建議分支名稱、squash／amend 時合併訊息、stash 的名稱
+- 分段：第一段做偏好設定的 AI 分頁、repo 的設定（AI 開關、commit 格式）、commit 訊息；第二段做 PR／MR 說明和 review 那一圈。
 
 ## 技術選擇
 

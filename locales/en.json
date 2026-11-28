@@ -396,11 +396,11 @@
       }
     }
   },
-  "settingsButton": "Settings",
+  "settingsButton": "Preferences",
   "@settingsButton": {
     "description": "Toolbar button that opens the settings. Cmd+, does the same."
   },
-  "settingsTitle": "Settings",
+  "settingsTitle": "Preferences",
   "@settingsTitle": {
     "description": "Title of the settings dialog."
   },
@@ -1390,7 +1390,7 @@
   "@undoStashed": {
     "description": "Shown in the toolbar after undoing a hard reset, when the uncommitted changes it had thrown away could not be restored because the work tree has other changes now; they were saved as a stash instead."
   },
-  "settingsTooltip": "Settings (⌘,)",
+  "settingsTooltip": "Preferences (⌘,)",
   "@settingsTooltip": {
     "description": "Tooltip of the settings button at the end of the tab bar, with its shortcut Command+comma."
   },
@@ -1562,7 +1562,7 @@
   "@sidebarSignIn": {
     "description": "Button over the list of PRs or MRs when the repository is on a host the user is not signed in to: a click opens the Accounts page of the settings. {host} is the host, such as github.com."
   },
-  "sidebarSignInTooltip": "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings.",
+  "sidebarSignInTooltip": "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the preferences.",
   "@sidebarSignInTooltip": {
     "description": "Text beside the button that opens the Accounts page, over the list of PRs or MRs. {kind} is PR or MR."
   },
@@ -1610,7 +1610,7 @@
   "@cloneNeedsSignIn": {
     "description": "Shown in the clone dialog when the host refused for lack of valid credentials."
   },
-  "cloneOpenAccounts": "Open Accounts in the settings",
+  "cloneOpenAccounts": "Open Accounts in the preferences",
   "@cloneOpenAccounts": {
     "description": "Button under the sign-in error of the clone dialog: open the Accounts page of the settings."
   },
@@ -1630,7 +1630,7 @@
   "@forgeRefused": {
     "description": "Shown when the host (GitHub or GitLab) refused a request and said why. {host} is the host, {why} is its own message, usually in English."
   },
-  "forgeSignIn": "{host} wants you to sign in again. Open the settings, then Accounts.",
+  "forgeSignIn": "{host} wants you to sign in again. Open the preferences, then Accounts.",
   "@forgeSignIn": {
     "description": "Shown when the host no longer accepts the saved sign-in. {host} is the host."
   },
@@ -1762,7 +1762,7 @@
   "@pullsTooltip": {
     "description": "Tooltip of the toolbar button that shows the list of open pull or merge requests. {kind} is PR, MR, or PR/MR."
   },
-  "pullsNoHost": "This repository's remote is not on GitHub or GitLab, so there is nothing to list here.\nA self-hosted GitLab can be added in Settings › Accounts.",
+  "pullsNoHost": "This repository's remote is not on GitHub or GitLab, so there is nothing to list here.\nA self-hosted GitLab can be added in Preferences › Accounts.",
   "@pullsNoHost": {
     "description": "Shown in place of the list of PRs/MRs when the remote of the repository is on no known host."
   },
