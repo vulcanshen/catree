@@ -800,6 +800,17 @@ type drafting struct {
 	busy    bool
 	pushed  bool // while busy: the branch is there, the request is asked for
 	err     string
+	// A model writing its title and its description: while it does, the
+	// way to stop it; what was written before, and whether that can be
+	// put back; why it did not come; and that it is of a part of what
+	// the branch changes.
+	aiWriting  bool
+	aiStop     func()
+	wasTitle   string
+	wasBody    string
+	canPutBack bool
+	aiErr      string
+	aiCut      bool
 }
 
 // askPull opens the dialog for a branch: named after its last commit,
@@ -903,8 +914,10 @@ func (a *App) draftView(c *ui.Context) {
 				ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 					ui.Checkbox(c, &d.draft, locales.DraftAsDraft()).Disabled(d.busy)
 					ui.Spacer(c)
+					a.pullFromAI(c)
 					readButton(c, d.body, &d.reading)
 				})
+				a.pullFromAINotes(c)
 			})
 			if d.push {
 				ui.Text(c, locales.DraftPush(d.branch, kind)).FontSize(fs(12)).TextColor(t.TextMuted)
@@ -920,7 +933,7 @@ func (a *App) draftView(c *ui.Context) {
 					busyButton(c, "opening", locales.Pushing())
 				} else if d.busy {
 					busyButton(c, "opening", locales.DraftOpening(kind))
-				} else if unless(c, ui.PrimaryButton(c, locales.DraftOpen(kind)), either(why(strings.TrimSpace(d.title) == "", locales.OffNoTitle()), why(d.base == "", locales.OffNoBase()))).Clicked() {
+				} else if unless(c, ui.PrimaryButton(c, locales.DraftOpen(kind)), either(why(d.aiWriting, locales.OffBusy()), either(why(strings.TrimSpace(d.title) == "", locales.OffNoTitle()), why(d.base == "", locales.OffNoBase())))).Clicked() {
 					a.later(a.submitPull)
 				}
 			})

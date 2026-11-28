@@ -95,6 +95,9 @@ type Repo struct {
 	// CommitFormat is how its commit messages are to be written, in the
 	// user's words: what a model that writes one is told to follow.
 	CommitFormat string `json:"commitFormat,omitempty"`
+	// PullTemplate is how the descriptions of its requests to merge are
+	// to be written, in the user's words.
+	PullTemplate string `json:"pullTemplate,omitempty"`
 }
 
 // Who is asked for the pictures of authors, beside the default: the host

@@ -602,5 +602,11 @@
   "aiLanguage": "用什麼語言寫",
   "aiLanguageCommits": "跟之前的 commit 一樣",
   "aiLanguageApp": "跟 Catree 的介面一樣",
-  "aiLanguageHint": "AI 幫你寫的內容要用哪種語言，跟 Catree 介面顯示的語言無關。"
+  "aiLanguageHint": "AI 幫你寫的內容要用哪種語言，跟 Catree 介面顯示的語言無關。",
+  "repoPullTemplate": "{kind} 說明",
+  "repoPullTemplatePlaceholder": "## 改了什麼\n\n## 為什麼\n\n## 怎麼測試",
+  "repoPullTemplateHint": "AI 在這個 repo 寫 {kind} 說明時要照的範本。留空的話，就簡短說明改了什麼、為什麼。",
+  "aiPullTooltip": "依這個分支的修改寫標題和說明，開 {kind} 之前你可以再改。分支的修改會送給 {name}。",
+  "aiPullTooltipLocal": "依這個分支的修改寫標題和說明，開 {kind} 之前你可以再改。不會有任何東西離開這台電腦。",
+  "aiCutPull": "這個分支的修改太長，沒辦法整份送出：這裡寫的只依據前面一部分。"
 }

@@ -148,6 +148,37 @@ func (r *Repo) StagedDiff() (string, error) {
 	return string(out), err
 }
 
+// Since returns what a branch brings since it left another: the messages
+// of its commits, the newest first, and what they change together. Each
+// is the remote's when the remote has it, which is what a request to
+// merge is between.
+func (r *Repo) Since(base, branch string) (messages []string, diff string, err error) {
+	at := func(name string) string {
+		for _, ref := range []string{"refs/remotes/origin/" + name, "refs/heads/" + name} {
+			if _, err := r.run("rev-parse", "--verify", "--quiet", ref); err == nil {
+				return ref
+			}
+		}
+		return name
+	}
+	from, to := at(base), at(branch)
+	// A branch not pushed yet is the repository's own.
+	if _, err := r.run("rev-parse", "--verify", "--quiet", "refs/heads/"+branch); err == nil {
+		to = "refs/heads/" + branch
+	}
+	out, err := r.run("log", "--format=%B%x00", from+".."+to)
+	if err != nil {
+		return nil, "", err
+	}
+	for _, m := range strings.Split(string(out), "\x00") {
+		if m = strings.TrimSpace(m); m != "" {
+			messages = append(messages, m)
+		}
+	}
+	out, err = r.run("diff", "--no-color", "--no-ext-diff", from+"..."+to)
+	return messages, string(out), err
+}
+
 // Messages returns the messages of the last commits, n at most, the
 // newest first.
 func (r *Repo) Messages(n int) []string {

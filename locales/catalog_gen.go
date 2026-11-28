@@ -9103,3 +9103,101 @@ func AiLanguageHint() string { return In(i18n.Locale()).AiLanguageHint() }
 func (msgs Messages) AiLanguageHint() string {
 	return Catalog.Format(msgs.locale, "aiLanguageHint", nil)
 }
+
+// RepoPullTemplate says "{kind} descriptions"
+// in the language the app shows.
+//
+// Name of the setting, in the settings of a repository, where the user
+// gives the template the descriptions of pull requests follow. {kind} is
+// PR, MR or PR/MR.
+func RepoPullTemplate(kind string) string { return In(i18n.Locale()).RepoPullTemplate(kind) }
+
+// RepoPullTemplate says "{kind} descriptions"
+// in the language of msgs.
+//
+// Name of the setting, in the settings of a repository, where the user
+// gives the template the descriptions of pull requests follow. {kind} is
+// PR, MR or PR/MR.
+func (msgs Messages) RepoPullTemplate(kind string) string {
+	return Catalog.Format(msgs.locale, "repoPullTemplate", map[string]any{"kind": kind})
+}
+
+// RepoPullTemplatePlaceholder says "## What\n\n## Why\n\n## How to test"
+// in the language the app shows.
+//
+// Placeholder of the pull request template field: an example of a template
+// a team might set.
+func RepoPullTemplatePlaceholder() string { return In(i18n.Locale()).RepoPullTemplatePlaceholder() }
+
+// RepoPullTemplatePlaceholder says "## What\n\n## Why\n\n## How to test"
+// in the language of msgs.
+//
+// Placeholder of the pull request template field: an example of a template
+// a team might set.
+func (msgs Messages) RepoPullTemplatePlaceholder() string {
+	return Catalog.Format(msgs.locale, "repoPullTemplatePlaceholder", nil)
+}
+
+// RepoPullTemplateHint says "The template AI follows when it writes the description of a {kind} here. Left empty, it says briefly what changes and…"
+// in the language the app shows.
+//
+// Hint under the pull request template field. {kind} is PR, MR or PR/MR.
+func RepoPullTemplateHint(kind string) string { return In(i18n.Locale()).RepoPullTemplateHint(kind) }
+
+// RepoPullTemplateHint says "The template AI follows when it writes the description of a {kind} here. Left empty, it says briefly what changes and…"
+// in the language of msgs.
+//
+// Hint under the pull request template field. {kind} is PR, MR or PR/MR.
+func (msgs Messages) RepoPullTemplateHint(kind string) string {
+	return Catalog.Format(msgs.locale, "repoPullTemplateHint", map[string]any{"kind": kind})
+}
+
+// AiPullTooltip says "Writes the title and the description from what the branch changes, which you can change before you open the {kind}. T…"
+// in the language the app shows.
+//
+// Tooltip of the Write with AI button in the dialog that opens a pull
+// request. {kind} is PR or MR, {name} is the service, such as Gemini.
+func AiPullTooltip(kind string, name string) string {
+	return In(i18n.Locale()).AiPullTooltip(kind, name)
+}
+
+// AiPullTooltip says "Writes the title and the description from what the branch changes, which you can change before you open the {kind}. T…"
+// in the language of msgs.
+//
+// Tooltip of the Write with AI button in the dialog that opens a pull
+// request. {kind} is PR or MR, {name} is the service, such as Gemini.
+func (msgs Messages) AiPullTooltip(kind string, name string) string {
+	return Catalog.Format(msgs.locale, "aiPullTooltip", map[string]any{"kind": kind, "name": name})
+}
+
+// AiPullTooltipLocal says "Writes the title and the description from what the branch changes, which you can change before you open the {kind}. N…"
+// in the language the app shows.
+//
+// Tooltip of the Write with AI button in the dialog that opens a pull
+// request, when the model runs on the user's computer. {kind} is PR or MR.
+func AiPullTooltipLocal(kind string) string { return In(i18n.Locale()).AiPullTooltipLocal(kind) }
+
+// AiPullTooltipLocal says "Writes the title and the description from what the branch changes, which you can change before you open the {kind}. N…"
+// in the language of msgs.
+//
+// Tooltip of the Write with AI button in the dialog that opens a pull
+// request, when the model runs on the user's computer. {kind} is PR or MR.
+func (msgs Messages) AiPullTooltipLocal(kind string) string {
+	return Catalog.Format(msgs.locale, "aiPullTooltipLocal", map[string]any{"kind": kind})
+}
+
+// AiCutPull says "The changes of the branch were too long to send whole: this is from the first part of them."
+// in the language the app shows.
+//
+// Shown under a pull request description written by AI when only part of
+// the changes could be sent.
+func AiCutPull() string { return In(i18n.Locale()).AiCutPull() }
+
+// AiCutPull says "The changes of the branch were too long to send whole: this is from the first part of them."
+// in the language of msgs.
+//
+// Shown under a pull request description written by AI when only part of
+// the changes could be sent.
+func (msgs Messages) AiCutPull() string {
+	return Catalog.Format(msgs.locale, "aiCutPull", nil)
+}

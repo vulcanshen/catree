@@ -83,11 +83,20 @@ func (a *App) repoSettingsView(c *ui.Context) {
 			setting(c, locales.RepoCommitFormat(), func() {
 				format := set.CommitFormat
 				if ui.TextArea(c, &format).Label(locales.RepoCommitFormat()).Placeholder(locales.RepoCommitFormatPlaceholder()).
-					Font(mono()).FontSize(fs(12)).Height(fs(150)).FillWidth().Changed() {
+					Font(mono()).FontSize(fs(12)).Height(fs(120)).FillWidth().Changed() {
 					set.CommitFormat = format
 					a.setRepo(set)
 				}
 				ui.Text(c, locales.RepoCommitFormatHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+			})
+			setting(c, locales.RepoPullTemplate(a.pullKind()), func() {
+				template := set.PullTemplate
+				if ui.TextArea(c.Key("pull"), &template).Label(locales.RepoPullTemplate(a.pullKind())).Placeholder(locales.RepoPullTemplatePlaceholder()).
+					Font(mono()).FontSize(fs(12)).Height(fs(120)).FillWidth().Changed() {
+					set.PullTemplate = template
+					a.setRepo(set)
+				}
+				ui.Text(c, locales.RepoPullTemplateHint(a.pullKind())).FontSize(fs(11)).TextColor(t.TextMuted)
 			})
 			ui.Divider(c)
 			ui.Row(c).Justify(ui.End).FillWidth().Children(func() {
