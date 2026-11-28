@@ -77,6 +77,8 @@ func aiError(err error) string {
 		return locales.AiErrQuota()
 	case errors.Is(err, ai.ErrLarge):
 		return locales.AiErrLarge()
+	case errors.Is(err, ai.ErrBusy):
+		return locales.AiErrBusy()
 	case errors.Is(err, ai.ErrModel):
 		if errors.As(err, &said) {
 			return locales.AiErrModel(said.Said)
@@ -146,8 +148,8 @@ func (a *App) aiKeep(key string) {
 // aiTry asks the model chosen for a word, to find whether it answers at
 // all: the vendors list models they then refuse, and where the user
 // chooses one is where they can choose another. One that is refused for
-// what it is, and not for the key or what is left to spend, is offered
-// no more.
+// not being there for the key is offered no more; one refused for
+// anything else stays, for it may answer another time.
 func (a *App) aiTry() {
 	h, set := a.AI, &a.Settings
 	v, ok := ai.VendorOf(set.AIVendor)
@@ -171,12 +173,15 @@ func (a *App) aiTry() {
 			switch {
 			case err == nil:
 				h.tried = model
-			case errors.Is(err, ai.ErrKey), errors.Is(err, ai.ErrQuota), !errors.As(err, &said):
-				h.tryErr = aiError(err) // not of the model
-			default:
+			case errors.Is(err, ai.ErrModel) && errors.As(err, &said):
+				// The vendor has it not, for this key: no use offering it.
 				h.tryErr = locales.AiModelUnusable(model, said.Said)
 				set.AIUnusable, set.AIModel = append(slices.Clone(set.AIUnusable), model), ""
 				a.changed()
+			default:
+				// The key, what is left to spend, too many asking, or
+				// anything else: it may well answer another time.
+				h.tryErr = aiError(err)
 			}
 		})
 	})

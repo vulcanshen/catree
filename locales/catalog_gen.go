@@ -9029,3 +9029,19 @@ func AiModelUnusable(model string, why string) string {
 func (msgs Messages) AiModelUnusable(model string, why string) string {
 	return Catalog.Format(msgs.locale, "aiModelUnusable", map[string]any{"model": model, "why": why})
 }
+
+// AiErrBusy says "The service is too busy to answer right now. Try again in a moment, or choose another model."
+// in the language the app shows.
+//
+// Shown when the AI service says the model is overloaded or temporarily
+// unavailable.
+func AiErrBusy() string { return In(i18n.Locale()).AiErrBusy() }
+
+// AiErrBusy says "The service is too busy to answer right now. Try again in a moment, or choose another model."
+// in the language of msgs.
+//
+// Shown when the AI service says the model is overloaded or temporarily
+// unavailable.
+func (msgs Messages) AiErrBusy() string {
+	return Catalog.Format(msgs.locale, "aiErrBusy", nil)
+}

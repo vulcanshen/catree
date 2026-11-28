@@ -597,5 +597,6 @@
   "aiWroteNothing": "模型沒有回任何內容。請再試一次，或到偏好設定換一個模型。",
   "aiModelTrying": "正在試試看…",
   "aiModelAnswers": "可以使用。",
-  "aiModelUnusable": "這把 key 不能用 {model}，已經從清單拿掉，請換一個。對方的說法：{why}"
+  "aiModelUnusable": "這把 key 不能用 {model}，已經從清單拿掉，請換一個。對方的說法：{why}",
+  "aiErrBusy": "對方現在太忙，暫時沒辦法回應。請稍後再試，或換一個模型。"
 }

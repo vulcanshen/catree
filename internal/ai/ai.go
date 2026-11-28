@@ -62,6 +62,7 @@ var (
 	ErrQuota = errors.New("nothing left to spend")     // or asked too often
 	ErrLarge = errors.New("too much was sent at once") // more than the model reads
 	ErrModel = errors.New("there is no such model")
+	ErrBusy  = errors.New("too many are asking") // for now: it may answer later
 )
 
 // An Error is what a vendor said when it refused, with which of the
@@ -108,6 +109,8 @@ func refused(status int, data []byte) error {
 		e.Kind = ErrQuota
 	case status == http.StatusNotFound || strings.Contains(what, "model_not_found"):
 		e.Kind = ErrModel
+	case status == http.StatusServiceUnavailable || status == 529 || strings.Contains(what, "overloaded") || strings.Contains(what, "high demand") || strings.Contains(what, "unavailable"):
+		e.Kind = ErrBusy
 	}
 	return e
 }

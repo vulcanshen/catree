@@ -28,7 +28,9 @@ func TestThePageOfAI(t *testing.T) {
 			case "small":
 				return "", &ai.Error{Kind: ai.ErrModel, Said: "no longer available"}
 			case "busy":
-				return "", &ai.Error{Kind: ai.ErrQuota, Said: "slow down"}
+				return "", &ai.Error{Kind: ai.ErrBusy, Said: "high demand"}
+			case "odd":
+				return "", &ai.Error{Said: "something else"}
 			}
 			return "OK", nil
 		},
@@ -116,8 +118,8 @@ func TestThePageOfAI(t *testing.T) {
 		t.Errorf("listed: %q", listed)
 	}
 	// The model chosen is tried there: one that answers is said to, one
-	// the vendor lists and refuses is offered no more, and one refused
-	// for what is left to spend stays.
+	// the vendor has not for the key is offered no more, and one refused
+	// for anything else stays.
 	a.aiTry()
 	tt.Frame()
 	wantTexts(t, tt, locales.AiModelAnswers())
@@ -132,10 +134,17 @@ func TestThePageOfAI(t *testing.T) {
 	a.aiTry()
 	tt.Frame()
 	if a.Settings.AIModel != "busy" || len(a.Settings.AIUnusable) != 1 {
-		t.Errorf("with nothing left to spend: chosen %q, unusable %q", a.Settings.AIModel, a.Settings.AIUnusable)
+		t.Errorf("too busy: chosen %q, unusable %q", a.Settings.AIModel, a.Settings.AIUnusable)
 	}
-	wantTexts(t, tt, locales.AiErrQuota())
-	if want := []string{"large", "small", "busy"}; !slices.Equal(tried, want) {
+	wantTexts(t, tt, locales.AiErrBusy())
+	a.Settings.AIModel = "odd"
+	a.aiTry()
+	tt.Frame()
+	if a.Settings.AIModel != "odd" || len(a.Settings.AIUnusable) != 1 {
+		t.Errorf("refused for something else: chosen %q, unusable %q", a.Settings.AIModel, a.Settings.AIUnusable)
+	}
+	wantTexts(t, tt, locales.AiErrSaid("something else"))
+	if want := []string{"large", "small", "busy", "odd"}; !slices.Equal(tried, want) {
 		t.Errorf("tried %q", tried)
 	}
 	click(t, tt, locales.AiModelsAgain())

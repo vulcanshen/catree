@@ -2697,5 +2697,9 @@
   "aiModelUnusable": "{model} cannot be used with this key, and was taken off the list. Choose another. The service said: {why}",
   "@aiModelUnusable": {
     "description": "Shown under the Model setting when the model just chosen refused a short test question. {model} is its name, {why} is the service's own message, usually in English."
+  },
+  "aiErrBusy": "The service is too busy to answer right now. Try again in a moment, or choose another model.",
+  "@aiErrBusy": {
+    "description": "Shown when the AI service says the model is overloaded or temporarily unavailable."
   }
 }

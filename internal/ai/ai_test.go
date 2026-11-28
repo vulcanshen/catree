@@ -29,6 +29,9 @@ func TestAskAVendor(t *testing.T) {
 		case r.Header.Get("Authorization") == "Bearer long":
 			w.WriteHeader(http.StatusBadRequest)
 			w.Write([]byte(`{"error": {"message": "This model's maximum context length is 8 tokens", "code": "context_length_exceeded"}}`))
+		case r.Header.Get("Authorization") == "Bearer busy":
+			w.WriteHeader(http.StatusServiceUnavailable)
+			w.Write([]byte(`[{"error": {"code": 503, "message": "This model is currently experiencing high demand.", "status": "UNAVAILABLE"}}]`))
 		case r.Header.Get("Authorization") == "Bearer plain":
 			w.WriteHeader(http.StatusBadGateway)
 			w.Write([]byte("upstream is down"))
@@ -92,7 +95,8 @@ func TestAskAVendor(t *testing.T) {
 		{"long", "small", ErrLarge, "This model's maximum context length is 8 tokens"},
 		{"k", "gone", ErrModel, "The model gone does not exist"},
 		{"plain", "small", nil, "upstream is down"},
-		{"k", "breaks", nil, "overloaded"},
+		{"busy", "small", ErrBusy, "This model is currently experiencing high demand."},
+		{"k", "breaks", ErrBusy, "overloaded"},
 	} {
 		_, err := Ask(ctx, nil, Question{Base: base, Key: no.key, Model: no.model, User: "Hi"}, nil)
 		var e *Error
