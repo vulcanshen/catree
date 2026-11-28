@@ -171,7 +171,9 @@ func (a *App) check(host string, row *account) {
 			login, err = acc.Login(kind, host, token)
 		}
 		a.Post(func() {
-			if row.has != (token != "") && a.Pictures != nil {
+			// Signed in or out since it was last read, not read for the
+			// first time: the pictures there are were asked for as now.
+			if row.known && row.has != (token != "") && a.Pictures != nil {
 				a.Pictures.forget()
 			}
 			row.has, row.login, row.err, row.busy, row.away = token != "", login, "", false, false
