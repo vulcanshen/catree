@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // What somebody suggests of the lines of a request is read with what
@@ -18,6 +19,8 @@ import (
 // it the file with the lines changed.
 func TestWhatIsSuggested(t *testing.T) {
 	var sent []string
+	movedEvery = time.Millisecond
+	asked := 0 // of the request of GitLab, whether it has the commit yet
 	file := "one\r\ntwo\r\nthree\r\nfour\r\n"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		at := r.Header.Get("X-Host") + r.URL.EscapedPath()
@@ -56,7 +59,12 @@ func TestWhatIsSuggested(t *testing.T) {
 				"suggestions": [{"id": 41, "from_line": 2, "to_line": 3, "appliable": true, "applied": false, "from_content": "x\n", "to_content": "2\n  3\n"},
 					{"id": 42, "from_line": 3, "to_line": 3, "appliable": false, "applied": true, "to_content": ""}]}]}]`))
 		case "gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7":
-			w.Write([]byte(`{"iid": 7}`))
+			// It has the commit made the third time it is asked.
+			if asked++; asked < 4 {
+				w.Write([]byte(`{"iid": 7, "sha": "was"}`))
+			} else {
+				w.Write([]byte(`{"iid": 7, "sha": "now"}`))
+			}
 		default:
 			http.NotFound(w, r)
 		}
@@ -118,8 +126,12 @@ func TestWhatIsSuggested(t *testing.T) {
 	if two.ID != "42" || two.Able || !two.Applied || two.Lines != nil {
 		t.Errorf("GitLab, applied: %+v", two)
 	}
-	if err := Apply(ctx, client, lab, "", &PullDetail{Pull: Pull{Number: 7}}, "a.go", one); err != nil {
+	asked = 0
+	if err := Apply(ctx, client, lab, "", &PullDetail{Pull: Pull{Number: 7}, Head: "was"}, "a.go", one); err != nil {
 		t.Fatal(err)
+	}
+	if asked != 4 {
+		t.Errorf("GitLab was asked %d times whether the request has the commit", asked)
 	}
 	sends := []string{
 		"api.github.com/repos/grace/engine/contents/a%20b/c.go Apply suggestion from code review|blob|feature|one\r\n2\r\n  3\r\nfour\r\n",

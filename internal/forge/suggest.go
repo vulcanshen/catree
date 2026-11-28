@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"time"
 )
 
 // A Suggestion is lines of what a request brings, written as somebody
@@ -49,13 +50,55 @@ func suggested(body string, from, to int, able bool) []Suggestion {
 	return found
 }
 
+// moved is how often, and how long apart, a host is asked whether a
+// request has the commit just made on its branch.
+var movedTries, movedEvery = 20, 500 * time.Millisecond
+
+// moved waits for a request to have another commit than the one it had:
+// the hosts take a commit on a branch at once, and tell the requests of
+// the branch a moment later. It waits no longer than a few seconds, and
+// not at all once the host does not answer.
+func moved(ctx context.Context, client *http.Client, repo Repo, token string, d *PullDetail) {
+	address, field := fmt.Sprintf("%s/repos/%s/pulls/%d", repo.api(), repo.Path(), d.Number), "head"
+	if repo.Kind == GitLab {
+		address, field = fmt.Sprintf("%s/projects/%s/merge_requests/%d", repo.api(), url.PathEscape(repo.Path()), d.Number), ""
+	}
+	for range movedTries {
+		var got struct {
+			SHA  string `json:"sha"`
+			Head struct {
+				SHA string `json:"sha"`
+			} `json:"head"`
+		}
+		if call(ctx, client, http.MethodGet, address, token, nil, &got) != nil {
+			return
+		}
+		now := got.SHA
+		if field == "head" {
+			now = got.Head.SHA
+		}
+		if now != d.Head {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(movedEvery):
+		}
+	}
+}
+
 // Apply makes the lines of a request what somebody suggested, in a
-// commit on its branch, as the account the token is of. GitLab does it
-// when asked; GitHub has nothing to ask, and is given the file with the
-// lines changed.
+// commit on its branch, as the account the token is of, and returns
+// once the request has the commit. GitLab does it when asked; GitHub
+// has nothing to ask, and is given the file with the lines changed.
 func Apply(ctx context.Context, client *http.Client, repo Repo, token string, d *PullDetail, path string, s Suggestion) error {
 	if repo.Kind == GitLab {
-		return call(ctx, client, http.MethodPut, repo.api()+"/suggestions/"+url.PathEscape(s.ID)+"/apply", token, struct{}{}, nil)
+		if err := call(ctx, client, http.MethodPut, repo.api()+"/suggestions/"+url.PathEscape(s.ID)+"/apply", token, struct{}{}, nil); err != nil {
+			return err
+		}
+		moved(ctx, client, repo, token, d)
+		return nil
 	}
 	if d.Source == "" {
 		return &ErrNotAllowed{Why: "the repository of the branch is gone"}
@@ -94,10 +137,14 @@ func Apply(ctx context.Context, client *http.Client, repo Repo, token string, d 
 	lines = slices.Replace(lines, s.From-1, s.To, put...)
 	// The file as it was read is named with it: changed since on the
 	// branch, GitHub refuses rather than write over what it has become.
-	return call(ctx, client, http.MethodPut, address, token, map[string]string{
+	if err := call(ctx, client, http.MethodPut, address, token, map[string]string{
 		"message": "Apply suggestion from code review",
 		"content": base64.StdEncoding.EncodeToString([]byte(strings.Join(lines, "\n"))),
 		"sha":     file.SHA,
 		"branch":  d.Branch,
-	}, nil)
+	}, nil); err != nil {
+		return err
+	}
+	moved(ctx, client, repo, token, d)
+	return nil
 }
