@@ -1199,6 +1199,7 @@ func (a *App) stagingView(c *ui.Context) {
 			if a.commitErr != "" {
 				ui.Text(c, a.commitErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(8)
 			}
+			a.messageFromAINotes(c)
 			// Amending: what is staged joins the last commit, whose message
 			// is offered when none is being written.
 			if a.doing.Kind == "" && a.head != "" {
@@ -1217,6 +1218,7 @@ func (a *App) stagingView(c *ui.Context) {
 				if unless(c, ui.PrimaryButton(c, locales.CommitButton()), a.cannotCommit()).Clicked() {
 					a.commit()
 				}
+				a.messageFromAI(c)
 				ui.Spacer(c)
 				readButton(c, a.messageIn, &a.messageRead)
 			})

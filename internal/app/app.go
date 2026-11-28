@@ -54,6 +54,17 @@ type App struct {
 	Accounts *Accounts
 	// AI is how a model is asked, nil when none can be.
 	AI *AI
+	// The dialog of what is set for the repository shown.
+	repoSettingsUI bool
+	// A model writing the commit message: while it does, the way to stop
+	// it; what was written before, and whether that can be put back; why
+	// it did not come; and that it is of a part of what is staged.
+	aiWriting    bool
+	aiStop       func()
+	aiWas        string
+	aiCanPutBack bool
+	aiErr        string
+	aiCut        bool
 	// OpenURL opens a page in the user's browser.
 	OpenURL func(address string)
 	// OpenDir opens the repository of a directory in a tab of its own.
@@ -1241,6 +1252,9 @@ func (a *App) toolbar(c *ui.Context) {
 		} else {
 			ui.Spacer(c)
 		}
+		if toolButton(c, iconSettings, locales.RepoSettingsButton(), locales.RepoSettingsTooltip(), "") {
+			a.later(func() { a.repoSettingsUI = true })
+		}
 		if toolButton(c, iconCommands, locales.PaletteButton(), locales.PaletteTooltip(), "") {
 			a.openPalette()
 		}
@@ -1400,6 +1414,7 @@ func (a *App) body(c *ui.Context) {
 	a.rewordView(c)
 	a.hardResetView(c)
 	a.droppingView(c)
+	a.repoSettingsView(c)
 	a.settingsView(c)
 	a.paletteView(c)
 	a.runPending()

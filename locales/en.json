@@ -2613,5 +2613,77 @@
   "aiErrUnreachable": "The service could not be reached: {why}",
   "@aiErrUnreachable": {
     "description": "Shown when the AI service did not answer at all. {why} is the technical reason."
+  },
+  "repoSettingsButton": "Settings",
+  "@repoSettingsButton": {
+    "description": "Button of the toolbar: opens the settings of the repository shown, as opposed to the preferences of the whole app."
+  },
+  "repoSettingsTooltip": "Settings of this repository",
+  "@repoSettingsTooltip": {
+    "description": "Tooltip of the Settings button of the toolbar."
+  },
+  "repoSettingsTitle": "Settings of {name}",
+  "@repoSettingsTitle": {
+    "description": "Title of the dialog of the settings of one repository. {name} is the name of its folder."
+  },
+  "repoSettingsAbout": "These apply to this repository alone. They are kept by Catree on this computer, not in the repository.",
+  "@repoSettingsAbout": {
+    "description": "Text under the title of the settings of a repository."
+  },
+  "repoAiNobody": "AI is off.",
+  "@repoAiNobody": {
+    "description": "Shown in the settings of a repository when no AI service is chosen in the preferences."
+  },
+  "repoAiChoose": "Choose who to ask in the preferences",
+  "@repoAiChoose": {
+    "description": "Button in the settings of a repository: opens the AI page of the preferences."
+  },
+  "repoAiUse": "Use AI in this repository",
+  "@repoAiUse": {
+    "description": "Checkbox in the settings of a repository."
+  },
+  "repoAiNotHere": "Nothing of this repository is sent to anyone.",
+  "@repoAiNotHere": {
+    "description": "Shown under the Use AI checkbox when it is unchecked."
+  },
+  "repoCommitFormat": "Commit messages",
+  "@repoCommitFormat": {
+    "description": "Name of the setting, in the settings of a repository, where the user describes the format commit messages follow."
+  },
+  "repoCommitFormatPlaceholder": "type(scope): summary\n\nWhat changed and why, as a list.\nRefs: the ticket in the name of the branch",
+  "@repoCommitFormatPlaceholder": {
+    "description": "Placeholder of the commit message format field: an example of a format a team might set."
+  },
+  "repoCommitFormatHint": "The format AI follows when it writes a commit message here: a template, an example, or rules in your own words. Left empty, it writes as the commits before were written.",
+  "@repoCommitFormatHint": {
+    "description": "Hint under the commit message format field."
+  },
+  "aiWrite": "Write with AI",
+  "@aiWrite": {
+    "description": "Button beside Commit: asks the AI service for a commit message for what is staged."
+  },
+  "aiWriteTooltip": "Writes a message for what is staged, which you can change before you commit. The staged changes are sent to {name}.",
+  "@aiWriteTooltip": {
+    "description": "Tooltip of the Write with AI button. {name} is the service, such as Gemini."
+  },
+  "aiWriteTooltipLocal": "Writes a message for what is staged, which you can change before you commit. Nothing leaves this computer.",
+  "@aiWriteTooltipLocal": {
+    "description": "Tooltip of the Write with AI button when the model runs on the user's computer."
+  },
+  "aiStop": "Stop",
+  "@aiStop": {
+    "description": "Button shown in place of Write with AI while the message is being written: gives up."
+  },
+  "aiPutBack": "Put back what I had written",
+  "@aiPutBack": {
+    "description": "Link under the commit message once AI wrote one over what the user had typed: restores what they typed."
+  },
+  "aiCut": "The staged changes were too long to send whole: this message is from the first part of them.",
+  "@aiCut": {
+    "description": "Shown under a commit message written by AI when only part of the changes could be sent."
+  },
+  "aiWroteNothing": "The model answered with nothing. Try again, or choose another model in the preferences.",
+  "@aiWroteNothing": {
+    "description": "Shown when the AI service answered with an empty message."
   }
 }

@@ -75,6 +75,19 @@ type Settings struct {
 	AIVendor string `json:"aiVendor,omitempty"`
 	AIModel  string `json:"aiModel,omitempty"`
 	AIBase   string `json:"aiBase,omitempty"`
+	// Repos are what the user set for one repository and no other, by
+	// its directory.
+	Repos map[string]Repo `json:"repos,omitempty"`
+}
+
+// A Repo is what the user set for one repository. The zero value is the
+// defaults.
+type Repo struct {
+	// NoAI: no model is asked in it, whoever is chosen.
+	NoAI bool `json:"noAI,omitempty"`
+	// CommitFormat is how its commit messages are to be written, in the
+	// user's words: what a model that writes one is told to follow.
+	CommitFormat string `json:"commitFormat,omitempty"`
 }
 
 // Who is asked for the pictures of authors, beside the default: the host

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -141,6 +142,28 @@ func (r *Repo) WriteWorkFile(path, text string) error {
 }
 
 // LastMessage is the message of the commit checked out.
+// StagedDiff returns what is staged, as git tells a change.
+func (r *Repo) StagedDiff() (string, error) {
+	out, err := r.run("diff", "--cached", "--no-color", "--no-ext-diff")
+	return string(out), err
+}
+
+// Messages returns the messages of the last commits, n at most, the
+// newest first.
+func (r *Repo) Messages(n int) []string {
+	out, err := r.run("log", "-n", strconv.Itoa(n), "--format=%B%x00")
+	if err != nil {
+		return nil
+	}
+	var messages []string
+	for _, m := range strings.Split(string(out), "\x00") {
+		if m = strings.TrimSpace(m); m != "" {
+			messages = append(messages, m)
+		}
+	}
+	return messages
+}
+
 func (r *Repo) LastMessage() string {
 	out, _ := r.Git("log", "-1", "--format=%B")
 	return out

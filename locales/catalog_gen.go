@@ -8699,3 +8699,279 @@ func AiErrUnreachable(why string) string { return In(i18n.Locale()).AiErrUnreach
 func (msgs Messages) AiErrUnreachable(why string) string {
 	return Catalog.Format(msgs.locale, "aiErrUnreachable", map[string]any{"why": why})
 }
+
+// RepoSettingsButton says "Settings"
+// in the language the app shows.
+//
+// Button of the toolbar: opens the settings of the repository shown, as
+// opposed to the preferences of the whole app.
+func RepoSettingsButton() string { return In(i18n.Locale()).RepoSettingsButton() }
+
+// RepoSettingsButton says "Settings"
+// in the language of msgs.
+//
+// Button of the toolbar: opens the settings of the repository shown, as
+// opposed to the preferences of the whole app.
+func (msgs Messages) RepoSettingsButton() string {
+	return Catalog.Format(msgs.locale, "repoSettingsButton", nil)
+}
+
+// RepoSettingsTooltip says "Settings of this repository"
+// in the language the app shows.
+//
+// Tooltip of the Settings button of the toolbar.
+func RepoSettingsTooltip() string { return In(i18n.Locale()).RepoSettingsTooltip() }
+
+// RepoSettingsTooltip says "Settings of this repository"
+// in the language of msgs.
+//
+// Tooltip of the Settings button of the toolbar.
+func (msgs Messages) RepoSettingsTooltip() string {
+	return Catalog.Format(msgs.locale, "repoSettingsTooltip", nil)
+}
+
+// RepoSettingsTitle says "Settings of {name}"
+// in the language the app shows.
+//
+// Title of the dialog of the settings of one repository. {name} is the name
+// of its folder.
+func RepoSettingsTitle(name string) string { return In(i18n.Locale()).RepoSettingsTitle(name) }
+
+// RepoSettingsTitle says "Settings of {name}"
+// in the language of msgs.
+//
+// Title of the dialog of the settings of one repository. {name} is the name
+// of its folder.
+func (msgs Messages) RepoSettingsTitle(name string) string {
+	return Catalog.Format(msgs.locale, "repoSettingsTitle", map[string]any{"name": name})
+}
+
+// RepoSettingsAbout says "These apply to this repository alone. They are kept by Catree on this computer, not in the repository."
+// in the language the app shows.
+//
+// Text under the title of the settings of a repository.
+func RepoSettingsAbout() string { return In(i18n.Locale()).RepoSettingsAbout() }
+
+// RepoSettingsAbout says "These apply to this repository alone. They are kept by Catree on this computer, not in the repository."
+// in the language of msgs.
+//
+// Text under the title of the settings of a repository.
+func (msgs Messages) RepoSettingsAbout() string {
+	return Catalog.Format(msgs.locale, "repoSettingsAbout", nil)
+}
+
+// RepoAiNobody says "AI is off."
+// in the language the app shows.
+//
+// Shown in the settings of a repository when no AI service is chosen in the
+// preferences.
+func RepoAiNobody() string { return In(i18n.Locale()).RepoAiNobody() }
+
+// RepoAiNobody says "AI is off."
+// in the language of msgs.
+//
+// Shown in the settings of a repository when no AI service is chosen in the
+// preferences.
+func (msgs Messages) RepoAiNobody() string {
+	return Catalog.Format(msgs.locale, "repoAiNobody", nil)
+}
+
+// RepoAiChoose says "Choose who to ask in the preferences"
+// in the language the app shows.
+//
+// Button in the settings of a repository: opens the AI page of the
+// preferences.
+func RepoAiChoose() string { return In(i18n.Locale()).RepoAiChoose() }
+
+// RepoAiChoose says "Choose who to ask in the preferences"
+// in the language of msgs.
+//
+// Button in the settings of a repository: opens the AI page of the
+// preferences.
+func (msgs Messages) RepoAiChoose() string {
+	return Catalog.Format(msgs.locale, "repoAiChoose", nil)
+}
+
+// RepoAiUse says "Use AI in this repository"
+// in the language the app shows.
+//
+// Checkbox in the settings of a repository.
+func RepoAiUse() string { return In(i18n.Locale()).RepoAiUse() }
+
+// RepoAiUse says "Use AI in this repository"
+// in the language of msgs.
+//
+// Checkbox in the settings of a repository.
+func (msgs Messages) RepoAiUse() string {
+	return Catalog.Format(msgs.locale, "repoAiUse", nil)
+}
+
+// RepoAiNotHere says "Nothing of this repository is sent to anyone."
+// in the language the app shows.
+//
+// Shown under the Use AI checkbox when it is unchecked.
+func RepoAiNotHere() string { return In(i18n.Locale()).RepoAiNotHere() }
+
+// RepoAiNotHere says "Nothing of this repository is sent to anyone."
+// in the language of msgs.
+//
+// Shown under the Use AI checkbox when it is unchecked.
+func (msgs Messages) RepoAiNotHere() string {
+	return Catalog.Format(msgs.locale, "repoAiNotHere", nil)
+}
+
+// RepoCommitFormat says "Commit messages"
+// in the language the app shows.
+//
+// Name of the setting, in the settings of a repository, where the user
+// describes the format commit messages follow.
+func RepoCommitFormat() string { return In(i18n.Locale()).RepoCommitFormat() }
+
+// RepoCommitFormat says "Commit messages"
+// in the language of msgs.
+//
+// Name of the setting, in the settings of a repository, where the user
+// describes the format commit messages follow.
+func (msgs Messages) RepoCommitFormat() string {
+	return Catalog.Format(msgs.locale, "repoCommitFormat", nil)
+}
+
+// RepoCommitFormatPlaceholder says "type(scope): summary\n\nWhat changed and why, as a list.\nRefs: the ticket in the name of the branch"
+// in the language the app shows.
+//
+// Placeholder of the commit message format field: an example of a format a
+// team might set.
+func RepoCommitFormatPlaceholder() string { return In(i18n.Locale()).RepoCommitFormatPlaceholder() }
+
+// RepoCommitFormatPlaceholder says "type(scope): summary\n\nWhat changed and why, as a list.\nRefs: the ticket in the name of the branch"
+// in the language of msgs.
+//
+// Placeholder of the commit message format field: an example of a format a
+// team might set.
+func (msgs Messages) RepoCommitFormatPlaceholder() string {
+	return Catalog.Format(msgs.locale, "repoCommitFormatPlaceholder", nil)
+}
+
+// RepoCommitFormatHint says "The format AI follows when it writes a commit message here: a template, an example, or rules in your own words. Left …"
+// in the language the app shows.
+//
+// Hint under the commit message format field.
+func RepoCommitFormatHint() string { return In(i18n.Locale()).RepoCommitFormatHint() }
+
+// RepoCommitFormatHint says "The format AI follows when it writes a commit message here: a template, an example, or rules in your own words. Left …"
+// in the language of msgs.
+//
+// Hint under the commit message format field.
+func (msgs Messages) RepoCommitFormatHint() string {
+	return Catalog.Format(msgs.locale, "repoCommitFormatHint", nil)
+}
+
+// AiWrite says "Write with AI"
+// in the language the app shows.
+//
+// Button beside Commit: asks the AI service for a commit message for what
+// is staged.
+func AiWrite() string { return In(i18n.Locale()).AiWrite() }
+
+// AiWrite says "Write with AI"
+// in the language of msgs.
+//
+// Button beside Commit: asks the AI service for a commit message for what
+// is staged.
+func (msgs Messages) AiWrite() string {
+	return Catalog.Format(msgs.locale, "aiWrite", nil)
+}
+
+// AiWriteTooltip says "Writes a message for what is staged, which you can change before you commit. The staged changes are sent to {name}."
+// in the language the app shows.
+//
+// Tooltip of the Write with AI button. {name} is the service, such as
+// Gemini.
+func AiWriteTooltip(name string) string { return In(i18n.Locale()).AiWriteTooltip(name) }
+
+// AiWriteTooltip says "Writes a message for what is staged, which you can change before you commit. The staged changes are sent to {name}."
+// in the language of msgs.
+//
+// Tooltip of the Write with AI button. {name} is the service, such as
+// Gemini.
+func (msgs Messages) AiWriteTooltip(name string) string {
+	return Catalog.Format(msgs.locale, "aiWriteTooltip", map[string]any{"name": name})
+}
+
+// AiWriteTooltipLocal says "Writes a message for what is staged, which you can change before you commit. Nothing leaves this computer."
+// in the language the app shows.
+//
+// Tooltip of the Write with AI button when the model runs on the user's
+// computer.
+func AiWriteTooltipLocal() string { return In(i18n.Locale()).AiWriteTooltipLocal() }
+
+// AiWriteTooltipLocal says "Writes a message for what is staged, which you can change before you commit. Nothing leaves this computer."
+// in the language of msgs.
+//
+// Tooltip of the Write with AI button when the model runs on the user's
+// computer.
+func (msgs Messages) AiWriteTooltipLocal() string {
+	return Catalog.Format(msgs.locale, "aiWriteTooltipLocal", nil)
+}
+
+// AiStop says "Stop"
+// in the language the app shows.
+//
+// Button shown in place of Write with AI while the message is being
+// written: gives up.
+func AiStop() string { return In(i18n.Locale()).AiStop() }
+
+// AiStop says "Stop"
+// in the language of msgs.
+//
+// Button shown in place of Write with AI while the message is being
+// written: gives up.
+func (msgs Messages) AiStop() string {
+	return Catalog.Format(msgs.locale, "aiStop", nil)
+}
+
+// AiPutBack says "Put back what I had written"
+// in the language the app shows.
+//
+// Link under the commit message once AI wrote one over what the user had
+// typed: restores what they typed.
+func AiPutBack() string { return In(i18n.Locale()).AiPutBack() }
+
+// AiPutBack says "Put back what I had written"
+// in the language of msgs.
+//
+// Link under the commit message once AI wrote one over what the user had
+// typed: restores what they typed.
+func (msgs Messages) AiPutBack() string {
+	return Catalog.Format(msgs.locale, "aiPutBack", nil)
+}
+
+// AiCut says "The staged changes were too long to send whole: this message is from the first part of them."
+// in the language the app shows.
+//
+// Shown under a commit message written by AI when only part of the changes
+// could be sent.
+func AiCut() string { return In(i18n.Locale()).AiCut() }
+
+// AiCut says "The staged changes were too long to send whole: this message is from the first part of them."
+// in the language of msgs.
+//
+// Shown under a commit message written by AI when only part of the changes
+// could be sent.
+func (msgs Messages) AiCut() string {
+	return Catalog.Format(msgs.locale, "aiCut", nil)
+}
+
+// AiWroteNothing says "The model answered with nothing. Try again, or choose another model in the preferences."
+// in the language the app shows.
+//
+// Shown when the AI service answered with an empty message.
+func AiWroteNothing() string { return In(i18n.Locale()).AiWroteNothing() }
+
+// AiWroteNothing says "The model answered with nothing. Try again, or choose another model in the preferences."
+// in the language of msgs.
+//
+// Shown when the AI service answered with an empty message.
+func (msgs Messages) AiWroteNothing() string {
+	return Catalog.Format(msgs.locale, "aiWroteNothing", nil)
+}
