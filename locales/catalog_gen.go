@@ -8977,3 +8977,55 @@ func AiWroteNothing() string { return In(i18n.Locale()).AiWroteNothing() }
 func (msgs Messages) AiWroteNothing() string {
 	return Catalog.Format(msgs.locale, "aiWroteNothing", nil)
 }
+
+// AiModelTrying says "Trying it…"
+// in the language the app shows.
+//
+// Shown under the Model setting while a short test question is sent to the
+// model just chosen.
+func AiModelTrying() string { return In(i18n.Locale()).AiModelTrying() }
+
+// AiModelTrying says "Trying it…"
+// in the language of msgs.
+//
+// Shown under the Model setting while a short test question is sent to the
+// model just chosen.
+func (msgs Messages) AiModelTrying() string {
+	return Catalog.Format(msgs.locale, "aiModelTrying", nil)
+}
+
+// AiModelAnswers says "It answers."
+// in the language the app shows.
+//
+// Shown under the Model setting once the model chosen answered a short test
+// question.
+func AiModelAnswers() string { return In(i18n.Locale()).AiModelAnswers() }
+
+// AiModelAnswers says "It answers."
+// in the language of msgs.
+//
+// Shown under the Model setting once the model chosen answered a short test
+// question.
+func (msgs Messages) AiModelAnswers() string {
+	return Catalog.Format(msgs.locale, "aiModelAnswers", nil)
+}
+
+// AiModelUnusable says "{model} cannot be used with this key, and was taken off the list. Choose another. The service said: {why}"
+// in the language the app shows.
+//
+// Shown under the Model setting when the model just chosen refused a short
+// test question. {model} is its name, {why} is the service's own message,
+// usually in English.
+func AiModelUnusable(model string, why string) string {
+	return In(i18n.Locale()).AiModelUnusable(model, why)
+}
+
+// AiModelUnusable says "{model} cannot be used with this key, and was taken off the list. Choose another. The service said: {why}"
+// in the language of msgs.
+//
+// Shown under the Model setting when the model just chosen refused a short
+// test question. {model} is its name, {why} is the service's own message,
+// usually in English.
+func (msgs Messages) AiModelUnusable(model string, why string) string {
+	return Catalog.Format(msgs.locale, "aiModelUnusable", map[string]any{"model": model, "why": why})
+}

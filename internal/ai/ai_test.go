@@ -33,7 +33,7 @@ func TestAskAVendor(t *testing.T) {
 			w.WriteHeader(http.StatusBadGateway)
 			w.Write([]byte("upstream is down"))
 		case r.URL.Path == "/v1/models":
-			w.Write([]byte(`{"object": "list", "data": [{"id": "small"}, {"id": "models/large"}, {"id": ""}]}`))
+			w.Write([]byte(`{"object": "list", "data": [{"id": "small"}, {"id": "models/large"}, {"id": ""}, {"id": "models/text-embedding-4"}, {"id": "large-TTS"}]}`))
 		case r.URL.Path == "/v1/chat/completions" && strings.Contains(string(body), `"model":"gone"`):
 			w.WriteHeader(http.StatusNotFound)
 			w.Write([]byte(`{"error": {"message": "The model gone does not exist"}}`))

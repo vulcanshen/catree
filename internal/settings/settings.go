@@ -75,6 +75,9 @@ type Settings struct {
 	AIVendor string `json:"aiVendor,omitempty"`
 	AIModel  string `json:"aiModel,omitempty"`
 	AIBase   string `json:"aiBase,omitempty"`
+	// AIUnusable are the models of the vendor that it lists and would
+	// not answer with when tried: they are left out of those offered.
+	AIUnusable []string `json:"aiUnusable,omitempty"`
 	// Repos are what the user set for one repository and no other, by
 	// its directory.
 	Repos map[string]Repo `json:"repos,omitempty"`

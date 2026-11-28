@@ -37,6 +37,11 @@ type AI struct {
 	loading bool
 	loaded  string
 	again   int
+	// The model chosen is tried, to find here whether it answers: trying
+	// while it is, tried the one that did, and tryErr why one did not.
+	trying bool
+	tried  string
+	tryErr string
 }
 
 // aiName is a vendor as the user reads it.
@@ -138,6 +143,45 @@ func (a *App) aiKeep(key string) {
 	})
 }
 
+// aiTry asks the model chosen for a word, to find whether it answers at
+// all: the vendors list models they then refuse, and where the user
+// chooses one is where they can choose another. One that is refused for
+// what it is, and not for the key or what is left to spend, is offered
+// no more.
+func (a *App) aiTry() {
+	h, set := a.AI, &a.Settings
+	v, ok := ai.VendorOf(set.AIVendor)
+	model := set.AIModel
+	if !ok || h.Ask == nil || model == "" || h.trying {
+		return
+	}
+	h.trying, h.tried, h.tryErr = true, "", ""
+	q := ai.Question{Base: a.aiBase(), Model: model, User: "Reply with the single word OK."}
+	a.Go(func() {
+		if !v.Local && h.Key != nil {
+			q.Key = h.Key(v.ID)
+		}
+		_, err := h.Ask(context.Background(), q, nil)
+		a.Post(func() {
+			h.trying = false
+			if set.AIModel != model || set.AIVendor != v.ID {
+				return
+			}
+			var said *ai.Error
+			switch {
+			case err == nil:
+				h.tried = model
+			case errors.Is(err, ai.ErrKey), errors.Is(err, ai.ErrQuota), !errors.As(err, &said):
+				h.tryErr = aiError(err) // not of the model
+			default:
+				h.tryErr = locales.AiModelUnusable(model, said.Said)
+				set.AIUnusable, set.AIModel = append(slices.Clone(set.AIUnusable), model), ""
+				a.changed()
+			}
+		})
+	})
+}
+
 // aiSettings is the page of who is asked: which of those people use,
 // the key it gave the user, and the model.
 func (a *App) aiSettings(c *ui.Context) {
@@ -152,7 +196,8 @@ func (a *App) aiSettings(c *ui.Context) {
 			}
 		}
 		if ui.Select(c, &chosen, options).Label(locales.AiVendor()).Width(fs(300)).Changed() {
-			set.AIVendor, set.AIModel, set.AIBase, h.input = "", "", "", ""
+			set.AIVendor, set.AIModel, set.AIBase, set.AIUnusable, h.input = "", "", "", nil, ""
+			h.tried, h.tryErr = "", ""
 			if i := slices.Index(options, chosen); i > 0 {
 				set.AIVendor = ai.Vendors[i-1].ID
 			}
@@ -226,16 +271,38 @@ func (a *App) aiSettings(c *ui.Context) {
 			})
 			return
 		case len(h.models) > 0:
-			options, chosen := append([]string{locales.AiModelChoose()}, h.models...), locales.AiModelChoose()
-			if slices.Contains(h.models, ai.Named(set.AIModel)) {
+			options, chosen := []string{locales.AiModelChoose()}, locales.AiModelChoose()
+			for _, m := range h.models {
+				if !slices.Contains(set.AIUnusable, m) {
+					options = append(options, m)
+				}
+			}
+			if slices.Contains(options[1:], ai.Named(set.AIModel)) {
 				chosen = ai.Named(set.AIModel)
 			}
-			if ui.Combobox(c, &chosen, options).Label(locales.AiModel()).FillWidth().Changed() {
+			if unless(c, ui.Combobox(c, &chosen, options).Label(locales.AiModel()).FillWidth(), why(h.trying, locales.OffBusy())).Changed() {
 				set.AIModel = chosen
 				if chosen == options[0] {
 					set.AIModel = ""
 				}
+				h.tried, h.tryErr = "", ""
 				a.changed()
+				a.later(a.aiTry)
+			}
+			// Whether it answers, found here, where another can be chosen.
+			switch {
+			case h.trying:
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+					turning(c, t.TextMuted)
+					ui.Text(c, locales.AiModelTrying()).FontSize(fs(12)).TextColor(t.TextMuted)
+				})
+			case h.tryErr != "":
+				ui.Text(c, h.tryErr).FontSize(fs(12)).TextColor(t.Danger).Selectable()
+			case h.tried != "" && h.tried == set.AIModel:
+				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+					ui.Text(c, "✓").FontSize(fs(12)).TextColor(t.Success)
+					ui.Text(c, locales.AiModelAnswers()).FontSize(fs(12)).TextColor(t.TextMuted)
+				})
 			}
 		case h.err == "" && !h.has && !v.Local && v.ID != ai.Other:
 			ui.Row(c).MinHeight(fs(28)).AlignItems(ui.Center).Children(func() {
@@ -253,7 +320,15 @@ func (a *App) aiSettings(c *ui.Context) {
 			ui.Text(c, h.err).FontSize(fs(12)).TextColor(t.Danger).Selectable()
 		}
 		if ui.Button(c, locales.AiModelsAgain()).AlignSelf(ui.Start).Clicked() {
-			a.later(func() { h.again++ })
+			// All of them again, those that would not answer too: one may
+			// by now.
+			a.later(func() {
+				h.again++
+				if len(set.AIUnusable) > 0 {
+					set.AIUnusable = nil
+					a.changed()
+				}
+			})
 		}
 	})
 }

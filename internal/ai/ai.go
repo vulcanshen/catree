@@ -166,11 +166,22 @@ func Models(ctx context.Context, client *http.Client, base, key string) ([]strin
 	}
 	var models []string
 	for _, m := range got.Data {
-		if id := Named(m.ID); id != "" {
+		if id := Named(m.ID); id != "" && Writes(id) {
 			models = append(models, id)
 		}
 	}
 	return models, nil
+}
+
+// What the names of the models that do not write text have in them: the
+// vendors list those that draw, speak, listen or compare with the rest,
+// and say of none which it is.
+var notText = []string{"embed", "tts", "whisper", "audio", "speech", "transcribe", "realtime", "image", "imagen", "dall-e", "veo", "sora", "video", "lyria", "moderation", "rerank", "aqa"}
+
+// Writes tells whether a model writes text, as far as its name says.
+func Writes(model string) bool {
+	model = strings.ToLower(model)
+	return !slices.ContainsFunc(notText, func(part string) bool { return strings.Contains(model, part) })
 }
 
 // Named is the name of a model as it is asked for by: Gemini lists its

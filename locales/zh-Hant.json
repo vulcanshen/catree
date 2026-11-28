@@ -594,5 +594,8 @@
   "aiStop": "停止",
   "aiPutBack": "換回我原本寫的",
   "aiCut": "已 stage 的修改太長，沒辦法整份送出：這則訊息只依據前面一部分。",
-  "aiWroteNothing": "模型沒有回任何內容。請再試一次，或到偏好設定換一個模型。"
+  "aiWroteNothing": "模型沒有回任何內容。請再試一次，或到偏好設定換一個模型。",
+  "aiModelTrying": "正在試試看…",
+  "aiModelAnswers": "可以使用。",
+  "aiModelUnusable": "這把 key 不能用 {model}，已經從清單拿掉，請換一個。對方的說法：{why}"
 }

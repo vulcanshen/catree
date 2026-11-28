@@ -2685,5 +2685,17 @@
   "aiWroteNothing": "The model answered with nothing. Try again, or choose another model in the preferences.",
   "@aiWroteNothing": {
     "description": "Shown when the AI service answered with an empty message."
+  },
+  "aiModelTrying": "Trying it…",
+  "@aiModelTrying": {
+    "description": "Shown under the Model setting while a short test question is sent to the model just chosen."
+  },
+  "aiModelAnswers": "It answers.",
+  "@aiModelAnswers": {
+    "description": "Shown under the Model setting once the model chosen answered a short test question."
+  },
+  "aiModelUnusable": "{model} cannot be used with this key, and was taken off the list. Choose another. The service said: {why}",
+  "@aiModelUnusable": {
+    "description": "Shown under the Model setting when the model just chosen refused a short test question. {model} is its name, {why} is the service's own message, usually in English."
   }
 }

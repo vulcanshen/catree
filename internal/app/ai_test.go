@@ -18,11 +18,20 @@ func TestThePageOfAI(t *testing.T) {
 	a, tt := open(t, gittest.Sample(t))
 	a.Go = func(f func()) { f() }
 	keys := map[string]string{}
-	var listed []string
+	var listed, tried []string
 	var saved []settings.Settings
 	a.OnSettings = func(s settings.Settings) { saved = append(saved, s) }
 	a.AI = &AI{
-		Ask: func(context.Context, ai.Question, func(string)) (string, error) { return "", nil },
+		Ask: func(_ context.Context, q ai.Question, _ func(string)) (string, error) {
+			tried = append(tried, q.Model)
+			switch q.Model {
+			case "small":
+				return "", &ai.Error{Kind: ai.ErrModel, Said: "no longer available"}
+			case "busy":
+				return "", &ai.Error{Kind: ai.ErrQuota, Said: "slow down"}
+			}
+			return "OK", nil
+		},
 		Key: func(vendor string) string { return keys[vendor] },
 		Save: func(vendor, key string) error {
 			if key == "" {
@@ -105,6 +114,35 @@ func TestThePageOfAI(t *testing.T) {
 	}
 	if last := listed[len(listed)-1]; last != "https://generativelanguage.googleapis.com/v1beta/openai good" {
 		t.Errorf("listed: %q", listed)
+	}
+	// The model chosen is tried there: one that answers is said to, one
+	// the vendor lists and refuses is offered no more, and one refused
+	// for what is left to spend stays.
+	a.aiTry()
+	tt.Frame()
+	wantTexts(t, tt, locales.AiModelAnswers())
+	a.Settings.AIModel = "small"
+	a.aiTry()
+	tt.Frame()
+	if a.Settings.AIModel != "" || !slices.Equal(a.Settings.AIUnusable, []string{"small"}) || a.aiReady() {
+		t.Errorf("refused: chosen %q, unusable %q", a.Settings.AIModel, a.Settings.AIUnusable)
+	}
+	wantTexts(t, tt, locales.AiModelUnusable("small", "no longer available"))
+	a.Settings.AIModel = "busy"
+	a.aiTry()
+	tt.Frame()
+	if a.Settings.AIModel != "busy" || len(a.Settings.AIUnusable) != 1 {
+		t.Errorf("with nothing left to spend: chosen %q, unusable %q", a.Settings.AIModel, a.Settings.AIUnusable)
+	}
+	wantTexts(t, tt, locales.AiErrQuota())
+	if want := []string{"large", "small", "busy"}; !slices.Equal(tried, want) {
+		t.Errorf("tried %q", tried)
+	}
+	click(t, tt, locales.AiModelsAgain())
+	tt.Frame()
+	tt.Frame()
+	if len(a.Settings.AIUnusable) != 0 {
+		t.Errorf("read again, some are still left out: %q", a.Settings.AIUnusable)
 	}
 
 	// A model on this computer: nothing leaves it, it has an address and
