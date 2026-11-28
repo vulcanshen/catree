@@ -574,7 +574,7 @@
   "aiErrKey": "key 沒有被接受。請確認有完整複製，而且沒有被撤銷。",
   "aiErrQuota": "對方說沒有額度可用了：免費額度用完、餘額不足，或是短時間內問太多次。",
   "aiErrLarge": "內容太多，模型一次讀不完。",
-  "aiErrModel": "對方沒有這個名稱的模型。",
+  "aiErrModel": "對方沒有這個名稱的模型，請到偏好設定換一個。對方的說法：{why}",
   "aiErrSaid": "對方沒有照做：{why}",
   "aiErrUnreachable": "連不上對方：{why}",
   "repoSettingsButton": "設定",

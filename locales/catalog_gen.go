@@ -8654,18 +8654,20 @@ func (msgs Messages) AiErrLarge() string {
 	return Catalog.Format(msgs.locale, "aiErrLarge", nil)
 }
 
-// AiErrModel says "The service has no model of that name."
+// AiErrModel says "The service has no model of that name. Choose another in the preferences. It said: {why}"
 // in the language the app shows.
 //
-// Shown when the model chosen does not exist at the service.
-func AiErrModel() string { return In(i18n.Locale()).AiErrModel() }
+// Shown when the model chosen does not exist at the service. {why} is the
+// service's own message, usually in English.
+func AiErrModel(why string) string { return In(i18n.Locale()).AiErrModel(why) }
 
-// AiErrModel says "The service has no model of that name."
+// AiErrModel says "The service has no model of that name. Choose another in the preferences. It said: {why}"
 // in the language of msgs.
 //
-// Shown when the model chosen does not exist at the service.
-func (msgs Messages) AiErrModel() string {
-	return Catalog.Format(msgs.locale, "aiErrModel", nil)
+// Shown when the model chosen does not exist at the service. {why} is the
+// service's own message, usually in English.
+func (msgs Messages) AiErrModel(why string) string {
+	return Catalog.Format(msgs.locale, "aiErrModel", map[string]any{"why": why})
 }
 
 // AiErrSaid says "The service would not do that: {why}"

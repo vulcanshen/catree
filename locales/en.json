@@ -2602,9 +2602,9 @@
   "@aiErrLarge": {
     "description": "Shown when what was sent to the model is too long for it."
   },
-  "aiErrModel": "The service has no model of that name.",
+  "aiErrModel": "The service has no model of that name. Choose another in the preferences. It said: {why}",
   "@aiErrModel": {
-    "description": "Shown when the model chosen does not exist at the service."
+    "description": "Shown when the model chosen does not exist at the service. {why} is the service's own message, usually in English."
   },
   "aiErrSaid": "The service would not do that: {why}",
   "@aiErrSaid": {

@@ -73,7 +73,10 @@ func aiError(err error) string {
 	case errors.Is(err, ai.ErrLarge):
 		return locales.AiErrLarge()
 	case errors.Is(err, ai.ErrModel):
-		return locales.AiErrModel()
+		if errors.As(err, &said) {
+			return locales.AiErrModel(said.Said)
+		}
+		return locales.AiErrModel(err.Error())
 	case errors.As(err, &said):
 		return locales.AiErrSaid(said.Said)
 	}
@@ -224,8 +227,8 @@ func (a *App) aiSettings(c *ui.Context) {
 			return
 		case len(h.models) > 0:
 			options, chosen := append([]string{locales.AiModelChoose()}, h.models...), locales.AiModelChoose()
-			if slices.Contains(h.models, set.AIModel) {
-				chosen = set.AIModel
+			if slices.Contains(h.models, ai.Named(set.AIModel)) {
+				chosen = ai.Named(set.AIModel)
 			}
 			if ui.Combobox(c, &chosen, options).Label(locales.AiModel()).FillWidth().Changed() {
 				set.AIModel = chosen

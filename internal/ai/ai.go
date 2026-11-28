@@ -166,12 +166,16 @@ func Models(ctx context.Context, client *http.Client, base, key string) ([]strin
 	}
 	var models []string
 	for _, m := range got.Data {
-		if m.ID != "" {
-			models = append(models, m.ID)
+		if id := Named(m.ID); id != "" {
+			models = append(models, id)
 		}
 	}
 	return models, nil
 }
+
+// Named is the name of a model as it is asked for by: Gemini lists its
+// own each under "models/", and knows none by that when asked.
+func Named(model string) string { return strings.TrimPrefix(model, "models/") }
 
 // A Question is what a model is asked: how it is to answer, and what
 // about.
@@ -188,7 +192,7 @@ func Ask(ctx context.Context, client *http.Client, q Question, sofar func(string
 		messages = slices.Insert(messages, 0, map[string]string{"role": "system", "content": q.System})
 	}
 	res, err := ask(ctx, client, http.MethodPost, strings.TrimRight(q.Base, "/")+"/chat/completions", q.Key,
-		map[string]any{"model": q.Model, "messages": messages, "stream": true})
+		map[string]any{"model": Named(q.Model), "messages": messages, "stream": true})
 	if err != nil {
 		return "", err
 	}

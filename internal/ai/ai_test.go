@@ -54,7 +54,7 @@ func TestAskAVendor(t *testing.T) {
 	base := srv.URL + "/v1/" // with or without the stroke at its end
 
 	models, err := Models(ctx, nil, base, "k")
-	if err != nil || !slices.Equal(models, []string{"small", "models/large"}) {
+	if err != nil || !slices.Equal(models, []string{"small", "large"}) {
 		t.Fatalf("models: %q, %v", models, err)
 	}
 	// A model on the computer is asked without a key.
@@ -69,7 +69,7 @@ func TestAskAVendor(t *testing.T) {
 	if want := []string{"", "Fix the ", "Fix the parser"}; !slices.Equal(came, want) {
 		t.Errorf("as it came: %q", came)
 	}
-	if got, err := Ask(ctx, nil, Question{Base: base, Model: "small", User: "Hi"}, nil); err != nil || got != "Fix the parser" {
+	if got, err := Ask(ctx, nil, Question{Base: base, Model: "models/small", User: "Hi"}, nil); err != nil || got != "Fix the parser" {
 		t.Errorf("with nothing told as it comes: %q, %v", got, err)
 	}
 	want := []string{
