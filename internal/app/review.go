@@ -60,6 +60,12 @@ type viewing struct {
 	// being said settled, or not after all.
 	unfolded map[string]bool
 	settling string
+	// applyAt is the suggestion asked about, as lineSaid names it, and
+	// applying while the host makes it; reopen is the file to show again
+	// once the request is read anew, as the commit made leaves it.
+	applyAt  string
+	applying bool
+	reopen   string
 	// taken are the lines of a file of the request taken by their numbers,
 	// to be written on together.
 	taken   *editor.DiffLineRange
@@ -292,6 +298,11 @@ func (a *App) showPull(p *forge.Pull) {
 				return
 			}
 			v.base, v.files = base, files
+			for _, fc := range files {
+				if fc.Path == v.reopen {
+					a.openPullFile(v, fc)
+				}
+			}
 		})
 	})
 }

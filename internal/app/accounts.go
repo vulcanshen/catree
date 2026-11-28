@@ -59,6 +59,9 @@ type Accounts struct {
 	// Resolve says a talk on the lines of a request is settled, or is
 	// not after all.
 	Resolve func(repo forge.Repo, number int, thread string, resolved bool) error
+	// Apply makes the lines of a file of a request what somebody
+	// suggested, in a commit on its branch.
+	Apply func(repo forge.Repo, d *forge.PullDetail, path string, s forge.Suggestion) error
 	// Review sends together what was written on the lines of a request
 	// and kept until then.
 	Review func(repo forge.Repo, d *forge.PullDetail, drafts []forge.Draft) error

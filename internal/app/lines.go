@@ -123,7 +123,7 @@ func (a *App) annotate() {
 	seen := map[string]int{}
 	writing := v.at != nil && v.at.path == path
 	firsts := map[string]forge.LineComment{}
-	for _, c := range v.lines {
+	for n, c := range v.lines {
 		// What was written on a line that has changed since is not of
 		// this diff: it shows with what was written on the request.
 		if c.Path != path || c.Line <= 0 || c.Outdated {
@@ -140,6 +140,12 @@ func (a *App) annotate() {
 			notes = append(notes, editor.DiffAnnotation{Side: side, Line: c.Line - 1, Key: "talk " + c.Thread})
 		}
 		notes[i].Height += noteHigh(c)
+		if a.offered(v, &c) {
+			notes[i].Height += fs(34)
+			if strings.HasPrefix(v.applyAt, strconv.Itoa(n)+"/") {
+				notes[i].Height += fs(20) // what it does, over the buttons
+			}
+		}
 	}
 	for i := range notes {
 		thread := strings.TrimPrefix(notes[i].Key.(string), "talk ")
@@ -324,7 +330,7 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 							if at == nil {
 								at = m
 							}
-							a.lineSaid(c.Key(n), m)
+							a.lineSaid(c.Key(n), v, i)
 							n++
 						}
 					})
@@ -390,8 +396,20 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 	})
 }
 
-// lineSaid is one thing somebody wrote on a line: who, when, and what.
-func (a *App) lineSaid(cc *ui.Context, m *forge.LineComment) {
+// offered tells whether what somebody wrote shows what it suggests under
+// it: to be made so from here, or made so already.
+func (a *App) offered(v *viewing, m *forge.LineComment) bool {
+	if a.Accounts == nil || a.Accounts.Apply == nil || v.detail == nil || v.detail.State != "open" {
+		return false
+	}
+	return slices.ContainsFunc(m.Suggestions, func(s forge.Suggestion) bool { return s.Applied || s.Able })
+}
+
+// lineSaid is one thing somebody wrote on a line, the one of that number
+// of those of the request: who, when, and what; and, of the lines it
+// would have otherwise, the way to make them so.
+func (a *App) lineSaid(cc *ui.Context, v *viewing, i int) {
+	m := &v.lines[i]
 	t := cc.Theme()
 	ui.Column(cc).Gap(2).FillWidth().Children(func() {
 		ui.Row(cc).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
@@ -403,6 +421,76 @@ func (a *App) lineSaid(cc *ui.Context, m *forge.LineComment) {
 			}
 		})
 		a.prose(cc, m.Body)
+		if !a.offered(v, m) {
+			return
+		}
+		for n, s := range m.Suggestions {
+			if !s.Applied && !s.Able {
+				continue
+			}
+			id := strconv.Itoa(i) + "/" + strconv.Itoa(n)
+			sc := cc.Key("suggestion " + strconv.Itoa(n))
+			if v.applyAt == id && !v.applying {
+				// It is a commit on the host, for all to see: asked first.
+				ui.Text(sc, locales.ReviewApplyAsk(v.pull.Branch, a.forge.Host)).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
+			}
+			ui.Row(sc).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+				switch {
+				case s.Applied:
+					chip(sc, locales.ReviewApplied(), t.Success)
+				case v.applying && v.applyAt == id:
+					busyButton(sc, "applying", locales.ReviewApplying())
+				case v.applyAt == id:
+					if ui.PrimaryButton(sc, locales.ReviewApplyConfirm()).Clicked() {
+						a.later(func() { a.apply(v, i, n) })
+					}
+					if ui.Button(sc, locales.DialogCancel()).Clicked() {
+						a.later(func() { v.applyAt = "" })
+					}
+				default:
+					if unless(sc, ui.Button(sc, locales.ReviewApply()), why(v.applying, locales.OffBusy())).Clicked() {
+						a.later(func() { v.applyAt, v.lineErr = id, "" })
+					}
+				}
+			})
+		}
+	})
+}
+
+// apply makes the lines of the request what was suggested, in a commit
+// on its branch, then reads the request again: it has another commit,
+// and the file shown is as that leaves it.
+func (a *App) apply(v *viewing, i, n int) {
+	acc := a.Accounts
+	if acc == nil || acc.Apply == nil || v.applying || v.detail == nil || i >= len(v.lines) || n >= len(v.lines[i].Suggestions) {
+		return
+	}
+	v.applying, v.lineErr = true, ""
+	repo, d, path, s := a.forge, v.detail, v.lines[i].Path, v.lines[i].Suggestions[n]
+	a.Go(func() {
+		err := acc.Apply(repo, d, path, s)
+		var lines []forge.LineComment
+		var lerr error
+		if err == nil && acc.LineComments != nil {
+			lines, lerr = acc.LineComments(repo, d.Number)
+		}
+		a.Post(func() {
+			v.applying, v.applyAt = false, ""
+			if err != nil {
+				v.lineErr = a.forgeError(err)
+				return
+			}
+			if lerr == nil && lines != nil {
+				v.lines = lines
+			}
+			if a.viewing != v {
+				return
+			}
+			a.showPull(&v.pull)
+			if a.open != nil && a.openPull == d.Number {
+				a.viewing.reopen = a.open.path
+			}
+		})
 	})
 }
 
@@ -475,7 +563,7 @@ func (a *App) outdatedTalk(c *ui.Context, v *viewing) {
 						chip(tc, locales.ReviewOutdated(), t.Warning)
 					})
 				}
-				a.lineSaid(tc.Key(n), m)
+				a.lineSaid(tc.Key(n), v, i)
 				n++
 			}
 		})

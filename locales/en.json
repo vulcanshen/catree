@@ -2374,6 +2374,26 @@
   "@reviewSuggestTooltip": {
     "description": "Tooltip of the Suggest a change link."
   },
+  "reviewApply": "Apply suggestion",
+  "@reviewApply": {
+    "description": "Button under a comment on lines of a diff that suggests a change to them: asks whether to make the change, in a commit on the branch of the pull request."
+  },
+  "reviewApplyAsk": "This adds a commit to {branch} on {host}.",
+  "@reviewApplyAsk": {
+    "description": "Shown in place of the Apply suggestion button once it is clicked, beside the buttons that confirm or cancel. {branch} is the branch of the pull request, {host} is the host, such as github.com."
+  },
+  "reviewApplyConfirm": "Apply",
+  "@reviewApplyConfirm": {
+    "description": "Button that confirms applying a suggested change: the commit is made on the host."
+  },
+  "reviewApplying": "Applying…",
+  "@reviewApplying": {
+    "description": "Shown on the button while a suggested change is being applied on the host."
+  },
+  "reviewApplied": "Applied",
+  "@reviewApplied": {
+    "description": "Small mark under a comment whose suggested change was already applied."
+  },
   "compareEnlarge": "Enlarge",
   "@compareEnlarge": {
     "description": "Button over the diff shown under the compared files: gives the diff the whole screen."

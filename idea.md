@@ -31,7 +31,7 @@
 - **GitHub、GitLab**
   - 登入：`github.com`、`gitlab.com` 走 device flow；自架主機貼 personal access token，有填應用程式 ID 才走 device flow；`http://` 與帶埠號的主機可用。token 放系統鑰匙圈，不讀 `gh`／`glab` 的登入。
   - PR／MR：清單（逐頁讀、可搜尋）、開 PR／MR（分支沒推會先推）、說明以 Markdown 顯示、CI 檢查與誰核准、改了哪些檔案與 diff、merge（merge／squash／rebase）、草稿與正式互轉、沒有合併權限時停用。
-  - 討論：看留言、留言、核准、收回核准、要求修改（GitHub）；diff 上的行內留言可以看、寫、回覆，可以一次選多行留言，可以把留言串標成已解決（已解決的收成一行）；所在程式碼後來改過的留言列在討論頁，標「已過時」；留言可以先「加入 review」存著，最後一次送出（存在 app 裡，關掉 app 就沒了）；留言框可以插入 suggestion 區塊（套用 suggestion 還沒做）。
+  - 討論：看留言、留言、核准、收回核准、要求修改（GitHub）；diff 上的行內留言可以看、寫、回覆，可以一次選多行留言，可以把留言串標成已解決（已解決的收成一行）；所在程式碼後來改過的留言列在討論頁，標「已過時」；留言可以先「加入 review」存著，最後一次送出（存在 app 裡，關掉 app 就沒了）；留言框可以插入 suggestion 區塊；別人留的 suggestion 可以在留言下面按「套用建議」，確認後在 PR／MR 的分支上加一個 commit（GitLab 用它的套用 API；GitHub 沒有公開的套用 API，由 app 讀出檔案、換掉那幾行、透過 Contents API 寫回分支，檔案在分支上已經變了就會被拒絕）。套用後本機分支要自己 pull。
   - 作者頭像：先問 repo 的主機（GitHub、GitLab、自架主機），沒有再問 Gravatar（預設開啟，設定的「帳號」分頁可改成只問主機或都不問，並附上去 Gravatar 設定頭像的連結）。自架 GitLab 若限制公開可見度，頭像只給瀏覽器登入的人看，token 拿不到，只能靠 Gravatar。
   - 側邊欄 Remotes 依 remote 分層，旁邊用文字標出主機（GitHub、GitLab、Bitbucket、Gitee）。
 - **側邊欄的 Worktrees 與 Submodules**：repo 有第二個 worktree 或有 submodule 時才出現；可以在新分頁開啟、移除 worktree、把 submodule 更新到記錄的 commit；分支的右鍵選單可以新增 worktree，建好會自動開成新分頁。
@@ -52,8 +52,7 @@
 
 接下來做：
 
-1. PR／MR review：在 app 裡套用別人的 suggestion。
-2. AI 功能整塊（一定要做，細節見下面「AI」一節）。
+1. AI 功能整塊（一定要做，細節見下面「AI」一節）。
 
 暫緩：
 

@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -32,6 +33,8 @@ type LineComment struct {
 	Avatar             string
 	Body               string
 	When               time.Time
+	// Suggestions are the lines it would have otherwise, when it says.
+	Suggestions []Suggestion
 }
 
 // A Place is a line of what a request changes, to write on. OldLine is
@@ -74,6 +77,14 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 						} `json:"start"`
 					} `json:"line_range"`
 				} `json:"position"`
+				Suggestions []struct {
+					ID      int    `json:"id"`
+					From    int    `json:"from_line"`
+					To      int    `json:"to_line"`
+					Able    bool   `json:"appliable"`
+					Applied bool   `json:"applied"`
+					Text    string `json:"to_content"`
+				} `json:"suggestions"`
 			} `json:"notes"`
 		}
 		address := fmt.Sprintf("%s/projects/%s/merge_requests/%d/discussions?per_page=100", repo.api(), url.PathEscape(repo.Path()), number)
@@ -112,6 +123,13 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 				}
 				if c.From >= c.Line {
 					c.From = 0
+				}
+				for _, s := range n.Suggestions {
+					to := Suggestion{ID: strconv.Itoa(s.ID), From: s.From, To: s.To, Applied: s.Applied, Able: s.Able}
+					if s.Text != "" {
+						to.Lines = strings.Split(strings.TrimSuffix(s.Text, "\n"), "\n")
+					}
+					c.Suggestions = append(c.Suggestions, to)
 				}
 				said = append(said, c)
 			}
@@ -155,6 +173,13 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 		if to.From >= to.Line {
 			to.From = 0
 		}
+		// Of the lines it is on, while they are as they were: those of
+		// what the request brings.
+		from := to.From
+		if from == 0 {
+			from = to.Line
+		}
+		to.Suggestions = suggested(c.Body, from, to.Line, !to.Old && !to.Outdated)
 		said = append(said, to)
 	}
 	slices.SortStableFunc(said, func(a, b LineComment) int { return a.When.Compare(b.When) })

@@ -137,6 +137,11 @@ func main() {
 			defer cancel()
 			return forge.Resolve(ctx, nil, repo, token(repo.Host), number, thread, resolved)
 		}
+		s.Accounts.Apply = func(repo forge.Repo, d *forge.PullDetail, path string, sg forge.Suggestion) error {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Apply(ctx, nil, repo, token(repo.Host), d, path, sg)
+		}
 		s.Accounts.Review = func(repo forge.Repo, d *forge.PullDetail, drafts []forge.Draft) error {
 			ctx, cancel := within()
 			defer cancel()

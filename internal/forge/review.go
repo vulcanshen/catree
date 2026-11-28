@@ -61,7 +61,10 @@ type PullDetail struct {
 	// whether it is a draft.
 	Denied bool
 	// ID is what GitHub names it by where its number does not do.
-	ID      string
+	ID string
+	// Source is the repository its branch is in, as GitHub names it:
+	// another than the one asked, for a fork, and "" for one that is gone.
+	Source  string
 	Created time.Time
 	Checks  []Check
 	Reviews []Review
@@ -191,6 +194,9 @@ func Detail(ctx context.Context, client *http.Client, repo Repo, token string, n
 	}
 	if p.Merged {
 		d.State = "merged"
+	}
+	if p.Head.Repo != nil {
+		d.Source = p.Head.Repo.FullName
 	}
 	// Who may push to the repository may merge into it: said of the
 	// repository, to who is signed in.

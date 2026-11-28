@@ -366,12 +366,22 @@ func TestARequestInTheApp(t *testing.T) {
 	talk := []forge.Comment{{Author: "ada", Body: "Does it read **empty** files?"}, {Author: "bob", State: forge.ReviewChanges, Body: "Not yet."}}
 	var sent []string
 	approved := false // by the account signed in
-	onLines := []forge.LineComment{{Thread: "7", Path: "remote.txt", Line: 1, Author: "bob", Body: "Why this line?"},
+	onLines := []forge.LineComment{{Thread: "7", Path: "remote.txt", Line: 1, Author: "bob", Body: "Why this line?",
+		Suggestions: []forge.Suggestion{{From: 1, To: 1, Lines: []string{"better"}, Able: true}}},
 		{Thread: "9", Path: "elsewhere.txt", Line: 3, Author: "bob", Body: "Not here."},
 		{Thread: "4", Path: "remote.txt", Line: 8, Outdated: true, Author: "eve", Body: "On what was there before."}}
 	var settled, reviewed []string
 	var wrote []string
+	var applied []string
 	a.Accounts = &Accounts{
+		Apply: func(repo forge.Repo, d *forge.PullDetail, path string, sg forge.Suggestion) error {
+			applied = append(applied, fmt.Sprintf("#%d %s %d-%d: %s", d.Number, path, sg.From, sg.To, strings.Join(sg.Lines, "|")))
+			if len(applied) == 1 {
+				return &forge.ErrNotAllowed{Why: "Nope"}
+			}
+			onLines[0].Suggestions = []forge.Suggestion{{From: 1, To: 1, Lines: sg.Lines, Applied: true}}
+			return nil
+		},
 		LineComments: func(forge.Repo, int) ([]forge.LineComment, error) { return slices.Clone(onLines), nil },
 		SayOnLine: func(repo forge.Repo, d *forge.PullDetail, at forge.Place, thread, body string) error {
 			wrote = append(wrote, fmt.Sprintf("#%d %+v in %q: %s", d.Number, at, thread, body))
@@ -704,6 +714,41 @@ func TestARequestInTheApp(t *testing.T) {
 		t.Errorf("not settled after all: %q", settled)
 	}
 	wantTexts(t, tt, "Why this line?", locales.ReviewResolve())
+
+	// What somebody suggests of the lines is made so from under what they
+	// wrote: asked first, for it is a commit on the host; what the host
+	// refuses is said, and what is made shows as made.
+	click(t, tt, locales.ReviewApply())
+	tt.Frame()
+	wantTexts(t, tt, locales.ReviewApplyAsk("topic/remote-only", "github.com"))
+	click(t, tt, locales.DialogCancel())
+	tt.Frame()
+	if len(applied) != 0 || tt.HasText(locales.ReviewApplyAsk("topic/remote-only", "github.com")) {
+		t.Fatalf("not asked for: %q", applied)
+	}
+	click(t, tt, locales.ReviewApply())
+	tt.Frame()
+	click(t, tt, locales.ReviewApplyConfirm())
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, locales.ForgeRefused("github.com", "Nope"), locales.ReviewApply())
+	click(t, tt, locales.ReviewApply())
+	tt.Frame()
+	click(t, tt, locales.ReviewApplyConfirm())
+	tt.Frame()
+	tt.Frame()
+	tt.Frame()
+	if want := []string{"#12 remote.txt 1-1: better", "#12 remote.txt 1-1: better"}; !slices.Equal(applied, want) {
+		t.Fatalf("applied: %q", applied)
+	}
+	v = a.viewing
+	if v.applying || v.applyAt != "" || a.open == nil || a.open.path != "remote.txt" {
+		t.Fatalf("once applied: %+v, showing %+v", v, a.open)
+	}
+	wantTexts(t, tt, "Why this line?", locales.ReviewApplied())
+	if tt.HasText(locales.ReviewApply()) {
+		t.Error("what was applied can be applied again")
+	}
 
 	// Several lines taken together in the gutter are written on as one,
 	// in a talk of their own, which says which lines.

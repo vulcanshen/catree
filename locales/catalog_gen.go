@@ -7878,6 +7878,90 @@ func (msgs Messages) ReviewSuggestTooltip() string {
 	return Catalog.Format(msgs.locale, "reviewSuggestTooltip", nil)
 }
 
+// ReviewApply says "Apply suggestion"
+// in the language the app shows.
+//
+// Button under a comment on lines of a diff that suggests a change to them:
+// asks whether to make the change, in a commit on the branch of the pull
+// request.
+func ReviewApply() string { return In(i18n.Locale()).ReviewApply() }
+
+// ReviewApply says "Apply suggestion"
+// in the language of msgs.
+//
+// Button under a comment on lines of a diff that suggests a change to them:
+// asks whether to make the change, in a commit on the branch of the pull
+// request.
+func (msgs Messages) ReviewApply() string {
+	return Catalog.Format(msgs.locale, "reviewApply", nil)
+}
+
+// ReviewApplyAsk says "This adds a commit to {branch} on {host}."
+// in the language the app shows.
+//
+// Shown in place of the Apply suggestion button once it is clicked, beside
+// the buttons that confirm or cancel. {branch} is the branch of the pull
+// request, {host} is the host, such as github.com.
+func ReviewApplyAsk(branch string, host string) string {
+	return In(i18n.Locale()).ReviewApplyAsk(branch, host)
+}
+
+// ReviewApplyAsk says "This adds a commit to {branch} on {host}."
+// in the language of msgs.
+//
+// Shown in place of the Apply suggestion button once it is clicked, beside
+// the buttons that confirm or cancel. {branch} is the branch of the pull
+// request, {host} is the host, such as github.com.
+func (msgs Messages) ReviewApplyAsk(branch string, host string) string {
+	return Catalog.Format(msgs.locale, "reviewApplyAsk", map[string]any{"branch": branch, "host": host})
+}
+
+// ReviewApplyConfirm says "Apply"
+// in the language the app shows.
+//
+// Button that confirms applying a suggested change: the commit is made on
+// the host.
+func ReviewApplyConfirm() string { return In(i18n.Locale()).ReviewApplyConfirm() }
+
+// ReviewApplyConfirm says "Apply"
+// in the language of msgs.
+//
+// Button that confirms applying a suggested change: the commit is made on
+// the host.
+func (msgs Messages) ReviewApplyConfirm() string {
+	return Catalog.Format(msgs.locale, "reviewApplyConfirm", nil)
+}
+
+// ReviewApplying says "Applying…"
+// in the language the app shows.
+//
+// Shown on the button while a suggested change is being applied on the
+// host.
+func ReviewApplying() string { return In(i18n.Locale()).ReviewApplying() }
+
+// ReviewApplying says "Applying…"
+// in the language of msgs.
+//
+// Shown on the button while a suggested change is being applied on the
+// host.
+func (msgs Messages) ReviewApplying() string {
+	return Catalog.Format(msgs.locale, "reviewApplying", nil)
+}
+
+// ReviewApplied says "Applied"
+// in the language the app shows.
+//
+// Small mark under a comment whose suggested change was already applied.
+func ReviewApplied() string { return In(i18n.Locale()).ReviewApplied() }
+
+// ReviewApplied says "Applied"
+// in the language of msgs.
+//
+// Small mark under a comment whose suggested change was already applied.
+func (msgs Messages) ReviewApplied() string {
+	return Catalog.Format(msgs.locale, "reviewApplied", nil)
+}
+
 // CompareEnlarge says "Enlarge"
 // in the language the app shows.
 //
