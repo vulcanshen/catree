@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/egoist/mygo/ui"
@@ -833,13 +834,6 @@ func (a *App) avatar(c *ui.Context, name, email, commit string, size float32) {
 // in a color that key gives it.
 func (a *App) face(c *ui.Context, name, email string, bmp *ui.Bitmap, size float32) {
 	t := c.Theme()
-	if bmp != nil {
-		// As large as their mark would be, whatever the size of the text.
-		ui.Box(c).Size(size, size).Radius(size / 2).Clip().Shrink(0).Role(ui.RoleImage).Label(name).Children(func() {
-			ui.Image(c, bmp).Fit(ui.Cover).Size(size, size)
-		})
-		return
-	}
 	color := t.Accent
 	if a.theme != nil {
 		h := fnv.New32a()
@@ -847,7 +841,25 @@ func (a *App) face(c *ui.Context, name, email string, bmp *ui.Bitmap, size float
 		lanes := a.theme.Lanes(8)
 		color = lanes[int(h.Sum32()%uint32(len(lanes)))]
 	}
-	ui.Row(c).Size(size, size).Shrink(0).Radius(size / 2).Center().Background(theme.Mix(t.Background, color, 0.85)).Children(func() {
+	mark := ui.Row(c).Size(size, size).Shrink(0).Radius(size / 2).Center().Background(theme.Mix(t.Background, color, 0.85))
+	// A picture found a moment after the mark showed comes in over it,
+	// rather than in its place at once, which flashes. One there from
+	// the first is there at once.
+	shown := float32(0)
+	if bmp != nil {
+		shown = 1
+	}
+	fade := mark.AnimateTo("picture", shown, ui.Animation{Duration: 220 * time.Millisecond, NonMotion: true})
+	mark.Children(func() {
+		if bmp != nil {
+			// As large as the mark, whatever the size of the text.
+			ui.Box(c).Absolute().Top(0).Left(0).Size(size, size).Radius(size / 2).Clip().Role(ui.RoleImage).Label(name).Opacity(fade).Children(func() {
+				ui.Image(c, bmp).Fit(ui.Cover).Size(size, size)
+			})
+			if fade >= 1 {
+				return // the mark under it is not read out
+			}
+		}
 		// Small, it has room for one letter.
 		letters, scale := initials(name), float32(0.4)
 		if size < fs(24) {
