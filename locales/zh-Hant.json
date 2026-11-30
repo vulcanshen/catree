@@ -653,5 +653,18 @@
   "aiJoinedTakeTooltip": "把這則變成那個 commit 的訊息，之後還可以再改；併進去的那幾個會改成不留自己的訊息。按「開始整理」之前不會動到任何 commit。",
   "reworkNewMessage": "新的訊息，會取代上面劃掉的那一則",
   "reworkFirstLine": "標題（第一行）",
-  "aiWorking": "生成中…"
+  "aiWorking": "生成中…",
+  "menuSummarizeMany": "{count, plural, other {用 AI 摘要這 # 個 commit…}}",
+  "menuSummarizeSince": "用 AI 摘要這個 tag 之後的 commit…",
+  "offNothingSince": "目前 checkout 的位置在這個 tag 之後沒有 commit",
+  "aiSummaryTitle": "{count, plural, other {# 個 commit 的摘要}}",
+  "aiSummaryAbout": "把這些 commit 做了什麼寫成一段摘要，可以拿去當 release notes。這些 commit 的訊息和修改內容會送給 {name}。摘要只會顯示在這裡讓你複製，不會改動 repo 裡的任何東西。",
+  "aiSummaryAboutLocal": "把這些 commit 做了什麼寫成一段摘要，可以拿去當 release notes。不會有任何東西離開這台電腦。摘要只會顯示在這裡讓你複製，不會改動 repo 裡的任何東西。",
+  "aiSummaryWrite": "寫摘要",
+  "aiSummaryAgain": "重寫一次",
+  "aiSummaryCopy": "複製",
+  "aiSummaryCopied": "已複製",
+  "aiSummaryClose": "關閉",
+  "aiCutSummary": "這些 commit 的修改內容太多，沒辦法整份送出：每一則訊息都有送，修改內容只送了前面一部分。",
+  "offNoSummary": "還沒有摘要可以複製"
 }

@@ -224,6 +224,7 @@ type App struct {
 	forcing   bool   // asking whether to push over what the remote has
 	diverged  bool   // asking how to pull, with commits on both sides
 	reworking rework
+	summing   summing
 	lines     linePick           // of the diff shown
 	widths    map[string]float32 // of what is built by its width, as last laid out
 	search    search             // of the graph
@@ -1411,6 +1412,7 @@ func (a *App) body(c *ui.Context) {
 	a.treeDialogView(c)
 	a.deletionView(c)
 	a.reworkView(c)
+	a.summaryView(c)
 	a.forceView(c)
 	a.divergedView(c)
 	a.draftView(c)

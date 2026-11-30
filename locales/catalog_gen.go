@@ -9903,3 +9903,195 @@ func AiWorking() string { return In(i18n.Locale()).AiWorking() }
 func (msgs Messages) AiWorking() string {
 	return Catalog.Format(msgs.locale, "aiWorking", nil)
 }
+
+// MenuSummarizeMany says "{count, plural, one {Summarize # commit with AI…} other {Summarize these # commits with AI…}}"
+// in the language the app shows.
+//
+// Item of the menu of several commits chosen in the graph. Opens a dialog;
+// nothing is sent until the user asks there.
+func MenuSummarizeMany(count int) string { return In(i18n.Locale()).MenuSummarizeMany(count) }
+
+// MenuSummarizeMany says "{count, plural, one {Summarize # commit with AI…} other {Summarize these # commits with AI…}}"
+// in the language of msgs.
+//
+// Item of the menu of several commits chosen in the graph. Opens a dialog;
+// nothing is sent until the user asks there.
+func (msgs Messages) MenuSummarizeMany(count int) string {
+	return Catalog.Format(msgs.locale, "menuSummarizeMany", map[string]any{"count": count})
+}
+
+// MenuSummarizeSince says "Summarize the commits since this tag with AI…"
+// in the language the app shows.
+//
+// Item of a tag's menu. Opens a dialog on the commits made after the tag,
+// up to what is checked out; nothing is sent until the user asks there.
+func MenuSummarizeSince() string { return In(i18n.Locale()).MenuSummarizeSince() }
+
+// MenuSummarizeSince says "Summarize the commits since this tag with AI…"
+// in the language of msgs.
+//
+// Item of a tag's menu. Opens a dialog on the commits made after the tag,
+// up to what is checked out; nothing is sent until the user asks there.
+func (msgs Messages) MenuSummarizeSince() string {
+	return Catalog.Format(msgs.locale, "menuSummarizeSince", nil)
+}
+
+// OffNothingSince says "What is checked out has no commits after this tag"
+// in the language the app shows.
+//
+// Why the item that summarizes the commits since a tag cannot be chosen.
+func OffNothingSince() string { return In(i18n.Locale()).OffNothingSince() }
+
+// OffNothingSince says "What is checked out has no commits after this tag"
+// in the language of msgs.
+//
+// Why the item that summarizes the commits since a tag cannot be chosen.
+func (msgs Messages) OffNothingSince() string {
+	return Catalog.Format(msgs.locale, "offNothingSince", nil)
+}
+
+// AiSummaryTitle says "{count, plural, one {Summary of # commit} other {Summary of # commits}}"
+// in the language the app shows.
+//
+// Title of the dialog where AI writes a summary of a set of commits.
+func AiSummaryTitle(count int) string { return In(i18n.Locale()).AiSummaryTitle(count) }
+
+// AiSummaryTitle says "{count, plural, one {Summary of # commit} other {Summary of # commits}}"
+// in the language of msgs.
+//
+// Title of the dialog where AI writes a summary of a set of commits.
+func (msgs Messages) AiSummaryTitle(count int) string {
+	return Catalog.Format(msgs.locale, "aiSummaryTitle", map[string]any{"count": count})
+}
+
+// AiSummaryAbout says "Writes what these commits did, the way release notes read. Their messages and changes are sent to {name}. The summary…"
+// in the language the app shows.
+//
+// Under the title of the summary dialog, and tooltip of its AI button.
+// {name} is the AI service.
+func AiSummaryAbout(name string) string { return In(i18n.Locale()).AiSummaryAbout(name) }
+
+// AiSummaryAbout says "Writes what these commits did, the way release notes read. Their messages and changes are sent to {name}. The summary…"
+// in the language of msgs.
+//
+// Under the title of the summary dialog, and tooltip of its AI button.
+// {name} is the AI service.
+func (msgs Messages) AiSummaryAbout(name string) string {
+	return Catalog.Format(msgs.locale, "aiSummaryAbout", map[string]any{"name": name})
+}
+
+// AiSummaryAboutLocal says "Writes what these commits did, the way release notes read. Nothing leaves this computer. The summary only shows here …"
+// in the language the app shows.
+//
+// Same as aiSummaryAbout, when the model runs on this computer.
+func AiSummaryAboutLocal() string { return In(i18n.Locale()).AiSummaryAboutLocal() }
+
+// AiSummaryAboutLocal says "Writes what these commits did, the way release notes read. Nothing leaves this computer. The summary only shows here …"
+// in the language of msgs.
+//
+// Same as aiSummaryAbout, when the model runs on this computer.
+func (msgs Messages) AiSummaryAboutLocal() string {
+	return Catalog.Format(msgs.locale, "aiSummaryAboutLocal", nil)
+}
+
+// AiSummaryWrite says "Write the summary"
+// in the language the app shows.
+//
+// Button of the summary dialog that asks AI for the summary.
+func AiSummaryWrite() string { return In(i18n.Locale()).AiSummaryWrite() }
+
+// AiSummaryWrite says "Write the summary"
+// in the language of msgs.
+//
+// Button of the summary dialog that asks AI for the summary.
+func (msgs Messages) AiSummaryWrite() string {
+	return Catalog.Format(msgs.locale, "aiSummaryWrite", nil)
+}
+
+// AiSummaryAgain says "Write it again"
+// in the language the app shows.
+//
+// Button of the summary dialog that asks AI for the summary once more, in
+// place of the one shown.
+func AiSummaryAgain() string { return In(i18n.Locale()).AiSummaryAgain() }
+
+// AiSummaryAgain says "Write it again"
+// in the language of msgs.
+//
+// Button of the summary dialog that asks AI for the summary once more, in
+// place of the one shown.
+func (msgs Messages) AiSummaryAgain() string {
+	return Catalog.Format(msgs.locale, "aiSummaryAgain", nil)
+}
+
+// AiSummaryCopy says "Copy"
+// in the language the app shows.
+//
+// Button of the summary dialog that copies the summary, as Markdown.
+func AiSummaryCopy() string { return In(i18n.Locale()).AiSummaryCopy() }
+
+// AiSummaryCopy says "Copy"
+// in the language of msgs.
+//
+// Button of the summary dialog that copies the summary, as Markdown.
+func (msgs Messages) AiSummaryCopy() string {
+	return Catalog.Format(msgs.locale, "aiSummaryCopy", nil)
+}
+
+// AiSummaryCopied says "Copied"
+// in the language the app shows.
+//
+// Shown beside the buttons of the summary dialog once the summary was
+// copied.
+func AiSummaryCopied() string { return In(i18n.Locale()).AiSummaryCopied() }
+
+// AiSummaryCopied says "Copied"
+// in the language of msgs.
+//
+// Shown beside the buttons of the summary dialog once the summary was
+// copied.
+func (msgs Messages) AiSummaryCopied() string {
+	return Catalog.Format(msgs.locale, "aiSummaryCopied", nil)
+}
+
+// AiSummaryClose says "Close"
+// in the language the app shows.
+//
+// Button that closes the summary dialog.
+func AiSummaryClose() string { return In(i18n.Locale()).AiSummaryClose() }
+
+// AiSummaryClose says "Close"
+// in the language of msgs.
+//
+// Button that closes the summary dialog.
+func (msgs Messages) AiSummaryClose() string {
+	return Catalog.Format(msgs.locale, "aiSummaryClose", nil)
+}
+
+// AiCutSummary says "These commits change too much to send whole: every message was sent, and only the first part of the changes."
+// in the language the app shows.
+//
+// Warning in the summary dialog when the changes were cut short.
+func AiCutSummary() string { return In(i18n.Locale()).AiCutSummary() }
+
+// AiCutSummary says "These commits change too much to send whole: every message was sent, and only the first part of the changes."
+// in the language of msgs.
+//
+// Warning in the summary dialog when the changes were cut short.
+func (msgs Messages) AiCutSummary() string {
+	return Catalog.Format(msgs.locale, "aiCutSummary", nil)
+}
+
+// OffNoSummary says "There is no summary to copy yet"
+// in the language the app shows.
+//
+// Why the Copy button of the summary dialog cannot be pressed.
+func OffNoSummary() string { return In(i18n.Locale()).OffNoSummary() }
+
+// OffNoSummary says "There is no summary to copy yet"
+// in the language of msgs.
+//
+// Why the Copy button of the summary dialog cannot be pressed.
+func (msgs Messages) OffNoSummary() string {
+	return Catalog.Format(msgs.locale, "offNoSummary", nil)
+}

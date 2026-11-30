@@ -2921,5 +2921,57 @@
   "aiWorking": "Generating…",
   "@aiWorking": {
     "description": "Shown beside a turning mark wherever AI is asked for something and has not answered yet: a commit message, a description, a review, a conflict resolution, a branch name. The same word everywhere."
+  },
+  "menuSummarizeMany": "{count, plural, one {Summarize # commit with AI…} other {Summarize these # commits with AI…}}",
+  "@menuSummarizeMany": {
+    "description": "Item of the menu of several commits chosen in the graph. Opens a dialog; nothing is sent until the user asks there."
+  },
+  "menuSummarizeSince": "Summarize the commits since this tag with AI…",
+  "@menuSummarizeSince": {
+    "description": "Item of a tag's menu. Opens a dialog on the commits made after the tag, up to what is checked out; nothing is sent until the user asks there."
+  },
+  "offNothingSince": "What is checked out has no commits after this tag",
+  "@offNothingSince": {
+    "description": "Why the item that summarizes the commits since a tag cannot be chosen."
+  },
+  "aiSummaryTitle": "{count, plural, one {Summary of # commit} other {Summary of # commits}}",
+  "@aiSummaryTitle": {
+    "description": "Title of the dialog where AI writes a summary of a set of commits."
+  },
+  "aiSummaryAbout": "Writes what these commits did, the way release notes read. Their messages and changes are sent to {name}. The summary only shows here for you to copy: nothing in the repository is changed.",
+  "@aiSummaryAbout": {
+    "description": "Under the title of the summary dialog, and tooltip of its AI button. {name} is the AI service."
+  },
+  "aiSummaryAboutLocal": "Writes what these commits did, the way release notes read. Nothing leaves this computer. The summary only shows here for you to copy: nothing in the repository is changed.",
+  "@aiSummaryAboutLocal": {
+    "description": "Same as aiSummaryAbout, when the model runs on this computer."
+  },
+  "aiSummaryWrite": "Write the summary",
+  "@aiSummaryWrite": {
+    "description": "Button of the summary dialog that asks AI for the summary."
+  },
+  "aiSummaryAgain": "Write it again",
+  "@aiSummaryAgain": {
+    "description": "Button of the summary dialog that asks AI for the summary once more, in place of the one shown."
+  },
+  "aiSummaryCopy": "Copy",
+  "@aiSummaryCopy": {
+    "description": "Button of the summary dialog that copies the summary, as Markdown."
+  },
+  "aiSummaryCopied": "Copied",
+  "@aiSummaryCopied": {
+    "description": "Shown beside the buttons of the summary dialog once the summary was copied."
+  },
+  "aiSummaryClose": "Close",
+  "@aiSummaryClose": {
+    "description": "Button that closes the summary dialog."
+  },
+  "aiCutSummary": "These commits change too much to send whole: every message was sent, and only the first part of the changes.",
+  "@aiCutSummary": {
+    "description": "Warning in the summary dialog when the changes were cut short."
+  },
+  "offNoSummary": "There is no summary to copy yet",
+  "@offNoSummary": {
+    "description": "Why the Copy button of the summary dialog cannot be pressed."
   }
 }
