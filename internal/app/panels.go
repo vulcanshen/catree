@@ -1013,7 +1013,7 @@ func (a *App) fileLine(row ui.ListRow, status byte, path string, more func()) ui
 		// short, which a path, one word, is not by MaxLines.
 		ui.Text(rc, string(status)).Font(mono()).Bold().Width(fs(12)).Shrink(0).TextColor(color)
 		ui.Text(rc, path).Grow(1).Shrink(1).SingleLine()
-		a.lfsMark(rc, path, row.Selected())
+		a.lfsMark(rc, path)
 		if more != nil {
 			more()
 		}

@@ -8,7 +8,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
-	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -21,7 +20,7 @@ type lfsKept struct {
 
 // lfsMark is, after the path of a file in a list, the mark of one Git
 // LFS keeps. Whether it does is asked the first time the file shows.
-func (a *App) lfsMark(c *ui.Context, path string, selected bool) {
+func (a *App) lfsMark(c *ui.Context, path string) {
 	k := &a.lfs
 	if k.asked == nil {
 		k.is, k.asked = map[string]bool{}, map[string]bool{}
@@ -35,16 +34,16 @@ func (a *App) lfsMark(c *ui.Context, path string, selected bool) {
 	if !k.is[path] {
 		return
 	}
+	// Filled, in a color of the theme that nothing else has: a file that
+	// is not what it looks to be in the repository is seen at a glance,
+	// on a row chosen as on any other.
 	t := c.Theme()
-	// In the color of what is chosen, outlined: a file that is not what
-	// it looks to be in the repository is to be seen at a glance.
-	accent := a.look.ui.Accent // the lists tone theirs down
-	color, back, edge := accent, theme.Mix(t.Background, accent, 0.20), theme.Mix(t.Background, accent, 0.60)
-	if selected {
-		color, back, edge = t.AccentText, theme.Mix(t.Accent, t.AccentText, 0.25), t.AccentText
+	fill, text := t.Text, t.Background
+	if a.theme != nil {
+		fill, text = a.theme.Color("rosewater"), a.theme.Color("crust")
 	}
-	ui.Row(c).Padding(1, 6).Radius(4).Shrink(0).Background(back).Border(1, edge).Tooltip(locales.LfsTooltip()).Children(func() {
-		ui.Text(c, "LFS").FontSize(fs(11)).Bold().TextColor(color).SingleLine()
+	ui.Row(c).Padding(1, 6).Radius(4).Shrink(0).Background(fill).Tooltip(locales.LfsTooltip()).Children(func() {
+		ui.Text(c, "LFS").FontSize(fs(11)).Bold().TextColor(text).SingleLine()
 	})
 }
 
