@@ -113,6 +113,9 @@ func TestClosingATabEndsItsTerminal(t *testing.T) {
 	if term == nil {
 		t.Fatal("no terminal:", a.terminal.err)
 	}
+	// Once the shell has shown something: ended as it starts, on Windows,
+	// it leaves a program that keeps the directory.
+	until(t, tt, "shows the shell", func() bool { return strings.TrimSpace(term.Text()) != "" })
 	s.Close(0)
 	select {
 	case <-term.Done():
