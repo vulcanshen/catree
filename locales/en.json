@@ -2698,10 +2698,6 @@
   "@aiErrBusy": {
     "description": "Shown when the AI service says the model is overloaded or temporarily unavailable."
   },
-  "aiWriting": "Writing…",
-  "@aiWriting": {
-    "description": "Shown beside the Stop button while the AI service is writing the commit message."
-  },
   "aiLanguage": "Writes in",
   "@aiLanguage": {
     "description": "Name of the setting, on the AI page of the preferences, that chooses the language the AI service writes in."
@@ -2765,10 +2761,6 @@
   "aiReviewTooltipLocal": "Checks the changes against the review rules of this repository and leaves what it finds as pending comments. Nothing is sent to the {kind} until you submit the review. Nothing leaves this computer.",
   "@aiReviewTooltipLocal": {
     "description": "Tooltip of the Review with AI button when the model runs on the user's computer. {kind} is PR or MR."
-  },
-  "aiReviewing": "Reviewing…",
-  "@aiReviewing": {
-    "description": "Shown while AI reads the changes of a PR or MR."
   },
   "aiReviewKept": "AI left {count} pending comments. Open the files marked in yellow to read them: edit or remove each one, then submit the review.",
   "@aiReviewKept": {
@@ -2838,10 +2830,6 @@
   "@aiConflictTooltipLocal": {
     "description": "Tooltip of the Suggest with AI button under a conflict when the model runs on the user's computer."
   },
-  "aiConflictAsking": "Reading this conflict…",
-  "@aiConflictAsking": {
-    "description": "Shown under a conflict while AI is asked how to resolve it."
-  },
   "aiConflictGot": "Suggested by AI",
   "@aiConflictGot": {
     "description": "Title of the box under a conflict that shows the resolution AI suggests."
@@ -2886,10 +2874,6 @@
   "@aiNameTooltipLocal": {
     "description": "Tooltip of the Suggest a name button when the model runs on the user's computer."
   },
-  "aiNaming": "Thinking of a name…",
-  "@aiNaming": {
-    "description": "Shown in the dialog that creates a branch while AI is asked for a name."
-  },
   "aiNameUnusable": "The answer cannot be used as a branch name. Try again, or type one.",
   "@aiNameUnusable": {
     "description": "Error shown when what AI answered is not a valid branch name."
@@ -2933,5 +2917,9 @@
   "reworkFirstLine": "Title (the first line)",
   "@reworkFirstLine": {
     "description": "Label and placeholder of the field for the first line of a commit's new message."
+  },
+  "aiWorking": "Generating…",
+  "@aiWorking": {
+    "description": "Shown beside a turning mark wherever AI is asked for something and has not answered yet: a commit message, a description, a review, a conflict resolution, a branch name. The same word everywhere."
   }
 }

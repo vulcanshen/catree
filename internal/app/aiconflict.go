@@ -208,7 +208,7 @@ func (a *App) conflictFromAI(c *ui.Context, r *resolving, n int) {
 	case got.asking:
 		ui.Row(c).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
 			turning(c, color)
-			ui.Text(c, locales.AiConflictAsking()).FontSize(fs(12)).TextColor(color).Shrink(1).SingleLine()
+			ui.Text(c, locales.AiWorking()).FontSize(fs(12)).TextColor(color).Shrink(1).SingleLine()
 			if ui.Button(c, locales.AiStop()).Clicked() && got.stop != nil {
 				got.stop()
 			}

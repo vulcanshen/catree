@@ -9024,22 +9024,6 @@ func (msgs Messages) AiErrBusy() string {
 	return Catalog.Format(msgs.locale, "aiErrBusy", nil)
 }
 
-// AiWriting says "Writing…"
-// in the language the app shows.
-//
-// Shown beside the Stop button while the AI service is writing the commit
-// message.
-func AiWriting() string { return In(i18n.Locale()).AiWriting() }
-
-// AiWriting says "Writing…"
-// in the language of msgs.
-//
-// Shown beside the Stop button while the AI service is writing the commit
-// message.
-func (msgs Messages) AiWriting() string {
-	return Catalog.Format(msgs.locale, "aiWriting", nil)
-}
-
 // AiLanguage says "Writes in"
 // in the language the app shows.
 //
@@ -9292,20 +9276,6 @@ func AiReviewTooltipLocal(kind string) string { return In(i18n.Locale()).AiRevie
 // computer. {kind} is PR or MR.
 func (msgs Messages) AiReviewTooltipLocal(kind string) string {
 	return Catalog.Format(msgs.locale, "aiReviewTooltipLocal", map[string]any{"kind": kind})
-}
-
-// AiReviewing says "Reviewing…"
-// in the language the app shows.
-//
-// Shown while AI reads the changes of a PR or MR.
-func AiReviewing() string { return In(i18n.Locale()).AiReviewing() }
-
-// AiReviewing says "Reviewing…"
-// in the language of msgs.
-//
-// Shown while AI reads the changes of a PR or MR.
-func (msgs Messages) AiReviewing() string {
-	return Catalog.Format(msgs.locale, "aiReviewing", nil)
 }
 
 // AiReviewKept says "AI left {count} pending comments. Open the files marked in yellow to read them: edit or remove each one, then submit …"
@@ -9570,20 +9540,6 @@ func (msgs Messages) AiConflictTooltipLocal() string {
 	return Catalog.Format(msgs.locale, "aiConflictTooltipLocal", nil)
 }
 
-// AiConflictAsking says "Reading this conflict…"
-// in the language the app shows.
-//
-// Shown under a conflict while AI is asked how to resolve it.
-func AiConflictAsking() string { return In(i18n.Locale()).AiConflictAsking() }
-
-// AiConflictAsking says "Reading this conflict…"
-// in the language of msgs.
-//
-// Shown under a conflict while AI is asked how to resolve it.
-func (msgs Messages) AiConflictAsking() string {
-	return Catalog.Format(msgs.locale, "aiConflictAsking", nil)
-}
-
 // AiConflictGot says "Suggested by AI"
 // in the language the app shows.
 //
@@ -9748,20 +9704,6 @@ func AiNameTooltipLocal() string { return In(i18n.Locale()).AiNameTooltipLocal()
 // computer.
 func (msgs Messages) AiNameTooltipLocal() string {
 	return Catalog.Format(msgs.locale, "aiNameTooltipLocal", nil)
-}
-
-// AiNaming says "Thinking of a name…"
-// in the language the app shows.
-//
-// Shown in the dialog that creates a branch while AI is asked for a name.
-func AiNaming() string { return In(i18n.Locale()).AiNaming() }
-
-// AiNaming says "Thinking of a name…"
-// in the language of msgs.
-//
-// Shown in the dialog that creates a branch while AI is asked for a name.
-func (msgs Messages) AiNaming() string {
-	return Catalog.Format(msgs.locale, "aiNaming", nil)
 }
 
 // AiNameUnusable says "The answer cannot be used as a branch name. Try again, or type one."
@@ -9942,4 +9884,22 @@ func ReworkFirstLine() string { return In(i18n.Locale()).ReworkFirstLine() }
 // message.
 func (msgs Messages) ReworkFirstLine() string {
 	return Catalog.Format(msgs.locale, "reworkFirstLine", nil)
+}
+
+// AiWorking says "Generating…"
+// in the language the app shows.
+//
+// Shown beside a turning mark wherever AI is asked for something and has
+// not answered yet: a commit message, a description, a review, a conflict
+// resolution, a branch name. The same word everywhere.
+func AiWorking() string { return In(i18n.Locale()).AiWorking() }
+
+// AiWorking says "Generating…"
+// in the language of msgs.
+//
+// Shown beside a turning mark wherever AI is asked for something and has
+// not answered yet: a commit message, a description, a review, a conflict
+// resolution, a branch name. The same word everywhere.
+func (msgs Messages) AiWorking() string {
+	return Catalog.Format(msgs.locale, "aiWorking", nil)
 }

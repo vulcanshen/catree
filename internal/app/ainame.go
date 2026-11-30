@@ -118,7 +118,7 @@ func (a *App) nameFromAI(c *ui.Context) {
 	if d.aiAsking {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 			turning(c, a.aiColor())
-			ui.Text(c, locales.AiNaming()).FontSize(fs(12)).TextColor(a.aiColor()).Shrink(1).SingleLine()
+			ui.Text(c, locales.AiWorking()).FontSize(fs(12)).TextColor(a.aiColor()).Shrink(1).SingleLine()
 			if ui.Button(c, locales.AiStop()).Clicked() && d.aiStop != nil {
 				d.aiStop()
 			}
@@ -375,7 +375,7 @@ func (a *App) joinedFromAI(c *ui.Context, d *rework) {
 	}
 	if d.aiBusy {
 		turning(c, a.aiColor())
-		ui.Text(c, locales.AiWriting()).FontSize(fs(12)).TextColor(a.aiColor()).Shrink(1).SingleLine()
+		ui.Text(c, locales.AiWorking()).FontSize(fs(12)).TextColor(a.aiColor()).Shrink(1).SingleLine()
 		if ui.Button(c, locales.AiStop()).Clicked() && d.aiStop != nil {
 			stop := d.aiStop
 			a.later(func() {

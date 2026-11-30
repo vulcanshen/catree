@@ -156,7 +156,7 @@ func (a *App) pullFromAI(c *ui.Context) {
 	v, _ := ai.VendorOf(a.Settings.AIVendor)
 	if d.aiWriting {
 		turning(c, a.aiColor())
-		ui.Text(c, locales.AiWriting()).FontSize(fs(12)).TextColor(a.aiColor()).Shrink(1).SingleLine()
+		ui.Text(c, locales.AiWorking()).FontSize(fs(12)).TextColor(a.aiColor()).Shrink(1).SingleLine()
 		if ui.Button(c, locales.AiStop()).Clicked() {
 			if d.aiStop != nil {
 				d.aiStop()
