@@ -74,7 +74,9 @@
 
 ### 發布前要處理
 
-- app 用什麼開源授權、自帶 git 的授權聲明。
+- 授權（2026-11-30 使用者定）：GPL-3.0。`LICENSE`、`THIRD-PARTY.md`（編進 app 的函式庫與授權）、`README.md` 和 `README.zh-Hant.md` 已加。依賴全部是 MIT／BSD／Apache-2.0，可以放進 GPL-3 的專案。
+- **自帶的 git 還沒接上**：設計上要用 dugite-native，但程式目前執行的是使用者電腦上的 git（`internal/git/git.go` 的 `Bin: "git"`）。README 和 THIRD-PARTY 都照實寫「目前用電腦上已安裝的 git」。發布前要接上、並在 THIRD-PARTY 寫明版本和原始碼位置。
+- repo 要改成公開（目前是私有），公開後把整套測試和三個平台的打包搬上 GitHub Actions。
 - 商標：規則與各家規範的網址在 `TRADEMARKS.md`；app 內不放任何平台的 logo，只用文字名稱。
 - 三個平台的打包、簽名、公證還沒跑過完整流程；Windows 與 Linux 沒有實測。
 
