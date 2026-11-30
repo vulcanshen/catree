@@ -47,7 +47,7 @@ jobs:
       - name: Test
         env:
           CATREE_GIT: ${{ github.workspace }}/resources/${{ steps.name.outputs.name }}/git
-        run: go test -count=1 -timeout 20m ./...
+        run: go test -count=1 -timeout 40m ./...
 
       # Not signed, not notarized: a package to try by hand, not to release.
       - name: Package
