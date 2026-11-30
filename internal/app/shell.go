@@ -696,7 +696,7 @@ func (s *Shell) tabBar(c *ui.Context, themed *App) {
 				btn.Background(theme.Mix(bar, t.Text, 0.16))
 				color = t.Text
 			}
-			btn.Children(func() { ui.Icon(c, iconSettings).FontSize(fs(15)).TextColor(color) })
+			btn.Children(func() { ui.Icon(c, iconPreferences).FontSize(fs(15)).TextColor(color) })
 			if btn.Clicked() {
 				themed.OpenSettings()
 			}

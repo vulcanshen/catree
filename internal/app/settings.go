@@ -37,7 +37,7 @@ func (a *App) settingsView(c *ui.Context) {
 					icon *ui.SVG
 					name string
 				}{
-					{iconSettings, locales.SettingsGeneral()},
+					{iconPreferences, locales.SettingsGeneral()},
 					{iconAppearance, locales.SettingsAppearance()},
 					{iconTerminal, locales.SettingsTerminal()},
 					{iconAccount, locales.SettingsAccounts()},
