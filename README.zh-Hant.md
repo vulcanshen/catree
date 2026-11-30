@@ -46,18 +46,24 @@ AI 只提建議。每個按鈕在你按下去之前都會說明會送出什麼�
 Catree 不會去讀你電腦上其他工具的登入狀態或設定，例如 `gh`、`glab`。它自己登入，
 token 和 API key 存在系統的鑰匙圈裡。
 
+Catree 自帶 git，app 和內建終端機用的都是這一個，所以不管你的電腦有沒有裝 git、裝的
+是哪一版都能用。它讀的還是同一份 `~/.gitconfig`，你原本的設定照樣有效。
+
 commit 上的名字和 email 是 git 自己的設定。Catree 會顯示出來，並且只在你指定的地方
 寫入：單一個 repo，或是這台電腦的預設值。
 
 ## 從原始碼編譯
 
-需要 Go 1.27 以上，以及 `PATH` 裡有 2.38 以上的 git。
+需要 Go 1.27 以上。
 
 ```sh
 git clone https://github.com/vulcanshen/catree.git
 cd catree
+make git     # 下載 app 自帶的 git
 make run REPO=/某個/git/repo/的路徑
 ```
+
+沒跑 `make git` 的話，Catree 會用 `PATH` 裡的 git，版本要 2.38 以上。
 
 其他指令：
 

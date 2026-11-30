@@ -19,17 +19,29 @@ The full text of each license is in the project it names.
 All of these licenses allow the software to be part of a program released
 under the GNU General Public License, version 3, as Catree is.
 
-## Run by the app
+## Shipped with the app, and run by it
 
 Catree runs **git** as a separate program for everything it does to a
-repository. Git is free software under the GNU General Public License,
-version 2; its source is at <https://git-scm.com>.
+repository, and ships the one it runs: the build of
+[dugite-native](https://github.com/desktop/dugite-native) v2.56.1, which
+is git 2.56.1 with the two programs below. `scripts/git.sh` fetches it and
+checks it against the checksum dugite-native publishes.
 
-Today Catree runs the git already installed on the computer. The plan is
-to ship one with the app, from
-[dugite-native](https://github.com/desktop/dugite-native), which also
-carries Git LFS (MIT) and Git Credential Manager (MIT). When that is done,
-this file will say which version is shipped and where its source is.
+| Program | License | Source |
+|---|---|---|
+| [git](https://git-scm.com) | GPL-2.0 | <https://github.com/git/git/tree/v2.56.1>, built as <https://github.com/desktop/dugite-native/tree/v2.56.1> builds it |
+| [Git LFS](https://git-lfs.com) | MIT | <https://github.com/git-lfs/git-lfs> |
+| [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager) | MIT | <https://github.com/git-ecosystem/git-credential-manager> |
+
+The Windows build also carries the programs git needs there, from
+[Git for Windows](https://gitforwindows.org), each under its own license.
+
+The texts of these licenses are in [licenses](licenses), and ship with the
+app beside this file. Git stays a program of its own: Catree starts it and
+reads what it prints, and is not linked with it.
+
+An app built from the sources without `make git` runs the git already
+installed on the computer.
 
 ## Used to build and package, not shipped
 

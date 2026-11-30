@@ -58,18 +58,26 @@ Catree does not read the sign-ins or settings of other tools on your
 computer, such as `gh` or `glab`. It signs in on its own, and keeps tokens
 and API keys in the keychain of your system.
 
+Catree ships its own git and runs that one, in the app and in its
+terminal, so it does not depend on the git your computer has, or lacks.
+It reads the same `~/.gitconfig`, so your settings apply.
+
 Your name and email for commits are git's own settings. Catree shows them
 and writes them only where you say: for one repository, or as your default.
 
 ## Build from source
 
-You need Go 1.27 or newer, and git 2.38 or newer on your `PATH`.
+You need Go 1.27 or newer.
 
 ```sh
 git clone https://github.com/vulcanshen/catree.git
 cd catree
+make git     # fetch the git that ships with the app
 make run REPO=/path/to/a/git/repository
 ```
+
+Without `make git`, Catree runs the git on your `PATH`, which has to be
+2.38 or newer.
 
 Other commands:
 

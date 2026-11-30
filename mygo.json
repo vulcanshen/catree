@@ -9,5 +9,10 @@
   },
   "macos": {
     "minimumSystemVersion": "13.0"
-  }
+  },
+  "resources": [
+    "LICENSE",
+    "THIRD-PARTY.md",
+    "licenses"
+  ]
 }

@@ -33,10 +33,20 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - name: The platform, as the resources name it
+        id: name
+        run: echo "name=$(echo ${{ matrix.platform }} | tr / -)" >> "$GITHUB_OUTPUT"
+
+      - name: The git that ships with the app
+        run: sh scripts/git.sh ${{ steps.name.outputs.name }}
+
       - name: Vet
         run: go vet ./...
 
+      # With the git that ships, not the one of the runner.
       - name: Test
+        env:
+          CATREE_GIT: ${{ github.workspace }}/resources/${{ steps.name.outputs.name }}/git
         run: go test -count=1 -timeout 20m ./...
 
       # Not signed, not notarized: a package to try by hand, not to release.
@@ -44,15 +54,10 @@ jobs:
         if: always()
         run: go tool mygo build -platform ${{ matrix.platform }}
 
-      - name: The name of the package
-        if: always()
-        id: name
-        run: echo "name=catree-$(echo ${{ matrix.platform }} | tr / -)" >> "$GITHUB_OUTPUT"
-
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: ${{ steps.name.outputs.name }}
+          name: catree-${{ steps.name.outputs.name }}
           path: |
             build/**/*.dmg
             build/**/*.tar.gz
