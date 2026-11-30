@@ -4040,20 +4040,16 @@ func (msgs Messages) PullAskRebase() string {
 	return Catalog.Format(msgs.locale, "pullAskRebase", nil)
 }
 
-// ReworkBody says "The rest, under the first line (optional)"
+// ReworkBody says "The first line is the title. Leave an empty line, then write the rest."
 // in the language the app shows.
 //
-// Placeholder and label of the field under the first line of a commit's
-// message, in the dialog that reworks commits, when the commit's message is
-// being changed.
+// Placeholder of the field where the new message of a commit is written.
 func ReworkBody() string { return In(i18n.Locale()).ReworkBody() }
 
-// ReworkBody says "The rest, under the first line (optional)"
+// ReworkBody says "The first line is the title. Leave an empty line, then write the rest."
 // in the language of msgs.
 //
-// Placeholder and label of the field under the first line of a commit's
-// message, in the dialog that reworks commits, when the commit's message is
-// being changed.
+// Placeholder of the field where the new message of a commit is written.
 func (msgs Messages) ReworkBody() string {
 	return Catalog.Format(msgs.locale, "reworkBody", nil)
 }
@@ -9912,34 +9908,20 @@ func (msgs Messages) AiJoinedTakeTooltip() string {
 	return Catalog.Format(msgs.locale, "aiJoinedTakeTooltip", nil)
 }
 
-// ReworkNewMessage says "New message"
+// ReworkNewMessage says "New message, in place of the one struck out"
 // in the language the app shows.
 //
-// Small heading, under a commit of the rework set to have its message
-// changed, over the two fields of the new message.
+// Heading over the field where the new message of a commit is written, in
+// the dialog that reworks commits. The commit's current message is shown
+// struck out just above.
 func ReworkNewMessage() string { return In(i18n.Locale()).ReworkNewMessage() }
 
-// ReworkNewMessage says "New message"
+// ReworkNewMessage says "New message, in place of the one struck out"
 // in the language of msgs.
 //
-// Small heading, under a commit of the rework set to have its message
-// changed, over the two fields of the new message.
+// Heading over the field where the new message of a commit is written, in
+// the dialog that reworks commits. The commit's current message is shown
+// struck out just above.
 func (msgs Messages) ReworkNewMessage() string {
 	return Catalog.Format(msgs.locale, "reworkNewMessage", nil)
-}
-
-// ReworkFirstLine says "First line"
-// in the language the app shows.
-//
-// Label and placeholder of the field for the first line of a commit's new
-// message.
-func ReworkFirstLine() string { return In(i18n.Locale()).ReworkFirstLine() }
-
-// ReworkFirstLine says "First line"
-// in the language of msgs.
-//
-// Label and placeholder of the field for the first line of a commit's new
-// message.
-func (msgs Messages) ReworkFirstLine() string {
-	return Catalog.Format(msgs.locale, "reworkFirstLine", nil)
 }
