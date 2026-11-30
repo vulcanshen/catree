@@ -24,6 +24,7 @@ type lineAt struct {
 	from   int // 0 on one line
 	old    bool
 	thread string
+	draft  int // from 1: the one kept that is being written again, 0 for none
 }
 
 // A lineDraft is something written on lines of a file of the request,
@@ -36,6 +37,7 @@ type lineDraft struct {
 	old  bool
 	at   forge.Place
 	body string
+	ai   bool // a model wrote it, and the user has not written it again
 }
 
 // loadLines reads what was written on the lines of the request shown.
@@ -53,6 +55,18 @@ func (a *App) loadLines(v *viewing) {
 			}
 		})
 	})
+}
+
+// keptOn counts what is kept to be sent on the lines of a file of the
+// request.
+func (v *viewing) keptOn(path string) int {
+	n := 0
+	for _, k := range v.drafts {
+		if k.path == path {
+			n++
+		}
+	}
+	return n
 }
 
 // linesOn counts what was written on the lines of a file of the request.
@@ -172,8 +186,8 @@ func (a *App) annotate() {
 		notes = append(notes, editor.DiffAnnotation{Side: side, Line: v.at.line - 1, Height: noteWrite() + fs(20) + fs(18), Key: "write"})
 	}
 	for i, k := range v.drafts {
-		if k.path != path {
-			continue
+		if k.path != path || writing && v.at.draft == i+1 {
+			continue // being written again, it shows where it is written
 		}
 		side := editor.DiffNew
 		if k.old {
@@ -604,7 +618,12 @@ func (a *App) keepOnLine(v *viewing) {
 	if at == nil || at.thread != "" || body == "" || a.open == nil {
 		return
 	}
-	v.drafts = append(v.drafts, lineDraft{path: at.path, line: at.line, from: at.from, old: at.old, at: a.placeOf(at), body: body})
+	kept := lineDraft{path: at.path, line: at.line, from: at.from, old: at.old, at: a.placeOf(at), body: body}
+	if i := at.draft - 1; i >= 0 && i < len(v.drafts) {
+		v.drafts[i] = kept // written again
+	} else {
+		v.drafts = append(v.drafts, kept)
+	}
 	v.at = nil
 }
 
@@ -683,14 +702,30 @@ func (a *App) draftNote(c *ui.Context, key string, i int) {
 		ui.Column(c).Fill().Padding(8, 10).Gap(6).Radius(6).Border(1, t.Warning).Background(theme.Mix(t.Background, t.Warning, 0.06)).Children(func() {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 				chip(c, locales.ReviewPending(), t.Warning)
+				if k.ai {
+					chip(c, locales.AiDraft(), a.aiColor())
+				}
 				if k.from > 0 {
 					ui.Text(c, locales.ReviewLines(strconv.Itoa(k.from), strconv.Itoa(k.line))).FontSize(fs(11)).TextColor(t.TextMuted).SingleLine()
 				}
 				ui.Spacer(c)
+				// Written again where anything is written on a line, with
+				// what it says: given up, it stays as it was.
+				if unless(c, ui.Button(c, locales.ReviewDraftEdit()), why(v.submitting, locales.OffBusy())).Clicked() {
+					a.later(func() {
+						if i < len(v.drafts) {
+							v.at = &lineAt{path: k.path, line: k.line, from: k.from, old: k.old, draft: i + 1}
+							v.lineIn, v.lineErr, v.lineRead = newWriter(k.body), "", false
+						}
+					})
+				}
 				if unless(c, ui.Button(c, locales.ReviewDraftRemove()), why(v.submitting, locales.OffBusy())).Clicked() {
 					a.later(func() {
 						if i < len(v.drafts) {
 							v.drafts = slices.Delete(v.drafts, i, i+1)
+							if v.at != nil && v.at.draft > i+1 {
+								v.at.draft--
+							}
 						}
 					})
 				}
@@ -729,11 +764,27 @@ func (a *App) sayOnLine(v *viewing) {
 				v.lineErr = a.forgeError(err)
 				return
 			}
+			if i := at.draft - 1; i >= 0 && i < len(v.drafts) {
+				v.drafts = slices.Delete(v.drafts, i, i+1) // sent now, it is kept no more
+			}
 			v.at = nil
 			if lerr == nil {
 				v.lines = lines
 			}
 		})
+	})
+}
+
+// keptMark tells, beside a file of a request, how much is kept to be
+// sent on its lines: in the color of what is not sent yet.
+func (a *App) keptMark(rc *ui.Context, n int) {
+	if n == 0 {
+		return
+	}
+	t := rc.Theme()
+	ui.Row(rc).Gap(3).AlignItems(ui.Center).Shrink(0).Label(locales.ReviewKeptOn(strconv.Itoa(n))).Children(func() {
+		ui.Icon(rc, iconComment).FontSize(fs(12)).TextColor(t.Warning)
+		ui.Text(rc, strconv.Itoa(n)).FontSize(fs(11)).TextColor(t.Warning)
 	})
 }
 

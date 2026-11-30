@@ -608,5 +608,19 @@
   "repoPullTemplateHint": "AI 在這個 repo 寫 {kind} 說明時要照的範本。留空的話，就簡短說明改了什麼、為什麼。",
   "aiPullTooltip": "依這個分支的修改寫標題和說明，開 {kind} 之前你可以再改。分支的修改會送給 {name}。",
   "aiPullTooltipLocal": "依這個分支的修改寫標題和說明，開 {kind} 之前你可以再改。不會有任何東西離開這台電腦。",
-  "aiCutPull": "這個分支的修改太長，沒辦法整份送出：這裡寫的只依據前面一部分。"
+  "aiCutPull": "這個分支的修改太長，沒辦法整份送出：這裡寫的只依據前面一部分。",
+  "repoReviewRules": "Review 原則",
+  "repoReviewRulesPlaceholder": "- 函式不超過 50 行\n- 錯誤要回傳或記錄，不能吞掉\n- 新的程式要附測試",
+  "repoReviewRulesHint": "請 AI 先看 {kind} 時，它只照這裡寫的原則檢查。留空的話，這個 repo 就沒有 AI review。",
+  "aiReview": "用 AI 先看一遍",
+  "aiReviewTooltip": "照這個 repo 的 review 原則檢查修改，找到的問題會變成待送出的留言。你送出 review 之前，不會有任何東西送到這個 {kind}。修改內容會送給 {name}。",
+  "aiReviewTooltipLocal": "照這個 repo 的 review 原則檢查修改，找到的問題會變成待送出的留言。你送出 review 之前，不會有任何東西送到這個 {kind}。不會有任何東西離開這台電腦。",
+  "aiReviewing": "正在看…",
+  "aiReviewKept": "AI 留了 {count} 則待送出的留言。打開標了黃色數字的檔案就能看到，每一則都可以改或移除，確認後再送出 review。",
+  "aiReviewNothing": "AI 沒有在修改裡找到違反 review 原則的地方。",
+  "aiReviewUnreadable": "AI 回的內容讀不出留言。再試一次，或換一個模型。",
+  "aiCutReview": "修改太長，沒辦法整份送出：AI 只看了前面一部分。",
+  "aiDraft": "AI",
+  "reviewDraftEdit": "編輯",
+  "reviewKeptOn": "{count} 則待送出的留言"
 }

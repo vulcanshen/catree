@@ -2741,5 +2741,61 @@
   "aiCutPull": "The changes of the branch were too long to send whole: this is from the first part of them.",
   "@aiCutPull": {
     "description": "Shown under a pull request description written by AI when only part of the changes could be sent."
+  },
+  "repoReviewRules": "Review rules",
+  "@repoReviewRules": {
+    "description": "Label of the field, in the settings of a repository, where the team's code review rules are written."
+  },
+  "repoReviewRulesPlaceholder": "- No function longer than 50 lines\n- Errors are returned or logged, never dropped\n- New code comes with tests",
+  "@repoReviewRulesPlaceholder": {
+    "description": "Placeholder of the review rules field: an example of rules."
+  },
+  "repoReviewRulesHint": "What AI checks a {kind} against when you ask it to review one. Left empty, AI reviews nothing here.",
+  "@repoReviewRulesHint": {
+    "description": "Hint under the review rules field. {kind} is PR, MR or PR/MR."
+  },
+  "aiReview": "Review with AI",
+  "@aiReview": {
+    "description": "Button under a PR or MR: has AI read its changes against the review rules of the repository and leave pending comments."
+  },
+  "aiReviewTooltip": "Checks the changes against the review rules of this repository and leaves what it finds as pending comments. Nothing is sent to the {kind} until you submit the review. The changes are sent to {name}.",
+  "@aiReviewTooltip": {
+    "description": "Tooltip of the Review with AI button. {kind} is PR or MR, {name} is the service, such as Gemini."
+  },
+  "aiReviewTooltipLocal": "Checks the changes against the review rules of this repository and leaves what it finds as pending comments. Nothing is sent to the {kind} until you submit the review. Nothing leaves this computer.",
+  "@aiReviewTooltipLocal": {
+    "description": "Tooltip of the Review with AI button when the model runs on the user's computer. {kind} is PR or MR."
+  },
+  "aiReviewing": "Reviewing…",
+  "@aiReviewing": {
+    "description": "Shown while AI reads the changes of a PR or MR."
+  },
+  "aiReviewKept": "AI left {count} pending comments. Open the files marked in yellow to read them: edit or remove each one, then submit the review.",
+  "@aiReviewKept": {
+    "description": "Shown under a PR or MR after AI reviewed it. {count} is how many comments it left."
+  },
+  "aiReviewNothing": "AI found nothing in the changes that breaks the review rules.",
+  "@aiReviewNothing": {
+    "description": "Shown under a PR or MR after AI reviewed it and had nothing to say."
+  },
+  "aiReviewUnreadable": "The answer could not be read as comments. Try again, or choose another model.",
+  "@aiReviewUnreadable": {
+    "description": "Error shown when AI's review answer was not in the expected form."
+  },
+  "aiCutReview": "The changes were too long to send whole: AI read only the first part of them.",
+  "@aiCutReview": {
+    "description": "Shown after an AI review when only part of the changes could be sent."
+  },
+  "aiDraft": "AI",
+  "@aiDraft": {
+    "description": "Chip on a pending comment that AI wrote and the user has not edited."
+  },
+  "reviewDraftEdit": "Edit",
+  "@reviewDraftEdit": {
+    "description": "Button on a pending comment of a review: opens it to be rewritten."
+  },
+  "reviewKeptOn": "{count} pending comments",
+  "@reviewKeptOn": {
+    "description": "Accessible label of the count, beside a file of a PR or MR, of pending comments on it. {count} is the number."
   }
 }

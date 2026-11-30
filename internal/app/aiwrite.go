@@ -98,6 +98,15 @@ func (a *App) repoSettingsView(c *ui.Context) {
 				}
 				ui.Text(c, locales.RepoPullTemplateHint(a.pullKind())).FontSize(fs(11)).TextColor(t.TextMuted)
 			})
+			setting(c, locales.RepoReviewRules(), func() {
+				rules := set.ReviewRules
+				if ui.TextArea(c.Key("review"), &rules).Label(locales.RepoReviewRules()).Placeholder(locales.RepoReviewRulesPlaceholder()).
+					Font(mono()).FontSize(fs(12)).Height(fs(120)).FillWidth().Changed() {
+					set.ReviewRules = rules
+					a.setRepo(set)
+				}
+				ui.Text(c, locales.RepoReviewRulesHint(a.pullKind())).FontSize(fs(11)).TextColor(t.TextMuted)
+			})
 			ui.Divider(c)
 			ui.Row(c).Justify(ui.End).FillWidth().Children(func() {
 				if ui.PrimaryButton(c, locales.SettingsDone()).Clicked() {

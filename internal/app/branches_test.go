@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"github.com/egoist/mygo/ui/editor"
 	"slices"
@@ -10,8 +11,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -860,6 +863,90 @@ func TestARequestInTheApp(t *testing.T) {
 	if tt.HasText(locales.ReviewPending()) {
 		t.Error("sent, it still shows as kept")
 	}
+	// A model reads the request first, against the rules set for the
+	// repository and only where there are some: what it would say on the
+	// lines it was shown is kept with what the user keeps, sent by nobody
+	// but them, and theirs to write again.
+	var asked []ai.Question
+	answer := `[{"file":"remote.txt","line":1,"comment":"Too short a line."},{"file":"remote.txt","line":7,"comment":"Nowhere."},{"file":"other.txt","line":1,"comment":"No such file."}]`
+	a.AI = &AI{
+		Key: func(string) string { return "k" },
+		Ask: func(_ context.Context, q ai.Question, _ func(string)) (string, error) {
+			asked = append(asked, q)
+			return answer, nil
+		},
+	}
+	a.Settings.AIVendor, a.Settings.AIModel = "gemini", "flash"
+	tt.Frame()
+	if tt.HasText(locales.AiReview()) {
+		t.Error("a model is offered to review with no rules to review against")
+	}
+	a.setRepo(settings.Repo{ReviewRules: "- Lines are long"})
+	tt.Frame()
+	sentBefore := len(reviewed)
+	click(t, tt, locales.AiReview())
+	tt.Frame()
+	if len(asked) != 1 || len(v.drafts) != 1 || !v.drafts[0].ai || v.aiReading || len(reviewed) != sentBefore {
+		t.Fatalf("asked %d times, kept %+v, sent %q", len(asked), v.drafts, reviewed)
+	}
+	if k := v.drafts[0]; k.at != (forge.Place{Path: "remote.txt", Line: 1}) || k.body != "Too short a line." {
+		t.Errorf("kept %+v", k)
+	}
+	for _, part := range []string{"<rules>\n- Lines are long\n</rules>", "File: remote.txt", "    1 + r", "titled: Parse it all"} {
+		if !strings.Contains(asked[0].User, part) {
+			t.Errorf("the question has no %q:\n%s", part, asked[0].User)
+		}
+	}
+	wantTexts(t, tt, locales.AiReviewKept("1"), "Too short a line.", locales.AiDraft(), locales.ReviewDraftEdit(), locales.ReviewSubmit("1"))
+	// Written again, it is the user's; given up, it stays as it was.
+	click(t, tt, locales.ReviewDraftEdit())
+	tt.Frame()
+	if v.at == nil || v.at.draft != 1 || v.lineIn.text() != "Too short a line." {
+		t.Fatalf("writing again: %+v", v.at)
+	}
+	v.at = nil
+	tt.Frame()
+	wantTexts(t, tt, "Too short a line.", locales.AiDraft())
+	click(t, tt, locales.ReviewDraftEdit())
+	tt.Frame()
+	v.lineIn.set("Make it longer.")
+	tt.Frame()
+	click(t, tt, locales.ReviewAddToReview())
+	tt.Frame()
+	if len(v.drafts) != 1 || v.drafts[0].ai || v.drafts[0].body != "Make it longer." || v.at != nil {
+		t.Fatalf("written again: %+v", v.drafts)
+	}
+	// Read again, what the user wrote stays, and what the model said the
+	// time before is replaced; an answer that is no list is said so.
+	click(t, tt, locales.AiReview())
+	tt.Frame()
+	if len(v.drafts) != 2 || v.drafts[0].body != "Make it longer." || !v.drafts[1].ai {
+		t.Fatalf("read again: %+v", v.drafts)
+	}
+	click(t, tt, locales.AiReview())
+	tt.Frame()
+	if len(v.drafts) != 2 {
+		t.Errorf("read a third time: %+v", v.drafts)
+	}
+	answer = "Looks good to me!"
+	click(t, tt, locales.AiReview())
+	tt.Frame()
+	wantTexts(t, tt, locales.AiReviewUnreadable())
+	if len(v.drafts) != 2 {
+		t.Errorf("unreadable: %+v", v.drafts)
+	}
+	answer = "[]"
+	click(t, tt, locales.AiReview())
+	tt.Frame()
+	wantTexts(t, tt, locales.AiReviewNothing())
+	if len(v.drafts) != 1 || len(reviewed) != sentBefore {
+		t.Errorf("nothing to say: %+v, sent %q", v.drafts, reviewed)
+	}
+	v.drafts, v.aiSaid, a.AI = nil, "", nil
+	a.setRepo(settings.Repo{})
+	a.Settings.AIVendor, a.Settings.AIModel = "", ""
+	tt.Frame()
+
 	a.closeDiff()
 	tt.Frame()
 

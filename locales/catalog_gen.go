@@ -9201,3 +9201,213 @@ func AiCutPull() string { return In(i18n.Locale()).AiCutPull() }
 func (msgs Messages) AiCutPull() string {
 	return Catalog.Format(msgs.locale, "aiCutPull", nil)
 }
+
+// RepoReviewRules says "Review rules"
+// in the language the app shows.
+//
+// Label of the field, in the settings of a repository, where the team's
+// code review rules are written.
+func RepoReviewRules() string { return In(i18n.Locale()).RepoReviewRules() }
+
+// RepoReviewRules says "Review rules"
+// in the language of msgs.
+//
+// Label of the field, in the settings of a repository, where the team's
+// code review rules are written.
+func (msgs Messages) RepoReviewRules() string {
+	return Catalog.Format(msgs.locale, "repoReviewRules", nil)
+}
+
+// RepoReviewRulesPlaceholder says "- No function longer than 50 lines\n- Errors are returned or logged, never dropped\n- New code comes with tests"
+// in the language the app shows.
+//
+// Placeholder of the review rules field: an example of rules.
+func RepoReviewRulesPlaceholder() string { return In(i18n.Locale()).RepoReviewRulesPlaceholder() }
+
+// RepoReviewRulesPlaceholder says "- No function longer than 50 lines\n- Errors are returned or logged, never dropped\n- New code comes with tests"
+// in the language of msgs.
+//
+// Placeholder of the review rules field: an example of rules.
+func (msgs Messages) RepoReviewRulesPlaceholder() string {
+	return Catalog.Format(msgs.locale, "repoReviewRulesPlaceholder", nil)
+}
+
+// RepoReviewRulesHint says "What AI checks a {kind} against when you ask it to review one. Left empty, AI reviews nothing here."
+// in the language the app shows.
+//
+// Hint under the review rules field. {kind} is PR, MR or PR/MR.
+func RepoReviewRulesHint(kind string) string { return In(i18n.Locale()).RepoReviewRulesHint(kind) }
+
+// RepoReviewRulesHint says "What AI checks a {kind} against when you ask it to review one. Left empty, AI reviews nothing here."
+// in the language of msgs.
+//
+// Hint under the review rules field. {kind} is PR, MR or PR/MR.
+func (msgs Messages) RepoReviewRulesHint(kind string) string {
+	return Catalog.Format(msgs.locale, "repoReviewRulesHint", map[string]any{"kind": kind})
+}
+
+// AiReview says "Review with AI"
+// in the language the app shows.
+//
+// Button under a PR or MR: has AI read its changes against the review rules
+// of the repository and leave pending comments.
+func AiReview() string { return In(i18n.Locale()).AiReview() }
+
+// AiReview says "Review with AI"
+// in the language of msgs.
+//
+// Button under a PR or MR: has AI read its changes against the review rules
+// of the repository and leave pending comments.
+func (msgs Messages) AiReview() string {
+	return Catalog.Format(msgs.locale, "aiReview", nil)
+}
+
+// AiReviewTooltip says "Checks the changes against the review rules of this repository and leaves what it finds as pending comments. Nothing …"
+// in the language the app shows.
+//
+// Tooltip of the Review with AI button. {kind} is PR or MR, {name} is the
+// service, such as Gemini.
+func AiReviewTooltip(kind string, name string) string {
+	return In(i18n.Locale()).AiReviewTooltip(kind, name)
+}
+
+// AiReviewTooltip says "Checks the changes against the review rules of this repository and leaves what it finds as pending comments. Nothing …"
+// in the language of msgs.
+//
+// Tooltip of the Review with AI button. {kind} is PR or MR, {name} is the
+// service, such as Gemini.
+func (msgs Messages) AiReviewTooltip(kind string, name string) string {
+	return Catalog.Format(msgs.locale, "aiReviewTooltip", map[string]any{"kind": kind, "name": name})
+}
+
+// AiReviewTooltipLocal says "Checks the changes against the review rules of this repository and leaves what it finds as pending comments. Nothing …"
+// in the language the app shows.
+//
+// Tooltip of the Review with AI button when the model runs on the user's
+// computer. {kind} is PR or MR.
+func AiReviewTooltipLocal(kind string) string { return In(i18n.Locale()).AiReviewTooltipLocal(kind) }
+
+// AiReviewTooltipLocal says "Checks the changes against the review rules of this repository and leaves what it finds as pending comments. Nothing …"
+// in the language of msgs.
+//
+// Tooltip of the Review with AI button when the model runs on the user's
+// computer. {kind} is PR or MR.
+func (msgs Messages) AiReviewTooltipLocal(kind string) string {
+	return Catalog.Format(msgs.locale, "aiReviewTooltipLocal", map[string]any{"kind": kind})
+}
+
+// AiReviewing says "Reviewing…"
+// in the language the app shows.
+//
+// Shown while AI reads the changes of a PR or MR.
+func AiReviewing() string { return In(i18n.Locale()).AiReviewing() }
+
+// AiReviewing says "Reviewing…"
+// in the language of msgs.
+//
+// Shown while AI reads the changes of a PR or MR.
+func (msgs Messages) AiReviewing() string {
+	return Catalog.Format(msgs.locale, "aiReviewing", nil)
+}
+
+// AiReviewKept says "AI left {count} pending comments. Open the files marked in yellow to read them: edit or remove each one, then submit …"
+// in the language the app shows.
+//
+// Shown under a PR or MR after AI reviewed it. {count} is how many comments
+// it left.
+func AiReviewKept(count string) string { return In(i18n.Locale()).AiReviewKept(count) }
+
+// AiReviewKept says "AI left {count} pending comments. Open the files marked in yellow to read them: edit or remove each one, then submit …"
+// in the language of msgs.
+//
+// Shown under a PR or MR after AI reviewed it. {count} is how many comments
+// it left.
+func (msgs Messages) AiReviewKept(count string) string {
+	return Catalog.Format(msgs.locale, "aiReviewKept", map[string]any{"count": count})
+}
+
+// AiReviewNothing says "AI found nothing in the changes that breaks the review rules."
+// in the language the app shows.
+//
+// Shown under a PR or MR after AI reviewed it and had nothing to say.
+func AiReviewNothing() string { return In(i18n.Locale()).AiReviewNothing() }
+
+// AiReviewNothing says "AI found nothing in the changes that breaks the review rules."
+// in the language of msgs.
+//
+// Shown under a PR or MR after AI reviewed it and had nothing to say.
+func (msgs Messages) AiReviewNothing() string {
+	return Catalog.Format(msgs.locale, "aiReviewNothing", nil)
+}
+
+// AiReviewUnreadable says "The answer could not be read as comments. Try again, or choose another model."
+// in the language the app shows.
+//
+// Error shown when AI's review answer was not in the expected form.
+func AiReviewUnreadable() string { return In(i18n.Locale()).AiReviewUnreadable() }
+
+// AiReviewUnreadable says "The answer could not be read as comments. Try again, or choose another model."
+// in the language of msgs.
+//
+// Error shown when AI's review answer was not in the expected form.
+func (msgs Messages) AiReviewUnreadable() string {
+	return Catalog.Format(msgs.locale, "aiReviewUnreadable", nil)
+}
+
+// AiCutReview says "The changes were too long to send whole: AI read only the first part of them."
+// in the language the app shows.
+//
+// Shown after an AI review when only part of the changes could be sent.
+func AiCutReview() string { return In(i18n.Locale()).AiCutReview() }
+
+// AiCutReview says "The changes were too long to send whole: AI read only the first part of them."
+// in the language of msgs.
+//
+// Shown after an AI review when only part of the changes could be sent.
+func (msgs Messages) AiCutReview() string {
+	return Catalog.Format(msgs.locale, "aiCutReview", nil)
+}
+
+// AiDraft says "AI"
+// in the language the app shows.
+//
+// Chip on a pending comment that AI wrote and the user has not edited.
+func AiDraft() string { return In(i18n.Locale()).AiDraft() }
+
+// AiDraft says "AI"
+// in the language of msgs.
+//
+// Chip on a pending comment that AI wrote and the user has not edited.
+func (msgs Messages) AiDraft() string {
+	return Catalog.Format(msgs.locale, "aiDraft", nil)
+}
+
+// ReviewDraftEdit says "Edit"
+// in the language the app shows.
+//
+// Button on a pending comment of a review: opens it to be rewritten.
+func ReviewDraftEdit() string { return In(i18n.Locale()).ReviewDraftEdit() }
+
+// ReviewDraftEdit says "Edit"
+// in the language of msgs.
+//
+// Button on a pending comment of a review: opens it to be rewritten.
+func (msgs Messages) ReviewDraftEdit() string {
+	return Catalog.Format(msgs.locale, "reviewDraftEdit", nil)
+}
+
+// ReviewKeptOn says "{count} pending comments"
+// in the language the app shows.
+//
+// Accessible label of the count, beside a file of a PR or MR, of pending
+// comments on it. {count} is the number.
+func ReviewKeptOn(count string) string { return In(i18n.Locale()).ReviewKeptOn(count) }
+
+// ReviewKeptOn says "{count} pending comments"
+// in the language of msgs.
+//
+// Accessible label of the count, beside a file of a PR or MR, of pending
+// comments on it. {count} is the number.
+func (msgs Messages) ReviewKeptOn(count string) string {
+	return Catalog.Format(msgs.locale, "reviewKeptOn", map[string]any{"count": count})
+}

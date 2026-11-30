@@ -98,6 +98,9 @@ type Repo struct {
 	// PullTemplate is how the descriptions of its requests to merge are
 	// to be written, in the user's words.
 	PullTemplate string `json:"pullTemplate,omitempty"`
+	// ReviewRules are what its requests to merge are read against, in
+	// the user's words: without them no model reads one.
+	ReviewRules string `json:"reviewRules,omitempty"`
 }
 
 // Who is asked for the pictures of authors, beside the default: the host

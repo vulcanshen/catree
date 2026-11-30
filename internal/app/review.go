@@ -74,6 +74,13 @@ type viewing struct {
 	// be sent together; submitting while they are.
 	drafts     []lineDraft
 	submitting bool
+	// A model reading it against the rules of the repository, and the way
+	// to stop it; how that went, and that it read a part only.
+	aiReading bool
+	aiStop    func()
+	aiSaid    string
+	aiErr     string
+	aiCut     bool
 }
 
 // The tabs under a request.
@@ -477,7 +484,10 @@ func (a *App) pullView(c *ui.Context) {
 				ui.List(c.Key("pull-files"), &v.list, len(v.files)).Fill().Padding(0, listInset).Label(locales.DetailFilesLabel()).
 					Rows(func(row ui.ListRow) {
 						fc := v.files[row.Index]
-						said := func() { a.linesMark(row.Context, v.linesOn(fc.Path)) }
+						said := func() {
+							a.linesMark(row.Context, v.linesOn(fc.Path))
+							a.keptMark(row.Context, v.keptOn(fc.Path))
+						}
 						if a.fileLine(row, fc.Status, fc.Path, said).RowClicked() {
 							a.openPullFile(v, fc)
 						}
@@ -517,6 +527,7 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 	if v.said != "" {
 		ui.Text(c, v.said).FontSize(fs(12)).TextColor(t.Danger).Selectable()
 	}
+	a.reviewFromAINotes(c, v)
 	// Two to a line, each as wide as the other: a button whose words
 	// change, as the approval given and taken back, moves none of them.
 	ui.Grid(c).Columns(2).Gap(8).FillWidth().Children(func() {
@@ -553,6 +564,9 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 			} else if ui.PrimaryButton(c, locales.ReviewSubmit(strconv.Itoa(n))).Clicked() {
 				a.later(func() { a.submitReview(v) })
 			}
+		}
+		if open && a.Accounts.Review != nil {
+			a.reviewFromAIButton(c, v)
 		}
 		// What the account thinks of it is said beside what is done with
 		// it, from its files as from what was written on it; given once,

@@ -179,6 +179,12 @@ func (r *Repo) Since(base, branch string) (messages []string, diff string, err e
 	return messages, string(out), err
 }
 
+// Changes returns what makes one commit of another, as a diff.
+func (r *Repo) Changes(from, to string) (string, error) {
+	out, err := r.run("diff", "--no-color", "--no-ext-diff", "-M", from, to)
+	return string(out), err
+}
+
 // Messages returns the messages of the last commits, n at most, the
 // newest first.
 func (r *Repo) Messages(n int) []string {
