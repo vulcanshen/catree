@@ -93,8 +93,11 @@ func TestAModelWritesTheMessageOfCommitsJoined(t *testing.T) {
 	choose(t, tt, "One", locales.MenuRework())
 	d := &a.reworking
 	tt.Frame()
-	if tt.HasText(locales.AiJoined()) {
-		t.Fatal("offered where nothing is joined")
+	// There whether anything is joined or not, so that nothing moves
+	// when something is: off, and saying why.
+	wantTip(t, tt, locales.AiJoined(), locales.OffNothingJoined())
+	if tt.Click(locales.AiJoined()); len(asked) != 0 {
+		t.Fatal("asked where nothing is joined")
 	}
 	// Three is joined with its message, Two without: only the first is
 	// told to the model with One.
@@ -102,10 +105,10 @@ func TestAModelWritesTheMessageOfCommitsJoined(t *testing.T) {
 	tt.Frame()
 	click(t, tt, locales.AiJoined())
 	tt.Frame()
-	if len(asked) != 1 || d.aiRow != "" || d.aiErr != "" {
+	if len(asked) != 1 || d.aiBusy || d.aiErr != "" {
 		t.Fatalf("asked %d times, %q", len(asked), d.aiErr)
 	}
-	if !strings.Contains(asked[0].User, "<message>\nOne\n\nThe first.\n</message>\n<message>\nThree\n</message>") || strings.Contains(asked[0].User, "Two") {
+	if !strings.Contains(asked[0].User, "<message>\nOne\n\nThe first.\n</message>\n<message>\nThree\n</message>") || strings.Contains(asked[0].User, "<message>\nTwo") || !strings.Contains(asked[0].User, "+++ b/three.txt") || !strings.Contains(asked[0].User, "+++ b/two.txt") {
 		t.Errorf("the question:\n%s", asked[0].User)
 	}
 	if r := d.rows[2]; r.action != git.Reword || r.subject != "Count to three" || r.body != "One, two and three." || !r.known {

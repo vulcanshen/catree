@@ -30,9 +30,9 @@ type rework struct {
 	heights map[string]float32
 	// How far into a row the first line of its message starts.
 	inset float32
-	// The row a model is asked the message of, with those joined to it,
-	// by its commit; the way to stop it, and why nothing came.
-	aiRow  string
+	// A model being asked the messages of the commits others are joined
+	// to, the way to stop it, and why nothing came.
+	aiBusy bool
 	aiStop func()
 	aiErr  string
 }
@@ -195,11 +195,13 @@ func (a *App) reworkView(c *ui.Context) {
 			if d.aiErr != "" {
 				ui.Text(c, d.aiErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(3)
 			}
-			ui.Row(c).Gap(8).Justify(ui.End).FillWidth().Children(func() {
+			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+				a.joinedFromAI(c, d)
+				ui.Spacer(c)
 				if ui.Button(c, locales.DialogCancel()).Clicked() {
 					d.open = false
 				}
-				if unless(c, ui.PrimaryButton(c, locales.ReworkStart()), problem).Clicked() {
+				if unless(c, ui.PrimaryButton(c, locales.ReworkStart()), either(problem, why(d.aiBusy, locales.OffBusy()))).Clicked() {
 					a.later(a.submitRework)
 				}
 			})
@@ -259,7 +261,6 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 				})
 			}
 		}
-		a.joinedFromAI(rc, d, i)
 	})
 	first.Children(func() {
 		// The grip: dragged up or down, the row changes places with the

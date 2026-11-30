@@ -9796,30 +9796,30 @@ func (msgs Messages) OffNothingToName() string {
 	return Catalog.Format(msgs.locale, "offNothingToName", nil)
 }
 
-// AiJoined says "Write one message with AI"
+// AiJoined says "Write joined messages with AI"
 // in the language the app shows.
 //
-// Button under a commit, in the dialog that reworks commits, that other
-// commits are joined to: asks AI for one message for them all.
+// Button at the foot of the dialog that reworks commits: asks AI for one
+// message for each group of commits joined together.
 func AiJoined() string { return In(i18n.Locale()).AiJoined() }
 
-// AiJoined says "Write one message with AI"
+// AiJoined says "Write joined messages with AI"
 // in the language of msgs.
 //
-// Button under a commit, in the dialog that reworks commits, that other
-// commits are joined to: asks AI for one message for them all.
+// Button at the foot of the dialog that reworks commits: asks AI for one
+// message for each group of commits joined together.
 func (msgs Messages) AiJoined() string {
 	return Catalog.Format(msgs.locale, "aiJoined", nil)
 }
 
-// AiJoinedTooltip says "Writes one message for this commit and those joined to it, which you can change. The others are then joined without t…"
+// AiJoinedTooltip says "For each commit that others are joined to with their messages, writes one message for them all, which you can change.…"
 // in the language the app shows.
 //
 // Tooltip of the Write one message with AI button. {name} is the service,
 // such as Gemini.
 func AiJoinedTooltip(name string) string { return In(i18n.Locale()).AiJoinedTooltip(name) }
 
-// AiJoinedTooltip says "Writes one message for this commit and those joined to it, which you can change. The others are then joined without t…"
+// AiJoinedTooltip says "For each commit that others are joined to with their messages, writes one message for them all, which you can change.…"
 // in the language of msgs.
 //
 // Tooltip of the Write one message with AI button. {name} is the service,
@@ -9828,18 +9828,34 @@ func (msgs Messages) AiJoinedTooltip(name string) string {
 	return Catalog.Format(msgs.locale, "aiJoinedTooltip", map[string]any{"name": name})
 }
 
-// AiJoinedTooltipLocal says "Writes one message for this commit and those joined to it, which you can change. The others are then joined without t…"
+// AiJoinedTooltipLocal says "For each commit that others are joined to with their messages, writes one message for them all, which you can change.…"
 // in the language the app shows.
 //
 // Tooltip of the Write one message with AI button when the model runs on
 // the user's computer.
 func AiJoinedTooltipLocal() string { return In(i18n.Locale()).AiJoinedTooltipLocal() }
 
-// AiJoinedTooltipLocal says "Writes one message for this commit and those joined to it, which you can change. The others are then joined without t…"
+// AiJoinedTooltipLocal says "For each commit that others are joined to with their messages, writes one message for them all, which you can change.…"
 // in the language of msgs.
 //
 // Tooltip of the Write one message with AI button when the model runs on
 // the user's computer.
 func (msgs Messages) AiJoinedTooltipLocal() string {
 	return Catalog.Format(msgs.locale, "aiJoinedTooltipLocal", nil)
+}
+
+// OffNothingJoined says "No commit is joined to the one below with its message yet"
+// in the language the app shows.
+//
+// Why the Write joined messages with AI button is off: no commit of the
+// rework is set to be joined (squashed) into the one below.
+func OffNothingJoined() string { return In(i18n.Locale()).OffNothingJoined() }
+
+// OffNothingJoined says "No commit is joined to the one below with its message yet"
+// in the language of msgs.
+//
+// Why the Write joined messages with AI button is off: no commit of the
+// rework is set to be joined (squashed) into the one below.
+func (msgs Messages) OffNothingJoined() string {
+	return Catalog.Format(msgs.locale, "offNothingJoined", nil)
 }

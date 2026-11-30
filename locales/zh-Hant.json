@@ -648,7 +648,8 @@
   "aiNaming": "正在想名稱…",
   "aiNameUnusable": "AI 回的內容不能當分支名稱。再試一次，或自己輸入。",
   "offNothingToName": "這裡沒有還沒 commit 的修改可以用來取名",
-  "aiJoined": "用 AI 合成一則訊息",
-  "aiJoinedTooltip": "替這個 commit 和併進來的那幾個寫成一則訊息，你可以再改。寫好後，其他幾個會改成併入時不留自己的訊息。這幾個 commit 的訊息會送給 {name}。",
-  "aiJoinedTooltipLocal": "替這個 commit 和併進來的那幾個寫成一則訊息，你可以再改。寫好後，其他幾個會改成併入時不留自己的訊息。不會有任何東西離開這台電腦。"
+  "aiJoined": "用 AI 寫併在一起的訊息",
+  "aiJoinedTooltip": "每一組併在一起的 commit，各寫成一則訊息，你可以再改。寫好後，併進去的那幾個會改成不留自己的訊息。這些 commit 的訊息和修改內容會送給 {name}。",
+  "aiJoinedTooltipLocal": "每一組併在一起的 commit，各寫成一則訊息，你可以再改。寫好後，併進去的那幾個會改成不留自己的訊息。不會有任何東西離開這台電腦。",
+  "offNothingJoined": "還沒有哪個 commit 設成「併入下面那個」"
 }

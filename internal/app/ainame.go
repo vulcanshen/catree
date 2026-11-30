@@ -134,20 +134,20 @@ func (a *App) nameFromAI(c *ui.Context) {
 }
 
 // joinedQuestion is what a model is asked for the one message of commits
-// joined into one: their messages, the oldest first, and the format set
-// for the repository.
-func joinedQuestion(messages []string, language, format string) (system, user string) {
+// joined into one: their messages and what each changes, the oldest
+// first, and the format set for the repository.
+func joinedQuestion(messages []string, changes, language, format string) (system, user string) {
 	system = "You write git commit messages. Answer with the commit message alone: no explanation before or after it, no quotation marks around it, no code fence."
 	var b strings.Builder
 	b.WriteString("These commits are being joined into one. Write the one commit message that says what they do together.\n\n")
 	if format = strings.TrimSpace(format); format != "" {
-		b.WriteString("The team set this format for commit messages. Follow it exactly:\n<format>\n" + format + "\n</format>\n\n")
+		b.WriteString("The team set this format for commit messages. Follow it exactly, and fill in every part of it from the changes:\n<format>\n" + format + "\n</format>\n\n")
 	} else {
-		b.WriteString("Write it as these messages are written: the same tense, length, and prefixes if they have any.\n\n")
+		b.WriteString("Write a first line that says the whole of it, as short as the first lines of these messages. When the joined commit does more than that line can say, add an empty line and a few lines on the rest: the changes tell what a message such as \"Apply suggestion\" does not. Add no prefix such as feat: or refactor: unless these messages have one.\n\n")
 	}
-	b.WriteString("Say what the joined commit does, not the steps it took: a commit that only fixes or undoes part of another is not worth a line of its own. State only what the messages say. Never invent a ticket or issue number, a name or a reason: keep those the messages have.\n\n")
+	b.WriteString("Say what the joined commit does, not the steps it took: a commit that only fixes or undoes part of another is not worth a line of its own. State only what the messages and the changes show. Never invent a ticket or issue number, a name or a reason: keep those the messages have.\n\n")
 	if language != "" {
-		b.WriteString("Write the message in " + language + ", whatever language the messages are in. Leave as they are the names of files and of things in the code, and conventional prefixes such as feat or fix.\n\n")
+		b.WriteString("Write the message in " + language + ", whatever language the messages are in. Leave as they are the names of files and of things in the code.\n\n")
 	} else {
 		b.WriteString("Write it in the language the messages are written in.\n\n")
 	}
@@ -155,6 +155,14 @@ func joinedQuestion(messages []string, language, format string) (system, user st
 	for _, m := range messages {
 		b.WriteString("<message>\n" + m + "\n</message>\n")
 	}
+	if most := aiMostDiff / 2; len(changes) > most {
+		changes = changes[:most]
+		if i := strings.LastIndexByte(changes, '\n'); i > 0 {
+			changes = changes[:i]
+		}
+		changes += "\n(The changes go on: the rest was too long to include.)"
+	}
+	b.WriteString("\nWhat each changes, in the same order:\n<changes>\n" + changes + "\n</changes>\n")
 	return system, b.String()
 }
 
@@ -178,102 +186,140 @@ func (d *rework) joined(i int) []int {
 	return into
 }
 
-// writeJoined asks a model for the one message of row i and of the rows
-// joined to it. The message becomes that of the row, to be changed, and
-// the others are joined without theirs, which it says already.
-func (a *App) writeJoined(i int) {
+// joins are the rows of a rework that others are joined to with their
+// messages.
+func (d *rework) joins() []int {
+	var rows []int
+	for i := range d.rows {
+		if len(d.joined(i)) > 0 {
+			rows = append(rows, i)
+		}
+	}
+	return rows
+}
+
+// writeJoined asks a model for the one message of each row others are
+// joined to with theirs, and of those rows. The message becomes that of
+// the row, to be changed, and the others are joined without theirs,
+// which it says already.
+func (a *App) writeJoined() {
 	h, d := a.AI, &a.reworking
-	into := d.joined(i)
-	if !a.aiHere() || d.aiRow != "" || len(into) == 0 {
+	if !a.aiHere() || d.aiBusy || len(d.joins()) == 0 {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	target := d.rows[i].Hash
-	d.aiRow, d.aiStop, d.aiErr = target, cancel, ""
+	d.aiBusy, d.aiStop, d.aiErr = true, cancel, ""
 	// The oldest first: the row itself, then those over it.
 	type one struct {
 		hash, subject, body string
 		known               bool
+		silent              bool // joined without its message: only what it changes is told
 	}
-	commits := []one{{target, d.rows[i].subject, d.rows[i].body, d.rows[i].action == git.Reword && d.rows[i].known}}
-	others := map[string]bool{}
-	for _, k := range into {
-		commits = append(commits, one{hash: d.rows[k].Hash, subject: d.rows[k].Subject})
-		others[d.rows[k].Hash] = true
+	var groups [][]one
+	for _, i := range d.joins() {
+		row := d.rows[i]
+		group := []one{{hash: row.Hash, subject: row.subject, body: row.body, known: row.action == git.Reword && row.known}}
+		for k := i - 1; k >= 0; k-- {
+			action := d.rows[k].action
+			if action != git.Squash && action != git.Fixup && action != git.Drop {
+				break
+			}
+			if action != git.Drop {
+				group = append(group, one{hash: d.rows[k].Hash, subject: d.rows[k].Subject, silent: action == git.Fixup})
+			}
+		}
+		groups = append(groups, group)
 	}
 	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
 	q := ai.Question{Base: a.aiBase(), Model: a.Settings.AIModel}
+	if !vendor.Local && h.Key != nil {
+		q.Key = h.Key(vendor.ID)
+	}
 	repo, language, format := a.repo, a.aiLanguage(), a.repoSet().CommitFormat
 	a.Go(func() {
-		var messages []string
-		for _, cm := range commits {
-			body := cm.body
-			if !cm.known {
-				body = repo.Body(cm.hash)
+		failed := ""
+		for _, group := range groups {
+			var messages []string
+			var changes strings.Builder
+			for _, cm := range group {
+				body := cm.body
+				if !cm.known {
+					body = repo.Body(cm.hash)
+				}
+				if !cm.silent {
+					messages = append(messages, strings.TrimSpace(cm.subject+"\n\n"+strings.TrimSpace(body)))
+				}
+				changes.WriteString(repo.Patch(cm.hash))
 			}
-			messages = append(messages, strings.TrimSpace(cm.subject+"\n\n"+strings.TrimSpace(body)))
+			q.System, q.User = joinedQuestion(messages, changes.String(), language, format)
+			text, err := h.Ask(ctx, q, nil)
+			if ctx.Err() != nil {
+				break
+			}
+			subject, body, _ := strings.Cut(unfenced(text), "\n")
+			subject = strings.TrimSpace(subject)
+			if err != nil {
+				failed = aiError(err)
+				break
+			}
+			if subject == "" {
+				failed = locales.AiWroteNothing()
+				break
+			}
+			target, others := group[0].hash, map[string]bool{}
+			for _, cm := range group[1:] {
+				others[cm.hash] = true
+			}
+			a.Post(func() {
+				d := &a.reworking
+				if !d.aiBusy {
+					return // stopped, or another dialog since
+				}
+				for k := range d.rows {
+					switch row := &d.rows[k]; {
+					case row.Hash == target:
+						row.action, row.subject, row.body = git.Reword, subject, strings.TrimSpace(body)
+						row.asked, row.known = true, true
+					case others[row.Hash] && row.action == git.Squash:
+						row.action = git.Fixup
+					}
+				}
+			})
 		}
-		q.System, q.User = joinedQuestion(messages, language, format)
-		if !vendor.Local && h.Key != nil {
-			q.Key = h.Key(vendor.ID)
-		}
-		text, err := h.Ask(ctx, q, nil)
-		stopped := ctx.Err() != nil
 		cancel()
 		a.Post(func() {
 			d := &a.reworking
-			if d.aiRow != target {
-				return // another dialog since
-			}
-			d.aiRow, d.aiStop = "", nil
-			subject, body, _ := strings.Cut(unfenced(text), "\n")
-			subject = strings.TrimSpace(subject)
-			switch {
-			case stopped || errors.Is(err, context.Canceled):
-				return
-			case err != nil:
-				d.aiErr = aiError(err)
-				return
-			case subject == "":
-				d.aiErr = locales.AiWroteNothing()
-				return
-			}
-			for k := range d.rows {
-				switch row := &d.rows[k]; {
-				case row.Hash == target:
-					row.action, row.subject, row.body = git.Reword, subject, strings.TrimSpace(body)
-					row.asked, row.known = true, true
-				case others[row.Hash] && row.action == git.Squash:
-					row.action = git.Fixup
-				}
-			}
+			d.aiBusy, d.aiStop, d.aiErr = false, nil, failed
 		})
 	})
 }
 
-// joinedFromAI is, under a row of a rework that others are joined to
-// with their messages, the button that asks a model for the one message
-// of them all.
-func (a *App) joinedFromAI(c *ui.Context, d *rework, i int) {
-	if !a.aiHere() || len(d.joined(i)) == 0 {
+// joinedFromAI is, at the foot of a rework, the button that asks a model
+// for the one message of commits joined with theirs. It is there whether
+// any are or not, off when none is: a button that came and went as what
+// becomes of the commits is chosen would move them under the pointer.
+func (a *App) joinedFromAI(c *ui.Context, d *rework) {
+	if !a.aiHere() {
 		return
 	}
-	ui.Row(c.Key("ai")).Gap(6).AlignItems(ui.Center).FillWidth().Padding(0, 0, 3, max(0, d.inset)).Children(func() {
-		if d.aiRow == d.rows[i].Hash {
-			turning(c, a.aiColor())
-			ui.Text(c, locales.AiWriting()).FontSize(fs(12)).TextColor(a.aiColor()).Shrink(1).SingleLine()
-			if ui.Button(c, locales.AiStop()).Clicked() && d.aiStop != nil {
-				d.aiStop()
-			}
-			return
+	if d.aiBusy {
+		turning(c, a.aiColor())
+		ui.Text(c, locales.AiWriting()).FontSize(fs(12)).TextColor(a.aiColor()).Shrink(1).SingleLine()
+		if ui.Button(c, locales.AiStop()).Clicked() && d.aiStop != nil {
+			stop := d.aiStop
+			a.later(func() {
+				stop()
+				a.reworking.aiBusy, a.reworking.aiStop = false, nil
+			})
 		}
-		vendor, _ := ai.VendorOf(a.Settings.AIVendor)
-		tip := locales.AiJoinedTooltip(aiName(vendor))
-		if vendor.Local {
-			tip = locales.AiJoinedTooltipLocal()
-		}
-		if a.aiButton(c, locales.AiJoined(), tip, why(d.aiRow != "", locales.OffBusy())) {
-			a.later(func() { a.writeJoined(i) })
-		}
-	})
+		return
+	}
+	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
+	tip := locales.AiJoinedTooltip(aiName(vendor))
+	if vendor.Local {
+		tip = locales.AiJoinedTooltipLocal()
+	}
+	if a.aiButton(c, locales.AiJoined(), tip, why(len(d.joins()) == 0, locales.OffNothingJoined())) {
+		a.later(a.writeJoined)
+	}
 }

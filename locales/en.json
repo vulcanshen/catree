@@ -2898,16 +2898,20 @@
   "@offNothingToName": {
     "description": "Why the Suggest a name button is off: the branch is not created where uncommitted changes are, or there are none."
   },
-  "aiJoined": "Write one message with AI",
+  "aiJoined": "Write joined messages with AI",
   "@aiJoined": {
-    "description": "Button under a commit, in the dialog that reworks commits, that other commits are joined to: asks AI for one message for them all."
+    "description": "Button at the foot of the dialog that reworks commits: asks AI for one message for each group of commits joined together."
   },
-  "aiJoinedTooltip": "Writes one message for this commit and those joined to it, which you can change. The others are then joined without their own messages. The messages of these commits are sent to {name}.",
+  "aiJoinedTooltip": "For each commit that others are joined to with their messages, writes one message for them all, which you can change. The others are then joined without their own messages. The messages and the changes of those commits are sent to {name}.",
   "@aiJoinedTooltip": {
     "description": "Tooltip of the Write one message with AI button. {name} is the service, such as Gemini."
   },
-  "aiJoinedTooltipLocal": "Writes one message for this commit and those joined to it, which you can change. The others are then joined without their own messages. Nothing leaves this computer.",
+  "aiJoinedTooltipLocal": "For each commit that others are joined to with their messages, writes one message for them all, which you can change. The others are then joined without their own messages. Nothing leaves this computer.",
   "@aiJoinedTooltipLocal": {
     "description": "Tooltip of the Write one message with AI button when the model runs on the user's computer."
+  },
+  "offNothingJoined": "No commit is joined to the one below with its message yet",
+  "@offNothingJoined": {
+    "description": "Why the Write joined messages with AI button is off: no commit of the rework is set to be joined (squashed) into the one below."
   }
 }
