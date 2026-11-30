@@ -3077,5 +3077,17 @@
   "aiStashNameTooltipLocal": "Suggests a name from your uncommitted changes. You can change it. Nothing leaves this computer.",
   "@aiStashNameTooltipLocal": {
     "description": "Same as aiStashNameTooltip, when the model runs on this computer."
+  },
+  "settingsSuggestions": "Applying suggestions",
+  "@settingsSuggestions": {
+    "description": "Name of a setting in Preferences, about applying a suggested change from a code review."
+  },
+  "settingsSuggestionCredit": "Name whoever suggested the change as co-author of the commit",
+  "@settingsSuggestionCredit": {
+    "description": "Checkbox in Preferences. When on, the commit that applies a reviewer's suggestion gets a Co-authored-by line for the reviewer."
+  },
+  "settingsSuggestionCreditHint": "Adds a Co-authored-by line with their GitHub account, as GitHub's own page does. Not added when the suggestion is your own. GitLab writes its commit its own way, whatever is set here.",
+  "@settingsSuggestionCreditHint": {
+    "description": "Under the checkbox settingsSuggestionCredit."
   }
 }

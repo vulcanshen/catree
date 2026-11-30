@@ -224,6 +224,13 @@ func (a *App) generalSettings(c *ui.Context) {
 			a.changed()
 		}
 	})
+	group(c)
+	setting(c, locales.SettingsSuggestions(), func() {
+		if ui.Checkbox(c, &a.Settings.SuggestionCredit, locales.SettingsSuggestionCredit()).Changed() {
+			a.changed()
+		}
+		ui.Text(c, locales.SettingsSuggestionCreditHint()).FontSize(fs(11)).TextColor(c.Theme().TextMuted)
+	})
 }
 
 // appearanceSettings are the theme, the text and how the graph is drawn.

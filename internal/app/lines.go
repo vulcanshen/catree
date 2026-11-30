@@ -652,8 +652,14 @@ func (a *App) apply(v *viewing, i, n int) {
 	}
 	v.applying, v.lineErr = true, ""
 	repo, d, path, s := a.forge, v.detail, v.lines[i].Path, v.lines[i].Suggestions[n]
+	// Who suggested it is named in the commit when the user set so, and
+	// never the user themselves.
+	credit := ""
+	if who := v.lines[i].Author; a.Settings.SuggestionCredit && !a.mine(who) {
+		credit = who
+	}
 	a.Go(func() {
-		err := acc.Apply(repo, d, path, s)
+		err := acc.Apply(repo, d, path, s, credit)
 		var lines []forge.LineComment
 		var lerr error
 		if err == nil && acc.LineComments != nil {

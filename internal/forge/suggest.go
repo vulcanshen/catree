@@ -92,7 +92,10 @@ func moved(ctx context.Context, client *http.Client, repo Repo, token string, d 
 // commit on its branch, as the account the token is of, and returns
 // once the request has the commit. GitLab does it when asked; GitHub
 // has nothing to ask, and is given the file with the lines changed.
-func Apply(ctx context.Context, client *http.Client, repo Repo, token string, d *PullDetail, path string, s Suggestion) error {
+// credit is who suggested them, by the name of their account, to be
+// written in GitHub's commit as having made it too, as GitHub's own
+// pages do, and "" for nobody; GitLab writes its commit as it is set to.
+func Apply(ctx context.Context, client *http.Client, repo Repo, token string, d *PullDetail, path string, s Suggestion, credit string) error {
 	if repo.Kind == GitLab {
 		if err := call(ctx, client, http.MethodPut, repo.api()+"/suggestions/"+url.PathEscape(s.ID)+"/apply", token, struct{}{}, nil); err != nil {
 			return err
@@ -137,8 +140,21 @@ func Apply(ctx context.Context, client *http.Client, repo Repo, token string, d 
 	lines = slices.Replace(lines, s.From-1, s.To, put...)
 	// The file as it was read is named with it: changed since on the
 	// branch, GitHub refuses rather than write over what it has become.
+	message := "Apply suggestion from code review"
+	if credit != "" {
+		// By the address GitHub keeps for an account, which tells nobody
+		// one of their own. Without it nobody is named: the lines are
+		// what was asked for.
+		var who struct {
+			ID    int    `json:"id"`
+			Login string `json:"login"`
+		}
+		if call(ctx, client, http.MethodGet, repo.api()+"/users/"+url.PathEscape(credit), token, nil, &who) == nil && who.ID != 0 && who.Login != "" {
+			message += fmt.Sprintf("\n\nCo-authored-by: %s <%d+%s@users.noreply.github.com>", who.Login, who.ID, who.Login)
+		}
+	}
 	if err := call(ctx, client, http.MethodPut, address, token, map[string]string{
-		"message": "Apply suggestion from code review",
+		"message": message,
 		"content": base64.StdEncoding.EncodeToString([]byte(strings.Join(lines, "\n"))),
 		"sha":     file.SHA,
 		"branch":  d.Branch,

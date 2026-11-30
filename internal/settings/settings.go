@@ -20,6 +20,9 @@ const (
 
 // Settings are the user's choices. The zero value is the defaults.
 type Settings struct {
+	// SuggestionCredit: a commit that makes lines what somebody suggested
+	// on GitHub names them as having made it too.
+	SuggestionCredit bool `json:"suggestionCredit,omitempty"`
 	// GraphNode is how a commit is drawn: NodePaw when empty.
 	GraphNode string `json:"graphNode,omitempty"`
 	// GraphLine is how the paths between commits are drawn: LineTrail

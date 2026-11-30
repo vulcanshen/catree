@@ -10487,3 +10487,49 @@ func AiStashNameTooltipLocal() string { return In(i18n.Locale()).AiStashNameTool
 func (msgs Messages) AiStashNameTooltipLocal() string {
 	return Catalog.Format(msgs.locale, "aiStashNameTooltipLocal", nil)
 }
+
+// SettingsSuggestions says "Applying suggestions"
+// in the language the app shows.
+//
+// Name of a setting in Preferences, about applying a suggested change from
+// a code review.
+func SettingsSuggestions() string { return In(i18n.Locale()).SettingsSuggestions() }
+
+// SettingsSuggestions says "Applying suggestions"
+// in the language of msgs.
+//
+// Name of a setting in Preferences, about applying a suggested change from
+// a code review.
+func (msgs Messages) SettingsSuggestions() string {
+	return Catalog.Format(msgs.locale, "settingsSuggestions", nil)
+}
+
+// SettingsSuggestionCredit says "Name whoever suggested the change as co-author of the commit"
+// in the language the app shows.
+//
+// Checkbox in Preferences. When on, the commit that applies a reviewer's
+// suggestion gets a Co-authored-by line for the reviewer.
+func SettingsSuggestionCredit() string { return In(i18n.Locale()).SettingsSuggestionCredit() }
+
+// SettingsSuggestionCredit says "Name whoever suggested the change as co-author of the commit"
+// in the language of msgs.
+//
+// Checkbox in Preferences. When on, the commit that applies a reviewer's
+// suggestion gets a Co-authored-by line for the reviewer.
+func (msgs Messages) SettingsSuggestionCredit() string {
+	return Catalog.Format(msgs.locale, "settingsSuggestionCredit", nil)
+}
+
+// SettingsSuggestionCreditHint says "Adds a Co-authored-by line with their GitHub account, as GitHub's own page does. Not added when the suggestion is you…"
+// in the language the app shows.
+//
+// Under the checkbox settingsSuggestionCredit.
+func SettingsSuggestionCreditHint() string { return In(i18n.Locale()).SettingsSuggestionCreditHint() }
+
+// SettingsSuggestionCreditHint says "Adds a Co-authored-by line with their GitHub account, as GitHub's own page does. Not added when the suggestion is you…"
+// in the language of msgs.
+//
+// Under the checkbox settingsSuggestionCredit.
+func (msgs Messages) SettingsSuggestionCreditHint() string {
+	return Catalog.Format(msgs.locale, "settingsSuggestionCreditHint", nil)
+}

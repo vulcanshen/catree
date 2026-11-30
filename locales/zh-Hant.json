@@ -692,5 +692,8 @@
   "stashNameHint": "取個名稱，之後比較好找。不填的話會用當時所在的 commit 來標示。",
   "stashDo": "暫存修改",
   "aiStashNameTooltip": "依還沒 commit 的修改建議名稱，你可以再改。修改內容會送給 {name}。",
-  "aiStashNameTooltipLocal": "依還沒 commit 的修改建議名稱，你可以再改。不會有任何東西離開這台電腦。"
+  "aiStashNameTooltipLocal": "依還沒 commit 的修改建議名稱，你可以再改。不會有任何東西離開這台電腦。",
+  "settingsSuggestions": "套用建議",
+  "settingsSuggestionCredit": "在 commit 裡把提建議的人記為共同作者",
+  "settingsSuggestionCreditHint": "會在 commit 訊息加一行 Co-authored-by，寫對方的 GitHub 帳號，跟在 GitHub 網頁上套用時一樣。建議是你自己提的就不會加。GitLab 的 commit 由 GitLab 自己決定怎麼寫，不受這個設定影響。"
 }

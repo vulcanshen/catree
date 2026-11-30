@@ -377,8 +377,8 @@ func TestARequestInTheApp(t *testing.T) {
 	var wrote []string
 	var applied []string
 	a.Accounts = &Accounts{
-		Apply: func(repo forge.Repo, d *forge.PullDetail, path string, sg forge.Suggestion) error {
-			applied = append(applied, fmt.Sprintf("#%d %s %d-%d: %s", d.Number, path, sg.From, sg.To, strings.Join(sg.Lines, "|")))
+		Apply: func(repo forge.Repo, d *forge.PullDetail, path string, sg forge.Suggestion, credit string) error {
+			applied = append(applied, fmt.Sprintf("#%d %s %d-%d: %s", d.Number, path, sg.From, sg.To, strings.Join(sg.Lines, "|"))+credit)
 			if len(applied) == 1 {
 				return &forge.ErrNotAllowed{Why: "Nope"}
 			}

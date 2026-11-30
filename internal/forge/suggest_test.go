@@ -52,6 +52,8 @@ func TestWhatIsSuggested(t *testing.T) {
 			// As GitHub sends it: in lines of its own.
 			in := base64.StdEncoding.EncodeToString([]byte(file))
 			json.NewEncoder(w).Encode(map[string]string{"encoding": "base64", "sha": "blob", "content": in[:8] + "\n" + in[8:] + "\n"})
+		case "api.github.com/users/bob":
+			w.Write([]byte(`{"id": 42, "login": "Bob"}`))
 		case "api.github.com/repos/grace/engine/contents/big.bin":
 			w.Write([]byte(`{"encoding": "none", "content": "", "sha": "big"}`))
 		case "gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions":
@@ -98,10 +100,10 @@ func TestWhatIsSuggested(t *testing.T) {
 	// The branch is of a fork: the file is changed there, its lines ended
 	// as they were.
 	pull := &PullDetail{Pull: Pull{Number: 12, Branch: "feature"}, Head: "cafe", Source: "grace/engine"}
-	if err := Apply(ctx, client, hub, "", pull, "a b/c.go", got[0].Suggestions[0]); err != nil {
+	if err := Apply(ctx, client, hub, "", pull, "a b/c.go", got[0].Suggestions[0], "bob"); err != nil {
 		t.Fatal(err)
 	}
-	if err := Apply(ctx, client, hub, "", pull, "a b/c.go", got[1].Suggestions[0]); err != nil {
+	if err := Apply(ctx, client, hub, "", pull, "a b/c.go", got[1].Suggestions[0], "nobody"); err != nil {
 		t.Fatal(err)
 	}
 	for _, no := range []struct {
@@ -110,7 +112,7 @@ func TestWhatIsSuggested(t *testing.T) {
 		s    Suggestion
 	}{{pull, "a b/c.go", Suggestion{From: 5, To: 9}}, {pull, "big.bin", Suggestion{From: 1, To: 1}}, {pull, "gone.go", Suggestion{From: 1, To: 1}},
 		{&PullDetail{Head: "cafe"}, "a b/c.go", Suggestion{From: 1, To: 1}}} {
-		if err := Apply(ctx, client, hub, "", no.d, no.path, no.s); err == nil {
+		if err := Apply(ctx, client, hub, "", no.d, no.path, no.s, ""); err == nil {
 			t.Errorf("applied %+v to %s of %+v", no.s, no.path, no.d)
 		}
 	}
@@ -127,14 +129,14 @@ func TestWhatIsSuggested(t *testing.T) {
 		t.Errorf("GitLab, applied: %+v", two)
 	}
 	asked = 0
-	if err := Apply(ctx, client, lab, "", &PullDetail{Pull: Pull{Number: 7}, Head: "was"}, "a.go", one); err != nil {
+	if err := Apply(ctx, client, lab, "", &PullDetail{Pull: Pull{Number: 7}, Head: "was"}, "a.go", one, "bob"); err != nil {
 		t.Fatal(err)
 	}
 	if asked != 4 {
 		t.Errorf("GitLab was asked %d times whether the request has the commit", asked)
 	}
 	sends := []string{
-		"api.github.com/repos/grace/engine/contents/a%20b/c.go Apply suggestion from code review|blob|feature|one\r\n2\r\n  3\r\nfour\r\n",
+		"api.github.com/repos/grace/engine/contents/a%20b/c.go Apply suggestion from code review\n\nCo-authored-by: Bob <42+Bob@users.noreply.github.com>|blob|feature|one\r\n2\r\n  3\r\nfour\r\n",
 		"api.github.com/repos/grace/engine/contents/a%20b/c.go Apply suggestion from code review|blob|feature|one\r\ntwo\r\nthree\r\n",
 		"gitlab.com/api/v4/suggestions/41/apply {}",
 	}
