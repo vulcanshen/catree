@@ -2618,15 +2618,15 @@
   "@repoSettingsButton": {
     "description": "Button of the toolbar: opens the settings of the repository shown, as opposed to the preferences of the whole app."
   },
-  "repoSettingsTooltip": "Settings of this repository",
+  "repoSettingsTooltip": "How AI writes in this repository",
   "@repoSettingsTooltip": {
     "description": "Tooltip of the Settings button of the toolbar."
   },
-  "repoSettingsTitle": "Settings of {name}",
+  "repoSettingsTitle": "AI settings of {name}",
   "@repoSettingsTitle": {
     "description": "Title of the dialog of the settings of one repository. {name} is the name of its folder."
   },
-  "repoSettingsAbout": "These apply to this repository alone. They are kept by Catree on this computer, not in the repository.",
+  "repoSettingsAbout": "How AI writes in this repository alone. Kept by Catree on this computer, not in the repository.",
   "@repoSettingsAbout": {
     "description": "Text under the title of the settings of a repository."
   },
@@ -2637,14 +2637,6 @@
   "repoAiChoose": "Choose who to ask in the preferences",
   "@repoAiChoose": {
     "description": "Button in the settings of a repository: opens the AI page of the preferences."
-  },
-  "repoAiUse": "Use AI in this repository",
-  "@repoAiUse": {
-    "description": "Checkbox in the settings of a repository."
-  },
-  "repoAiNotHere": "Nothing of this repository is sent to anyone.",
-  "@repoAiNotHere": {
-    "description": "Shown under the Use AI checkbox when it is unchecked."
   },
   "repoCommitFormat": "Commit messages",
   "@repoCommitFormat": {
@@ -3097,5 +3089,13 @@
   "repoAiLanguageHint": "For this repository only, when it differs from what you set in Preferences: a team's repository in English, say, while your own are not.",
   "@repoAiLanguageHint": {
     "description": "Under the language setting of a repository."
+  },
+  "repoTabCommit": "Commit",
+  "@repoTabCommit": {
+    "description": "Tab of the AI settings of a repository: how AI writes commit messages."
+  },
+  "repoTabReview": "Review",
+  "@repoTabReview": {
+    "description": "Tab of the AI settings of a repository: what AI checks when it reviews."
   }
 }

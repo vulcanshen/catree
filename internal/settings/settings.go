@@ -93,8 +93,6 @@ const AILanguageApp = "app"
 // A Repo is what the user set for one repository. The zero value is the
 // defaults.
 type Repo struct {
-	// NoAI: no model is asked in it, whoever is chosen.
-	NoAI bool `json:"noAI,omitempty"`
 	// AILanguage is the language a model writes in for it, as "en" or
 	// "zh-Hant": the one set for every repository when empty.
 	AILanguage string `json:"aiLanguage,omitempty"`

@@ -8716,13 +8716,13 @@ func (msgs Messages) RepoSettingsButton() string {
 	return Catalog.Format(msgs.locale, "repoSettingsButton", nil)
 }
 
-// RepoSettingsTooltip says "Settings of this repository"
+// RepoSettingsTooltip says "How AI writes in this repository"
 // in the language the app shows.
 //
 // Tooltip of the Settings button of the toolbar.
 func RepoSettingsTooltip() string { return In(i18n.Locale()).RepoSettingsTooltip() }
 
-// RepoSettingsTooltip says "Settings of this repository"
+// RepoSettingsTooltip says "How AI writes in this repository"
 // in the language of msgs.
 //
 // Tooltip of the Settings button of the toolbar.
@@ -8730,14 +8730,14 @@ func (msgs Messages) RepoSettingsTooltip() string {
 	return Catalog.Format(msgs.locale, "repoSettingsTooltip", nil)
 }
 
-// RepoSettingsTitle says "Settings of {name}"
+// RepoSettingsTitle says "AI settings of {name}"
 // in the language the app shows.
 //
 // Title of the dialog of the settings of one repository. {name} is the name
 // of its folder.
 func RepoSettingsTitle(name string) string { return In(i18n.Locale()).RepoSettingsTitle(name) }
 
-// RepoSettingsTitle says "Settings of {name}"
+// RepoSettingsTitle says "AI settings of {name}"
 // in the language of msgs.
 //
 // Title of the dialog of the settings of one repository. {name} is the name
@@ -8746,13 +8746,13 @@ func (msgs Messages) RepoSettingsTitle(name string) string {
 	return Catalog.Format(msgs.locale, "repoSettingsTitle", map[string]any{"name": name})
 }
 
-// RepoSettingsAbout says "These apply to this repository alone. They are kept by Catree on this computer, not in the repository."
+// RepoSettingsAbout says "How AI writes in this repository alone. Kept by Catree on this computer, not in the repository."
 // in the language the app shows.
 //
 // Text under the title of the settings of a repository.
 func RepoSettingsAbout() string { return In(i18n.Locale()).RepoSettingsAbout() }
 
-// RepoSettingsAbout says "These apply to this repository alone. They are kept by Catree on this computer, not in the repository."
+// RepoSettingsAbout says "How AI writes in this repository alone. Kept by Catree on this computer, not in the repository."
 // in the language of msgs.
 //
 // Text under the title of the settings of a repository.
@@ -8790,34 +8790,6 @@ func RepoAiChoose() string { return In(i18n.Locale()).RepoAiChoose() }
 // preferences.
 func (msgs Messages) RepoAiChoose() string {
 	return Catalog.Format(msgs.locale, "repoAiChoose", nil)
-}
-
-// RepoAiUse says "Use AI in this repository"
-// in the language the app shows.
-//
-// Checkbox in the settings of a repository.
-func RepoAiUse() string { return In(i18n.Locale()).RepoAiUse() }
-
-// RepoAiUse says "Use AI in this repository"
-// in the language of msgs.
-//
-// Checkbox in the settings of a repository.
-func (msgs Messages) RepoAiUse() string {
-	return Catalog.Format(msgs.locale, "repoAiUse", nil)
-}
-
-// RepoAiNotHere says "Nothing of this repository is sent to anyone."
-// in the language the app shows.
-//
-// Shown under the Use AI checkbox when it is unchecked.
-func RepoAiNotHere() string { return In(i18n.Locale()).RepoAiNotHere() }
-
-// RepoAiNotHere says "Nothing of this repository is sent to anyone."
-// in the language of msgs.
-//
-// Shown under the Use AI checkbox when it is unchecked.
-func (msgs Messages) RepoAiNotHere() string {
-	return Catalog.Format(msgs.locale, "repoAiNotHere", nil)
 }
 
 // RepoCommitFormat says "Commit messages"
@@ -10562,4 +10534,32 @@ func RepoAiLanguageHint() string { return In(i18n.Locale()).RepoAiLanguageHint()
 // Under the language setting of a repository.
 func (msgs Messages) RepoAiLanguageHint() string {
 	return Catalog.Format(msgs.locale, "repoAiLanguageHint", nil)
+}
+
+// RepoTabCommit says "Commit"
+// in the language the app shows.
+//
+// Tab of the AI settings of a repository: how AI writes commit messages.
+func RepoTabCommit() string { return In(i18n.Locale()).RepoTabCommit() }
+
+// RepoTabCommit says "Commit"
+// in the language of msgs.
+//
+// Tab of the AI settings of a repository: how AI writes commit messages.
+func (msgs Messages) RepoTabCommit() string {
+	return Catalog.Format(msgs.locale, "repoTabCommit", nil)
+}
+
+// RepoTabReview says "Review"
+// in the language the app shows.
+//
+// Tab of the AI settings of a repository: what AI checks when it reviews.
+func RepoTabReview() string { return In(i18n.Locale()).RepoTabReview() }
+
+// RepoTabReview says "Review"
+// in the language of msgs.
+//
+// Tab of the AI settings of a repository: what AI checks when it reviews.
+func (msgs Messages) RepoTabReview() string {
+	return Catalog.Format(msgs.locale, "repoTabReview", nil)
 }
