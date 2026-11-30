@@ -182,17 +182,7 @@ func (a *App) reworkView(c *ui.Context) {
 			// As high as its rows and the rest of one message, whatever is
 			// chosen for them: a dialog that grew as a row is given a
 			// message to change would move, all of it, under the pointer.
-			// What a model wrote takes its room from them, for the same.
-			high := min(max(float32(len(d.rows))*fs(40)+fs(80), fs(250)), fs(360))
-			if a.aiHere() {
-				// With room for what a model may write under a few commits,
-				// which would else hide them.
-				high = min(max(float32(len(d.rows))*fs(40)+joinedHigh()+10, fs(250)), fs(420))
-			}
-			if len(d.aiGot) > 0 {
-				high -= joinedHigh() + 10
-			}
-			ui.Scroll(c).Height(high).FillWidth().Children(func() {
+			ui.Scroll(c).Height(min(float32(len(d.rows))*fs(40)+fs(80), fs(360))).FillWidth().Children(func() {
 				ui.Column(c).Gap(2).FillWidth().Children(func() {
 					for i := range d.rows {
 						a.reworkRow(c, d, i, labels)
@@ -212,10 +202,8 @@ func (a *App) reworkView(c *ui.Context) {
 					ui.Text(c, d.aiErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(3)
 				}
 			})
-			// Under the commits, apart from them: what a model wrote of
-			// them, and what is done with the dialog.
+			// Under the commits, apart from them: what is done with them.
 			ui.Divider(c)
-			a.joinedGotView(c, d)
 			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 				a.joinedFromAI(c, d)
 				ui.Spacer(c)
@@ -228,6 +216,7 @@ func (a *App) reworkView(c *ui.Context) {
 			})
 		})
 	})
+	a.joinedGotView(c, d)
 }
 
 // askBody reads what comes after the first line of a row's message, once,

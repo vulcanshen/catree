@@ -299,10 +299,6 @@ type joinedGot struct {
 	subject, body string
 }
 
-// joinedHigh is how high what a model wrote of the commits joined shows,
-// whatever it wrote: more is scrolled to.
-func joinedHigh() float32 { return fs(150) }
-
 // takeJoined makes what a model wrote the messages of the commits it
 // wrote them of, to be changed there, and joins the others without
 // theirs, which it says already.
@@ -322,40 +318,51 @@ func (a *App) takeJoined() {
 	d.aiGot = nil
 }
 
-// joinedGotView is what a model wrote of the commits joined, under the
-// commits and apart from them, in the color of what a model does: taken,
-// it is theirs; left, nothing of it stays.
+// joinedGotView is what a model wrote of the commits joined, in a dialog
+// of its own over the one of the commits, which it leaves as it is:
+// taken, it is theirs, to be changed there; left, nothing of it stays.
 func (a *App) joinedGotView(c *ui.Context, d *rework) {
-	if len(d.aiGot) == 0 {
+	open := d.open && len(d.aiGot) > 0
+	if !open {
 		return
 	}
-	t, color := c.Theme(), a.aiColor()
-	ui.Column(c).Gap(6).Padding(8, 10).Radius(6).FillWidth().Height(joinedHigh()).Border(1, theme.Mix(t.Background, color, 0.55)).
-		Background(theme.Mix(t.Background, color, 0.08)).Children(func() {
-		ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-			ui.Icon(c, iconAI).FontSize(fs(13)).TextColor(color)
-			ui.Text(c, locales.AiJoinedGot()).FontSize(fs(11)).Bold().TextColor(color).Grow(1).Shrink(1).MaxLines(1)
-			if ui.PrimaryButton(c, locales.AiConflictTake()).Tooltip(locales.AiJoinedTakeTooltip()).Clicked() {
-				a.later(a.takeJoined)
-			}
-			if ui.Button(c, locales.AiConflictLeave()).Clicked() {
-				a.later(func() { a.reworking.aiGot = nil })
-			}
-		})
-		ui.Scroll(c.Key("written")).Grow(1).Shrink(1).Basis(0).FillWidth().Children(func() {
-			ui.Column(c).Gap(8).FillWidth().Children(func() {
-				for k, got := range d.aiGot {
-					ui.Column(c.Key(k)).Gap(2).FillWidth().Children(func() {
-						ui.Text(c, locales.AiJoinedFor(len(got.others), got.of)).FontSize(fs(11)).TextColor(t.TextMuted)
-						ui.Text(c, got.subject).Bold().Selectable()
-						if got.body != "" {
-							ui.Text(c, got.body).FontSize(fs(12)).Selectable()
-						}
-					})
+	ui.Modal(c, &open, func() {
+		t, color := c.Theme(), a.aiColor()
+		ui.Column(c).Gap(12).Width(fs(560)).Label(locales.AiJoinedGot()).Children(func() {
+			ui.Row(c).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
+				ui.Icon(c, iconAI).FontSize(fs(15)).TextColor(color)
+				ui.Text(c, locales.AiJoinedGot()).FontSize(fs(15)).Bold()
+			})
+			ui.Scroll(c.Key("written")).MaxHeight(fs(360)).FillWidth().Children(func() {
+				ui.Column(c).Gap(10).FillWidth().Children(func() {
+					for k, got := range d.aiGot {
+						ui.Column(c.Key(k)).Gap(4).FillWidth().Children(func() {
+							ui.Text(c, locales.AiJoinedFor(len(got.others), got.of)).FontSize(fs(12)).TextColor(t.TextMuted)
+							ui.Column(c).Gap(6).Padding(8, 10).Radius(6).FillWidth().Border(1, theme.Mix(t.Background, color, 0.55)).
+								Background(theme.Mix(t.Background, color, 0.08)).Children(func() {
+								ui.Text(c, got.subject).Bold().Selectable()
+								if got.body != "" {
+									ui.Text(c, got.body).Selectable()
+								}
+							})
+						})
+					}
+				})
+			})
+			ui.Text(c, locales.AiJoinedTakeTooltip()).FontSize(fs(12)).TextColor(t.TextMuted)
+			ui.Row(c).Gap(8).Justify(ui.End).FillWidth().Children(func() {
+				if ui.Button(c, locales.AiConflictLeave()).Clicked() {
+					open = false
+				}
+				if ui.PrimaryButton(c, locales.AiConflictTake()).Clicked() {
+					a.later(a.takeJoined)
 				}
 			})
 		})
 	})
+	if !open {
+		a.later(func() { a.reworking.aiGot = nil })
+	}
 }
 
 // joinedFromAI is, at the foot of a rework, the button that asks a model
