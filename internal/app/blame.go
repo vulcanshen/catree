@@ -44,8 +44,9 @@ func (a *App) showBlame(f fileAt) {
 	}
 	b := &blame{file: f, rev: rev, row: -1, shown: -1}
 	a.blame = b
+	how := git.BlameOptions{NoSpace: a.Settings.BlameNoSpace, Moved: a.Settings.BlameMoved}
 	a.Go(func() {
-		lines, err := a.repo.Blame(rev, f.path)
+		lines, err := a.repo.Blame(rev, f.path, how)
 		a.Post(func() {
 			if a.blame != b {
 				return
@@ -143,6 +144,18 @@ func (a *App) blameView(c *ui.Context) {
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.viewBar(c, b.file.path, locales.BlameAbout(what), func() {
+			// How it is read, kept for every file: read again when changed.
+			again := false
+			if ui.Checkbox(c, &a.Settings.BlameNoSpace, locales.BlameNoSpace()).Tooltip(locales.BlameNoSpaceTooltip()).Changed() {
+				again = true
+			}
+			if ui.Checkbox(c.Key("moved"), &a.Settings.BlameMoved, locales.BlameMoved()).Tooltip(locales.BlameMovedTooltip()).Changed() {
+				again = true
+			}
+			if again {
+				a.changed()
+				a.later(func() { a.showBlame(b.file) })
+			}
 			if ui.Button(c, locales.HistoryButton()).Clicked() {
 				a.later(func() { a.showHistory(b.file) })
 			}
