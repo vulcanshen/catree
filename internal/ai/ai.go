@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -151,8 +152,9 @@ func ask(ctx context.Context, client *http.Client, method, address, key string, 
 	return res, nil
 }
 
-// Models returns the models a vendor has for the key, as it names them
-// and in the order it lists them.
+// Models returns the models a vendor has for the key, as it names them:
+// those it has settled first, in the order it lists them, then those it
+// is still trying or has dated, in theirs.
 func Models(ctx context.Context, client *http.Client, base, key string) ([]string, error) {
 	res, err := ask(ctx, client, http.MethodGet, strings.TrimRight(base, "/")+"/models", key, nil)
 	if err != nil {
@@ -173,8 +175,25 @@ func Models(ctx context.Context, client *http.Client, base, key string) ([]strin
 			models = append(models, id)
 		}
 	}
+	slices.SortStableFunc(models, func(x, y string) int {
+		switch sx, sy := Settled(x), Settled(y); {
+		case sx && !sy:
+			return -1
+		case sy && !sx:
+			return 1
+		}
+		return 0
+	})
 	return models, nil
 }
+
+// What the name of a model that is not the one to choose first has in
+// it, or ends with: one being tried, or one kept as it was on a day.
+var unsettled = regexp.MustCompile(`(?i)preview|exp(erimental)?\b|beta|alpha|-\d{3,}$|\d{4}-\d{2}-\d{2}$|-\d{2}-\d{2}$|-\d{2}-\d{4}$`)
+
+// Settled tells whether a model is one its vendor has settled, as far as
+// its name says: not one being tried, nor one dated.
+func Settled(model string) bool { return !unsettled.MatchString(model) }
 
 // What the names of the models that do not write text have in them: the
 // vendors list those that draw, speak, listen or compare with the rest,
