@@ -2869,5 +2869,9 @@
   "aiConflictTooLong": "This conflict is too long to send.",
   "@aiConflictTooLong": {
     "description": "Error shown when a conflict is too large to ask AI about."
+  },
+  "aiConflictLines": "What would replace the conflict",
+  "@aiConflictLines": {
+    "description": "Small heading, in the AI suggestion box under a conflict, over the suggested lines."
   }
 }

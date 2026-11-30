@@ -640,5 +640,6 @@
   "aiConflictLeave": "不要",
   "aiConflictNothing": "AI 建議兩邊都不留，這幾行整段拿掉。",
   "aiConflictUnreadable": "AI 回的內容讀不出解法。再試一次，或換一個模型。",
-  "aiConflictTooLong": "這處衝突太長，沒辦法送出。"
+  "aiConflictTooLong": "這處衝突太長，沒辦法送出。",
+  "aiConflictLines": "會放進衝突位置的內容"
 }

@@ -9687,3 +9687,19 @@ func AiConflictTooLong() string { return In(i18n.Locale()).AiConflictTooLong() }
 func (msgs Messages) AiConflictTooLong() string {
 	return Catalog.Format(msgs.locale, "aiConflictTooLong", nil)
 }
+
+// AiConflictLines says "What would replace the conflict"
+// in the language the app shows.
+//
+// Small heading, in the AI suggestion box under a conflict, over the
+// suggested lines.
+func AiConflictLines() string { return In(i18n.Locale()).AiConflictLines() }
+
+// AiConflictLines says "What would replace the conflict"
+// in the language of msgs.
+//
+// Small heading, in the AI suggestion box under a conflict, over the
+// suggested lines.
+func (msgs Messages) AiConflictLines() string {
+	return Catalog.Format(msgs.locale, "aiConflictLines", nil)
+}

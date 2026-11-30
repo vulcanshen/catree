@@ -30,14 +30,22 @@ type conflictAI struct {
 // shown, to tell what the conflict is in.
 const aiMostAround = 40
 
+// theirsOf names the side being brought in as a model is told of it.
+func theirsOf(b conflict.Block) string {
+	if b.TheirsName == "" {
+		return "the other side"
+	}
+	return b.TheirsName
+}
+
 // conflictQuestion is what a model is asked of one conflict: what each
 // side has there, the lines around it, and the file it is in.
 func conflictQuestion(path, before, after string, b conflict.Block, language string) (system, user string) {
-	system = "You resolve one git merge conflict. Answer in exactly this form and with nothing else:\n<why>\nOne or two sentences on what you kept of each side, and why.\n</why>\n<result>\nThe lines that replace the conflict, as they are to be in the file.\n</result>"
+	system = "You resolve one git merge conflict. Answer in exactly this form and with nothing else:\n<why>\nOne or two sentences on what you kept of each side, and why. It must say what <result> really has: check each value against it.\n</why>\n<result>\nThe lines that replace the conflict, as they are to be in the file.\n</result>"
 	var w strings.Builder
 	w.WriteString("Resolve the conflict below, in the file " + path + ".\n\n")
 	w.WriteString("Keep what each side meant to do when both can be kept together. When they cannot, keep the side that fits the lines around the conflict, and say in <why> what is lost. Write no line that neither side has, beyond what joining them takes. Keep the indentation and the style of the file. Leave out the conflict markers, and change nothing outside the conflict: the lines around it are shown only to tell what it is in. When both sides are to go, leave <result> empty.\n\n")
-	w.WriteString("Write what is in <why> in " + language + ". Leave as they are the names of things in the code.\n\n")
+	w.WriteString("Write what is in <why> in " + language + ", for the person who will decide: plainly, without \"we\". Call the sides the current branch and " + theirsOf(b) + ", never ours or theirs. Leave as they are the names of things in the code, each between backticks.\n\n")
 	last := func(text string) string {
 		lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
 		return strings.Join(lines[max(len(lines)-aiMostAround, 0):], "\n")
@@ -46,10 +54,7 @@ func conflictQuestion(path, before, after string, b conflict.Block, language str
 		lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
 		return strings.Join(lines[:min(len(lines), aiMostAround)], "\n")
 	}
-	theirs := b.TheirsName
-	if theirs == "" {
-		theirs = "the other side"
-	}
+	theirs := theirsOf(b)
 	if before != "" {
 		w.WriteString("The lines before the conflict:\n<before>\n" + last(before) + "\n</before>\n\n")
 	}
@@ -227,14 +232,19 @@ func (a *App) conflictFromAI(c *ui.Context, r *resolving, n int) {
 					a.later(func() { r.ai[n] = conflictAI{} })
 				}
 			})
+			// Why, in words; then, apart and as code is shown, the lines
+			// themselves: one is read, the other is what goes in the file.
 			if got.why != "" {
-				ui.Text(c, got.why).FontSize(fs(12)).Selectable()
+				a.prose(c.Key("why"), got.why)
 			}
 			if got.lines == "" {
 				ui.Text(c, locales.AiConflictNothing()).FontSize(fs(12)).Italic().TextColor(t.TextMuted)
-			} else {
-				code(c, got.lines).Selectable()
+				return
 			}
+			ui.Text(c, locales.AiConflictLines()).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
+			ui.Column(c).FillWidth().Padding(8, 10).Radius(6).Border(1, t.Border).Background(t.Background).Children(func() {
+				code(c, got.lines).Selectable()
+			})
 		})
 	}
 }
