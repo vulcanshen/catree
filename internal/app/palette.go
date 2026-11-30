@@ -78,7 +78,7 @@ func (a *App) commandsIn(m locales.Messages) []Command {
 			a.showDetail()
 		})
 		if free {
-			add(m.StashButton(), m.StashTooltip(), a.stash)
+			add(m.StashButton(), m.StashTooltip(), a.askStash)
 		}
 	}
 	if last := a.lastStash(); last != "" && !a.busy {

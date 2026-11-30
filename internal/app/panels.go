@@ -192,7 +192,9 @@ func (a *App) sidebar(c *ui.Context) {
 					}
 				}
 				if r.ref.Note != "" {
-					ui.Text(rc, r.ref.Note).MaxLines(1).Grow(1).Shrink(1).TextColor(t.TextMuted)
+					// The name it was given first: there is little room, and
+					// git's own words before it are the same on every one.
+					ui.Text(rc, stashNote(r.ref.Note)).MaxLines(1).Grow(1).Shrink(1).TextColor(t.TextMuted).Tooltip(r.ref.Note)
 				}
 			})
 			if line.RowClicked() {

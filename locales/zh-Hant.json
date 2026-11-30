@@ -686,5 +686,11 @@
   "aiSplitTooMuch": "還沒 commit 的修改太多，沒辦法一次送出。請先自己 commit 一部分再試。",
   "aiSplitUnread": "模型回的內容讀不出怎麼分組。請再試一次，或到偏好設定換一個模型。",
   "aiSplitMoved": "分組之後 repo 有變動。請關掉這個視窗重新來一次。",
-  "aiSplitStopped": "{made, plural, other {已建立 # 個 commit，下一個沒有建立，後面的也都沒有：{reason}}}"
+  "aiSplitStopped": "{made, plural, other {已建立 # 個 commit，下一個沒有建立，後面的也都沒有：{reason}}}",
+  "stashTitle": "暫存還沒 commit 的修改",
+  "stashName": "名稱（可不填）",
+  "stashNameHint": "取個名稱，之後比較好找。不填的話會用當時所在的 commit 來標示。",
+  "stashDo": "暫存修改",
+  "aiStashNameTooltip": "依還沒 commit 的修改建議名稱，你可以再改。修改內容會送給 {name}。",
+  "aiStashNameTooltipLocal": "依還沒 commit 的修改建議名稱，你可以再改。不會有任何東西離開這台電腦。"
 }

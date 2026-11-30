@@ -10401,3 +10401,89 @@ func AiSplitStopped(made int, reason string) string {
 func (msgs Messages) AiSplitStopped(made int, reason string) string {
 	return Catalog.Format(msgs.locale, "aiSplitStopped", map[string]any{"made": made, "reason": reason})
 }
+
+// StashTitle says "Stash the uncommitted changes"
+// in the language the app shows.
+//
+// Title of the dialog that stashes the uncommitted changes.
+func StashTitle() string { return In(i18n.Locale()).StashTitle() }
+
+// StashTitle says "Stash the uncommitted changes"
+// in the language of msgs.
+//
+// Title of the dialog that stashes the uncommitted changes.
+func (msgs Messages) StashTitle() string {
+	return Catalog.Format(msgs.locale, "stashTitle", nil)
+}
+
+// StashName says "Name (optional)"
+// in the language the app shows.
+//
+// Label and placeholder of the field for the name of a stash.
+func StashName() string { return In(i18n.Locale()).StashName() }
+
+// StashName says "Name (optional)"
+// in the language of msgs.
+//
+// Label and placeholder of the field for the name of a stash.
+func (msgs Messages) StashName() string {
+	return Catalog.Format(msgs.locale, "stashName", nil)
+}
+
+// StashNameHint says "A name makes the stash easier to find later. Without one it is named after the commit it was made on."
+// in the language the app shows.
+//
+// Under the name field of the stash dialog.
+func StashNameHint() string { return In(i18n.Locale()).StashNameHint() }
+
+// StashNameHint says "A name makes the stash easier to find later. Without one it is named after the commit it was made on."
+// in the language of msgs.
+//
+// Under the name field of the stash dialog.
+func (msgs Messages) StashNameHint() string {
+	return Catalog.Format(msgs.locale, "stashNameHint", nil)
+}
+
+// StashDo says "Stash the changes"
+// in the language the app shows.
+//
+// Main button of the stash dialog.
+func StashDo() string { return In(i18n.Locale()).StashDo() }
+
+// StashDo says "Stash the changes"
+// in the language of msgs.
+//
+// Main button of the stash dialog.
+func (msgs Messages) StashDo() string {
+	return Catalog.Format(msgs.locale, "stashDo", nil)
+}
+
+// AiStashNameTooltip says "Suggests a name from your uncommitted changes. You can change it. The changes are sent to {name}."
+// in the language the app shows.
+//
+// Tooltip of the Suggest a name button of the stash dialog. {name} is the
+// AI service.
+func AiStashNameTooltip(name string) string { return In(i18n.Locale()).AiStashNameTooltip(name) }
+
+// AiStashNameTooltip says "Suggests a name from your uncommitted changes. You can change it. The changes are sent to {name}."
+// in the language of msgs.
+//
+// Tooltip of the Suggest a name button of the stash dialog. {name} is the
+// AI service.
+func (msgs Messages) AiStashNameTooltip(name string) string {
+	return Catalog.Format(msgs.locale, "aiStashNameTooltip", map[string]any{"name": name})
+}
+
+// AiStashNameTooltipLocal says "Suggests a name from your uncommitted changes. You can change it. Nothing leaves this computer."
+// in the language the app shows.
+//
+// Same as aiStashNameTooltip, when the model runs on this computer.
+func AiStashNameTooltipLocal() string { return In(i18n.Locale()).AiStashNameTooltipLocal() }
+
+// AiStashNameTooltipLocal says "Suggests a name from your uncommitted changes. You can change it. Nothing leaves this computer."
+// in the language of msgs.
+//
+// Same as aiStashNameTooltip, when the model runs on this computer.
+func (msgs Messages) AiStashNameTooltipLocal() string {
+	return Catalog.Format(msgs.locale, "aiStashNameTooltipLocal", nil)
+}

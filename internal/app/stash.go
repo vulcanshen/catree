@@ -1,6 +1,8 @@
 package app
 
 import (
+	"strings"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
@@ -11,14 +13,24 @@ import (
 // taken back by popping it.
 
 // stash puts the uncommitted changes away.
-func (a *App) stash() { a.operate("", "", "", a.repo.Stash) }
-
 func (a *App) applyStash(name string) {
 	a.operate("", "", "", func() error { return stopped(a.repo.ApplyStash(name)) })
 }
 
 func (a *App) popStash(name string) {
 	a.operate("", "", "", func() error { return stopped(a.repo.PopStash(name)) })
+}
+
+// stashNote is what tells a stash in a list: the name it was given,
+// without the branch git writes before it, or what git wrote of one
+// given none.
+func stashNote(note string) string {
+	if rest, ok := strings.CutPrefix(note, "On "); ok {
+		if _, name, ok := strings.Cut(rest, ": "); ok && name != "" {
+			return name
+		}
+	}
+	return note
 }
 
 // lastStash is the newest stash, "" when there is none.

@@ -204,6 +204,7 @@ type App struct {
 	compare    comparison
 	deleting   deletion
 	dropping   dropping
+	stashing   stashing
 	pending    []func() // what the view chose, to do once it is built
 
 	resolve     *resolving // the file in conflict that replaces the graph
@@ -1223,7 +1224,7 @@ func (a *App) toolbar(c *ui.Context) {
 		}
 		ui.Divider(c).Vertical()
 		if toolButton(c, iconStash, locales.StashButton(), locales.StashTooltip(), either(why(!a.wip, locales.OffNoChanges()), a.held())) {
-			a.stash()
+			a.askStash()
 		}
 		last := a.lastStash()
 		if toolButton(c, iconPop, locales.PopButton(), locales.PopTooltip(), either(why(last == "", locales.OffNoStash()), why(a.busy, locales.OffBusy()))) {
@@ -1421,6 +1422,7 @@ func (a *App) body(c *ui.Context) {
 	a.rewordView(c)
 	a.hardResetView(c)
 	a.droppingView(c)
+	a.stashingView(c)
 	a.repoSettingsView(c)
 	a.settingsView(c)
 	a.paletteView(c)
