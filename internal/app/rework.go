@@ -311,13 +311,20 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 		move("↑", locales.ReworkUp(), i-1)
 		move("↓", locales.ReworkDown(), i+1)
 		chosen := labels[slices.Index(reworkActions, row.action)]
-		if ui.Select(rc, &chosen, labels).Label(locales.ReworkAction()).Width(fs(190)).Changed() {
+		what := ui.Select(rc, &chosen, labels).Label(locales.ReworkAction()).Width(fs(190))
+		if what.Changed() {
 			row.action = reworkActions[slices.Index(labels, chosen)]
+		}
+		// The message starts after it, in every row and from the first
+		// time the dialog shows: measured on the message itself, the rest
+		// of one would be a moment at the edge of the row when a row is
+		// first given a message to change.
+		if at := what.Bounds(); at.W > 0 {
+			d.inset = at.X + at.W + 8 - first.Bounds().X
 		}
 		switch row.action {
 		case git.Reword:
-			subject := ui.TextInput(rc, &row.subject).Label(locales.CommitMessage()).Grow(1).Shrink(1)
-			d.inset = subject.Bounds().X - first.Bounds().X
+			ui.TextInput(rc, &row.subject).Label(locales.CommitMessage()).Grow(1).Shrink(1)
 		case git.Drop:
 			ui.Text(rc, row.Subject).Grow(1).Shrink(1).MaxLines(1).TextColor(t.TextMuted).Strikethrough()
 		default:
