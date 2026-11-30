@@ -213,6 +213,8 @@ type App struct {
 	open        *openFile // the file whose diff replaces the graph
 	diff        *editor.DiffState
 	diffBinary  bool
+	diffLFS     *lfsChange // the file is one Git LFS keeps: its sizes show
+	lfs         lfsKept
 	// The uncommitted change the diff shows, and its two texts: a part
 	// of it can be staged, or unstaged.
 	openEntry        *git.StatusEntry
@@ -283,6 +285,7 @@ func (a *App) Load(then ...func()) {
 	a.loading++
 	load := a.loading
 	a.commits, a.loaded = nil, false
+	a.lfs = lfsKept{} // the attributes may say otherwise since
 	clear(a.rowOf)
 	kinds := a.kinds()
 	only, without := keys(a.solo), keys(a.hidden)
@@ -885,7 +888,7 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 	file := &of
 	a.openLoad = load
 	a.lines = linePick{}
-	a.open, a.diff, a.diffBinary, a.diffErr = file, nil, false, nil
+	a.open, a.diff, a.diffBinary, a.diffErr, a.diffLFS = file, nil, false, nil, nil
 	a.openPull, a.openFind = 0, ""
 	a.Go(func() {
 		before, after, binary, err := load()
@@ -893,9 +896,12 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 			if a.open != file {
 				return // another file was opened meanwhile, or this one closed
 			}
+			lfs := a.lfsOf(file, before, after, binary)
 			switch {
 			case err != nil:
 				a.diffErr = err
+			case lfs != nil:
+				a.diffLFS = lfs
 			case binary:
 				a.diffBinary = true
 			default:
@@ -923,7 +929,7 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 }
 
 func (a *App) closeDiff() {
-	a.open, a.diff, a.diffBinary, a.diffErr = nil, nil, false, nil
+	a.open, a.diff, a.diffBinary, a.diffErr, a.diffLFS = nil, nil, false, nil, nil
 	a.openEntry = nil
 	a.resolve, a.history, a.blame = nil, nil, nil
 	a.resolveLoad++

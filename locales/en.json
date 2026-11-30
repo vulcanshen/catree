@@ -3249,5 +3249,29 @@
   "repoIdentityHint": "The default is the one of this computer. The others are those you keep in Preferences.",
   "@repoIdentityHint": {
     "description": "Under the list of identities in a repository's settings."
+  },
+  "lfsTooltip": "Kept by Git LFS: the repository holds a small pointer, and the file itself is stored elsewhere",
+  "@lfsTooltip": {
+    "description": "Tooltip of the LFS mark beside a file in a list."
+  },
+  "diffLfsChanged": "Git LFS file: {before} → {after}",
+  "@diffLfsChanged": {
+    "description": "Shown in place of a diff for a file kept by Git LFS that changed. {before} and {after} are sizes, such as 81.0 MB."
+  },
+  "diffLfsSame": "Git LFS file ({size}): replaced by another of the same size",
+  "@diffLfsSame": {
+    "description": "Shown in place of a diff for a file kept by Git LFS whose content changed but not its size."
+  },
+  "diffLfsAdded": "Git LFS file, {size}",
+  "@diffLfsAdded": {
+    "description": "Shown in place of a diff for a file kept by Git LFS that is new."
+  },
+  "diffLfsRemoved": "Git LFS file ({size}): deleted",
+  "@diffLfsRemoved": {
+    "description": "Shown in place of a diff for a file kept by Git LFS that was deleted."
+  },
+  "diffLfsHint": "Git LFS stores this file outside the repository, so there are no lines to compare: only its size.",
+  "@diffLfsHint": {
+    "description": "Under the line shown in place of a diff for a file kept by Git LFS."
   }
 }

@@ -735,5 +735,11 @@
   "repoIdentityDefault": "跟預設一樣",
   "repoIdentityUsed": "使用中",
   "repoIdentityChoose": "用這個",
-  "repoIdentityHint": "「跟預設一樣」是這台電腦的預設身分。其他幾組是你在偏好設定裡存的。"
+  "repoIdentityHint": "「跟預設一樣」是這台電腦的預設身分。其他幾組是你在偏好設定裡存的。",
+  "lfsTooltip": "這個檔案由 Git LFS 存放：repo 裡只有一個小小的指標，檔案本身存在別的地方",
+  "diffLfsChanged": "Git LFS 檔案：{before} → {after}",
+  "diffLfsSame": "Git LFS 檔案（{size}）：換成另一個一樣大的檔案",
+  "diffLfsAdded": "Git LFS 檔案，{size}",
+  "diffLfsRemoved": "Git LFS 檔案（{size}）：已刪除",
+  "diffLfsHint": "這個檔案的內容由 Git LFS 另外存放，沒有可以逐行比較的內容，只顯示大小。"
 }
