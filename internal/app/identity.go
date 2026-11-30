@@ -92,25 +92,68 @@ func (a *App) identityLine(c *ui.Context) {
 		}
 		ui.Text(c, from).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0)
 	})
-	line.Menu(func(m *ui.Menu) {
+	if line.Clicked() {
+		a.later(func() { a.repoSettingsUI, a.repoSettingsTab = true, repoIdentity })
+	}
+}
+
+// repoIdentitySettings is the page of the settings of a repository for
+// who its commits are by: as the user's own configuration says, or one
+// of those kept in the preferences, written in its own.
+func (a *App) repoIdentitySettings(c *ui.Context) {
+	t, ids := c.Theme(), &a.ids
+	ui.Text(c, locales.RepoIdentityAbout()).FontSize(fs(12)).TextColor(t.TextMuted)
+	setting(c, locales.RepoIdentityNow(), func() {
+		ui.Row(c).MinHeight(fs(28)).AlignItems(ui.Center).Gap(8).Children(func() {
+			if !ids.now.Set() {
+				ui.Text(c, locales.IdentityGlobalNone()).TextColor(t.Warning)
+				return
+			}
+			ui.Text(c, who(ids.now)).Selectable().Shrink(1)
+			from := locales.IdentityFromGlobal()
+			if ids.own {
+				from = locales.IdentityFromRepo()
+			}
+			ui.Text(c, from).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0)
+		})
+	})
+	group(c)
+	setting(c, locales.RepoIdentityUse(), func() {
+		// One to choose: who, what it is called, and whether it is the one.
+		one := func(key, name, about string, is bool, to git.Identity) {
+			rc := c.Key(key)
+			ui.Row(rc).Gap(8).AlignItems(ui.Center).FillWidth().Padding(6, 10).Radius(8).Background(theme.Mix(t.Background, t.Text, 0.06)).Children(func() {
+				ui.Column(rc).Gap(1).Grow(1).Shrink(1).Basis(0).Children(func() {
+					ui.Text(rc, name).Bold().MaxLines(1)
+					ui.Text(rc, about).FontSize(fs(12)).TextColor(t.TextMuted).MaxLines(1)
+				})
+				if is {
+					ui.Text(rc, locales.RepoIdentityUsed()).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0)
+				} else if ui.Button(rc, locales.RepoIdentityChoose()).Shrink(0).Clicked() {
+					a.later(func() { a.setRepoIdentity(to) })
+				}
+			})
+		}
+		global := locales.IdentityGlobalNone()
+		if ids.global.Set() {
+			global = who(ids.global)
+		}
+		one("default", locales.RepoIdentityDefault(), global, !ids.own, git.Identity{})
 		for _, kept := range a.Settings.Identities {
 			id := git.Identity{Name: kept.Name, Email: kept.Email}
-			if m.Item(who(id)).Radio(ids.own && ids.now == id).Chosen() {
-				a.later(func() { a.setRepoIdentity(id) })
+			if id == ids.global {
+				continue // the same as the first, which follows it
 			}
+			one(who(id), kept.Name, kept.Email, ids.own && ids.now == id, id)
 		}
-		global := locales.IdentityUseGlobalNone()
-		if ids.global.Set() {
-			global = locales.IdentityUseGlobal(who(ids.global))
-		}
-		if m.Item(global).Radio(!ids.own).Chosen() {
-			a.later(func() { a.setRepoIdentity(git.Identity{}) })
-		}
-		m.Separator()
-		if m.Item(locales.IdentityManage()).Chosen() {
-			a.later(func() { a.settingsUI, a.settingsTab = true, settingsIdentity })
+		ui.Text(c, locales.RepoIdentityHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+		if ui.Button(c, locales.IdentityManage()).AlignSelf(ui.Start).Clicked() {
+			a.later(func() { a.repoSettingsUI, a.settingsUI, a.settingsTab = false, true, settingsIdentity })
 		}
 	})
+	if ids.err != "" {
+		ui.Text(c, ids.err).FontSize(fs(12)).TextColor(t.Danger).Selectable()
+	}
 }
 
 // identitySettings is the page of the preferences for who commits are

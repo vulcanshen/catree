@@ -47,21 +47,18 @@ func TestAModelWritesTheCommitMessage(t *testing.T) {
 	wantTexts(t, tt, locales.AiWrite())
 	wantTip(t, tt, locales.AiWrite(), locales.AiWriteTooltip("Gemini"))
 
-	// The settings of the repository are of what a model does in it, a
-	// page for each thing it writes: there is nothing to turn on, for a
-	// model is asked wherever somebody is chosen.
+	// The settings of the repository have a page for what a model does
+	// in it, after the one for who its commits are by: there is nothing
+	// to turn on, for a model is asked wherever somebody is chosen.
 	click(t, tt, locales.RepoSettingsButton())
 	tt.Frame()
-	wantTexts(t, tt, locales.RepoSettingsTitle(a.repo.Dir[strings.LastIndexByte(a.repo.Dir, '/')+1:]), locales.AiSends("Gemini"), locales.RepoAiLanguageApp(), locales.RepoTabCommit(), locales.RepoTabReview())
+	wantTexts(t, tt, locales.RepoSettingsTitle(a.repo.Dir[strings.LastIndexByte(a.repo.Dir, '/')+1:]), locales.RepoIdentityAbout())
 	if tt.HasText(locales.RepoCommitFormatHint()) {
-		t.Error("the page of commits shows before it is chosen")
+		t.Error("the page of the model shows before it is chosen")
 	}
-	click(t, tt, locales.RepoTabCommit())
+	a.repoSettingsTab = repoAI
 	tt.Frame()
-	wantTexts(t, tt, locales.RepoCommitFormat(), locales.RepoCommitFormatHint())
-	click(t, tt, locales.RepoTabReview())
-	tt.Frame()
-	wantTexts(t, tt, locales.RepoReviewRules())
+	wantTexts(t, tt, locales.AiSends("Gemini"), locales.RepoAiLanguageApp(), locales.RepoCommitFormat(), locales.RepoCommitFormatHint())
 	click(t, tt, locales.SettingsDone())
 	tt.Frame()
 	a.setRepo(settings.Repo{CommitFormat: "type(scope): summary"})

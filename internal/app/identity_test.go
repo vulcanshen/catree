@@ -36,14 +36,17 @@ func TestWhoCommitsAreByIsShownAndChosen(t *testing.T) {
 	tt.Frame()
 	wantTexts(t, tt, "Ada <ada@example.com>", locales.IdentityFromGlobal())
 
-	// For this repository: written in its own configuration.
+	// For this repository, in its settings, where the line leads:
+	// written in its own configuration.
 	if err := tt.Click(locales.IdentityLabel()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if err := tt.ChooseMenuItem("Ada Lovelace <ada@work.example>"); err != nil {
-		t.Fatalf("%v: the menu has %q", err, tt.Menu())
+	if !a.repoSettingsUI || a.repoSettingsTab != repoIdentity {
+		t.Fatal("the line does not lead to the settings of the repository")
 	}
+	wantTexts(t, tt, locales.RepoIdentityAbout(), locales.RepoIdentityDefault(), locales.RepoIdentityUsed(), "ada@work.example")
+	click(t, tt, locales.RepoIdentityChoose())
 	tt.Frame()
 	tt.Frame()
 	wantTexts(t, tt, "Ada Lovelace <ada@work.example>", locales.IdentityFromRepo())
@@ -53,22 +56,17 @@ func TestWhoCommitsAreByIsShownAndChosen(t *testing.T) {
 	if text, _ := os.ReadFile(global); strings.Contains(string(text), "work") {
 		t.Fatalf("the user's own was written:\n%s", text)
 	}
-	// And back to what the user's own says.
-	tt.Click(locales.IdentityLabel())
-	tt.Frame()
-	if err := tt.ChooseMenuItem(locales.IdentityUseGlobal("Ada <ada@example.com>")); err != nil {
-		t.Fatalf("%v: the menu has %q", err, tt.Menu())
-	}
+	// And back to what the user's own says: the one button left.
+	click(t, tt, locales.RepoIdentityChoose())
 	tt.Frame()
 	tt.Frame()
 	wantTexts(t, tt, "Ada <ada@example.com>", locales.IdentityFromGlobal())
+	if got := s.Git("config", "--local", "--default", "none", "user.email"); got != "none" {
+		t.Fatalf("the repository still says %q", got)
+	}
 
 	// The user's own: from the preferences, asked first.
-	tt.Click(locales.IdentityLabel())
-	tt.Frame()
-	if err := tt.ChooseMenuItem(locales.IdentityManage()); err != nil {
-		t.Fatal(err)
-	}
+	click(t, tt, locales.IdentityManage())
 	tt.Frame()
 	tt.Frame()
 	wantTexts(t, tt, locales.IdentityAbout(), locales.IdentityIsGlobal(), "ada@work.example")

@@ -8716,13 +8716,13 @@ func (msgs Messages) RepoSettingsButton() string {
 	return Catalog.Format(msgs.locale, "repoSettingsButton", nil)
 }
 
-// RepoSettingsTooltip says "How AI writes in this repository"
+// RepoSettingsTooltip says "Settings of this repository"
 // in the language the app shows.
 //
 // Tooltip of the Settings button of the toolbar.
 func RepoSettingsTooltip() string { return In(i18n.Locale()).RepoSettingsTooltip() }
 
-// RepoSettingsTooltip says "How AI writes in this repository"
+// RepoSettingsTooltip says "Settings of this repository"
 // in the language of msgs.
 //
 // Tooltip of the Settings button of the toolbar.
@@ -8730,14 +8730,14 @@ func (msgs Messages) RepoSettingsTooltip() string {
 	return Catalog.Format(msgs.locale, "repoSettingsTooltip", nil)
 }
 
-// RepoSettingsTitle says "AI settings of {name}"
+// RepoSettingsTitle says "Settings of {name}"
 // in the language the app shows.
 //
 // Title of the dialog of the settings of one repository. {name} is the name
 // of its folder.
 func RepoSettingsTitle(name string) string { return In(i18n.Locale()).RepoSettingsTitle(name) }
 
-// RepoSettingsTitle says "AI settings of {name}"
+// RepoSettingsTitle says "Settings of {name}"
 // in the language of msgs.
 //
 // Title of the dialog of the settings of one repository. {name} is the name
@@ -10536,34 +10536,6 @@ func (msgs Messages) RepoAiLanguageHint() string {
 	return Catalog.Format(msgs.locale, "repoAiLanguageHint", nil)
 }
 
-// RepoTabCommit says "Commit"
-// in the language the app shows.
-//
-// Tab of the AI settings of a repository: how AI writes commit messages.
-func RepoTabCommit() string { return In(i18n.Locale()).RepoTabCommit() }
-
-// RepoTabCommit says "Commit"
-// in the language of msgs.
-//
-// Tab of the AI settings of a repository: how AI writes commit messages.
-func (msgs Messages) RepoTabCommit() string {
-	return Catalog.Format(msgs.locale, "repoTabCommit", nil)
-}
-
-// RepoTabReview says "Review"
-// in the language the app shows.
-//
-// Tab of the AI settings of a repository: what AI checks when it reviews.
-func RepoTabReview() string { return In(i18n.Locale()).RepoTabReview() }
-
-// RepoTabReview says "Review"
-// in the language of msgs.
-//
-// Tab of the AI settings of a repository: what AI checks when it reviews.
-func (msgs Messages) RepoTabReview() string {
-	return Catalog.Format(msgs.locale, "repoTabReview", nil)
-}
-
 // BlameNoSpace says "Ignore whitespace"
 // in the language the app shows.
 //
@@ -10654,13 +10626,13 @@ func (msgs Messages) IdentityLabel() string {
 	return Catalog.Format(msgs.locale, "identityLabel", nil)
 }
 
-// IdentityTooltip says "The name and email this commit will carry. Click to use another for this repository."
+// IdentityTooltip says "The name and email this commit will carry. Click to change them in the settings of this repository."
 // in the language the app shows.
 //
 // Tooltip of the identity line over the Commit button.
 func IdentityTooltip() string { return In(i18n.Locale()).IdentityTooltip() }
 
-// IdentityTooltip says "The name and email this commit will carry. Click to use another for this repository."
+// IdentityTooltip says "The name and email this commit will carry. Click to change them in the settings of this repository."
 // in the language of msgs.
 //
 // Tooltip of the identity line over the Commit button.
@@ -10714,43 +10686,13 @@ func (msgs Messages) IdentityFromRepo() string {
 	return Catalog.Format(msgs.locale, "identityFromRepo", nil)
 }
 
-// IdentityUseGlobal says "The default: {who}"
-// in the language the app shows.
-//
-// Menu item: stop using a name and email of its own for this repository.
-// {who} is the global name and email.
-func IdentityUseGlobal(who string) string { return In(i18n.Locale()).IdentityUseGlobal(who) }
-
-// IdentityUseGlobal says "The default: {who}"
-// in the language of msgs.
-//
-// Menu item: stop using a name and email of its own for this repository.
-// {who} is the global name and email.
-func (msgs Messages) IdentityUseGlobal(who string) string {
-	return Catalog.Format(msgs.locale, "identityUseGlobal", map[string]any{"who": who})
-}
-
-// IdentityUseGlobalNone says "The default (not set yet)"
-// in the language the app shows.
-//
-// Same as identityUseGlobal, when there is no global name and email.
-func IdentityUseGlobalNone() string { return In(i18n.Locale()).IdentityUseGlobalNone() }
-
-// IdentityUseGlobalNone says "The default (not set yet)"
-// in the language of msgs.
-//
-// Same as identityUseGlobal, when there is no global name and email.
-func (msgs Messages) IdentityUseGlobalNone() string {
-	return Catalog.Format(msgs.locale, "identityUseGlobalNone", nil)
-}
-
-// IdentityManage says "Manage identities…"
+// IdentityManage says "Manage identities in Preferences…"
 // in the language the app shows.
 //
 // Menu item that opens the Identity tab of Preferences.
 func IdentityManage() string { return In(i18n.Locale()).IdentityManage() }
 
-// IdentityManage says "Manage identities…"
+// IdentityManage says "Manage identities in Preferences…"
 // in the language of msgs.
 //
 // Menu item that opens the Identity tab of Preferences.
@@ -10970,13 +10912,13 @@ func (msgs Messages) IdentityAddButton() string {
 	return Catalog.Format(msgs.locale, "identityAddButton", nil)
 }
 
-// IdentityAddHint says "Adding one changes nothing in git. Choose it for a repository from the line over the Commit button."
+// IdentityAddHint says "Adding one changes nothing in git. Choose it for a repository in the settings of that repository."
 // in the language the app shows.
 //
 // Under the fields that add an identity.
 func IdentityAddHint() string { return In(i18n.Locale()).IdentityAddHint() }
 
-// IdentityAddHint says "Adding one changes nothing in git. Choose it for a repository from the line over the Commit button."
+// IdentityAddHint says "Adding one changes nothing in git. Choose it for a repository in the settings of that repository."
 // in the language of msgs.
 //
 // Under the fields that add an identity.
@@ -11070,4 +11012,108 @@ func IdentityAskConfirm() string { return In(i18n.Locale()).IdentityAskConfirm()
 // Confirm button of the dialog that writes the global git name and email.
 func (msgs Messages) IdentityAskConfirm() string {
 	return Catalog.Format(msgs.locale, "identityAskConfirm", nil)
+}
+
+// RepoIdentityAbout says "Who the commits of this repository are by. Written to this repository's own git configuration, and nowhere else."
+// in the language the app shows.
+//
+// At the top of the Identity tab of a repository's settings.
+func RepoIdentityAbout() string { return In(i18n.Locale()).RepoIdentityAbout() }
+
+// RepoIdentityAbout says "Who the commits of this repository are by. Written to this repository's own git configuration, and nowhere else."
+// in the language of msgs.
+//
+// At the top of the Identity tab of a repository's settings.
+func (msgs Messages) RepoIdentityAbout() string {
+	return Catalog.Format(msgs.locale, "repoIdentityAbout", nil)
+}
+
+// RepoIdentityNow says "Now"
+// in the language the app shows.
+//
+// Name of a setting: the name and email commits of this repository carry
+// now.
+func RepoIdentityNow() string { return In(i18n.Locale()).RepoIdentityNow() }
+
+// RepoIdentityNow says "Now"
+// in the language of msgs.
+//
+// Name of a setting: the name and email commits of this repository carry
+// now.
+func (msgs Messages) RepoIdentityNow() string {
+	return Catalog.Format(msgs.locale, "repoIdentityNow", nil)
+}
+
+// RepoIdentityUse says "Use"
+// in the language the app shows.
+//
+// Name of a setting: the list to choose this repository's identity from.
+func RepoIdentityUse() string { return In(i18n.Locale()).RepoIdentityUse() }
+
+// RepoIdentityUse says "Use"
+// in the language of msgs.
+//
+// Name of a setting: the list to choose this repository's identity from.
+func (msgs Messages) RepoIdentityUse() string {
+	return Catalog.Format(msgs.locale, "repoIdentityUse", nil)
+}
+
+// RepoIdentityDefault says "The default"
+// in the language the app shows.
+//
+// First choice of a repository's identity: use the global git name and
+// email, shown under it.
+func RepoIdentityDefault() string { return In(i18n.Locale()).RepoIdentityDefault() }
+
+// RepoIdentityDefault says "The default"
+// in the language of msgs.
+//
+// First choice of a repository's identity: use the global git name and
+// email, shown under it.
+func (msgs Messages) RepoIdentityDefault() string {
+	return Catalog.Format(msgs.locale, "repoIdentityDefault", nil)
+}
+
+// RepoIdentityUsed says "In use"
+// in the language the app shows.
+//
+// Marks the identity this repository uses.
+func RepoIdentityUsed() string { return In(i18n.Locale()).RepoIdentityUsed() }
+
+// RepoIdentityUsed says "In use"
+// in the language of msgs.
+//
+// Marks the identity this repository uses.
+func (msgs Messages) RepoIdentityUsed() string {
+	return Catalog.Format(msgs.locale, "repoIdentityUsed", nil)
+}
+
+// RepoIdentityChoose says "Use this"
+// in the language the app shows.
+//
+// Button on an identity in a repository's settings: use it for this
+// repository.
+func RepoIdentityChoose() string { return In(i18n.Locale()).RepoIdentityChoose() }
+
+// RepoIdentityChoose says "Use this"
+// in the language of msgs.
+//
+// Button on an identity in a repository's settings: use it for this
+// repository.
+func (msgs Messages) RepoIdentityChoose() string {
+	return Catalog.Format(msgs.locale, "repoIdentityChoose", nil)
+}
+
+// RepoIdentityHint says "The default is the one of this computer. The others are those you keep in Preferences."
+// in the language the app shows.
+//
+// Under the list of identities in a repository's settings.
+func RepoIdentityHint() string { return In(i18n.Locale()).RepoIdentityHint() }
+
+// RepoIdentityHint says "The default is the one of this computer. The others are those you keep in Preferences."
+// in the language of msgs.
+//
+// Under the list of identities in a repository's settings.
+func (msgs Messages) RepoIdentityHint() string {
+	return Catalog.Format(msgs.locale, "repoIdentityHint", nil)
 }

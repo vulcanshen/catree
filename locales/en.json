@@ -2618,11 +2618,11 @@
   "@repoSettingsButton": {
     "description": "Button of the toolbar: opens the settings of the repository shown, as opposed to the preferences of the whole app."
   },
-  "repoSettingsTooltip": "How AI writes in this repository",
+  "repoSettingsTooltip": "Settings of this repository",
   "@repoSettingsTooltip": {
     "description": "Tooltip of the Settings button of the toolbar."
   },
-  "repoSettingsTitle": "AI settings of {name}",
+  "repoSettingsTitle": "Settings of {name}",
   "@repoSettingsTitle": {
     "description": "Title of the dialog of the settings of one repository. {name} is the name of its folder."
   },
@@ -3090,14 +3090,6 @@
   "@repoAiLanguageHint": {
     "description": "Under the language setting of a repository."
   },
-  "repoTabCommit": "Commit",
-  "@repoTabCommit": {
-    "description": "Tab of the AI settings of a repository: how AI writes commit messages."
-  },
-  "repoTabReview": "Review",
-  "@repoTabReview": {
-    "description": "Tab of the AI settings of a repository: what AI checks when it reviews."
-  },
   "blameNoSpace": "Ignore whitespace",
   "@blameNoSpace": {
     "description": "Checkbox of the blame screen: a commit that only changed spaces or indentation in a line does not count as having written it."
@@ -3122,7 +3114,7 @@
   "@identityLabel": {
     "description": "Accessible name of the line over the Commit button that shows the name and email the commit will carry."
   },
-  "identityTooltip": "The name and email this commit will carry. Click to use another for this repository.",
+  "identityTooltip": "The name and email this commit will carry. Click to change them in the settings of this repository.",
   "@identityTooltip": {
     "description": "Tooltip of the identity line over the Commit button."
   },
@@ -3138,15 +3130,7 @@
   "@identityFromRepo": {
     "description": "Small note after the name and email over the Commit button: they are set for this repository alone."
   },
-  "identityUseGlobal": "The default: {who}",
-  "@identityUseGlobal": {
-    "description": "Menu item: stop using a name and email of its own for this repository. {who} is the global name and email."
-  },
-  "identityUseGlobalNone": "The default (not set yet)",
-  "@identityUseGlobalNone": {
-    "description": "Same as identityUseGlobal, when there is no global name and email."
-  },
-  "identityManage": "Manage identities…",
+  "identityManage": "Manage identities in Preferences…",
   "@identityManage": {
     "description": "Menu item that opens the Identity tab of Preferences."
   },
@@ -3210,7 +3194,7 @@
   "@identityAddButton": {
     "description": "Button that adds the typed name and email to the list of identities."
   },
-  "identityAddHint": "Adding one changes nothing in git. Choose it for a repository from the line over the Commit button.",
+  "identityAddHint": "Adding one changes nothing in git. Choose it for a repository in the settings of that repository.",
   "@identityAddHint": {
     "description": "Under the fields that add an identity."
   },
@@ -3237,5 +3221,33 @@
   "identityAskConfirm": "Make default",
   "@identityAskConfirm": {
     "description": "Confirm button of the dialog that writes the global git name and email."
+  },
+  "repoIdentityAbout": "Who the commits of this repository are by. Written to this repository's own git configuration, and nowhere else.",
+  "@repoIdentityAbout": {
+    "description": "At the top of the Identity tab of a repository's settings."
+  },
+  "repoIdentityNow": "Now",
+  "@repoIdentityNow": {
+    "description": "Name of a setting: the name and email commits of this repository carry now."
+  },
+  "repoIdentityUse": "Use",
+  "@repoIdentityUse": {
+    "description": "Name of a setting: the list to choose this repository's identity from."
+  },
+  "repoIdentityDefault": "The default",
+  "@repoIdentityDefault": {
+    "description": "First choice of a repository's identity: use the global git name and email, shown under it."
+  },
+  "repoIdentityUsed": "In use",
+  "@repoIdentityUsed": {
+    "description": "Marks the identity this repository uses."
+  },
+  "repoIdentityChoose": "Use this",
+  "@repoIdentityChoose": {
+    "description": "Button on an identity in a repository's settings: use it for this repository."
+  },
+  "repoIdentityHint": "The default is the one of this computer. The others are those you keep in Preferences.",
+  "@repoIdentityHint": {
+    "description": "Under the list of identities in a repository's settings."
   }
 }
