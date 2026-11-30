@@ -832,7 +832,7 @@ func TestARequestInTheApp(t *testing.T) {
 	v.at = &lineAt{path: "remote.txt", line: 1}
 	v.lineIn = newWriter("")
 	tt.Frame()
-	wantTexts(t, tt, locales.ReviewAddToReview(), locales.ReviewSuggest())
+	wantTexts(t, tt, locales.ReviewAddToReview(), locales.ReviewCommentNow(), locales.ReviewSuggest())
 	// The line as it is, in the block the host reads as a change.
 	click(t, tt, locales.ReviewSuggest())
 	tt.Frame()
@@ -911,7 +911,12 @@ func TestARequestInTheApp(t *testing.T) {
 	tt.Frame()
 	v.lineIn.set("Make it longer.")
 	tt.Frame()
-	click(t, tt, locales.ReviewAddToReview())
+	// Something kept, nothing there sends at once: one press must not
+	// send a part of a review.
+	if tt.HasText(locales.ReviewCommentNow()) || tt.HasText(locales.ReviewAddToReview()) {
+		t.Error("what is kept can be sent at once from where it is written again")
+	}
+	click(t, tt, locales.ReviewDraftSave())
 	tt.Frame()
 	if len(v.drafts) != 1 || v.drafts[0].ai || v.drafts[0].body != "Make it longer." || v.at != nil {
 		t.Fatalf("written again: %+v", v.drafts)

@@ -358,17 +358,33 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 					ui.Text(c, v.lineErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(2)
 				}
 				ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-					if v.lineBusy {
-						busyButton(c, "line-sending", locales.ReviewSending())
-					} else if unless(c, ui.PrimaryButton(c, locales.ReviewComment()), why(strings.TrimSpace(v.lineIn.text()) == "", locales.OffEmpty())).Clicked() {
-						a.later(func() { a.sayOnLine(v) })
-					}
-					// Kept to be sent with the others, when it starts a talk
-					// of its own: an answer goes where it answers, at once.
-					if key == "write" && a.Accounts.Review != nil {
-						if unless(c, ui.Button(c, locales.ReviewAddToReview()).Tooltip(locales.ReviewAddToReviewTooltip()),
-							either(why(strings.TrimSpace(v.lineIn.text()) == "", locales.OffEmpty()), why(v.lineBusy, locales.OffBusy()))).Clicked() {
+					// What starts a talk of its own is kept to be sent with
+					// the others, or sent at once: kept first, for what is
+					// sent cannot be taken back. Once something is kept, or
+					// when it is something kept written again, it is kept
+					// and no more: one press must not send a part of a
+					// review. An answer goes where it answers, at once.
+					empty := why(strings.TrimSpace(v.lineIn.text()) == "", locales.OffEmpty())
+					keeps := key == "write" && a.Accounts.Review != nil
+					if keeps {
+						keep := locales.ReviewAddToReview()
+						if v.at.draft > 0 {
+							keep = locales.ReviewDraftSave()
+						}
+						if unless(c, ui.PrimaryButton(c, keep).Tooltip(locales.ReviewAddToReviewTooltip()), either(empty, why(v.lineBusy, locales.OffBusy()))).Clicked() {
 							a.later(func() { a.keepOnLine(v) })
+						}
+					}
+					switch {
+					case v.lineBusy:
+						busyButton(c, "line-sending", locales.ReviewSending())
+					case !keeps:
+						if unless(c, ui.PrimaryButton(c, locales.ReviewComment()), empty).Clicked() {
+							a.later(func() { a.sayOnLine(v) })
+						}
+					case len(v.drafts) == 0:
+						if unless(c, ui.Button(c, locales.ReviewCommentNow()).Tooltip(locales.ReviewCommentNowTooltip()), empty).Clicked() {
+							a.later(func() { a.sayOnLine(v) })
 						}
 					}
 					if unless(c, ui.Button(c, locales.DialogCancel()), why(v.lineBusy, locales.OffBusy())).Clicked() {

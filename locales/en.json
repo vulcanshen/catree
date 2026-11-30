@@ -2801,5 +2801,17 @@
   "syncNameClash": "There is already a branch named {other}, so there cannot be one named {branch}: git does not allow a branch name to continue another with a slash. Rename one of them.",
   "@syncNameClash": {
     "description": "Error when a branch cannot be created or pushed because another branch's name is its prefix up to a slash. {other} is the existing branch, {branch} the one refused."
+  },
+  "reviewCommentNow": "Comment now",
+  "@reviewCommentNow": {
+    "description": "Button under a new comment on a line of a diff: posts it right away, instead of keeping it for a review."
+  },
+  "reviewCommentNowTooltip": "Posts this comment right away, on its own. It cannot be taken back.",
+  "@reviewCommentNowTooltip": {
+    "description": "Tooltip of the Comment now button."
+  },
+  "reviewDraftSave": "Save",
+  "@reviewDraftSave": {
+    "description": "Button under a pending review comment being edited: keeps the new text, still unsent."
   }
 }

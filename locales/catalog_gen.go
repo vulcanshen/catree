@@ -9431,3 +9431,49 @@ func SyncNameClash(other string, branch string) string {
 func (msgs Messages) SyncNameClash(other string, branch string) string {
 	return Catalog.Format(msgs.locale, "syncNameClash", map[string]any{"other": other, "branch": branch})
 }
+
+// ReviewCommentNow says "Comment now"
+// in the language the app shows.
+//
+// Button under a new comment on a line of a diff: posts it right away,
+// instead of keeping it for a review.
+func ReviewCommentNow() string { return In(i18n.Locale()).ReviewCommentNow() }
+
+// ReviewCommentNow says "Comment now"
+// in the language of msgs.
+//
+// Button under a new comment on a line of a diff: posts it right away,
+// instead of keeping it for a review.
+func (msgs Messages) ReviewCommentNow() string {
+	return Catalog.Format(msgs.locale, "reviewCommentNow", nil)
+}
+
+// ReviewCommentNowTooltip says "Posts this comment right away, on its own. It cannot be taken back."
+// in the language the app shows.
+//
+// Tooltip of the Comment now button.
+func ReviewCommentNowTooltip() string { return In(i18n.Locale()).ReviewCommentNowTooltip() }
+
+// ReviewCommentNowTooltip says "Posts this comment right away, on its own. It cannot be taken back."
+// in the language of msgs.
+//
+// Tooltip of the Comment now button.
+func (msgs Messages) ReviewCommentNowTooltip() string {
+	return Catalog.Format(msgs.locale, "reviewCommentNowTooltip", nil)
+}
+
+// ReviewDraftSave says "Save"
+// in the language the app shows.
+//
+// Button under a pending review comment being edited: keeps the new text,
+// still unsent.
+func ReviewDraftSave() string { return In(i18n.Locale()).ReviewDraftSave() }
+
+// ReviewDraftSave says "Save"
+// in the language of msgs.
+//
+// Button under a pending review comment being edited: keeps the new text,
+// still unsent.
+func (msgs Messages) ReviewDraftSave() string {
+	return Catalog.Format(msgs.locale, "reviewDraftSave", nil)
+}
