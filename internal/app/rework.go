@@ -172,17 +172,26 @@ func reworkLabels() []string {
 
 func (a *App) reworkView(c *ui.Context) {
 	d := &a.reworking
-	ui.Modal(c, &d.open, func() {
+	// As high as its commits, and higher by the rest of each message
+	// being changed. A dialog is in the middle of the window, and one
+	// that grew would move up under the pointer: it is put lower by half
+	// of what it grew, so that its top stays and it grows downwards.
+	bodies := 0
+	for _, row := range d.rows {
+		if row.action == git.Reword && row.known {
+			bodies++
+		}
+	}
+	base := min(float32(len(d.rows))*fs(40), fs(360))
+	high := min(base+float32(bodies)*fs(74), fs(440))
+	dialog := ui.Modal(c, &d.open, func() {
 		t := c.Theme()
 		labels := reworkLabels()
 		problem := d.problem()
 		ui.Column(c).Gap(10).Width(fs(680)).Children(func() {
 			ui.Text(c, locales.ReworkTitle(len(d.rows))).FontSize(fs(15)).Bold()
 			ui.Text(c, locales.ReworkAbout()).FontSize(fs(12)).TextColor(t.TextMuted)
-			// As high as its rows and the rest of one message, whatever is
-			// chosen for them: a dialog that grew as a row is given a
-			// message to change would move, all of it, under the pointer.
-			ui.Scroll(c).Height(min(float32(len(d.rows))*fs(40)+fs(80), fs(360))).FillWidth().Children(func() {
+			ui.Scroll(c).Height(high).FillWidth().Children(func() {
 				ui.Column(c).Gap(2).FillWidth().Children(func() {
 					for i := range d.rows {
 						a.reworkRow(c, d, i, labels)
@@ -216,6 +225,7 @@ func (a *App) reworkView(c *ui.Context) {
 			})
 		})
 	})
+	dialog.Translate(0, (high-base)/2)
 	a.joinedGotView(c, d)
 }
 
