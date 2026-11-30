@@ -2825,5 +2825,49 @@
   "reviewSuggestsRemoving": "Suggests removing these lines.",
   "@reviewSuggestsRemoving": {
     "description": "Shown in a suggested change box when the suggestion is empty and the current lines cannot be shown."
+  },
+  "aiConflict": "Suggest with AI",
+  "@aiConflict": {
+    "description": "Button under a merge conflict: asks AI for lines that resolve it."
+  },
+  "aiConflictTooltip": "Asks for a way to combine the two sides, which you can use or dismiss. The two sides of this conflict and the lines around it are sent to {name}.",
+  "@aiConflictTooltip": {
+    "description": "Tooltip of the Suggest with AI button under a conflict. {name} is the service, such as Gemini."
+  },
+  "aiConflictTooltipLocal": "Asks for a way to combine the two sides, which you can use or dismiss. Nothing leaves this computer.",
+  "@aiConflictTooltipLocal": {
+    "description": "Tooltip of the Suggest with AI button under a conflict when the model runs on the user's computer."
+  },
+  "aiConflictAsking": "Reading this conflict…",
+  "@aiConflictAsking": {
+    "description": "Shown under a conflict while AI is asked how to resolve it."
+  },
+  "aiConflictGot": "Suggested by AI",
+  "@aiConflictGot": {
+    "description": "Title of the box under a conflict that shows the resolution AI suggests."
+  },
+  "aiConflictTake": "Use this",
+  "@aiConflictTake": {
+    "description": "Button in the AI suggestion box under a conflict: takes the suggested lines as the resolution, still editable."
+  },
+  "aiConflictTakeTooltip": "Puts these lines in place of the conflict, where you can still edit them. The file is not written until you save.",
+  "@aiConflictTakeTooltip": {
+    "description": "Tooltip of the Use this button of an AI suggestion for a conflict."
+  },
+  "aiConflictLeave": "Dismiss",
+  "@aiConflictLeave": {
+    "description": "Button in the AI suggestion box under a conflict: discards the suggestion."
+  },
+  "aiConflictNothing": "AI suggests keeping neither side: these lines would be removed.",
+  "@aiConflictNothing": {
+    "description": "Shown in the AI suggestion box when the suggested resolution is empty."
+  },
+  "aiConflictUnreadable": "The answer could not be read as a resolution. Try again, or choose another model.",
+  "@aiConflictUnreadable": {
+    "description": "Error shown when AI's answer for a conflict was not in the expected form."
+  },
+  "aiConflictTooLong": "This conflict is too long to send.",
+  "@aiConflictTooLong": {
+    "description": "Error shown when a conflict is too large to ask AI about."
   }
 }

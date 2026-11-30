@@ -9525,3 +9525,165 @@ func ReviewSuggestsRemoving() string { return In(i18n.Locale()).ReviewSuggestsRe
 func (msgs Messages) ReviewSuggestsRemoving() string {
 	return Catalog.Format(msgs.locale, "reviewSuggestsRemoving", nil)
 }
+
+// AiConflict says "Suggest with AI"
+// in the language the app shows.
+//
+// Button under a merge conflict: asks AI for lines that resolve it.
+func AiConflict() string { return In(i18n.Locale()).AiConflict() }
+
+// AiConflict says "Suggest with AI"
+// in the language of msgs.
+//
+// Button under a merge conflict: asks AI for lines that resolve it.
+func (msgs Messages) AiConflict() string {
+	return Catalog.Format(msgs.locale, "aiConflict", nil)
+}
+
+// AiConflictTooltip says "Asks for a way to combine the two sides, which you can use or dismiss. The two sides of this conflict and the lines a…"
+// in the language the app shows.
+//
+// Tooltip of the Suggest with AI button under a conflict. {name} is the
+// service, such as Gemini.
+func AiConflictTooltip(name string) string { return In(i18n.Locale()).AiConflictTooltip(name) }
+
+// AiConflictTooltip says "Asks for a way to combine the two sides, which you can use or dismiss. The two sides of this conflict and the lines a…"
+// in the language of msgs.
+//
+// Tooltip of the Suggest with AI button under a conflict. {name} is the
+// service, such as Gemini.
+func (msgs Messages) AiConflictTooltip(name string) string {
+	return Catalog.Format(msgs.locale, "aiConflictTooltip", map[string]any{"name": name})
+}
+
+// AiConflictTooltipLocal says "Asks for a way to combine the two sides, which you can use or dismiss. Nothing leaves this computer."
+// in the language the app shows.
+//
+// Tooltip of the Suggest with AI button under a conflict when the model
+// runs on the user's computer.
+func AiConflictTooltipLocal() string { return In(i18n.Locale()).AiConflictTooltipLocal() }
+
+// AiConflictTooltipLocal says "Asks for a way to combine the two sides, which you can use or dismiss. Nothing leaves this computer."
+// in the language of msgs.
+//
+// Tooltip of the Suggest with AI button under a conflict when the model
+// runs on the user's computer.
+func (msgs Messages) AiConflictTooltipLocal() string {
+	return Catalog.Format(msgs.locale, "aiConflictTooltipLocal", nil)
+}
+
+// AiConflictAsking says "Reading this conflict…"
+// in the language the app shows.
+//
+// Shown under a conflict while AI is asked how to resolve it.
+func AiConflictAsking() string { return In(i18n.Locale()).AiConflictAsking() }
+
+// AiConflictAsking says "Reading this conflict…"
+// in the language of msgs.
+//
+// Shown under a conflict while AI is asked how to resolve it.
+func (msgs Messages) AiConflictAsking() string {
+	return Catalog.Format(msgs.locale, "aiConflictAsking", nil)
+}
+
+// AiConflictGot says "Suggested by AI"
+// in the language the app shows.
+//
+// Title of the box under a conflict that shows the resolution AI suggests.
+func AiConflictGot() string { return In(i18n.Locale()).AiConflictGot() }
+
+// AiConflictGot says "Suggested by AI"
+// in the language of msgs.
+//
+// Title of the box under a conflict that shows the resolution AI suggests.
+func (msgs Messages) AiConflictGot() string {
+	return Catalog.Format(msgs.locale, "aiConflictGot", nil)
+}
+
+// AiConflictTake says "Use this"
+// in the language the app shows.
+//
+// Button in the AI suggestion box under a conflict: takes the suggested
+// lines as the resolution, still editable.
+func AiConflictTake() string { return In(i18n.Locale()).AiConflictTake() }
+
+// AiConflictTake says "Use this"
+// in the language of msgs.
+//
+// Button in the AI suggestion box under a conflict: takes the suggested
+// lines as the resolution, still editable.
+func (msgs Messages) AiConflictTake() string {
+	return Catalog.Format(msgs.locale, "aiConflictTake", nil)
+}
+
+// AiConflictTakeTooltip says "Puts these lines in place of the conflict, where you can still edit them. The file is not written until you save."
+// in the language the app shows.
+//
+// Tooltip of the Use this button of an AI suggestion for a conflict.
+func AiConflictTakeTooltip() string { return In(i18n.Locale()).AiConflictTakeTooltip() }
+
+// AiConflictTakeTooltip says "Puts these lines in place of the conflict, where you can still edit them. The file is not written until you save."
+// in the language of msgs.
+//
+// Tooltip of the Use this button of an AI suggestion for a conflict.
+func (msgs Messages) AiConflictTakeTooltip() string {
+	return Catalog.Format(msgs.locale, "aiConflictTakeTooltip", nil)
+}
+
+// AiConflictLeave says "Dismiss"
+// in the language the app shows.
+//
+// Button in the AI suggestion box under a conflict: discards the
+// suggestion.
+func AiConflictLeave() string { return In(i18n.Locale()).AiConflictLeave() }
+
+// AiConflictLeave says "Dismiss"
+// in the language of msgs.
+//
+// Button in the AI suggestion box under a conflict: discards the
+// suggestion.
+func (msgs Messages) AiConflictLeave() string {
+	return Catalog.Format(msgs.locale, "aiConflictLeave", nil)
+}
+
+// AiConflictNothing says "AI suggests keeping neither side: these lines would be removed."
+// in the language the app shows.
+//
+// Shown in the AI suggestion box when the suggested resolution is empty.
+func AiConflictNothing() string { return In(i18n.Locale()).AiConflictNothing() }
+
+// AiConflictNothing says "AI suggests keeping neither side: these lines would be removed."
+// in the language of msgs.
+//
+// Shown in the AI suggestion box when the suggested resolution is empty.
+func (msgs Messages) AiConflictNothing() string {
+	return Catalog.Format(msgs.locale, "aiConflictNothing", nil)
+}
+
+// AiConflictUnreadable says "The answer could not be read as a resolution. Try again, or choose another model."
+// in the language the app shows.
+//
+// Error shown when AI's answer for a conflict was not in the expected form.
+func AiConflictUnreadable() string { return In(i18n.Locale()).AiConflictUnreadable() }
+
+// AiConflictUnreadable says "The answer could not be read as a resolution. Try again, or choose another model."
+// in the language of msgs.
+//
+// Error shown when AI's answer for a conflict was not in the expected form.
+func (msgs Messages) AiConflictUnreadable() string {
+	return Catalog.Format(msgs.locale, "aiConflictUnreadable", nil)
+}
+
+// AiConflictTooLong says "This conflict is too long to send."
+// in the language the app shows.
+//
+// Error shown when a conflict is too large to ask AI about.
+func AiConflictTooLong() string { return In(i18n.Locale()).AiConflictTooLong() }
+
+// AiConflictTooLong says "This conflict is too long to send."
+// in the language of msgs.
+//
+// Error shown when a conflict is too large to ask AI about.
+func (msgs Messages) AiConflictTooLong() string {
+	return Catalog.Format(msgs.locale, "aiConflictTooLong", nil)
+}

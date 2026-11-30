@@ -21,6 +21,8 @@ type resolving struct {
 	// set for it.
 	typed  []string
 	typing []bool
+	// What a model was asked of each conflict, in order.
+	ai []conflictAI
 }
 
 func (r *resolving) picked() int {
@@ -80,7 +82,7 @@ func (a *App) openConflict(e git.StatusEntry) {
 					n++
 				}
 			}
-			a.resolve = &resolving{path: e.Path, blocks: blocks, picks: make([]conflict.Pick, n), typed: make([]string, n), typing: make([]bool, n)}
+			a.resolve = &resolving{path: e.Path, blocks: blocks, picks: make([]conflict.Pick, n), typed: make([]string, n), typing: make([]bool, n), ai: make([]conflictAI, n)}
 		})
 	})
 }
@@ -200,8 +202,10 @@ func (a *App) conflictBlock(c *ui.Context, b conflict.Block, r *resolving, n int
 				r.typed[n] = strings.TrimSuffix(conflict.Resolve([]conflict.Block{b}, []conflict.Pick{from}), "\n")
 				r.typing[n] = true
 			}
+			a.conflictFromAIButton(c, r, n)
 			ui.Spacer(c)
 		})
+		a.conflictFromAI(c, r, n)
 		if typing {
 			ui.Text(c, locales.ConflictTyped()).FontSize(fs(11)).Bold().TextColor(t.Warning)
 			lines := strings.Count(r.typed[n], "\n") + 1

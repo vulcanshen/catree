@@ -629,5 +629,16 @@
   "reviewDraftSave": "儲存",
   "reviewSuggested": "建議修改",
   "reviewSuggestsNothing": "現在這幾行已經跟建議的一樣了。",
-  "reviewSuggestsRemoving": "建議把這幾行拿掉。"
+  "reviewSuggestsRemoving": "建議把這幾行拿掉。",
+  "aiConflict": "請 AI 建議",
+  "aiConflictTooltip": "請 AI 提一個把兩邊合起來的寫法，要不要用由你決定。這處衝突兩邊的內容和前後幾行會送給 {name}。",
+  "aiConflictTooltipLocal": "請 AI 提一個把兩邊合起來的寫法，要不要用由你決定。不會有任何東西離開這台電腦。",
+  "aiConflictAsking": "正在看這處衝突…",
+  "aiConflictGot": "AI 建議",
+  "aiConflictTake": "採用",
+  "aiConflictTakeTooltip": "把這幾行放到衝突的位置，之後還可以再改。你按存檔之前，檔案不會被寫入。",
+  "aiConflictLeave": "不要",
+  "aiConflictNothing": "AI 建議兩邊都不留，這幾行整段拿掉。",
+  "aiConflictUnreadable": "AI 回的內容讀不出解法。再試一次，或換一個模型。",
+  "aiConflictTooLong": "這處衝突太長，沒辦法送出。"
 }
