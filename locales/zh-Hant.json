@@ -697,5 +697,9 @@
   "repoAiLanguageApp": "跟偏好設定一樣",
   "repoAiLanguageHint": "只有這個 repo 要用不一樣的語言時才改，例如公司的 repo 規定用英文，你自己的 repo 用中文。",
   "repoTabCommit": "Commit",
-  "repoTabReview": "Review"
+  "repoTabReview": "Review",
+  "blameNoSpace": "忽略空白",
+  "blameNoSpaceTooltip": "只改了縮排或空白的 commit，不算是寫這一行的人",
+  "blameMoved": "追蹤搬移",
+  "blameMovedTooltip": "整段搬移或複製來的程式碼（同一個檔案內，或同一個 commit 從別的檔搬來），會算在最初寫它的 commit 上。大檔案會比較慢。"
 }

@@ -10563,3 +10563,63 @@ func RepoTabReview() string { return In(i18n.Locale()).RepoTabReview() }
 func (msgs Messages) RepoTabReview() string {
 	return Catalog.Format(msgs.locale, "repoTabReview", nil)
 }
+
+// BlameNoSpace says "Ignore whitespace"
+// in the language the app shows.
+//
+// Checkbox of the blame screen: a commit that only changed spaces or
+// indentation in a line does not count as having written it.
+func BlameNoSpace() string { return In(i18n.Locale()).BlameNoSpace() }
+
+// BlameNoSpace says "Ignore whitespace"
+// in the language of msgs.
+//
+// Checkbox of the blame screen: a commit that only changed spaces or
+// indentation in a line does not count as having written it.
+func (msgs Messages) BlameNoSpace() string {
+	return Catalog.Format(msgs.locale, "blameNoSpace", nil)
+}
+
+// BlameNoSpaceTooltip says "A commit that only changed the indentation or spacing of a line is not shown as having written it"
+// in the language the app shows.
+//
+// Tooltip of the Ignore whitespace checkbox of the blame screen.
+func BlameNoSpaceTooltip() string { return In(i18n.Locale()).BlameNoSpaceTooltip() }
+
+// BlameNoSpaceTooltip says "A commit that only changed the indentation or spacing of a line is not shown as having written it"
+// in the language of msgs.
+//
+// Tooltip of the Ignore whitespace checkbox of the blame screen.
+func (msgs Messages) BlameNoSpaceTooltip() string {
+	return Catalog.Format(msgs.locale, "blameNoSpaceTooltip", nil)
+}
+
+// BlameMoved says "Follow moved lines"
+// in the language the app shows.
+//
+// Checkbox of the blame screen: lines moved or copied from elsewhere are
+// attributed to the commit that first wrote them.
+func BlameMoved() string { return In(i18n.Locale()).BlameMoved() }
+
+// BlameMoved says "Follow moved lines"
+// in the language of msgs.
+//
+// Checkbox of the blame screen: lines moved or copied from elsewhere are
+// attributed to the commit that first wrote them.
+func (msgs Messages) BlameMoved() string {
+	return Catalog.Format(msgs.locale, "blameMoved", nil)
+}
+
+// BlameMovedTooltip says "Lines moved or copied, within the file or from another file in the same commit, are shown under the commit that first…"
+// in the language the app shows.
+//
+// Tooltip of the Follow moved lines checkbox of the blame screen.
+func BlameMovedTooltip() string { return In(i18n.Locale()).BlameMovedTooltip() }
+
+// BlameMovedTooltip says "Lines moved or copied, within the file or from another file in the same commit, are shown under the commit that first…"
+// in the language of msgs.
+//
+// Tooltip of the Follow moved lines checkbox of the blame screen.
+func (msgs Messages) BlameMovedTooltip() string {
+	return Catalog.Format(msgs.locale, "blameMovedTooltip", nil)
+}

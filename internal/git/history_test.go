@@ -3,6 +3,7 @@ package git_test
 import (
 	"testing"
 
+	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 )
 
@@ -44,7 +45,7 @@ func TestBlame(t *testing.T) {
 	s := gittest.Sample(t)
 	added := s.Commit("Add a fourth", "NOTES.txt", "one\ntwo\nthree\nfour\n")
 	r := open(t, s.Dir)
-	lines, err := r.Blame("", "NOTES.txt")
+	lines, err := r.Blame("", "NOTES.txt", git.BlameOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +64,7 @@ func TestBlame(t *testing.T) {
 
 	// A line of the work tree has no commit yet.
 	s.Write("NOTES.txt", "one\ntwo\nthree\nfour\nfive\n")
-	lines, err = r.Blame("", "NOTES.txt")
+	lines, err = r.Blame("", "NOTES.txt", git.BlameOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +73,7 @@ func TestBlame(t *testing.T) {
 	}
 
 	// As it was at a commit.
-	if lines, err = r.Blame("v1", "notes.txt"); err != nil || len(lines) != 3 {
+	if lines, err = r.Blame("v1", "notes.txt", git.BlameOptions{}); err != nil || len(lines) != 3 {
 		t.Errorf("%d lines at v1, %v", len(lines), err)
 	}
 }

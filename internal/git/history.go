@@ -73,10 +73,24 @@ type BlameLine struct {
 	Path, Prev, PrevPath string
 }
 
+// How a blame reads who wrote a line. NoSpace: a commit that changed
+// only the spaces of a line did not write it. Moved: lines moved or
+// copied, in the file or from another in the same commit, are of who
+// wrote them where they were.
+type BlameOptions struct {
+	NoSpace, Moved bool
+}
+
 // Blame reads who wrote each line of a file as it is at a commit, or in
 // the work tree for "".
-func (r *Repo) Blame(rev, path string) ([]BlameLine, error) {
+func (r *Repo) Blame(rev, path string, how BlameOptions) ([]BlameLine, error) {
 	args := []string{"blame", "--porcelain"}
+	if how.NoSpace {
+		args = append(args, "-w")
+	}
+	if how.Moved {
+		args = append(args, "-M", "-C")
+	}
 	if rev != "" {
 		args = append(args, rev)
 	}

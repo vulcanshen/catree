@@ -3097,5 +3097,21 @@
   "repoTabReview": "Review",
   "@repoTabReview": {
     "description": "Tab of the AI settings of a repository: what AI checks when it reviews."
+  },
+  "blameNoSpace": "Ignore whitespace",
+  "@blameNoSpace": {
+    "description": "Checkbox of the blame screen: a commit that only changed spaces or indentation in a line does not count as having written it."
+  },
+  "blameNoSpaceTooltip": "A commit that only changed the indentation or spacing of a line is not shown as having written it",
+  "@blameNoSpaceTooltip": {
+    "description": "Tooltip of the Ignore whitespace checkbox of the blame screen."
+  },
+  "blameMoved": "Follow moved lines",
+  "@blameMoved": {
+    "description": "Checkbox of the blame screen: lines moved or copied from elsewhere are attributed to the commit that first wrote them."
+  },
+  "blameMovedTooltip": "Lines moved or copied, within the file or from another file in the same commit, are shown under the commit that first wrote them. Slower on large files.",
+  "@blameMovedTooltip": {
+    "description": "Tooltip of the Follow moved lines checkbox of the blame screen."
   }
 }

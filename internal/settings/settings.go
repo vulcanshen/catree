@@ -20,6 +20,11 @@ const (
 
 // Settings are the user's choices. The zero value is the defaults.
 type Settings struct {
+	// BlameNoSpace: who changed only the spaces of a line is not who
+	// wrote it. BlameMoved: lines moved or copied are of who wrote them
+	// where they were.
+	BlameNoSpace bool `json:"blameNoSpace,omitempty"`
+	BlameMoved   bool `json:"blameMoved,omitempty"`
 	// SuggestionCredit: a commit that makes lines what somebody suggested
 	// on GitHub names them as having made it too.
 	SuggestionCredit bool `json:"suggestionCredit,omitempty"`
