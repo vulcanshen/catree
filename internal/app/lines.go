@@ -155,9 +155,9 @@ func (a *App) annotate() {
 		}
 		notes[i].Height += a.saidHigh(&c)
 		if a.offered(v, &c) {
-			notes[i].Height += fs(34)
+			notes[i].Height += fs(44)
 			if strings.HasPrefix(v.applyAt, strconv.Itoa(n)+"/") {
-				notes[i].Height += fs(20) // what it does, over the buttons
+				notes[i].Height += fs(38) // what it does, over the buttons
 			}
 		}
 	}
@@ -570,9 +570,17 @@ func (a *App) suggestion(cc *ui.Context, v *viewing, i, n int, lines []string) {
 		ui.Text(cc.Key(key), mark+" "+strings.ReplaceAll(line, "\t", "    ")).Font(mono()).FontSize(fs(12)).TextColor(color).
 			Background(theme.Mix(t.Background, color, 0.10)).Padding(1, 8).FillWidth().SingleLine().Selectable()
 	}
+	same := now != nil && slices.Equal(now, lines)
+	id := strconv.Itoa(i) + "/" + strconv.Itoa(n)
 	ui.Column(cc).FillWidth().Radius(6).Border(1, t.Border).Clip().Children(func() {
-		ui.Text(cc, locales.ReviewSuggested()).FontSize(fs(11)).TextColor(t.TextMuted).Padding(4, 8)
-		if now != nil && slices.Equal(now, lines) {
+		ui.Row(cc).Gap(8).AlignItems(ui.Center).FillWidth().Padding(4, 8).Children(func() {
+			ui.Text(cc, locales.ReviewSuggested()).FontSize(fs(11)).TextColor(t.TextMuted)
+			ui.Spacer(cc)
+			if s.Applied {
+				chip(cc, locales.ReviewApplied(), t.Success)
+			}
+		})
+		if same {
 			ui.Text(cc, locales.ReviewSuggestsNothing()).FontSize(fs(12)).TextColor(t.TextMuted).Padding(2, 8, 6, 8)
 			return
 		}
@@ -585,22 +593,19 @@ func (a *App) suggestion(cc *ui.Context, v *viewing, i, n int, lines []string) {
 		if len(lines) == 0 && now == nil {
 			ui.Text(cc, locales.ReviewSuggestsRemoving()).FontSize(fs(12)).TextColor(t.TextMuted).Padding(2, 8, 6, 8)
 		}
-	})
-	if !a.offered(v, m) || !s.Applied && !s.Able || now != nil && slices.Equal(now, lines) {
-		return
-	}
-	{
-		{
-			id := strconv.Itoa(i) + "/" + strconv.Itoa(n)
-			sc := cc.Key("apply " + strconv.Itoa(n))
+		// The way to make the lines so is of the box, not of what was
+		// written as a whole, which is answered and settled under it.
+		if !a.offered(v, m) || !s.Able || s.Applied {
+			return
+		}
+		sc := cc.Key("apply " + strconv.Itoa(n))
+		ui.Column(sc).Gap(4).FillWidth().Padding(6, 8).Children(func() {
 			if v.applyAt == id && !v.applying {
 				// It is a commit on the host, for all to see: asked first.
-				ui.Text(sc, locales.ReviewApplyAsk(v.pull.Branch, a.forge.Host)).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
+				ui.Text(sc, locales.ReviewApplyAsk(v.pull.Branch, a.forge.Host)).FontSize(fs(12)).TextColor(t.TextMuted).MaxLines(2)
 			}
 			ui.Row(sc).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 				switch {
-				case s.Applied:
-					chip(sc, locales.ReviewApplied(), t.Success)
 				case v.applying && v.applyAt == id:
 					busyButton(sc, "applying", locales.ReviewApplying())
 				case v.applyAt == id:
@@ -616,8 +621,8 @@ func (a *App) suggestion(cc *ui.Context, v *viewing, i, n int, lines []string) {
 					}
 				}
 			})
-		}
-	}
+		})
+	})
 }
 
 // apply makes the lines of the request what was suggested, in a commit
