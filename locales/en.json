@@ -2813,5 +2813,17 @@
   "reviewDraftSave": "Save",
   "@reviewDraftSave": {
     "description": "Button under a pending review comment being edited: keeps the new text, still unsent."
+  },
+  "reviewSuggested": "Suggested change",
+  "@reviewSuggested": {
+    "description": "Title of the box, in a review comment, that shows lines somebody suggests in place of the current ones."
+  },
+  "reviewSuggestsNothing": "This suggestion changes nothing: it is the same as the lines there now.",
+  "@reviewSuggestsNothing": {
+    "description": "Shown in a suggested change box when the suggested lines equal the current ones."
+  },
+  "reviewSuggestsRemoving": "Suggests removing these lines.",
+  "@reviewSuggestsRemoving": {
+    "description": "Shown in a suggested change box when the suggestion is empty and the current lines cannot be shown."
   }
 }

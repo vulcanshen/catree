@@ -721,6 +721,8 @@ func TestARequestInTheApp(t *testing.T) {
 	// What somebody suggests of the lines is made so from under what they
 	// wrote: asked first, for it is a commit on the host; what the host
 	// refuses is said, and what is made shows as made.
+	// It shows as the line that is there over the line it would be.
+	wantTexts(t, tt, locales.ReviewSuggested(), "- r", "+ better")
 	click(t, tt, locales.ReviewApply())
 	tt.Frame()
 	wantTexts(t, tt, locales.ReviewApplyAsk("topic/remote-only", "github.com"))

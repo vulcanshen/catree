@@ -9477,3 +9477,51 @@ func ReviewDraftSave() string { return In(i18n.Locale()).ReviewDraftSave() }
 func (msgs Messages) ReviewDraftSave() string {
 	return Catalog.Format(msgs.locale, "reviewDraftSave", nil)
 }
+
+// ReviewSuggested says "Suggested change"
+// in the language the app shows.
+//
+// Title of the box, in a review comment, that shows lines somebody suggests
+// in place of the current ones.
+func ReviewSuggested() string { return In(i18n.Locale()).ReviewSuggested() }
+
+// ReviewSuggested says "Suggested change"
+// in the language of msgs.
+//
+// Title of the box, in a review comment, that shows lines somebody suggests
+// in place of the current ones.
+func (msgs Messages) ReviewSuggested() string {
+	return Catalog.Format(msgs.locale, "reviewSuggested", nil)
+}
+
+// ReviewSuggestsNothing says "This suggestion changes nothing: it is the same as the lines there now."
+// in the language the app shows.
+//
+// Shown in a suggested change box when the suggested lines equal the
+// current ones.
+func ReviewSuggestsNothing() string { return In(i18n.Locale()).ReviewSuggestsNothing() }
+
+// ReviewSuggestsNothing says "This suggestion changes nothing: it is the same as the lines there now."
+// in the language of msgs.
+//
+// Shown in a suggested change box when the suggested lines equal the
+// current ones.
+func (msgs Messages) ReviewSuggestsNothing() string {
+	return Catalog.Format(msgs.locale, "reviewSuggestsNothing", nil)
+}
+
+// ReviewSuggestsRemoving says "Suggests removing these lines."
+// in the language the app shows.
+//
+// Shown in a suggested change box when the suggestion is empty and the
+// current lines cannot be shown.
+func ReviewSuggestsRemoving() string { return In(i18n.Locale()).ReviewSuggestsRemoving() }
+
+// ReviewSuggestsRemoving says "Suggests removing these lines."
+// in the language of msgs.
+//
+// Shown in a suggested change box when the suggestion is empty and the
+// current lines cannot be shown.
+func (msgs Messages) ReviewSuggestsRemoving() string {
+	return Catalog.Format(msgs.locale, "reviewSuggestsRemoving", nil)
+}

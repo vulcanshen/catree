@@ -154,6 +154,9 @@ func (a *App) annotate() {
 			notes = append(notes, editor.DiffAnnotation{Side: side, Line: c.Line - 1, Key: "talk " + c.Thread})
 		}
 		notes[i].Height += noteHigh(c)
+		for _, s := range c.Suggestions {
+			notes[i].Height += float32(max(s.To-s.From+1, 0))*fs(18) + fs(8)
+		}
 		if a.offered(v, &c) {
 			notes[i].Height += fs(34)
 			if strings.HasPrefix(v.applyAt, strconv.Itoa(n)+"/") {
@@ -450,16 +453,112 @@ func (a *App) lineSaid(cc *ui.Context, v *viewing, i int) {
 				ui.Text(cc, m.When.Local().Format("2006-01-02 15:04")).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0)
 			}
 		})
-		a.prose(cc, m.Body)
-		if !a.offered(v, m) {
-			return
-		}
-		for n, s := range m.Suggestions {
-			if !s.Applied && !s.Able {
+		// What it suggests of the lines shows as what it is, the lines as
+		// they are over the lines as they would be, and not as the code
+		// between fences the host keeps it as.
+		parts := suggestionParts(m.Body)
+		n := 0
+		for k, part := range parts {
+			if !part.block {
+				if strings.TrimSpace(part.text) != "" {
+					a.prose(cc.Key("said "+strconv.Itoa(k)), part.text)
+				}
 				continue
 			}
+			a.suggestion(cc.Key("suggested "+strconv.Itoa(n)), v, i, n, part.lines)
+			n++
+		}
+		for ; n < len(m.Suggestions); n++ {
+			a.suggestion(cc.Key("suggested "+strconv.Itoa(n)), v, i, n, m.Suggestions[n].Lines)
+		}
+	})
+}
+
+// A saidPart is a part of what somebody wrote on a line: words, or, with
+// block, lines suggested in place of those written on.
+type saidPart struct {
+	text  string
+	lines []string
+	block bool
+}
+
+// suggestionParts parts what somebody wrote into its words and what it
+// suggests of the lines, which the hosts keep between fences.
+func suggestionParts(body string) []saidPart {
+	var parts []saidPart
+	var text, lines []string
+	fence := ""
+	for _, line := range strings.Split(strings.ReplaceAll(body, "\r\n", "\n"), "\n") {
+		mark := strings.TrimSpace(line)
+		switch {
+		case fence == "":
+			ticks := mark[:len(mark)-len(strings.TrimLeft(mark, "`"))]
+			if len(ticks) >= 3 && strings.HasPrefix(mark[len(ticks):], "suggestion") {
+				parts = append(parts, saidPart{text: strings.Join(text, "\n")})
+				fence, text, lines = ticks, nil, nil
+			} else {
+				text = append(text, line)
+			}
+		case mark == fence:
+			fence = ""
+			parts = append(parts, saidPart{lines: lines, block: true})
+		default:
+			lines = append(lines, line)
+		}
+	}
+	if fence != "" {
+		// Never closed: as it was written.
+		text = append(append(text, fence+"suggestion"), lines...)
+	}
+	return append(parts, saidPart{text: strings.Join(text, "\n")})
+}
+
+// suggestion is what the comment of that number suggests of its lines,
+// the nth it does: the lines as they are, when the file shown has them,
+// over what they would be; and the way to make them so.
+func (a *App) suggestion(cc *ui.Context, v *viewing, i, n int, lines []string) {
+	m := &v.lines[i]
+	t := cc.Theme()
+	var s forge.Suggestion
+	if n < len(m.Suggestions) {
+		s = m.Suggestions[n]
+		lines = s.Lines
+	}
+	// What is there now, as the file shown has it: made already, it is
+	// what was suggested.
+	var now []string
+	if s.From > 0 && !s.Applied && !m.Outdated && !m.Old && a.open != nil && a.open.path == m.Path && a.diff != nil && a.diff.New != nil {
+		if file := strings.Split(a.diff.New.String(), "\n"); s.To <= len(file) && s.From <= s.To {
+			now = file[s.From-1 : s.To]
+		}
+	}
+	row := func(key, mark, line string, color ui.Color) {
+		ui.Text(cc.Key(key), mark+" "+strings.ReplaceAll(line, "\t", "    ")).Font(mono()).FontSize(fs(12)).TextColor(color).
+			Background(theme.Mix(t.Background, color, 0.10)).Padding(1, 8).FillWidth().SingleLine().Selectable()
+	}
+	ui.Column(cc).FillWidth().Radius(6).Border(1, t.Border).Clip().Children(func() {
+		ui.Text(cc, locales.ReviewSuggested()).FontSize(fs(11)).TextColor(t.TextMuted).Padding(4, 8)
+		if now != nil && slices.Equal(now, lines) {
+			ui.Text(cc, locales.ReviewSuggestsNothing()).FontSize(fs(12)).TextColor(t.TextMuted).Padding(2, 8, 6, 8)
+			return
+		}
+		for k, line := range now {
+			row("was "+strconv.Itoa(k), "-", line, t.Danger)
+		}
+		for k, line := range lines {
+			row("new "+strconv.Itoa(k), "+", line, t.Success)
+		}
+		if len(lines) == 0 && now == nil {
+			ui.Text(cc, locales.ReviewSuggestsRemoving()).FontSize(fs(12)).TextColor(t.TextMuted).Padding(2, 8, 6, 8)
+		}
+	})
+	if !a.offered(v, m) || !s.Applied && !s.Able || now != nil && slices.Equal(now, lines) {
+		return
+	}
+	{
+		{
 			id := strconv.Itoa(i) + "/" + strconv.Itoa(n)
-			sc := cc.Key("suggestion " + strconv.Itoa(n))
+			sc := cc.Key("apply " + strconv.Itoa(n))
 			if v.applyAt == id && !v.applying {
 				// It is a commit on the host, for all to see: asked first.
 				ui.Text(sc, locales.ReviewApplyAsk(v.pull.Branch, a.forge.Host)).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
@@ -484,7 +583,7 @@ func (a *App) lineSaid(cc *ui.Context, v *viewing, i int) {
 				}
 			})
 		}
-	})
+	}
 }
 
 // apply makes the lines of the request what was suggested, in a commit
