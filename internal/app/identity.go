@@ -27,6 +27,23 @@ type identities struct {
 	askOpen bool
 }
 
+// apart tells whether the repository has commits made by somebody other
+// than the user's own configuration says.
+func (ids *identities) apart() bool { return ids.own && ids.now != ids.global }
+
+// from is, after who commits are by, where that is said: a label in the
+// color of what is chosen when it is the repository that says another.
+func (ids *identities) from(c *ui.Context) {
+	t := c.Theme()
+	if !ids.apart() {
+		ui.Text(c, locales.IdentityFromGlobal()).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0)
+		return
+	}
+	ui.Row(c).Padding(1, 6).Radius(4).Shrink(0).Background(theme.Mix(t.Background, t.Accent, 0.18)).Children(func() {
+		ui.Text(c, locales.IdentityFromRepo()).FontSize(fs(11)).TextColor(t.Accent).SingleLine()
+	})
+}
+
 // who writes somebody as git does: the name, and the address in angles.
 func who(id git.Identity) string {
 	switch {
@@ -84,13 +101,15 @@ func (a *App) identityLine(c *ui.Context) {
 			ui.Text(c, locales.IdentityNone()).FontSize(fs(12)).TextColor(t.Warning).Grow(1).Shrink(1).MaxLines(1)
 			return
 		}
-		ui.Icon(c, iconIdentity).FontSize(fs(13)).TextColor(t.TextMuted)
-		ui.Text(c, who(ids.now)).FontSize(fs(12)).TextColor(t.TextMuted).Grow(1).Shrink(1).MaxLines(1)
-		from := locales.IdentityFromGlobal()
-		if ids.own {
-			from = locales.IdentityFromRepo()
+		// In the color of what is chosen when it is not who the user's
+		// own configuration says: the one time it is worth a look.
+		color := t.TextMuted
+		if ids.apart() {
+			color = t.Accent
 		}
-		ui.Text(c, from).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0)
+		ui.Icon(c, iconIdentity).FontSize(fs(13)).TextColor(color)
+		ui.Text(c, who(ids.now)).FontSize(fs(12)).TextColor(color).Grow(1).Shrink(1).MaxLines(1)
+		ids.from(c)
 	})
 	if line.Clicked() {
 		a.later(func() { a.repoSettingsUI, a.repoSettingsTab = true, repoIdentity })
@@ -109,12 +128,11 @@ func (a *App) repoIdentitySettings(c *ui.Context) {
 				ui.Text(c, locales.IdentityGlobalNone()).TextColor(t.Warning)
 				return
 			}
-			ui.Text(c, who(ids.now)).Selectable().Shrink(1)
-			from := locales.IdentityFromGlobal()
-			if ids.own {
-				from = locales.IdentityFromRepo()
+			name := ui.Text(c, who(ids.now)).Selectable().Shrink(1)
+			if ids.apart() {
+				name.TextColor(t.Accent)
 			}
-			ui.Text(c, from).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0)
+			ids.from(c)
 		})
 	})
 	group(c)
