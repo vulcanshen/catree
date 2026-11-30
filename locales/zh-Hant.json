@@ -275,7 +275,7 @@
   "pullAskBody": "你這邊有還沒推上去的 commit，遠端也有你還沒拉下來的。合併會保留兩邊的歷史，再多一個合併的 commit 把它們接起來；rebase 會把你的 commit 重新接在遠端的後面，歷史維持一直線。",
   "pullAskMerge": "合併",
   "pullAskRebase": "Rebase",
-  "reworkBody": "訊息第一行之後的內容（可不填）",
+  "reworkBody": "第一行之後的內容（可不填）",
   "undoStashed": "分支已經放回原位。當初 reset 丟掉的修改，因為之後又有新的修改而沒辦法直接放回來，所以先存成一個 stash，你準備好再取出來。",
   "settingsTooltip": "偏好設定（⌘,）",
   "detailDate": "日期",
@@ -654,5 +654,7 @@
   "offNothingJoined": "還沒有哪個 commit 設成「併入下面那個」",
   "aiJoinedGot": "AI 寫的訊息",
   "aiJoinedFor": "{count, plural, other {給「{subject}」和併進去的 # 個 commit}}",
-  "aiJoinedTakeTooltip": "把這則變成那個 commit 的訊息，之後還可以再改；併進去的那幾個會改成不留自己的訊息。按「開始整理」之前不會動到任何 commit。"
+  "aiJoinedTakeTooltip": "把這則變成那個 commit 的訊息，之後還可以再改；併進去的那幾個會改成不留自己的訊息。按「開始整理」之前不會動到任何 commit。",
+  "reworkNewMessage": "新的訊息",
+  "reworkFirstLine": "第一行"
 }

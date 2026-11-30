@@ -1382,7 +1382,7 @@
   "@pullAskRebase": {
     "description": "Button of the dialog shown when Pull finds commits on both sides: rebase the branch onto the remote one. Verb, short."
   },
-  "reworkBody": "The rest of the message (optional)",
+  "reworkBody": "The rest, under the first line (optional)",
   "@reworkBody": {
     "description": "Placeholder and label of the field under the first line of a commit's message, in the dialog that reworks commits, when the commit's message is being changed."
   },
@@ -2925,5 +2925,13 @@
   "aiJoinedTakeTooltip": "Makes this the message of the commit, where you can still edit it, and joins the others without their own messages. Nothing is rewritten until you start.",
   "@aiJoinedTakeTooltip": {
     "description": "Tooltip of the Use this button of the messages AI wrote for joined commits."
+  },
+  "reworkNewMessage": "New message",
+  "@reworkNewMessage": {
+    "description": "Small heading, under a commit of the rework set to have its message changed, over the two fields of the new message."
+  },
+  "reworkFirstLine": "First line",
+  "@reworkFirstLine": {
+    "description": "Label and placeholder of the field for the first line of a commit's new message."
   }
 }

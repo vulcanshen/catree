@@ -4040,7 +4040,7 @@ func (msgs Messages) PullAskRebase() string {
 	return Catalog.Format(msgs.locale, "pullAskRebase", nil)
 }
 
-// ReworkBody says "The rest of the message (optional)"
+// ReworkBody says "The rest, under the first line (optional)"
 // in the language the app shows.
 //
 // Placeholder and label of the field under the first line of a commit's
@@ -4048,7 +4048,7 @@ func (msgs Messages) PullAskRebase() string {
 // being changed.
 func ReworkBody() string { return In(i18n.Locale()).ReworkBody() }
 
-// ReworkBody says "The rest of the message (optional)"
+// ReworkBody says "The rest, under the first line (optional)"
 // in the language of msgs.
 //
 // Placeholder and label of the field under the first line of a commit's
@@ -9910,4 +9910,36 @@ func AiJoinedTakeTooltip() string { return In(i18n.Locale()).AiJoinedTakeTooltip
 // commits.
 func (msgs Messages) AiJoinedTakeTooltip() string {
 	return Catalog.Format(msgs.locale, "aiJoinedTakeTooltip", nil)
+}
+
+// ReworkNewMessage says "New message"
+// in the language the app shows.
+//
+// Small heading, under a commit of the rework set to have its message
+// changed, over the two fields of the new message.
+func ReworkNewMessage() string { return In(i18n.Locale()).ReworkNewMessage() }
+
+// ReworkNewMessage says "New message"
+// in the language of msgs.
+//
+// Small heading, under a commit of the rework set to have its message
+// changed, over the two fields of the new message.
+func (msgs Messages) ReworkNewMessage() string {
+	return Catalog.Format(msgs.locale, "reworkNewMessage", nil)
+}
+
+// ReworkFirstLine says "First line"
+// in the language the app shows.
+//
+// Label and placeholder of the field for the first line of a commit's new
+// message.
+func ReworkFirstLine() string { return In(i18n.Locale()).ReworkFirstLine() }
+
+// ReworkFirstLine says "First line"
+// in the language of msgs.
+//
+// Label and placeholder of the field for the first line of a commit's new
+// message.
+func (msgs Messages) ReworkFirstLine() string {
+	return Catalog.Format(msgs.locale, "reworkFirstLine", nil)
 }

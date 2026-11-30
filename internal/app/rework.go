@@ -176,14 +176,17 @@ func (a *App) reworkView(c *ui.Context) {
 	// being changed. A dialog is in the middle of the window, and one
 	// that grew would move up under the pointer: it is put lower by half
 	// of what it grew, so that its top stays and it grows downwards.
-	bodies := 0
+	more := float32(0)
 	for _, row := range d.rows {
-		if row.action == git.Reword && row.known {
-			bodies++
+		if row.action == git.Reword {
+			more += fs(58) // what says it is the new message, and its first line
+			if row.known {
+				more += fs(72)
+			}
 		}
 	}
 	base := min(float32(len(d.rows))*fs(40), fs(360))
-	high := min(base+float32(bodies)*fs(74), fs(440))
+	high := min(base+more, fs(480))
 	dialog := ui.Modal(c, &d.open, func() {
 		t := c.Theme()
 		labels := reworkLabels()
@@ -273,14 +276,17 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 		first = ui.Row(rc.Key("first")).Gap(8).AlignItems(ui.Center).FillWidth()
 		if row.action == git.Reword {
 			a.askBody(row)
-			if row.known {
-				// Under the first line, as wide: from where it starts.
-				// As wide as the row: room left empty beside it serves nothing.
-				ui.Row(rc.Key("rest")).FillWidth().Padding(0, 0, 3, 0).Children(func() {
+			// The message it gets, whole and in one place under the one
+			// it has, which stays in the row: its first line over the
+			// rest, under the words that say what the two are.
+			ui.Column(rc.Key("rest")).Gap(4).FillWidth().Padding(2, 0, 3, 0).Children(func() {
+				ui.Text(rc, locales.ReworkNewMessage()).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
+				ui.TextInput(rc, &row.subject).Label(locales.ReworkFirstLine()).Placeholder(locales.ReworkFirstLine()).FillWidth()
+				if row.known {
 					ui.TextArea(rc.Key("body"), &row.body).Label(locales.ReworkBody()).Placeholder(locales.ReworkBody()).
-						Height(fs(66)).Grow(1).Shrink(1).Basis(0)
-				})
-			}
+						Height(fs(66)).FillWidth()
+				}
+			})
 		}
 	})
 	first.Children(func() {
@@ -330,7 +336,8 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 		}
 		switch row.action {
 		case git.Reword:
-			ui.TextInput(rc, &row.subject).Label(locales.CommitMessage()).Grow(1).Shrink(1)
+			// As it is now: what it becomes is under it.
+			ui.Text(rc, row.Subject).Grow(1).Shrink(1).MaxLines(1).TextColor(t.TextMuted)
 		case git.Drop:
 			ui.Text(rc, row.Subject).Grow(1).Shrink(1).MaxLines(1).TextColor(t.TextMuted).Strikethrough()
 		default:
