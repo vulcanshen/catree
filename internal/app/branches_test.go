@@ -754,6 +754,20 @@ func TestARequestInTheApp(t *testing.T) {
 	if tt.HasText(locales.ReviewApply()) {
 		t.Error("what was applied can be applied again")
 	}
+	// GitHub does not tell that a suggestion was made: the lines that
+	// are already as suggested say so, and are not offered again.
+	onLines[0].Suggestions = []forge.Suggestion{{From: 1, To: 1, Lines: []string{"r"}, Able: true}}
+	a.refreshPull()
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, locales.ReviewSuggestsNothing())
+	if tt.HasText(locales.ReviewApply()) {
+		t.Error("lines already as suggested are offered to be made so")
+	}
+	onLines[0].Suggestions = []forge.Suggestion{{From: 1, To: 1, Lines: []string{"better"}, Applied: true}}
+	a.refreshPull()
+	tt.Frame()
+	tt.Frame()
 
 	// Several lines taken together in the gutter are written on as one,
 	// in a talk of their own, which says which lines.

@@ -628,6 +628,6 @@
   "reviewCommentNowTooltip": "馬上把這則留言單獨送出去，送出後收不回來。",
   "reviewDraftSave": "儲存",
   "reviewSuggested": "建議修改",
-  "reviewSuggestsNothing": "這個建議沒有改動任何內容，跟現在這幾行一樣。",
+  "reviewSuggestsNothing": "現在這幾行已經跟建議的一樣了。",
   "reviewSuggestsRemoving": "建議把這幾行拿掉。"
 }

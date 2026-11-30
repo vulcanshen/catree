@@ -524,6 +524,23 @@ func (a *App) thereNow(m *forge.LineComment, s forge.Suggestion) []string {
 	return file[s.From-1 : s.To]
 }
 
+// asSuggested tells whether the file shown has already what a suggestion
+// would put there: it changes nothing, or it was made. GitHub, which
+// keeps a suggestion in what was written and nowhere else, does not tell
+// that one was made, and what was made in place of fewer lines, or of
+// more, is found where it starts.
+func (a *App) asSuggested(m *forge.LineComment, s forge.Suggestion, lines []string) bool {
+	now := a.thereNow(m, s)
+	if now == nil {
+		return false
+	}
+	if slices.Equal(now, lines) {
+		return true
+	}
+	file := strings.Split(a.diff.New.String(), "\n")
+	return s.ID == "" && len(lines) > 0 && s.From-1+len(lines) <= len(file) && slices.Equal(file[s.From-1:s.From-1+len(lines)], lines)
+}
+
 // saidHigh is about how high what somebody wrote shows: its words, and
 // each thing it suggests in its box.
 func (a *App) saidHigh(m *forge.LineComment) float32 {
@@ -542,8 +559,8 @@ func (a *App) saidHigh(m *forge.LineComment) float32 {
 		}
 		n++
 		rows := 1 // that it changes nothing, or takes the lines away
-		if now := a.thereNow(m, s); now == nil || !slices.Equal(now, lines) {
-			rows = max(len(now)+len(lines), 1)
+		if !a.asSuggested(m, s, lines) {
+			rows = max(len(a.thereNow(m, s))+len(lines), 1)
 		}
 		high += fs(30) + float32(rows)*fs(18)
 	}
@@ -570,7 +587,7 @@ func (a *App) suggestion(cc *ui.Context, v *viewing, i, n int, lines []string) {
 		ui.Text(cc.Key(key), mark+" "+strings.ReplaceAll(line, "\t", "    ")).Font(mono()).FontSize(fs(12)).TextColor(color).
 			Background(theme.Mix(t.Background, color, 0.10)).Padding(1, 8).FillWidth().SingleLine().Selectable()
 	}
-	same := now != nil && slices.Equal(now, lines)
+	same := a.asSuggested(m, s, lines)
 	id := strconv.Itoa(i) + "/" + strconv.Itoa(n)
 	ui.Column(cc).FillWidth().Radius(6).Border(1, t.Border).Clip().Children(func() {
 		ui.Row(cc).Gap(8).AlignItems(ui.Center).FillWidth().Padding(4, 8).Children(func() {

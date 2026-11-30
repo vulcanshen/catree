@@ -2818,9 +2818,9 @@
   "@reviewSuggested": {
     "description": "Title of the box, in a review comment, that shows lines somebody suggests in place of the current ones."
   },
-  "reviewSuggestsNothing": "This suggestion changes nothing: it is the same as the lines there now.",
+  "reviewSuggestsNothing": "These lines are already as suggested.",
   "@reviewSuggestsNothing": {
-    "description": "Shown in a suggested change box when the suggested lines equal the current ones."
+    "description": "Shown in a suggested change box when the current lines already equal the suggested ones: the suggestion changes nothing, or was applied."
   },
   "reviewSuggestsRemoving": "Suggests removing these lines.",
   "@reviewSuggestsRemoving": {

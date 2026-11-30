@@ -9494,18 +9494,18 @@ func (msgs Messages) ReviewSuggested() string {
 	return Catalog.Format(msgs.locale, "reviewSuggested", nil)
 }
 
-// ReviewSuggestsNothing says "This suggestion changes nothing: it is the same as the lines there now."
+// ReviewSuggestsNothing says "These lines are already as suggested."
 // in the language the app shows.
 //
-// Shown in a suggested change box when the suggested lines equal the
-// current ones.
+// Shown in a suggested change box when the current lines already equal the
+// suggested ones: the suggestion changes nothing, or was applied.
 func ReviewSuggestsNothing() string { return In(i18n.Locale()).ReviewSuggestsNothing() }
 
-// ReviewSuggestsNothing says "This suggestion changes nothing: it is the same as the lines there now."
+// ReviewSuggestsNothing says "These lines are already as suggested."
 // in the language of msgs.
 //
-// Shown in a suggested change box when the suggested lines equal the
-// current ones.
+// Shown in a suggested change box when the current lines already equal the
+// suggested ones: the suggestion changes nothing, or was applied.
 func (msgs Messages) ReviewSuggestsNothing() string {
 	return Catalog.Format(msgs.locale, "reviewSuggestsNothing", nil)
 }
