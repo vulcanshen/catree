@@ -11117,3 +11117,93 @@ func RepoIdentityHint() string { return In(i18n.Locale()).RepoIdentityHint() }
 func (msgs Messages) RepoIdentityHint() string {
 	return Catalog.Format(msgs.locale, "repoIdentityHint", nil)
 }
+
+// LfsTooltip says "Kept by Git LFS: the repository holds a small pointer, and the file itself is stored elsewhere"
+// in the language the app shows.
+//
+// Tooltip of the LFS mark beside a file in a list.
+func LfsTooltip() string { return In(i18n.Locale()).LfsTooltip() }
+
+// LfsTooltip says "Kept by Git LFS: the repository holds a small pointer, and the file itself is stored elsewhere"
+// in the language of msgs.
+//
+// Tooltip of the LFS mark beside a file in a list.
+func (msgs Messages) LfsTooltip() string {
+	return Catalog.Format(msgs.locale, "lfsTooltip", nil)
+}
+
+// DiffLfsChanged says "Git LFS file: {before} → {after}"
+// in the language the app shows.
+//
+// Shown in place of a diff for a file kept by Git LFS that changed.
+// {before} and {after} are sizes, such as 81.0 MB.
+func DiffLfsChanged(before string, after string) string {
+	return In(i18n.Locale()).DiffLfsChanged(before, after)
+}
+
+// DiffLfsChanged says "Git LFS file: {before} → {after}"
+// in the language of msgs.
+//
+// Shown in place of a diff for a file kept by Git LFS that changed.
+// {before} and {after} are sizes, such as 81.0 MB.
+func (msgs Messages) DiffLfsChanged(before string, after string) string {
+	return Catalog.Format(msgs.locale, "diffLfsChanged", map[string]any{"before": before, "after": after})
+}
+
+// DiffLfsSame says "Git LFS file ({size}): replaced by another of the same size"
+// in the language the app shows.
+//
+// Shown in place of a diff for a file kept by Git LFS whose content changed
+// but not its size.
+func DiffLfsSame(size string) string { return In(i18n.Locale()).DiffLfsSame(size) }
+
+// DiffLfsSame says "Git LFS file ({size}): replaced by another of the same size"
+// in the language of msgs.
+//
+// Shown in place of a diff for a file kept by Git LFS whose content changed
+// but not its size.
+func (msgs Messages) DiffLfsSame(size string) string {
+	return Catalog.Format(msgs.locale, "diffLfsSame", map[string]any{"size": size})
+}
+
+// DiffLfsAdded says "Git LFS file, {size}"
+// in the language the app shows.
+//
+// Shown in place of a diff for a file kept by Git LFS that is new.
+func DiffLfsAdded(size string) string { return In(i18n.Locale()).DiffLfsAdded(size) }
+
+// DiffLfsAdded says "Git LFS file, {size}"
+// in the language of msgs.
+//
+// Shown in place of a diff for a file kept by Git LFS that is new.
+func (msgs Messages) DiffLfsAdded(size string) string {
+	return Catalog.Format(msgs.locale, "diffLfsAdded", map[string]any{"size": size})
+}
+
+// DiffLfsRemoved says "Git LFS file ({size}): deleted"
+// in the language the app shows.
+//
+// Shown in place of a diff for a file kept by Git LFS that was deleted.
+func DiffLfsRemoved(size string) string { return In(i18n.Locale()).DiffLfsRemoved(size) }
+
+// DiffLfsRemoved says "Git LFS file ({size}): deleted"
+// in the language of msgs.
+//
+// Shown in place of a diff for a file kept by Git LFS that was deleted.
+func (msgs Messages) DiffLfsRemoved(size string) string {
+	return Catalog.Format(msgs.locale, "diffLfsRemoved", map[string]any{"size": size})
+}
+
+// DiffLfsHint says "Git LFS stores this file outside the repository, so there are no lines to compare: only its size."
+// in the language the app shows.
+//
+// Under the line shown in place of a diff for a file kept by Git LFS.
+func DiffLfsHint() string { return In(i18n.Locale()).DiffLfsHint() }
+
+// DiffLfsHint says "Git LFS stores this file outside the repository, so there are no lines to compare: only its size."
+// in the language of msgs.
+//
+// Under the line shown in place of a diff for a file kept by Git LFS.
+func (msgs Messages) DiffLfsHint() string {
+	return Catalog.Format(msgs.locale, "diffLfsHint", nil)
+}

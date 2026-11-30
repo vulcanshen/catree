@@ -1013,6 +1013,7 @@ func (a *App) fileLine(row ui.ListRow, status byte, path string, more func()) ui
 		// short, which a path, one word, is not by MaxLines.
 		ui.Text(rc, string(status)).Font(mono()).Bold().Width(fs(12)).Shrink(0).TextColor(color)
 		ui.Text(rc, path).Grow(1).Shrink(1).SingleLine()
+		a.lfsMark(rc, path)
 		if more != nil {
 			more()
 		}
@@ -1304,6 +1305,8 @@ func (a *App) diffBody(c *ui.Context) {
 			switch {
 			case a.diffErr != nil:
 				ui.Text(c, a.diffErr.Error()).TextColor(t.Danger).Selectable()
+			case a.diffLFS != nil:
+				a.lfsView(c, a.diffLFS)
 			case a.diffBinary:
 				ui.Text(c, locales.DiffBinary()).TextColor(t.TextMuted)
 			}
