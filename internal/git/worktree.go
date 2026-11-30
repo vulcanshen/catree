@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -141,6 +142,65 @@ func (r *Repo) WriteWorkFile(path, text string) error {
 }
 
 // LastMessage is the message of the commit checked out.
+// StagedDiff returns what is staged, as git tells a change.
+func (r *Repo) StagedDiff() (string, error) {
+	out, err := r.run("diff", "--cached", "--no-color", "--no-ext-diff")
+	return string(out), err
+}
+
+// Since returns what a branch brings since it left another: the messages
+// of its commits, the newest first, and what they change together. Each
+// is the remote's when the remote has it, which is what a request to
+// merge is between.
+func (r *Repo) Since(base, branch string) (messages []string, diff string, err error) {
+	at := func(name string) string {
+		for _, ref := range []string{"refs/remotes/origin/" + name, "refs/heads/" + name} {
+			if _, err := r.run("rev-parse", "--verify", "--quiet", ref); err == nil {
+				return ref
+			}
+		}
+		return name
+	}
+	from, to := at(base), at(branch)
+	// A branch not pushed yet is the repository's own.
+	if _, err := r.run("rev-parse", "--verify", "--quiet", "refs/heads/"+branch); err == nil {
+		to = "refs/heads/" + branch
+	}
+	out, err := r.run("log", "--format=%B%x00", from+".."+to)
+	if err != nil {
+		return nil, "", err
+	}
+	for _, m := range strings.Split(string(out), "\x00") {
+		if m = strings.TrimSpace(m); m != "" {
+			messages = append(messages, m)
+		}
+	}
+	out, err = r.run("diff", "--no-color", "--no-ext-diff", from+"..."+to)
+	return messages, string(out), err
+}
+
+// Changes returns what makes one commit of another, as a diff.
+func (r *Repo) Changes(from, to string) (string, error) {
+	out, err := r.run("diff", "--no-color", "--no-ext-diff", "-M", from, to)
+	return string(out), err
+}
+
+// Messages returns the messages of the last commits, n at most, the
+// newest first.
+func (r *Repo) Messages(n int) []string {
+	out, err := r.run("log", "-n", strconv.Itoa(n), "--format=%B%x00")
+	if err != nil {
+		return nil
+	}
+	var messages []string
+	for _, m := range strings.Split(string(out), "\x00") {
+		if m = strings.TrimSpace(m); m != "" {
+			messages = append(messages, m)
+		}
+	}
+	return messages
+}
+
 func (r *Repo) LastMessage() string {
 	out, _ := r.Git("log", "-1", "--format=%B")
 	return out

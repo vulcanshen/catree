@@ -1,15 +1,20 @@
 package app
 
 import (
+	"context"
 	"fmt"
+	"github.com/egoist/mygo/ui/editor"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -26,6 +31,25 @@ func menu(t *testing.T, tt *ui.Tester, text, item string) {
 	tt.Frame()
 }
 
+// onLabel opens the context menu of a ref's label on the row of a commit
+// in the graph: the one along the row whose menu has item.
+func onLabel(t *testing.T, tt *ui.Tester, subject, item string) {
+	t.Helper()
+	r, ok := tt.Find(subject)
+	if !ok {
+		t.Fatalf("no row %q", subject)
+	}
+	for x := r.X; x < r.X+r.W; x += 6 {
+		tt.RightClickAt(x, r.Y+r.H/2)
+		if slices.Contains(tt.Menu(), item) {
+			return
+		}
+		tt.CloseMenu()
+		tt.Frame()
+	}
+	t.Fatalf("no label on the row %q has a menu with %q", subject, item)
+}
+
 func current(s *gittest.Repo) string { return s.Git("rev-parse", "--abbrev-ref", "HEAD") }
 
 func branches(s *gittest.Repo) string {
@@ -38,7 +62,7 @@ func TestCheckoutFromTheSidebar(t *testing.T) {
 
 	// The branch checked out offers neither to check it out nor to delete it.
 	tt.RightClick("main")
-	if items := tt.Menu(); !slices.Equal(items, []string{locales.MenuCheckout("main"), locales.MenuPull("main"), locales.MenuPush("main"), "-", locales.MenuRename(), "-", locales.MenuDelete("main")}) {
+	if items := tt.Menu(); !slices.Equal(items, []string{locales.MenuCheckout("main"), locales.MenuPull("main"), locales.MenuPush("main"), "-", locales.MenuRename(), locales.MenuNewWorktree(), "-", locales.MenuDelete("main"), "-", locales.MenuHide(), locales.MenuSolo()}) {
 		t.Errorf("menu of main: %q", items)
 	}
 	if err := tt.ChooseMenuItem(locales.MenuCheckout("main")); err == nil {
@@ -70,8 +94,24 @@ func TestCheckoutFromTheSidebar(t *testing.T) {
 func TestCheckoutFromTheGraph(t *testing.T) {
 	s := gittest.Sample(t)
 	_, tt := open(t, s)
-	// A commit with a branch offers the branch, then the commit itself.
-	menu(t, tt, "Add the parser", locales.MenuCheckout("feature"))
+	// The label of a branch on a commit has the menu of the branch, over
+	// that of the commit; the row has the menu of the commit alone.
+	onLabel(t, tt, "Add the parser", locales.MenuCheckout("feature"))
+	items := tt.Menu()
+	if at := slices.Index(items, locales.MenuCheckoutCommit()); items[0] != locales.MenuCheckout("feature") || at < 1 || items[at-1] != "-" ||
+		!slices.Contains(items, locales.MenuRename()) || !slices.Contains(items, locales.MenuCopySHA()) {
+		t.Errorf("the menu of the label: %q", items)
+	}
+	tt.CloseMenu()
+	tt.Frame()
+	tt.RightClick("Add the parser")
+	if items := tt.Menu(); len(items) == 0 || items[0] != locales.MenuCheckoutCommit() ||
+		slices.Contains(items, locales.MenuCheckout("feature")) || slices.Contains(items, locales.MenuRename()) {
+		t.Errorf("the menu of the row: %q", items)
+	}
+	tt.CloseMenu()
+	tt.Frame()
+	menu(t, tt, "feature", locales.MenuCheckout("feature"))
 	if current(s) != "feature" {
 		t.Fatalf("on %s", current(s))
 	}
@@ -223,8 +263,13 @@ func TestTheRequestsToMerge(t *testing.T) {
 	s.Git("branch", "-q", "--set-upstream-to=origin/pushed", "pushed")
 	a, tt := open(t, s)
 	asked := 0
-	a.Accounts = &Accounts{Pulls: func(repo forge.Repo) ([]forge.Pull, error) {
+	a.Accounts = &Accounts{Pulls: func(repo forge.Repo, sofar func([]forge.Pull)) ([]forge.Pull, error) {
 		asked++
+		// The first time each page shows as it comes; read again, the
+		// list there is stays until all of the new one is read.
+		if first := asked == 1; (sofar != nil) != first {
+			t.Errorf("asked %d times, pages shown as they come: %v", asked, sofar != nil)
+		}
 		if repo.Path() != "ada/engine" {
 			t.Errorf("asked for %+v", repo)
 		}
@@ -242,8 +287,9 @@ func TestTheRequestsToMerge(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	wantTexts(t, tt, locales.SidebarPulls("PR"), "Parse it all")
-	if n := strings.Count(strings.Join(tt.Texts(), "\n"), "#12"); n < 2 {
-		t.Errorf("#12 shows %d times: on the request and on its branch", n)
+	// It is in the list alone: its branch does not tell of it.
+	if n := strings.Count(strings.Join(tt.Texts(), "\n"), "#12"); n != 1 {
+		t.Errorf("#12 shows %d times", n)
 	}
 	// Read again right after, the host is not asked again.
 	a.Load()
@@ -260,13 +306,15 @@ func TestTheRequestsToMerge(t *testing.T) {
 		t.Errorf("chosen %s", got)
 	}
 	choose(t, tt, "Parse it all", locales.MenuPullBrowse("PR", "12"))
-	// The branch has the same item; one without a request, on the remote,
-	// has the page that opens one; one not there has neither.
+	// The branch has nothing of it in its menu; one without a request, on
+	// the remote, has the page that opens one; one not there has neither.
 	if err := tt.RightClick("feature"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem(locales.MenuPullBrowse("PR", "12")); err != nil {
-		t.Fatal(err, tt.Menu())
+	for _, item := range tt.Menu() {
+		if strings.Contains(item, "PR") {
+			t.Errorf("feature, which has a request, has %q", item)
+		}
 	}
 	tt.Frame()
 	if err := tt.RightClick("pushed"); err != nil {
@@ -276,7 +324,7 @@ func TestTheRequestsToMerge(t *testing.T) {
 		t.Fatal(err, tt.Menu())
 	}
 	tt.Frame()
-	want := []string{"https://github.com/ada/engine/pull/12", "https://github.com/ada/engine/pull/12", "https://github.com/ada/engine/compare/pushed?expand=1"}
+	want := []string{"https://github.com/ada/engine/pull/12", "https://github.com/ada/engine/compare/pushed?expand=1"}
 	if !slices.Equal(opened, want) {
 		t.Errorf("opened %q", opened)
 	}
@@ -318,7 +366,72 @@ func TestARequestInTheApp(t *testing.T) {
 		return nil, forge.ErrNoAvatar
 	}}
 	pull.Avatar = "https://avatars.example/grace"
+	talk := []forge.Comment{{Author: "ada", Body: "Does it read **empty** files?"}, {Author: "bob", State: forge.ReviewChanges, Body: "Not yet."}}
+	var sent []string
+	approved := false // by the account signed in
+	onLines := []forge.LineComment{{Thread: "7", Path: "remote.txt", Line: 1, Author: "bob", Body: "Why this line?",
+		Suggestions: []forge.Suggestion{{From: 1, To: 1, Lines: []string{"better"}, Able: true}}},
+		{Thread: "9", Path: "elsewhere.txt", Line: 3, Author: "bob", Body: "Not here."},
+		{Thread: "4", Path: "remote.txt", Line: 8, Outdated: true, Author: "eve", Body: "On what was there before."}}
+	var settled, reviewed []string
+	var wrote []string
+	var applied []string
 	a.Accounts = &Accounts{
+		Apply: func(repo forge.Repo, d *forge.PullDetail, path string, sg forge.Suggestion) error {
+			applied = append(applied, fmt.Sprintf("#%d %s %d-%d: %s", d.Number, path, sg.From, sg.To, strings.Join(sg.Lines, "|")))
+			if len(applied) == 1 {
+				return &forge.ErrNotAllowed{Why: "Nope"}
+			}
+			onLines[0].Suggestions = []forge.Suggestion{{From: 1, To: 1, Lines: sg.Lines, Applied: true}}
+			return nil
+		},
+		LineComments: func(forge.Repo, int) ([]forge.LineComment, error) { return slices.Clone(onLines), nil },
+		SayOnLine: func(repo forge.Repo, d *forge.PullDetail, at forge.Place, thread, body string) error {
+			wrote = append(wrote, fmt.Sprintf("#%d %+v in %q: %s", d.Number, at, thread, body))
+			to := forge.LineComment{Thread: thread, Path: at.Path, Line: at.Line, Author: "me", Body: body}
+			if thread == "" {
+				to.Thread = "new"
+			} else {
+				to.Line = 1
+			}
+			onLines = append(onLines, to)
+			return nil
+		},
+		Review: func(repo forge.Repo, d *forge.PullDetail, drafts []forge.Draft) error {
+			for _, k := range drafts {
+				reviewed = append(reviewed, fmt.Sprintf("#%d %s:%d: %s", d.Number, k.At.Path, k.At.Line, k.Body))
+			}
+			return nil
+		},
+		Resolve: func(repo forge.Repo, number int, thread string, resolved bool) error {
+			settled = append(settled, fmt.Sprintf("#%d %s %v", number, thread, resolved))
+			for i := range onLines {
+				if onLines[i].Thread == thread {
+					onLines[i].Resolved = resolved
+				}
+			}
+			return nil
+		},
+		Comments: func(forge.Repo, int) ([]forge.Comment, error) { return slices.Clone(talk), nil },
+		Say: func(repo forge.Repo, number int, what, body string) error {
+			sent = append(sent, what+" #"+strconv.Itoa(number)+": "+body)
+			if body == "no" {
+				return &forge.ErrNotAllowed{Why: "Nope"}
+			}
+			state := ""
+			if what == forge.SayApprove {
+				state = forge.ReviewApproved
+			}
+			talk = append(talk, forge.Comment{Author: "me", Body: body, State: state})
+			switch what {
+			case forge.SayApprove:
+				approved = true
+			case forge.SayWithdraw:
+				approved = false
+				talk = talk[:len(talk)-1]
+			}
+			return nil
+		},
 		SetDraft: func(repo forge.Repo, d *forge.PullDetail, to bool) error {
 			drafts = append(drafts, to)
 			if denied {
@@ -327,13 +440,19 @@ func TestARequestInTheApp(t *testing.T) {
 			draft = to
 			return nil
 		},
-		Pulls: func(forge.Repo) ([]forge.Pull, error) { return append(slices.Clone(made), pull), nil },
+		Pulls: func(forge.Repo, func([]forge.Pull)) ([]forge.Pull, error) {
+			return append(slices.Clone(made), pull), nil
+		},
 		Detail: func(repo forge.Repo, number int) (*forge.PullDetail, error) {
 			pull := pull
 			pull.Draft = draft
+			reviews := []forge.Review{{User: "ada", State: forge.ReviewApproved}}
+			if approved {
+				reviews = append(reviews, forge.Review{User: "me", State: forge.ReviewApproved})
+			}
 			return &forge.PullDetail{Pull: pull, Body: "Because it must.", State: state, Head: head, Merge: ready, Denied: denied,
 				Checks:  []forge.Check{{Name: "unit tests", State: forge.CheckPassed, URL: "https://ci/1"}, {Name: "lint", State: forge.CheckFailed}},
-				Reviews: []forge.Review{{User: "ada", State: forge.ReviewApproved}}}, nil
+				Reviews: reviews}, nil
 		},
 		Open: func(repo forge.Repo, n forge.NewPull) (*forge.Pull, error) {
 			opened = append(opened, n)
@@ -365,7 +484,7 @@ func TestARequestInTheApp(t *testing.T) {
 	if v == nil || v.detail == nil || !v.filesOf || v.noFiles != "" {
 		t.Fatalf("viewing %+v", v)
 	}
-	wantTexts(t, tt, "PR #12", locales.ReviewOpen(), locales.ReviewWants("grace", "topic/remote-only", "main"), "Because it must.",
+	wantTexts(t, tt, "PR #12", locales.ReviewOpen(), "grace", "topic/remote-only → main", "Because it must.",
 		locales.ReviewCanMerge(), "unit tests", "lint", locales.ReviewApprovedBy("ada"), locales.DetailFiles(1), "remote.txt")
 	// A file of it shows what the request changes in it.
 	click(t, tt, "remote.txt")
@@ -431,6 +550,427 @@ func TestARequestInTheApp(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 
+	// What was written on it shows in place of its files, and the user
+	// writes there: a comment, or a review of what somebody else asks.
+	click(t, tt, locales.ReviewTabTalkOf("2"))
+	tt.Frame()
+	wantTexts(t, tt, "ada", "bob", locales.ReviewSaidChanges(), "Not yet.", locales.ReviewComment(), locales.ReviewApprove(), locales.ReviewAskChanges())
+	// What was written on a line that has changed since shows here, with
+	// where it was: the diff has no line to show it under.
+	wantTexts(t, tt, locales.ReviewOutdatedTitle(), "remote.txt:8", locales.ReviewOutdated(), "On what was there before.")
+	if tt.HasText(locales.DetailFiles(1)) {
+		t.Error("the files show under what was written")
+	}
+	if tt.Click(locales.ReviewComment()) == nil && len(sent) != 0 {
+		t.Errorf("nothing written was sent: %q", sent)
+	}
+	// What is written shows as it will read where it is written, when
+	// asked, and is written again from there.
+	if tt.Click(locales.PreviewTitle()) == nil && v.reading {
+		t.Error("nothing written is shown as it will read")
+	}
+	v.saying.set("A **bold** word")
+	tt.Frame()
+	click(t, tt, locales.PreviewTitle())
+	tt.Frame()
+	if !v.reading {
+		t.Error("it does not show as it will read")
+	}
+	wantTexts(t, tt, "A bold word", locales.PreviewEdit())
+	click(t, tt, locales.PreviewEdit())
+	tt.Frame()
+	if v.reading {
+		t.Error("it is not written again")
+	}
+	v.saying.set("no")
+	tt.Frame()
+	click(t, tt, locales.ReviewComment())
+	tt.Frame()
+	if v.saying.text() != "no" || v.sayErr == "" || v.sending != "" {
+		t.Errorf("refused: %+v", v)
+	}
+	v.saying.set(" It does now. ")
+	tt.Frame()
+	click(t, tt, locales.ReviewComment())
+	tt.Frame()
+	a.account(a.forge.Host).login = "me"
+	click(t, tt, locales.ReviewApprove())
+	tt.Frame()
+	tt.Frame()
+	if want := []string{"comment #12: no", "comment #12: It does now.", "approve #12: "}; !slices.Equal(sent, want) || v.saying.text() != "" || len(v.talk) != 4 {
+		t.Errorf("sent %q, writing %q, %d written", sent, v.saying.text(), len(v.talk))
+	}
+	wantTexts(t, tt, locales.ReviewTabTalkOf("4"), "It does now.", locales.ReviewSaidApproved())
+	// Given once, the approval says so in place of the way to give it.
+	if a.viewing != v {
+		v = a.viewing
+	}
+	if tt.Click(locales.ReviewApprove()) == nil {
+		t.Error("an approval given can be given again")
+	}
+	v.saying.set("kept")
+	tt.Frame()
+	click(t, tt, locales.ReviewWithdraw())
+	tt.Frame()
+	tt.Frame()
+	if a.viewing != v {
+		v = a.viewing
+	}
+	if approved || sent[len(sent)-1] != "withdraw #12: " || v.saying.text() != "kept" {
+		t.Errorf("taken back: %v, %q, writing %q", approved, sent, v.saying.text())
+	}
+	wantTexts(t, tt, locales.ReviewApprove())
+	v.saying.set("")
+	click(t, tt, locales.ReviewApprove())
+	tt.Frame()
+	tt.Frame()
+	if a.viewing != v {
+		v = a.viewing
+	}
+	sent = sent[:3]
+	if a.viewing != v {
+		v = a.viewing
+	}
+	click(t, tt, locales.ReviewTabFiles())
+	tt.Frame()
+	// The approval is beside Merge, over the files as over the talk; on a
+	// request of the account it is off, and says why under the pointer.
+	wantTexts(t, tt, "remote.txt", locales.ReviewWithdraw())
+	if got, want := a.noReview(v), ""; got != want {
+		t.Errorf("the request of another cannot be reviewed: %q", got)
+	}
+	approved, v.detail.Reviews, v.detail.Author = false, nil, "me"
+	tt.Frame()
+	if tt.Click(locales.ReviewApprove()) == nil && approved {
+		t.Error("the account approved what it asked for itself")
+	}
+	wantTip(t, tt, locales.ReviewApprove(), locales.OffOwn("PR"))
+	v.detail.Author = "ada"
+	tt.Frame()
+
+	// What was written on the lines of a file shows under them, in the
+	// diff of the file, and is answered there; a line nobody wrote on is
+	// written on from its gutter.
+	wantTexts(t, tt, locales.ReviewLinesSaid("1"))
+	click(t, tt, "remote.txt")
+	tt.Frame()
+	tt.Frame()
+	if a.diff == nil || len(a.diff.Annotations) != 1 || a.diff.Annotations[0].Line != 0 || a.diff.OnGutterButton == nil {
+		t.Fatalf("under the lines: %+v", a.diff)
+	}
+	wantTexts(t, tt, "Why this line?", locales.ReviewReply())
+	if tt.HasText("Not here.") {
+		t.Error("what was written on another file shows")
+	}
+	click(t, tt, locales.ReviewReply())
+	tt.Frame()
+	v = a.viewing
+	if v.at == nil || v.at.thread != "7" {
+		t.Fatalf("answering: %+v", v.at)
+	}
+	v.lineIn.set("Because.")
+	tt.Frame()
+	click(t, tt, locales.ReviewComment())
+	tt.Frame()
+	tt.Frame()
+	if want := []string{`#12 {Path:remote.txt OldPath: Line:0 OldLine:0 From:0 OldFrom:0} in "7": Because.`}; !slices.Equal(wrote, want) || v.at != nil || len(v.lines) != 4 {
+		t.Errorf("answered: %q, %+v, %d on the lines", wrote, v.at, len(v.lines))
+	}
+	wantTexts(t, tt, "Because.")
+	if tt.HasText("On what was there before.") {
+		t.Error("what was written on a line that has changed shows under a line of the diff")
+	}
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 0})
+	tt.Frame()
+	if v.at == nil || v.at.thread != "7" || v.at.from != 0 {
+		t.Errorf("on a line with a talk: %+v", v.at)
+	}
+	v.at = nil
+
+	// Settled, a talk folds to a line that says so, is shown again when
+	// asked, and is said not to be settled after all from there.
+	tt.Frame()
+	click(t, tt, locales.ReviewResolve())
+	tt.Frame()
+	tt.Frame()
+	if want := []string{"#12 7 true"}; !slices.Equal(settled, want) || v.settling != "" {
+		t.Fatalf("settled: %q, %q", settled, v.settling)
+	}
+	wantTexts(t, tt, locales.ReviewResolved("2"), locales.ReviewShow())
+	if tt.HasText("Why this line?") {
+		t.Error("a settled talk shows in full")
+	}
+	click(t, tt, locales.ReviewShow())
+	tt.Frame()
+	wantTexts(t, tt, "Why this line?", locales.ReviewUnresolve(), locales.ReviewHide())
+	click(t, tt, locales.ReviewHide())
+	tt.Frame()
+	if tt.HasText("Why this line?") {
+		t.Error("hidden, it shows")
+	}
+	click(t, tt, locales.ReviewShow())
+	tt.Frame()
+	click(t, tt, locales.ReviewUnresolve())
+	tt.Frame()
+	tt.Frame()
+	if want := []string{"#12 7 true", "#12 7 false"}; !slices.Equal(settled, want) {
+		t.Errorf("not settled after all: %q", settled)
+	}
+	wantTexts(t, tt, "Why this line?", locales.ReviewResolve())
+
+	// What somebody suggests of the lines is made so from under what they
+	// wrote: asked first, for it is a commit on the host; what the host
+	// refuses is said, and what is made shows as made.
+	// It shows as the line that is there over the line it would be.
+	wantTexts(t, tt, locales.ReviewSuggested(), "- r", "+ better")
+	click(t, tt, locales.ReviewApply())
+	tt.Frame()
+	wantTexts(t, tt, locales.ReviewApplyAsk("topic/remote-only", "github.com"))
+	click(t, tt, locales.DialogCancel())
+	tt.Frame()
+	if len(applied) != 0 || tt.HasText(locales.ReviewApplyAsk("topic/remote-only", "github.com")) {
+		t.Fatalf("not asked for: %q", applied)
+	}
+	click(t, tt, locales.ReviewApply())
+	tt.Frame()
+	click(t, tt, locales.ReviewApplyConfirm())
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, locales.ForgeRefused("github.com", "Nope"), locales.ReviewApply())
+	click(t, tt, locales.ReviewApply())
+	tt.Frame()
+	click(t, tt, locales.ReviewApplyConfirm())
+	tt.Frame()
+	tt.Frame()
+	tt.Frame()
+	if want := []string{"#12 remote.txt 1-1: better", "#12 remote.txt 1-1: better"}; !slices.Equal(applied, want) {
+		t.Fatalf("applied: %q", applied)
+	}
+	v = a.viewing
+	if v.applying || v.applyAt != "" || a.open == nil || a.open.path != "remote.txt" {
+		t.Fatalf("once applied: %+v, showing %+v", v, a.open)
+	}
+	wantTexts(t, tt, "Why this line?", locales.ReviewApplied())
+	if tt.HasText(locales.ReviewApply()) {
+		t.Error("what was applied can be applied again")
+	}
+	// GitHub does not tell that a suggestion was made: the lines that
+	// are already as suggested say so, and are not offered again.
+	onLines[0].Suggestions = []forge.Suggestion{{From: 1, To: 1, Lines: []string{"r"}, Able: true}}
+	a.refreshPull()
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, locales.ReviewSuggestsNothing())
+	if tt.HasText(locales.ReviewApply()) {
+		t.Error("lines already as suggested are offered to be made so")
+	}
+	onLines[0].Suggestions = []forge.Suggestion{{From: 1, To: 1, Lines: []string{"better"}, Applied: true}}
+	a.refreshPull()
+	tt.Frame()
+	tt.Frame()
+
+	// Several lines taken together in the gutter are written on as one,
+	// in a talk of their own, which says which lines.
+	if !a.diff.LineSelection {
+		t.Fatal("the numbers of the lines take none")
+	}
+	// Writing on a line, the button of another takes the lines between,
+	// and what is written stays; the button of one further, more.
+	v.at = nil
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 4, End: 4})
+	tt.Frame()
+	if v.at == nil || v.at.from != 0 || v.at.line != 5 {
+		t.Fatalf("on a line: %+v", v.at)
+	}
+	v.lineIn.set("Kept.")
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 2, End: 2})
+	if v.at.from != 3 || v.at.line != 5 || v.lineIn.text() != "Kept." {
+		t.Fatalf("to another line: %+v, %q", v.at, v.lineIn.text())
+	}
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 6, End: 6})
+	if v.at.from != 3 || v.at.line != 7 {
+		t.Fatalf("further: %+v", v.at)
+	}
+	// On the other side, it is another place: written on anew.
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffOld, Start: 0, End: 0})
+	if v.at.from != 0 || v.at.line != 1 || !v.at.old {
+		t.Fatalf("on the other side: %+v", v.at)
+	}
+	v.at = nil
+	// One line taken, and the button on another: from the one to the
+	// other, whichever is first.
+	a.diff.OnLineSelection(editor.DiffLineRange{Side: editor.DiffNew, Start: 3, End: 3})
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 1, End: 1})
+	if v.at == nil || v.at.from != 2 || v.at.line != 4 || v.taken != nil {
+		t.Fatalf("from a line taken to the button: %+v, %+v", v.at, v.taken)
+	}
+	v.at = nil
+	// Taken on the other side, they are not of this one.
+	a.diff.OnLineSelection(editor.DiffLineRange{Side: editor.DiffOld, Start: 0, End: 0})
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 1, End: 1})
+	if v.at == nil || v.at.from != 0 || v.at.line != 2 {
+		t.Fatalf("taken on the other side: %+v", v.at)
+	}
+	v.at = nil
+	// Several taken, then the press on the button taking its own line
+	// before the button hears it: the several stay.
+	a.diff.OnLineSelection(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 1})
+	a.diff.OnLineSelection(editor.DiffLineRange{Side: editor.DiffNew, Start: 1, End: 1})
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 1, End: 1})
+	tt.Frame()
+	if _, still := a.diff.SelectedLines(); still || v.taken != nil {
+		t.Error("written on, the lines are still taken")
+	}
+	if v.at == nil || v.at.thread != "" || v.at.from != 1 || v.at.line != 2 {
+		t.Fatalf("on several lines: %+v", v.at)
+	}
+	v.lineIn.set("Both of these.")
+	a.sayOnLine(v) // the file has one line: there is none to show it under
+	tt.Frame()
+	tt.Frame()
+	if got := wrote[len(wrote)-1]; !strings.Contains(got, "Line:2 OldLine:1 From:1 OldFrom:0") || !strings.HasSuffix(got, `in "": Both of these.`) {
+		t.Errorf("written on several lines: %q", got)
+	}
+	v.at = nil
+
+	before := len(wrote)
+	// What is written is kept in place of sent, and shows under its line
+	// as not sent yet; kept ones are sent together from beside Merge, and
+	// one is taken back before it is.
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 0})
+	tt.Frame()
+	if v.at == nil || v.at.thread == "" {
+		t.Fatalf("on the line with a talk: %+v", v.at)
+	}
+	if tt.HasText(locales.ReviewAddToReview()) {
+		t.Error("an answer is kept for a review")
+	}
+	v.at = &lineAt{path: "remote.txt", line: 1}
+	v.lineIn = newWriter("")
+	tt.Frame()
+	wantTexts(t, tt, locales.ReviewAddToReview(), locales.ReviewCommentNow(), locales.ReviewSuggest())
+	// The line as it is, in the block the host reads as a change.
+	click(t, tt, locales.ReviewSuggest())
+	tt.Frame()
+	if got, want := v.lineIn.text(), "```suggestion\nr\n```\n"; got != want {
+		t.Errorf("suggested %q, want %q", got, want)
+	}
+	v.lineIn.set("Kept for later.")
+	tt.Frame()
+	click(t, tt, locales.ReviewAddToReview())
+	tt.Frame()
+	if len(v.drafts) != 1 || v.at != nil || len(wrote) != before {
+		t.Fatalf("kept: %+v, %+v, sent %q", v.drafts, v.at, wrote)
+	}
+	wantTexts(t, tt, locales.ReviewPending(), "Kept for later.", locales.ReviewDraftRemove(), locales.ReviewSubmit("1"))
+	v.at = &lineAt{path: "remote.txt", line: 1}
+	v.lineIn = newWriter("Thought better of.")
+	a.keepOnLine(v)
+	tt.Frame()
+	wantTexts(t, tt, locales.ReviewSubmit("2"))
+	v.drafts = v.drafts[:1]
+	tt.Frame()
+	click(t, tt, locales.ReviewSubmit("1"))
+	tt.Frame()
+	tt.Frame()
+	if want := []string{"#12 remote.txt:1: Kept for later."}; !slices.Equal(reviewed, want) || len(v.drafts) != 0 || v.submitting {
+		t.Errorf("sent together: %q, %+v", reviewed, v.drafts)
+	}
+	if tt.HasText(locales.ReviewPending()) {
+		t.Error("sent, it still shows as kept")
+	}
+	// A model reads the request first, against the rules set for the
+	// repository and only where there are some: what it would say on the
+	// lines it was shown is kept with what the user keeps, sent by nobody
+	// but them, and theirs to write again.
+	var asked []ai.Question
+	answer := `[{"file":"remote.txt","line":1,"comment":"Too short a line."},{"file":"remote.txt","line":7,"comment":"Nowhere."},{"file":"other.txt","line":1,"comment":"No such file."}]`
+	a.AI = &AI{
+		Key: func(string) string { return "k" },
+		Ask: func(_ context.Context, q ai.Question, _ func(string)) (string, error) {
+			asked = append(asked, q)
+			return answer, nil
+		},
+	}
+	a.Settings.AIVendor, a.Settings.AIModel = "gemini", "flash"
+	tt.Frame()
+	if tt.HasText(locales.AiReview()) {
+		t.Error("a model is offered to review with no rules to review against")
+	}
+	a.setRepo(settings.Repo{ReviewRules: "- Lines are long"})
+	tt.Frame()
+	sentBefore := len(reviewed)
+	click(t, tt, locales.AiReview())
+	tt.Frame()
+	if len(asked) != 1 || len(v.drafts) != 1 || !v.drafts[0].ai || v.aiReading || len(reviewed) != sentBefore {
+		t.Fatalf("asked %d times, kept %+v, sent %q", len(asked), v.drafts, reviewed)
+	}
+	if k := v.drafts[0]; k.at != (forge.Place{Path: "remote.txt", Line: 1}) || k.body != "Too short a line." {
+		t.Errorf("kept %+v", k)
+	}
+	for _, part := range []string{"<rules>\n- Lines are long\n</rules>", "File: remote.txt", "    1 + r", "titled: Parse it all"} {
+		if !strings.Contains(asked[0].User, part) {
+			t.Errorf("the question has no %q:\n%s", part, asked[0].User)
+		}
+	}
+	wantTexts(t, tt, locales.AiReviewKept("1"), "Too short a line.", locales.AiDraft(), locales.ReviewDraftEdit(), locales.ReviewSubmit("1"))
+	// Written again, it is the user's; given up, it stays as it was.
+	click(t, tt, locales.ReviewDraftEdit())
+	tt.Frame()
+	if v.at == nil || v.at.draft != 1 || v.lineIn.text() != "Too short a line." {
+		t.Fatalf("writing again: %+v", v.at)
+	}
+	v.at = nil
+	tt.Frame()
+	wantTexts(t, tt, "Too short a line.", locales.AiDraft())
+	click(t, tt, locales.ReviewDraftEdit())
+	tt.Frame()
+	v.lineIn.set("Make it longer.")
+	tt.Frame()
+	// Something kept, nothing there sends at once: one press must not
+	// send a part of a review.
+	if tt.HasText(locales.ReviewCommentNow()) || tt.HasText(locales.ReviewAddToReview()) {
+		t.Error("what is kept can be sent at once from where it is written again")
+	}
+	click(t, tt, locales.ReviewDraftSave())
+	tt.Frame()
+	if len(v.drafts) != 1 || v.drafts[0].ai || v.drafts[0].body != "Make it longer." || v.at != nil {
+		t.Fatalf("written again: %+v", v.drafts)
+	}
+	// Read again, what the user wrote stays, and what the model said the
+	// time before is replaced; an answer that is no list is said so.
+	click(t, tt, locales.AiReview())
+	tt.Frame()
+	if len(v.drafts) != 2 || v.drafts[0].body != "Make it longer." || !v.drafts[1].ai {
+		t.Fatalf("read again: %+v", v.drafts)
+	}
+	click(t, tt, locales.AiReview())
+	tt.Frame()
+	if len(v.drafts) != 2 {
+		t.Errorf("read a third time: %+v", v.drafts)
+	}
+	answer = "Looks good to me!"
+	click(t, tt, locales.AiReview())
+	tt.Frame()
+	wantTexts(t, tt, locales.AiReviewUnreadable())
+	if len(v.drafts) != 2 {
+		t.Errorf("unreadable: %+v", v.drafts)
+	}
+	answer = "[]"
+	click(t, tt, locales.AiReview())
+	tt.Frame()
+	wantTexts(t, tt, locales.AiReviewNothing())
+	if len(v.drafts) != 1 || len(reviewed) != sentBefore {
+		t.Errorf("nothing to say: %+v, sent %q", v.drafts, reviewed)
+	}
+	v.drafts, v.aiSaid, a.AI = nil, "", nil
+	a.setRepo(settings.Repo{})
+	a.Settings.AIVendor, a.Settings.AIModel = "", ""
+	tt.Frame()
+
+	a.closeDiff()
+	tt.Frame()
+
 	// Merged, asked first: on the host, then what is shown is read again.
 	click(t, tt, locales.ReviewMerge())
 	if err := tt.ChooseMenuItem(locales.ReviewBySquash()); err != nil {
@@ -483,7 +1023,8 @@ func TestARequestInTheApp(t *testing.T) {
 		t.Fatal("the dialog closed on a request the host refused")
 	}
 	wantTexts(t, tt, locales.ForgeRefused("github.com", "A pull request already exists."))
-	d.title, d.body, d.draft = " Remote only ", "Why.", true
+	d.title, d.draft = " Remote only ", true
+	d.body.set("Why.")
 	tt.Frame()
 	click(t, tt, locales.DraftOpen("PR"))
 	tt.Frame()

@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"log"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -16,6 +18,13 @@ import (
 // than the system lets it watch. It returns what stops it, nil if it
 // could not start.
 func watch(dir string, changed func(still bool)) (stop func()) {
+	// The directory may be git's own, away from the files: that of the
+	// repository a linked worktree was added to.
+	bare := false
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		_, err := os.Stat(filepath.Join(dir, "HEAD"))
+		bare = err == nil
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	w, err := mygo.WatchFiles(ctx, dir, mygo.FileWatchOptions{
 		Recursive: true,
@@ -26,6 +35,9 @@ func watch(dir string, changed func(still bool)) (stop func()) {
 		MaxDelay: time.Second,
 		// The objects change with the branches, which are watched.
 		Ignore: func(path string, isDir bool) bool {
+			if bare {
+				path = ".git/" + path
+			}
 			return path == ".git/objects" || strings.HasPrefix(path, ".git/objects/")
 		},
 	})

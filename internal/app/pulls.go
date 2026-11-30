@@ -44,8 +44,23 @@ func (a *App) loadPulls() {
 	}
 	a.pullsAsking = true
 	repo, of := a.forge, a.pullsOf
+	// With none to show yet, each page shows as it comes. Read again, the
+	// list stays whole until all of the new one is there: it would shrink
+	// to a page and grow back under the eyes.
+	var sofar func([]forge.Pull)
+	if len(a.pulls) == 0 {
+		sofar = func(pulls []forge.Pull) {
+			a.Post(func() {
+				if of != a.pullsOf || repo != a.forge || !a.pullsAsking || len(pulls) < len(a.pulls) {
+					return
+				}
+				a.pulls = pulls
+				a.setRefs(a.refs)
+			})
+		}
+	}
 	a.Go(func() {
-		pulls, err := acc.Pulls(repo)
+		pulls, err := acc.Pulls(repo, sofar)
 		a.Post(func() {
 			a.pullsAsking, a.pullsAt = false, time.Now()
 			if of != a.pullsOf {
@@ -181,21 +196,11 @@ func (a *App) pullRow(row ui.ListRow, p *forge.Pull, width float32) {
 	})
 }
 
-// pullItems are the items of a branch's menu about its request: to see
-// the one there is, or to open one for a branch the remote has.
+// pullItems are the items of a branch's menu about its request: to open
+// one, for a branch that has none. Those there are show in their list,
+// and nowhere on the branches.
 func (a *App) pullItems(m *ui.Menu, ref git.Ref) {
-	if a.forge.Host == "" || a.OpenURL == nil {
-		return
-	}
-	if p := a.pullOf(ref); p != nil {
-		if a.Accounts != nil && a.Accounts.Detail != nil {
-			if m.Item(locales.MenuPullShow(a.pullKind(), strconv.Itoa(p.Number))).Chosen() {
-				a.later(func() { a.showPull(p) })
-			}
-		}
-		if m.Item(locales.MenuPullBrowse(a.pullKind(), strconv.Itoa(p.Number))).Chosen() {
-			a.browse(p.URL)
-		}
+	if a.forge.Host == "" || a.OpenURL == nil || a.pullOf(ref) != nil {
 		return
 	}
 	name, unpushed, ok := a.canOpenPull(ref)

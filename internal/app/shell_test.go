@@ -11,6 +11,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
@@ -411,5 +412,111 @@ func TestTheMenuOfATab(t *testing.T) {
 	menu(t, tt, filepath.Base(one.Dir), locales.TabCloseOthers())
 	if tabs, active := s.Tabs(); len(tabs) != 1 || active != 0 || filepath.Base(tabs[0].Dir()) != filepath.Base(one.Dir) {
 		t.Errorf("%d tabs left", len(tabs))
+	}
+}
+
+// A linked worktree is watched where its files are, and where git keeps
+// its branches: a commit made in the repository it was added to shows.
+func TestTheWindowWatchesALinkedWorktree(t *testing.T) {
+	r := gittest.Sample(t)
+	linked := filepath.Join(t.TempDir(), "linked")
+	r.Git("worktree", "add", "-q", "-b", "elsewhere", linked, "v1")
+	s, tt := shell(t)
+	var watched []string
+	stopped := 0
+	s.Watch = func(dir string, fn func(still bool)) func() {
+		watched = append(watched, filepath.Base(dir))
+		return func() { stopped++ }
+	}
+	s.Open(linked)
+	tt.Frame()
+	if len(watched) != 2 || watched[0] != "linked" || watched[1] != ".git" {
+		t.Fatalf("watching %q", watched)
+	}
+	tabs, _ := s.Tabs()
+	tabs[0].Close()
+	if stopped != 2 {
+		t.Errorf("%d watches stopped", stopped)
+	}
+}
+
+// The dialog that clones lists the repositories of the accounts signed
+// in: a click takes the address of one, and what is typed finds one.
+func TestCloneOneOfTheAccountsRepositories(t *testing.T) {
+	s, tt := shell(t)
+	var asked []string
+	s.Accounts.Repos = func(kind forge.Kind, host string, sofar func([]forge.Listed)) ([]forge.Listed, error) {
+		asked = append(asked, string(kind)+" "+host)
+		switch host {
+		case "github.com":
+			return []forge.Listed{
+				{Path: "ada/engine", Clone: "https://github.com/ada/engine.git", Private: true},
+				{Path: "ada/notes", Clone: "https://github.com/ada/notes.git", About: "What was said"},
+			}, nil
+		case "gitlab.com":
+			return nil, nil // nobody signed in there
+		}
+		return nil, forge.ErrRefused
+	}
+	s.AskClone()
+	tt.Frame()
+	tt.Frame()
+	if want := []string{"github github.com", "gitlab gitlab.com"}; !slices.Equal(asked, want) {
+		t.Errorf("asked %q", asked)
+	}
+	wantTexts(t, tt, locales.CloneYours(), "ada/engine", "ada/notes", locales.ClonePrivate(), "github.com")
+	click(t, tt, "ada/notes")
+	tt.Frame()
+	d := &s.cloning
+	if d.address != "https://github.com/ada/notes.git" || d.name != "notes" {
+		t.Fatalf("picked: %q, named %q", d.address, d.name)
+	}
+	// What is typed is looked for in their names and in what is said.
+	d.find = "ENGINE"
+	tt.Frame()
+	if tt.HasText("ada/notes") || !tt.HasText("ada/engine") {
+		t.Error("finding engine:", tt.Texts())
+	}
+	d.find = "nothing like it"
+	tt.Frame()
+	wantTexts(t, tt, locales.CloneNoneFound())
+
+	// With nobody signed in anywhere, the dialog is as it was.
+	s.Accounts.Repos = func(forge.Kind, string, func([]forge.Listed)) ([]forge.Listed, error) { return nil, nil }
+	s.AskClone()
+	tt.Frame()
+	tt.Frame()
+	if tt.HasText(locales.CloneYours()) {
+		t.Error("a list of no repositories shows")
+	}
+}
+
+// A directory is made a repository from the menu that opens one, and
+// opened; one that is a repository already is opened as it is.
+func TestANewRepository(t *testing.T) {
+	s, tt := shell(t)
+	dir := filepath.Join(t.TempDir(), "fresh")
+	s.PickFolder = func() string { return dir }
+	s.make()
+	tt.Frame()
+	if len(s.tabs) != 1 || filepath.Base(s.tabs[0].repo.Dir) != "fresh" || s.problem != "" {
+		t.Fatalf("made: %d tabs, %q", len(s.tabs), s.problem)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		t.Error(err)
+	}
+	one := gittest.Sample(t)
+	s.PickFolder = func() string { return one.Dir }
+	s.make()
+	tt.Frame()
+	if len(s.tabs) != 2 || s.tabs[1].head == "" {
+		t.Errorf("a repository that was there: %d tabs", len(s.tabs))
+	}
+	var names []string
+	for _, cmd := range s.commands() {
+		names = append(names, cmd.Name)
+	}
+	if !slices.Contains(names, locales.NewRepository()) {
+		t.Errorf("not among the commands: %q", names)
 	}
 }

@@ -143,7 +143,10 @@ func StartDevice(ctx context.Context, client *http.Client, kind Kind, host, clie
 		return Device{}, err
 	}
 	if found.Device == "" || found.UserCode == "" {
-		if found.Error == "" {
+		// Denied before the user was asked anything: it is the application
+		// the host will not have sign in this way, as GitLab says of one
+		// that is not let.
+		if found.Error == "" || found.Error == "access_denied" {
 			return Device{}, ErrNoDevice
 		}
 		return Device{}, found.problem()

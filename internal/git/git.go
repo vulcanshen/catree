@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -41,6 +42,35 @@ func Open(dir string) (*Repo, error) {
 	}
 	r.Dir = strings.TrimSpace(string(top))
 	return r, nil
+}
+
+// Outside returns the directories git keeps the repository in that are
+// not under its working directory: that of a linked worktree, whose
+// branches and index are with the repository it was added to. Whoever
+// watches the files watches these too.
+func (r *Repo) Outside() []string {
+	out, err := r.run("rev-parse", "--path-format=absolute", "--git-common-dir", "--git-dir")
+	if err != nil {
+		return nil
+	}
+	var dirs []string
+	under := func(dir, of string) bool {
+		rel, err := filepath.Rel(of, dir)
+		return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	}
+next:
+	for _, dir := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		if dir == "" || under(dir, r.Dir) {
+			continue
+		}
+		for _, have := range dirs {
+			if under(dir, have) {
+				continue next
+			}
+		}
+		dirs = append(dirs, dir)
+	}
+	return dirs
 }
 
 // command is git in the repository. It takes no lock it can do without:
@@ -94,8 +124,22 @@ func parseCommit(line string) (Commit, bool) {
 // before their parents, and passes them to emit in batches as git prints
 // them. It stops when emit returns false. The commits a stash is kept in
 // are left out, and those the app keeps for itself under refs/catree.
-func (r *Repo) Log(emit func([]Commit) bool) error {
-	args := []string{"log", "--exclude=refs/stash", "--exclude=refs/catree/*", "--all", "--topo-order", "--format=" + logFormat}
+func (r *Repo) Log(emit func([]Commit) bool) error { return r.LogOf(nil, nil, emit) }
+
+// LogOf reads the commits as Log does, of fewer refs: of only alone when
+// there are any, else of every one but those of without. The refs are
+// named in full, as refs/heads/main. HEAD is read whichever.
+func (r *Repo) LogOf(only, without []string, emit func([]Commit) bool) error {
+	args := []string{"log", "--topo-order", "--format=" + logFormat}
+	if len(only) > 0 {
+		args = append(args, only...)
+	} else {
+		args = append(args, "--exclude=refs/stash", "--exclude=refs/catree/*")
+		for _, ref := range without {
+			args = append(args, "--exclude="+ref)
+		}
+		args = append(args, "--all")
+	}
 	if _, err := r.run("rev-parse", "--verify", "--quiet", "HEAD"); err == nil {
 		args = append(args, "HEAD")
 	}
@@ -158,6 +202,19 @@ const (
 )
 
 // A Ref is a branch, a remote's branch, a tag or a stash.
+// Full is the name git knows the ref by, as refs/heads/main.
+func (ref Ref) Full() string {
+	switch ref.Kind {
+	case Branch:
+		return "refs/heads/" + ref.Name
+	case Remote:
+		return "refs/remotes/" + ref.Name
+	case Tag:
+		return "refs/tags/" + ref.Name
+	}
+	return ref.Name
+}
+
 type Ref struct {
 	Kind RefKind
 	Name string // as shown: main, origin/main, v1.0, stash@{0}

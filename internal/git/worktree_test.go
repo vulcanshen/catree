@@ -146,3 +146,101 @@ func TestWorkAndIndexFiles(t *testing.T) {
 		t.Errorf("work tree: %q, %v", text, err)
 	}
 }
+
+// A linked worktree has its branches and its index outside its directory,
+// with the repository it was added to; a repository of its own has none.
+func TestWhatGitKeepsOutside(t *testing.T) {
+	s := gittest.Sample(t)
+	if out := open(t, s.Dir).Outside(); len(out) != 0 {
+		t.Errorf("a repository of its own keeps %q outside", out)
+	}
+	linked := filepath.Join(t.TempDir(), "linked")
+	s.Git("worktree", "add", "-q", "-b", "elsewhere", linked, "v1")
+	out := open(t, linked).Outside()
+	real := func(dir string) string {
+		got, err := filepath.EvalSymlinks(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if len(out) != 1 || real(out[0]) != real(filepath.Join(s.Dir, ".git")) {
+		t.Errorf("a linked worktree keeps %q outside, not %s", out, filepath.Join(s.Dir, ".git"))
+	}
+}
+
+// The directories a repository is checked out in, and the repositories
+// it keeps in its own, are told; a directory added is taken away, unless
+// it has changes not committed.
+func TestWorktreesAndSubmodules(t *testing.T) {
+	s := gittest.Sample(t)
+	r := open(t, s.Dir)
+	if got := r.Worktrees(); len(got) != 1 || !got[0].Main || got[0].Branch != "main" || got[0].Head == "" {
+		t.Fatalf("alone: %+v", got)
+	}
+	if got := r.Submodules(); len(got) != 0 {
+		t.Fatalf("it keeps %+v", got)
+	}
+	side := filepath.Join(t.TempDir(), "side")
+	s.Git("worktree", "add", "-b", "side", side)
+	got := r.Worktrees()
+	if len(got) != 2 || got[1].Main || got[1].Branch != "side" || filepath.Base(got[1].Path) != "side" {
+		t.Fatalf("with one added: %+v", got)
+	}
+	if err := os.WriteFile(filepath.Join(side, "kept.txt"), []byte("kept\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.RemoveWorktree(got[1].Path); err == nil || !strings.Contains(err.Error(), "modified or untracked") {
+		t.Fatalf("with changes not committed, it was taken away: %v", err)
+	}
+	if err := os.Rename(filepath.Join(side, "kept.txt"), filepath.Join(t.TempDir(), "kept.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.RemoveWorktree(got[1].Path); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.Worktrees(); len(got) != 1 {
+		t.Errorf("taken away: %+v", got)
+	}
+
+	other := gittest.Sample(t)
+	s.Git("-c", "protocol.file.allow=always", "submodule", "add", other.Dir, "vendor/lib")
+	subs := r.Submodules()
+	if len(subs) != 1 || subs[0].Path != "vendor/lib" || subs[0].State != ' ' || len(subs[0].Hash) < 7 {
+		t.Fatalf("kept: %+v", subs)
+	}
+	if err := r.UpdateSubmodule("vendor/lib"); err != nil {
+		t.Error(err)
+	}
+}
+
+// Whether a merge would go through is told without making it.
+func TestWouldConflict(t *testing.T) {
+	s := gittest.Sample(t)
+	r := open(t, s.Dir)
+	s.Git("branch", "theirs")
+	s.Write("README.md", "# Ours\n")
+	s.Git("commit", "-am", "Ours")
+	if got := r.WouldConflict("main", "theirs"); len(got) != 0 {
+		t.Errorf("nothing of theirs is new: %q", got)
+	}
+	s.Git("checkout", "-q", "theirs")
+	s.Write("NOTES.txt", "theirs\n")
+	s.Git("commit", "-am", "Theirs, elsewhere")
+	if got := r.WouldConflict("main", "theirs"); len(got) != 0 {
+		t.Errorf("in another file: %q", got)
+	}
+	s.Write("README.md", "# Theirs\n")
+	s.Git("commit", "-am", "Theirs, in the same line")
+	s.Git("checkout", "-q", "main")
+	before := s.Git("status", "--short")
+	if got := r.WouldConflict("main", "theirs"); !slices.Equal(got, []string{"README.md"}) {
+		t.Errorf("in the same line: %q", got)
+	}
+	if after := s.Git("status", "--short"); after != before {
+		t.Errorf("asking changed the working directory: %q", after)
+	}
+	if got := r.WouldConflict("main", "no-such-branch"); got != nil {
+		t.Errorf("of a branch there is not: %q", got)
+	}
+}

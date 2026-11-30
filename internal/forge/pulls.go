@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -29,8 +30,10 @@ type Pull struct {
 const pullPages = 30
 
 // Pulls returns the requests of a repository that are open, the newest
-// first: all of them, a page of a hundred after another.
-func Pulls(ctx context.Context, client *http.Client, repo Repo, token string) ([]Pull, error) {
+// first: all of them, a page of a hundred after another. Those read so
+// far are given to sofar, when there is one, before a further page is
+// asked for: a repository with many need not keep anyone waiting.
+func Pulls(ctx context.Context, client *http.Client, repo Repo, token string, sofar func([]Pull)) ([]Pull, error) {
 	var pulls []Pull
 	for page := 1; page <= pullPages; page++ {
 		more, n, err := pullsPage(ctx, client, repo, token, page)
@@ -40,6 +43,9 @@ func Pulls(ctx context.Context, client *http.Client, repo Repo, token string) ([
 		pulls = append(pulls, more...)
 		if n < 100 {
 			break
+		}
+		if sofar != nil {
+			sofar(slices.Clone(pulls))
 		}
 	}
 	return pulls, nil

@@ -257,7 +257,7 @@ func (a *App) branchDialogView(c *ui.Context) {
 				if ui.Button(c, locales.DialogCancel()).Clicked() {
 					d.open = false
 				}
-				if ui.PrimaryButton(c, action).Disabled(strings.TrimSpace(d.name) == "").Clicked() {
+				if unless(c, ui.PrimaryButton(c, action), why(strings.TrimSpace(d.name) == "", locales.OffNoName())).Clicked() {
 					a.later(a.submitBranch)
 				}
 			})
@@ -269,24 +269,31 @@ func (a *App) branchDialogView(c *ui.Context) {
 // label in the graph.
 func (a *App) branchMenu(m *ui.Menu, ref git.Ref) {
 	name := ref.Name
-	if m.Item(locales.MenuCheckout(name)).Disabled(ref.Head).Chosen() {
+	if unlessItem(m.Item(locales.MenuCheckout(name)), why(ref.Head, locales.OffCheckedOut())).Chosen() {
 		a.later(func() { a.checkout(name) })
 	}
 	// Of this branch alone, checked out or not.
-	if m.Item(locales.MenuPull(name)).Disabled(a.busy || ref.Upstream == "").Chosen() {
+	pull := m.Item(locales.MenuPull(name))
+	if files := a.clash[name]; len(files) > 0 {
+		pull.Tooltip(locales.ClashWarning(clashFiles(files))) // said where it is asked for
+	}
+	if unlessItem(pull, either(why(ref.Upstream == "", locales.OffNoUpstream()), why(a.busy, locales.OffBusy()))).Chosen() {
 		a.later(func() { a.pullBranch(ref) })
 	}
-	if m.Item(locales.MenuPush(name)).Disabled(a.busy).Chosen() {
+	if unlessItem(m.Item(locales.MenuPush(name)), why(a.busy, locales.OffBusy())).Chosen() {
 		a.later(func() { a.pushBranch(ref) })
 	}
 	m.Separator()
 	if m.Item(locales.MenuRename()).Chosen() {
 		a.later(func() { a.askRename(name) })
 	}
+	if m.Item(locales.MenuNewWorktree()).Chosen() {
+		a.later(func() { a.askNewWorktree(name) })
+	}
 	a.mergeItem(m, name)
 	a.pullItems(m, ref)
 	m.Separator()
-	if m.Item(locales.MenuDelete(name)).Disabled(ref.Head).Chosen() {
+	if unlessItem(m.Item(locales.MenuDelete(name)), why(ref.Head, locales.OffDeleteHead())).Chosen() {
 		a.later(func() { a.deleteBranch(name) })
 	}
 }
@@ -308,61 +315,109 @@ func (a *App) tagMenu(m *ui.Menu, ref git.Ref) {
 }
 
 // refMenu gives the element of a ref its menu, and checks out a branch,
-// a remote's too, at a double click.
-func (a *App) refMenu(e ui.Element, ref git.Ref) {
+// a remote's too, at a double click. Where the ref is on something that
+// has a menu of its own, as on a commit's row in the graph, more adds
+// that menu under the ref's.
+func (a *App) refMenu(e ui.Element, ref git.Ref, more ...func(m *ui.Menu)) {
+	with := func(menu func(m *ui.Menu, ref git.Ref)) {
+		e.ContextMenu(func(m *ui.Menu) {
+			menu(m, ref)
+			if ref.Kind != git.Stash {
+				a.graphItems(m, ref)
+			}
+			for _, add := range more {
+				m.Separator()
+				add(m)
+			}
+		})
+	}
 	switch ref.Kind {
 	case git.Branch:
-		e.ContextMenu(func(m *ui.Menu) { a.branchMenu(m, ref) })
+		with(a.branchMenu)
 		if e.RowDoubleClicked() && !ref.Head {
 			a.later(func() { a.checkout(ref.Name) })
 		}
 	case git.Remote:
-		e.ContextMenu(func(m *ui.Menu) { a.remoteMenu(m, ref) })
+		with(a.remoteMenu)
 		if e.RowDoubleClicked() {
 			a.later(func() { a.checkoutRemote(ref.Name) })
 		}
 	case git.Tag:
-		e.ContextMenu(func(m *ui.Menu) { a.tagMenu(m, ref) })
+		with(a.tagMenu)
 	case git.Stash:
-		e.ContextMenu(func(m *ui.Menu) { a.stashMenu(m, ref) })
+		with(a.stashMenu)
 	}
 }
 
-// commitMenu is the menu of a commit's row in the graph.
+// commitsMenu is the menu of several commits chosen in the graph: what is
+// done with them together.
+func (a *App) commitsMenu(m *ui.Menu, hashes []string) {
+	in := 0
+	for _, hash := range hashes {
+		if a.comparing(hash) {
+			in++
+		}
+	}
+	if n := len(hashes) - in; n > 0 && m.Item(locales.MenuCompareAddMany(n)).Chosen() {
+		a.later(func() { a.compareMany(hashes, true) })
+	}
+	if in > 0 && m.Item(locales.MenuCompareRemoveMany(in)).Chosen() {
+		a.later(func() { a.compareMany(hashes, false) })
+	}
+}
+
+// graphItems are the items of a ref's menu that say whether the graph
+// shows its line: left out, or alone.
+func (a *App) graphItems(m *ui.Menu, ref git.Ref) {
+	m.Separator()
+	key := ref.Full()
+	if a.hidden[key] {
+		if m.Item(locales.MenuUnhide()).Chosen() {
+			a.later(func() { a.hide(ref, false) })
+		}
+	} else if m.Item(locales.MenuHide()).Chosen() {
+		a.later(func() { a.hide(ref, true) })
+	}
+	solo, unsolo := locales.MenuSolo(), locales.MenuUnsolo()
+	if ref.Kind == git.Tag {
+		solo, unsolo = locales.MenuSoloTag(), locales.MenuUnsoloTag()
+	}
+	if a.solo[key] {
+		if m.Item(unsolo).Chosen() {
+			a.later(func() { a.alone(ref, false) })
+		}
+	} else if m.Item(solo).Chosen() {
+		a.later(func() { a.alone(ref, true) })
+	}
+}
+
+// commitMenu is the menu of a commit's row in the graph: what is done
+// with the commit alone. What is done with a ref on it is in the menu of
+// the ref's label, over this one.
 func (a *App) commitMenu(c *ui.Context, m *ui.Menu, cm *git.Commit) {
 	hash := cm.Hash
-	for _, ref := range a.refsAt[hash] {
-		name := ref.Name
-		switch {
-		case ref.Kind == git.Branch && !ref.Head:
-			if m.Item(locales.MenuCheckout(name)).Chosen() {
-				a.later(func() { a.checkout(name) })
-			}
-		case ref.Kind == git.Remote:
-			if m.Item(locales.MenuCheckout(name)).Chosen() {
-				a.later(func() { a.checkoutRemote(name) })
-			}
-		}
-	}
 	if m.Item(locales.MenuCheckoutCommit()).Chosen() {
 		a.later(func() { a.checkoutCommit(hash) })
-	}
-	for _, ref := range a.refsAt[hash] {
-		if ref.Kind == git.Branch || ref.Kind == git.Remote {
-			a.mergeItem(m, ref.Name)
-		}
 	}
 	if hash == a.head && a.doing.Kind == "" {
 		if m.Item(locales.MenuReword()).Chosen() {
 			a.later(a.askReword)
 		}
 	}
+	// Picked to be seen beside others, on the screen that compares them.
+	if a.comparing(hash) {
+		if m.Item(locales.MenuCompareRemove()).Chosen() {
+			a.later(func() { a.compareAdd(hash) })
+		}
+	} else if m.Item(locales.MenuCompareAdd()).Chosen() {
+		a.later(func() { a.compareAdd(hash) })
+	}
 	// A merge has no one change to pick or to revert.
 	one, picked := len(cm.Parents) < 2, *cm
-	if m.Item(locales.MenuCherryPick()).Disabled(!one || hash == a.head).Chosen() {
+	if unlessItem(m.Item(locales.MenuCherryPick()), either(why(!one, locales.OffMergeCommit()), why(hash == a.head, locales.OffIsHead()))).Chosen() {
 		a.later(func() { a.cherryPick(picked) })
 	}
-	if m.Item(locales.MenuRevert()).Disabled(!one).Chosen() {
+	if unlessItem(m.Item(locales.MenuRevert()), why(!one, locales.OffMergeCommit())).Chosen() {
 		a.later(func() { a.revert(picked) })
 	}
 	a.resetMenu(m, picked)

@@ -170,6 +170,26 @@ func TestLanguageAndText(t *testing.T) {
 	}
 }
 
+// Who is asked for the pictures of authors is said with the accounts: the
+// host, then Gravatar, unless the user says otherwise. One whose picture
+// does not show is led to where to get one.
+func TestThePicturesAreAskedForAsTheAccountsSay(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	a.Accounts = &Accounts{Token: func(string) string { return "" }}
+	var opened []string
+	a.OpenURL = func(address string) { opened = append(opened, address) }
+	a.OpenSettings()
+	tt.Frame()
+	click(t, tt, locales.SettingsAccounts())
+	tt.Scroll(700, 430, 0, 400) // under the accounts
+	tt.Frame()
+	wantTexts(t, tt, locales.SettingsAvatars(), locales.SettingsAvatarsAnywhere())
+	click(t, tt, locales.SettingsAvatarsMake())
+	if len(opened) != 1 || opened[0] != "https://gravatar.com" {
+		t.Errorf("opened %q", opened)
+	}
+}
+
 // The page of the accounts lists the hosts and says who is signed in on
 // each. Signing in shows the code the host wants and opens its page;
 // once the user said yes there, the account is theirs.
@@ -308,6 +328,8 @@ func TestATokenForAHostOfOnesOwn(t *testing.T) {
 		t.Fatalf("settings %+v %+v", a.Settings.Hosts, a.Settings.Clients)
 	}
 	wantTexts(t, tt, locales.AccountTokenSteps("git.example.org", "api, read_repository, write_repository"))
+	tt.Scroll(700, 430, 0, 150) // under the hosts all know
+	tt.Frame()
 	click(t, tt, locales.AccountTokenOpen())
 	if len(opened) != 1 || opened[0] != "https://git.example.org/-/user_settings/personal_access_tokens?name=Catree&scopes=api,read_repository,write_repository" {
 		t.Errorf("opened %q", opened)
@@ -344,7 +366,7 @@ func TestATokenForAHostOfOnesOwn(t *testing.T) {
 		t.Fatalf("settings %+v", a.Settings.Hosts)
 	}
 	wantTexts(t, tt, "http://10.0.0.5:8080", locales.AccountPlain())
-	tt.Scroll(700, 430, 0, 400)
+	tt.Scroll(700, 430, 0, 100)
 	tt.Frame()
 	opened = nil
 	click(t, tt, locales.AccountTokenOpen())
@@ -355,7 +377,10 @@ func TestATokenForAHostOfOnesOwn(t *testing.T) {
 		t.Errorf("the remote is on %+v, %v", got, ok)
 	}
 
-	// Taken off the list, a host is signed out of too.
+	// Taken off the list, a host is signed out of too. Its row is above
+	// what the page was scrolled to.
+	tt.Scroll(700, 430, 0, -400)
+	tt.Frame()
 	click(t, tt, locales.AccountRemoveHost("git.example.org"))
 	tt.Frame()
 	if _, kept := tokens["git.example.org"]; kept || a.Settings.Hosts["git.example.org"] != "" {

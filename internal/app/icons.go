@@ -2,10 +2,12 @@ package app
 
 import (
 	"math"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/theme"
 )
 
@@ -14,6 +16,24 @@ import (
 func icon(shapes string) *ui.SVG {
 	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" ` +
 		`stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` + shapes + `</svg>`))
+}
+
+// hostName is what the host a remote is on is called: of the kind the
+// app knows it as, else by what its address says; "" for one it does not
+// know. Its name, and never its logo: the hosts keep those to themselves.
+func hostName(kind forge.Kind, address string) string {
+	address = strings.ToLower(address)
+	switch {
+	case kind == forge.GitHub:
+		return "GitHub"
+	case kind == forge.GitLab:
+		return "GitLab"
+	case strings.Contains(address, "bitbucket"):
+		return "Bitbucket"
+	case strings.Contains(address, "gitee"):
+		return "Gitee"
+	}
+	return ""
 }
 
 var (
@@ -27,8 +47,16 @@ var (
 	iconPull = icon(`<path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>`)
 	iconPush = icon(`<path d="M12 20V8"/><path d="m7 13 5-5 5 5"/><path d="M5 4h14"/>`)
 	// Into a tray, and out of it.
-	iconStash = icon(`<path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>`)
-	iconPop   = icon(`<path d="M12 13V3"/><path d="m8 7 4-4 4 4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>`)
+	iconComment = icon(`<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>`)
+	iconCloud   = icon(`<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>`)
+	// A tree whose branches each end in a ring, on its roots, and a box:
+	// where the repository is checked out, each a tree of its own with a
+	// commit it stands on, and the repositories it keeps.
+	iconTree = icon(`<path d="M12 19.5V8"/><path d="M9.5 22 12 19.5l2.5 2.5"/><circle cx="12" cy="5.5" r="2.5"/>` +
+		`<path d="M12 16.5l-3-3H7.5"/><circle cx="5" cy="13.5" r="2.5"/><path d="M12 13l3-3h1.5"/><circle cx="19" cy="10" r="2.5"/>`)
+	iconPackage = icon(`<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>`)
+	iconStash   = icon(`<path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>`)
+	iconPop     = icon(`<path d="M12 13V3"/><path d="m8 7 4-4 4 4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>`)
 	// The key of commands.
 	iconCommands = icon(`<path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/>`)
 	// Two sliders.
@@ -40,8 +68,11 @@ var (
 	// A branch that comes back into another: a request to merge.
 	iconPull2 = icon(`<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/>`)
 	// A clock that an arrow turns back: where HEAD has been.
-	iconReflog = icon(`<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>`)
+	// Two arrows, one each way: one thing beside another.
+	iconCompare = icon(`<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>`)
+	iconReflog  = icon(`<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>`)
 	// A head and shoulders.
+	iconAI      = icon(`<path d="M11 4l1.8 4.7L17.5 10.5l-4.7 1.8L11 17l-1.8-4.7L4.5 10.5l4.7-1.8z"/><path d="M18 15l.8 2.2 2.2.8-2.2.8L18 21l-.8-2.2-2.2-.8 2.2-.8z"/>`)
 	iconAccount = icon(`<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>`)
 	// A sheet over another, and a tick.
 	iconCopy  = icon(`<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>`)
@@ -61,21 +92,39 @@ const (
 	moveUp   = "up"   // up and back, as the arrow of a push
 )
 
-func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled bool, moving ...string) bool {
-	return tool(c, icon, label, tooltip, enabled, false, moving...)
+func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip, off string, moving ...string) bool {
+	// Off, it says why in place of what it would do.
+	if off != "" {
+		tooltip = off
+	}
+	return tool(c, icon, label, tooltip, off == "", false, ui.Color{}, "", moving...)
+}
+
+// warnButton is toolButton in a color that warns of what pressing it
+// would do, when tint is one: its icon, its word and its outline.
+func warnButton(c *ui.Context, icon *ui.SVG, label, tooltip, off string, tint ui.Color, moving ...string) bool {
+	if off != "" {
+		tooltip = off
+	}
+	return tool(c, icon, label, tooltip, off == "", false, tint, "", moving...)
 }
 
 // screenButton is a button of the toolbar that shows a screen in place
 // of the graph, and the graph again: it is filled while its screen shows.
-func screenButton(c *ui.Context, icon *ui.SVG, label, tooltip string, on bool) bool {
-	return tool(c, icon, label, tooltip, true, on)
+// While what it counts is being read, reading is its name alone, and the
+// icon of Fetch turns where the count will be.
+func screenButton(c *ui.Context, icon *ui.SVG, label, tooltip string, on bool, reading string) bool {
+	return tool(c, icon, label, tooltip, true, on, ui.Color{}, reading)
 }
 
-func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, moving ...string) bool {
+func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, tint ui.Color, reading string, moving ...string) bool {
 	t := c.Theme()
 	fill := func(b ui.Element) ui.Element {
 		if on {
 			b.Background(theme.Mix(t.Background, t.Accent, 0.28))
+		}
+		if tint.A > 0 {
+			b.TextColor(tint).BorderColor(tint)
 		}
 		return b
 	}
@@ -106,16 +155,37 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 		} else {
 			tooltip = label + ": " + tooltip
 		}
-		return fill(ui.Button(c, "").Label(label).Tooltip(tooltip).Disabled(!enabled).Padding(7, 9).Shrink(0)).Children(func() {
+		b := fill(ui.Button(c, "").Label(label).Padding(7, 9).Shrink(0)).Children(func() {
 			mark()
-		}).Clicked()
+		})
+		if tint.A > 0 && enabled {
+			return warnTip(c, b, tooltip).Clicked()
+		}
+		return unlessTip(c, b, tooltip, why(!enabled, tooltip)).Clicked()
 	}
-	return fill(ui.Button(c, "").Label(label).Tooltip(tooltip).Disabled(!enabled).Padding(5, 10).MinWidth(58).Shrink(0)).Children(func() {
+	b := fill(ui.Button(c, "").Label(label).Padding(5, 10).MinWidth(58).Shrink(0)).Children(func() {
 		ui.Column(c).AlignItems(ui.Center).Gap(2).Grow(1).Children(func() {
 			mark()
-			ui.Text(c, label).FontSize(fs(11)).SingleLine()
+			if reading == "" {
+				ui.Text(c, label).FontSize(fs(11)).SingleLine()
+				return
+			}
+			ui.Row(c).Gap(1).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, reading+" (").FontSize(fs(11)).SingleLine()
+				// Lowered to the middle of the brackets around it, which
+				// reach under the line the letters stand on.
+				ui.Row(c).Padding(fs(2), 0, 0, 0).Children(func() {
+					e := ui.Icon(c, iconFetch).FontSize(fs(10))
+					e.Rotate(-e.Loop("turn", time.Second, ui.Linear) * 360)
+				})
+				ui.Text(c, ")").FontSize(fs(11)).SingleLine()
+			})
 		})
-	}).Clicked()
+	})
+	if tint.A > 0 && enabled {
+		return warnTip(c, b, tooltip).Clicked()
+	}
+	return unlessTip(c, b, tooltip, why(!enabled, tooltip)).Clicked()
 }
 
 // compactTools: the window is too narrow for the words of the toolbar's

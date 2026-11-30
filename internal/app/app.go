@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"sort"
 	"strings"
 	"time"
 
@@ -48,15 +49,44 @@ type App struct {
 	// and forge is where the repository is hosted, which is asked first.
 	Pictures *Pictures
 	forge    forge.Repo
+	remotes  []git.RemoteAt
 	// Accounts are the user's on the hosts, nil for none to set.
 	Accounts *Accounts
+	// AI is how a model is asked, nil when none can be.
+	AI *AI
+	// The dialog of what is set for the repository shown.
+	repoSettingsUI bool
+	// A model writing the commit message: while it does, the way to stop
+	// it; what was written before, and whether that can be put back; why
+	// it did not come; and that it is of a part of what is staged.
+	aiWriting    bool
+	aiStop       func()
+	aiWas        string
+	aiCanPutBack bool
+	aiErr        string
+	aiCut        bool
 	// OpenURL opens a page in the user's browser.
 	OpenURL func(address string)
+	// OpenDir opens the repository of a directory in a tab of its own.
+	OpenDir func(dir string)
+	// PickFolder asks the user for a directory, \"\" when none is chosen.
+	PickFolder func() string
 	// The requests to merge that are open on the host, when they were
 	// asked for, and whether they are being.
 	pulls       []forge.Pull
 	pullsAt     time.Time
 	pullsAsking bool
+	// How high the user made the fields they write in, 0 for as they come:
+	// the commit's message, what is said on a request, and what one opens with.
+	messageHigh, sayHigh, bodyHigh float32
+	// Where the commit's message is written: it follows message, which
+	// the rest of the app reads and sets, and messageWas is what the two
+	// last agreed on. messageRead: it shows as it will read.
+	messageIn   *writer
+	messageWas  string
+	messageRead bool
+	writing     bool     // a field the user writes in has the keys, as the frame found so far
+	openPull    int      // the request the file shown is of, 0 for none
 	pullsOf     int      // counts the times they changed on the host, as far as the app knows
 	progress    string   // how far git says what is under way is
 	viewing     *viewing // the request shown in the right panel, nil for none
@@ -84,10 +114,14 @@ type App struct {
 	// The line the graph keeps in its first lane: that of the main branch
 	// when all, else that of the ref last chosen in the sidebar, by name,
 	// or of the commit checked out when none was.
-	all    bool
-	pinned string
-	tags   []string // the branches of the graph's tags, by number
-	tagOf  map[string]int32
+	all bool
+	// hidden are the refs whose lines the graph leaves out, and solo
+	// those it shows alone when there are any: by the names git knows
+	// them by. They last as long as the repository is open.
+	hidden, solo map[string]bool
+	pinned       string
+	tags         []string // the branches of the graph's tags, by number
+	tagOf        map[string]int32
 	// The color of each branch is its place among the lanes of the theme,
 	// taken as the branch first shows and kept while the window is open:
 	// no two branches have the same, whatever comes and goes.
@@ -96,6 +130,12 @@ type App struct {
 	theme  *theme.Theme
 	list   ui.ListState
 	chosen int // the row selected, -1 for none
+	// picks are the rows chosen when several are, with Cmd or Shift, by
+	// their commits: what their menu acts on together.
+	picks ui.Selection[string]
+	// keptAs is what was last written of what the window remembers of
+	// the repository, so that it is written only when it changed.
+	keptAs string
 
 	head   string            // the commit checked out
 	status []git.StatusEntry // the uncommitted changes
@@ -112,9 +152,15 @@ type App struct {
 	// row of the changes too, where it is concluded or given up.
 	doing git.Progress
 
-	refs    []git.Ref
-	refsAt  map[string][]git.Ref
-	side    []sideRow
+	refs   []git.Ref
+	refsAt map[string][]git.Ref
+	side   []sideRow
+	// The directories the repository is checked out in, and the
+	// repositories it keeps in directories of its own.
+	trees []git.Worktree
+	subs  []git.Submodule
+	// clash is, by branch, the files pulling it would leave in conflict.
+	clash   map[string][]string
 	sideUI  ui.ListState
 	sideRow int
 
@@ -150,10 +196,12 @@ type App struct {
 	resetting              hardReset
 	rebasing               *rebaseStep // of the rebase stopped at conflicts
 
-	dialog   branchDialog
-	deleting deletion
-	dropping dropping
-	pending  []func() // what the view chose, to do once it is built
+	dialog     branchDialog
+	treeDialog treeDialog
+	compare    comparison
+	deleting   deletion
+	dropping   dropping
+	pending    []func() // what the view chose, to do once it is built
 
 	resolve     *resolving // the file in conflict that replaces the graph
 	resolveLoad int
@@ -165,6 +213,7 @@ type App struct {
 	openEntry        *git.StatusEntry
 	openStaged       bool
 	diffOld, diffNew string
+	openFind         string // the words to find in the diff once it is read
 	openLoad         func() (before, after string, binary bool, err error)
 	diffErr          error
 
@@ -208,6 +257,7 @@ func New(repo *git.Repo) *App {
 		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1,
 		sidebarW: defaultSidebarW, centerPct: defaultCenterPct, historyPct: defaultHistoryPct, terminal: termPane{pct: defaultTerminalPct},
 	}
+	a.recall()
 	// How far a fetch, a pull or a push is shows beside what it is.
 	repo.Told = func(line string) {
 		a.Post(func() {
@@ -227,15 +277,38 @@ func (a *App) Load(then ...func()) {
 	a.commits, a.loaded = nil, false
 	clear(a.rowOf)
 	kinds := a.kinds()
+	only, without := keys(a.solo), keys(a.hidden)
 	a.Go(func() {
 		refs, err := a.repo.Refs()
+		if len(only) > 0 {
+			// Those of them the repository still has: git reads no log of
+			// a ref that is gone.
+			have := map[string]bool{}
+			for _, ref := range refs {
+				have[ref.Full()] = true
+			}
+			only = slices.DeleteFunc(only, func(name string) bool { return !have[name] })
+		}
 		status, statusErr := a.repo.Status()
 		head, doing := a.repo.Head(), a.repo.Progress()
 		hosted, _ := forge.Parse(a.repo.RemoteURL(), kinds)
+		remotes := a.repo.Remotes()
+		trees, subs := a.repo.Worktrees(), a.repo.Submodules()
+		// Of a branch that went its own way from the one it follows: what
+		// pulling it would leave in conflict, known before it is pulled.
+		clash := map[string][]string{}
+		for _, ref := range refs {
+			if ref.Kind == git.Branch && ref.Upstream != "" && ref.Ahead > 0 && ref.Behind > 0 {
+				if files := a.repo.WouldConflict(ref.Name, ref.Upstream); len(files) > 0 {
+					clash[ref.Name] = files
+				}
+			}
+		}
 		a.Post(func() {
 			if load != a.loading {
 				return
 			}
+			a.remotes, a.trees, a.subs, a.clash = remotes, trees, subs, clash
 			if a.forge != hosted {
 				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
 			}
@@ -253,6 +326,7 @@ func (a *App) Load(then ...func()) {
 				return
 			}
 			a.err = nil
+			a.forget(refs)
 			a.setRefs(refs)
 			a.head, a.status, a.wip = head, status, len(status) > 0 || doing.Kind != ""
 			a.setDoing(doing)
@@ -261,7 +335,7 @@ func (a *App) Load(then ...func()) {
 				a.loadReflog()
 			}
 		})
-		err = a.repo.Log(func(cs []git.Commit) bool {
+		err = a.repo.LogOf(only, without, func(cs []git.Commit) bool {
 			a.Post(func() {
 				if load != a.loading {
 					return
@@ -372,6 +446,63 @@ func (a *App) showLine(ref git.Ref) {
 	}
 }
 
+// keys are the names of a set, in order.
+func keys(set map[string]bool) []string {
+	names := make([]string, 0, len(set))
+	for name := range set {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// inGraph reports whether the graph shows the ref: one of those it shows
+// alone, when there are any, or the branch checked out; else any not
+// hidden.
+func (a *App) inGraph(ref git.Ref) bool {
+	if len(a.solo) > 0 {
+		return a.solo[ref.Full()] || ref.Head
+	}
+	return !a.hidden[ref.Full()]
+}
+
+// hide leaves the line of a ref out of the graph, or shows it again.
+func (a *App) hide(ref git.Ref, hidden bool) {
+	if a.hidden == nil {
+		a.hidden = map[string]bool{}
+	}
+	if hidden {
+		a.hidden[ref.Full()] = true
+	} else {
+		delete(a.hidden, ref.Full())
+	}
+	a.keep()
+	a.Load()
+}
+
+// alone shows the line of a ref without those of the others, with any
+// shown so before it, or lets the others show again.
+func (a *App) alone(ref git.Ref, solo bool) {
+	if a.solo == nil {
+		a.solo = map[string]bool{}
+	}
+	if solo {
+		a.solo[ref.Full()] = true
+	} else {
+		delete(a.solo, ref.Full())
+	}
+	a.keep()
+	a.Load()
+}
+
+// showEvery shows the lines of every ref again.
+func (a *App) showEvery() {
+	clear(a.hidden)
+	clear(a.solo)
+	a.keep()
+	a.Load()
+}
+
 // setAll shows the graph with the main branch in its first lane, or with
 // the line chosen in the sidebar.
 func (a *App) setAll(all bool) {
@@ -476,18 +607,66 @@ func (a *App) setRefs(refs []git.Ref) {
 	a.refs = refs
 	clear(a.refsAt)
 	a.side = a.side[:0]
-	last := git.RefKind(255)
+	last, remote := git.RefKind(255), ""
 	for i := range refs {
 		ref := &refs[i]
-		if ref.Kind != git.Stash {
+		if ref.Kind != git.Stash && a.inGraph(*ref) {
 			a.refsAt[ref.Hash] = append(a.refsAt[ref.Hash], *ref)
 		}
 		if ref.Kind != last {
-			last = ref.Kind
+			last, remote = ref.Kind, ""
 			a.side = append(a.side, sideRow{kind: ref.Kind})
 		}
-		a.side = append(a.side, sideRow{ref: ref})
+		if ref.Kind == git.Remote {
+			// Under the remote they are of, which is named once.
+			if of := a.remoteOf(ref.Name); of != remote {
+				remote = of
+				a.side = append(a.side, sideRow{kind: git.Remote, remote: of, host: a.hostOf(of)})
+			}
+		}
+		a.side = append(a.side, sideRow{ref: ref, remote: remote})
 	}
+	// Where else the repository is checked out, when it is anywhere but
+	// here, and the repositories it keeps in directories of its own.
+	if len(a.trees) > 1 {
+		a.side = append(a.side, sideRow{place: placeTrees})
+		for i := range a.trees {
+			a.side = append(a.side, sideRow{place: placeTrees, tree: &a.trees[i]})
+		}
+	}
+	if len(a.subs) > 0 {
+		a.side = append(a.side, sideRow{place: placeSubs})
+		for i := range a.subs {
+			a.side = append(a.side, sideRow{place: placeSubs, sub: &a.subs[i]})
+		}
+	}
+}
+
+// remoteOf is the remote a branch of a remote is of, by its name: the
+// longest of the remotes' that begins it, else what comes before its
+// first slash.
+func (a *App) remoteOf(name string) string {
+	of := ""
+	for _, r := range a.remotes {
+		if strings.HasPrefix(name, r.Name+"/") && len(r.Name) > len(of) {
+			of = r.Name
+		}
+	}
+	if of == "" {
+		of, _, _ = strings.Cut(name, "/")
+	}
+	return of
+}
+
+// hostOf is what the host of a remote is called, "" for one not known.
+func (a *App) hostOf(remote string) string {
+	for _, r := range a.remotes {
+		if r.Name == remote {
+			hosted, _ := forge.Parse(r.URL, a.kinds())
+			return hostName(hosted.Kind, r.URL)
+		}
+	}
+	return ""
 }
 
 // Refresh reads the uncommitted changes again, as when the window comes
@@ -620,6 +799,8 @@ func (a *App) showDetail() {
 func (a *App) openCommitFile(fc git.FileChange) {
 	d := a.detail
 	a.openEntry, a.history, a.blame = nil, nil, nil
+	words := a.insideIn(d.Hash, fc.Path)
+	defer func() { a.openFind = words }() // openDiff forgets those of the file before
 	a.openDiff(openFile{fc.Path, fc.OldPath, commitFile(d.Hash, fc), locales.DiffBeforeCommit(), locales.DiffAtCommit(d.Hash[:7])}, func() (before, after string, binary bool, err error) {
 		var binBefore, binAfter bool
 		if fc.Status != 'A' && len(d.Parents) > 0 {
@@ -695,6 +876,7 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 	a.openLoad = load
 	a.lines = linePick{}
 	a.open, a.diff, a.diffBinary, a.diffErr = file, nil, false, nil
+	a.openPull, a.openFind = 0, ""
 	a.Go(func() {
 		before, after, binary, err := load()
 		a.Post(func() {
@@ -716,6 +898,12 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 				a.diff = &editor.DiffState{Old: buffer(before), New: buffer(after)}
 				a.styleDiff()
 				a.diffOld, a.diffNew = before, after
+				// The words a search found the file by are found in it
+				// once it shows: on the side the diff finds in, the new
+				// one, when it has them.
+				if !strings.Contains(after, a.openFind) {
+					a.openFind = ""
+				}
 				if a.partly() {
 					a.diff.HunkActions, a.diff.RenderHunkActions = true, a.hunkActions
 				}
@@ -759,21 +947,41 @@ func (a *App) change(do func() error) {
 
 // canCommit reports whether something is staged and the message says
 // something.
-func (a *App) canCommit() bool {
-	if a.doing.Kind == "rebase" {
-		return !a.busy && a.conflicts() == 0
-	}
-	if a.busy || strings.TrimSpace(a.message) == "" || a.conflicts() > 0 {
-		return false
+func (a *App) canCommit() bool { return a.cannotCommit() == "" }
+
+// cannotCommit is why there is nothing to commit yet, said to the user,
+// and nothing while there is.
+func (a *App) cannotCommit() string {
+	switch {
+	case a.busy, a.aiWriting:
+		return locales.OffBusy()
+	case a.conflicts() > 0:
+		return locales.OffConflicts()
+	case a.doing.Kind == "rebase":
+		return ""
+	case strings.TrimSpace(a.message) == "":
+		return locales.OffNoMessage()
 	}
 	for _, e := range a.status {
 		if e.Staged != 0 {
-			return true
+			return ""
 		}
 	}
 	// What is under way is concluded by a commit, even one of nothing;
 	// amending may change the message alone.
-	return a.doing.Kind != "" || (a.amend && a.head != "")
+	if a.doing.Kind != "" || (a.amend && a.head != "") {
+		return ""
+	}
+	return locales.OffNothingStaged()
+}
+
+// held is why nothing new is started: something runs, or a merge, a
+// rebase or the like waits to be concluded or given up.
+func (a *App) held() string {
+	if a.busy {
+		return locales.OffBusy()
+	}
+	return why(a.doing.Kind != "", locales.OffUnderWay(a.doing.Kind))
 }
 
 // conflicts counts the files still in conflict.
@@ -952,8 +1160,12 @@ func (a *App) toolbar(c *ui.Context) {
 	if a.ops != nil {
 		last, next = a.ops.Last(), a.ops.Next()
 	}
-	// Not from the terminal: what is typed there is the shell's.
-	if !a.terminal.focused {
+	// Not from the terminal: what is typed there is the shell's. Nor from
+	// where the user writes, which takes back its own typing: whether one
+	// had the keys is what the frame before found.
+	writing := a.writing
+	a.writing = false
+	if !a.terminal.focused && !writing {
 		if c.Shortcut(ui.Cmd, ui.KeyZ) {
 			a.Undo()
 		}
@@ -970,7 +1182,7 @@ func (a *App) toolbar(c *ui.Context) {
 	bar := ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).FillWidth()
 	// Its buttons with their words, and what the bar says between them.
 	if w := a.widthOf(c, bar, "toolbar"); w > 0 {
-		compactTools = w < fs(12*78+160)
+		compactTools = w < fs(920)
 	}
 	bar.Children(func() {
 		undo, redo := locales.UndoNothing(), locales.RedoNothing()
@@ -981,38 +1193,51 @@ func (a *App) toolbar(c *ui.Context) {
 			redo = locales.RedoTooltip(describe(next))
 		}
 		// Not in the middle of a merge: it is concluded or given up first.
-		free := !a.busy && a.doing.Kind == ""
-		if toolButton(c, iconUndo, locales.UndoButton(), undo, last != nil && free) {
+		if toolButton(c, iconUndo, locales.UndoButton(), undo, either(why(last == nil, undo), a.held())) {
 			a.Undo()
 		}
-		if toolButton(c, iconRedo, locales.RedoButton(), redo, next != nil && free) {
+		if toolButton(c, iconRedo, locales.RedoButton(), redo, either(why(next == nil, redo), a.held())) {
 			a.Redo()
 		}
 		ui.Divider(c).Vertical()
-		if toolButton(c, iconFetch, locales.FetchButton(), locales.FetchTooltip(), !a.busy, a.moving(locales.Fetching(), moveTurn)) {
+		if toolButton(c, iconFetch, locales.FetchButton(), locales.FetchTooltip(), why(a.busy, locales.OffBusy()), a.moving(locales.Fetching(), moveTurn)) {
 			a.fetch()
 		}
-		if toolButton(c, iconPull, locales.PullButton(), locales.PullTooltip(), !a.busy, a.moving(locales.Pulling(), moveDown)) {
+		// Pulled, the branch checked out would not go through by itself:
+		// the button says so before it is pressed, in the color of what
+		// goes wrong, and under the pointer in which files.
+		pulls, warns := locales.PullTooltip(), ui.Color{}
+		if files := a.clash[a.current()]; len(files) > 0 {
+			pulls, warns = locales.ClashWarning(clashFiles(files)), c.Theme().Danger
+		}
+		if warnButton(c, iconPull, locales.PullButton(), pulls, why(a.busy, locales.OffBusy()), warns, a.moving(locales.Pulling(), moveDown)) {
 			a.pull()
 		}
-		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), !a.busy, a.moving(locales.Pushing(), moveUp)) {
+		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), why(a.busy, locales.OffBusy()), a.moving(locales.Pushing(), moveUp)) {
 			a.push()
 		}
 		ui.Divider(c).Vertical()
-		if toolButton(c, iconStash, locales.StashButton(), locales.StashTooltip(), a.wip && free) {
+		if toolButton(c, iconStash, locales.StashButton(), locales.StashTooltip(), either(why(!a.wip, locales.OffNoChanges()), a.held())) {
 			a.stash()
 		}
 		last := a.lastStash()
-		if toolButton(c, iconPop, locales.PopButton(), locales.PopTooltip(), last != "" && !a.busy) {
+		if toolButton(c, iconPop, locales.PopButton(), locales.PopTooltip(), either(why(last == "", locales.OffNoStash()), why(a.busy, locales.OffBusy()))) {
 			a.popStash(last)
 		}
 		ui.Divider(c).Vertical()
 		// What shows in place of the graph, and the graph again.
-		if screenButton(c, iconPull2, a.pullsButton(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls) {
+		reading := ""
+		if a.pullsAsking {
+			reading = a.pullsName()
+		}
+		if screenButton(c, iconPull2, a.pullsButton(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls, reading) {
 			a.later(func() { a.show(screenPulls) })
 		}
-		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog) {
+		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog, "") {
 			a.later(func() { a.show(screenReflog) })
+		}
+		if screenButton(c, iconCompare, a.compareButton(), locales.CompareTooltip(), a.screen == screenCompare, "") {
+			a.later(func() { a.show(screenCompare) })
 		}
 		if a.notice != "" {
 			ui.Text(c, a.notice).TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(2)
@@ -1027,10 +1252,13 @@ func (a *App) toolbar(c *ui.Context) {
 		} else {
 			ui.Spacer(c)
 		}
-		if toolButton(c, iconCommands, locales.PaletteButton(), locales.PaletteTooltip(), true) {
+		if toolButton(c, iconSettings, locales.RepoSettingsButton(), locales.RepoSettingsTooltip(), "") {
+			a.later(func() { a.repoSettingsUI = true })
+		}
+		if toolButton(c, iconCommands, locales.PaletteButton(), locales.PaletteTooltip(), "") {
 			a.openPalette()
 		}
-		if toolButton(c, iconTerminal, locales.TerminalButton(), locales.TerminalTooltip(), true) {
+		if toolButton(c, iconTerminal, locales.TerminalButton(), locales.TerminalTooltip(), "") {
 			a.later(a.toggleTerminal)
 		}
 	})
@@ -1177,6 +1405,7 @@ func (a *App) body(c *ui.Context) {
 		}
 	})
 	a.branchDialogView(c)
+	a.treeDialogView(c)
 	a.deletionView(c)
 	a.reworkView(c)
 	a.forceView(c)
@@ -1185,6 +1414,7 @@ func (a *App) body(c *ui.Context) {
 	a.rewordView(c)
 	a.hardResetView(c)
 	a.droppingView(c)
+	a.repoSettingsView(c)
 	a.settingsView(c)
 	a.paletteView(c)
 	a.runPending()
@@ -1204,12 +1434,16 @@ func (a *App) panels(c *ui.Context) ui.Element {
 						a.historyView(c)
 					case a.blame != nil:
 						a.blameView(c)
+					case a.compareShows():
+						a.compareView(c) // the file it shows is under its own files
 					case a.open != nil:
 						a.diffView(c)
 					case a.screen == screenPulls:
 						a.pullsView(c)
 					case a.screen == screenReflog:
 						a.reflogView(c)
+					case a.screen == screenCompare:
+						a.compareView(c)
 					default:
 						ui.Column(c).Fill().Children(func() {
 							a.graphBar(c)

@@ -46,6 +46,8 @@ type Shell struct {
 	// and Accounts are the user's on their hosts.
 	Pictures Pictures
 	Accounts Accounts
+	// AI is how a model is asked, for all the tabs.
+	AI AI
 	// OpenURL opens a page in the user's browser.
 	OpenURL func(address string)
 	// OnTitle is called with the name of the repository shown, "" for none.
@@ -105,22 +107,53 @@ func (s *Shell) Open(dir string) error {
 	a.Go, a.Post, a.Themes, a.SetLocale = s.Go, s.Post, s.Themes, s.SetLocale
 	a.Settings = s.Settings
 	a.OnSettings = s.set
-	a.Pictures, a.Accounts = &s.Pictures, &s.Accounts
+	a.Pictures, a.Accounts, a.AI = &s.Pictures, &s.Accounts, &s.AI
 	a.OpenURL = func(address string) {
 		if s.OpenURL != nil {
 			s.OpenURL(address)
 		}
 	}
+	a.OpenDir = func(dir string) { s.later(func() { s.open(dir) }) }
+	if s.PickFolder != nil {
+		a.PickFolder = func() string { return s.PickFolder() }
+	}
 	a.Commands = s.commands
 	a.fetched = s.Now() // the first fetch comes after the time between two
 	if s.Watch != nil {
-		a.unwatch = s.Watch(repo.Dir, func(still bool) {
-			if !still {
-				a.unwatch = nil // the ticks look instead
-				return
+		// Its files, and what git keeps of it elsewhere: a linked worktree
+		// has its branches with the repository it was added to.
+		var stops []func()
+		stop := func() {
+			for _, stop := range stops {
+				if stop != nil {
+					stop()
+				}
 			}
-			a.Refresh()
-		})
+		}
+		for i, dir := range append([]string{repo.Dir}, repo.Outside()...) {
+			one := s.Watch(dir, func(still bool) {
+				if !still {
+					// It ended by itself: the others are stopped, and the
+					// ticks look instead.
+					if a.unwatch != nil {
+						stops[i] = nil
+						a.unwatch()
+						a.unwatch = nil
+					}
+					return
+				}
+				a.Refresh()
+			})
+			if one == nil {
+				stop()
+				stops = nil
+				break
+			}
+			stops = append(stops, one)
+		}
+		if len(stops) > 0 {
+			a.unwatch = stop
+		}
 	}
 	a.Load()
 	s.tabs = append(s.tabs, a)
@@ -138,6 +171,25 @@ func (s *Shell) open(dir string) {
 	if err := s.Open(dir); err != nil {
 		s.problem = locales.OpenNotARepository(tilde(dir))
 	}
+}
+
+// make asks for a directory and makes a repository of it, then opens it;
+// one that is a repository already is opened as it is.
+func (s *Shell) make() {
+	if s.PickFolder == nil {
+		return
+	}
+	dir := s.PickFolder()
+	if dir == "" {
+		return
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		if err := git.Init(dir); err != nil {
+			s.problem = err.Error()
+			return
+		}
+	}
+	s.open(dir)
 }
 
 // pick asks for a directory and opens it.
@@ -245,7 +297,7 @@ func (s *Shell) tabMenu(m *ui.Menu, c *ui.Context, i int) {
 	if m.Item(locales.TabCloseThis()).Chosen() {
 		s.later(func() { s.Close(i) })
 	}
-	if m.Item(locales.TabCloseOthers()).Disabled(len(s.tabs) < 2).Chosen() {
+	if unlessItem(m.Item(locales.TabCloseOthers()), why(len(s.tabs) < 2, locales.OffOnlyTab())).Chosen() {
 		s.later(func() {
 			s.tabs, s.active = []*App{s.tabs[i]}, 0
 			s.remember()
@@ -269,6 +321,7 @@ func (s *Shell) commandsIn(m locales.Messages) []Command {
 	cmds := []Command{
 		{Name: m.OpenRepository(), Detail: "⌘O", Do: func() { s.later(s.pick) }},
 		{Name: m.CloneRepository(), Detail: "⇧⌘O", Do: func() { s.later(s.AskClone) }},
+		{Name: m.NewRepository(), Do: func() { s.later(s.make) }},
 		{Name: m.MenuCloseTab(), Detail: "⌘W", Do: func() { s.later(func() { s.Close(s.active) }) }},
 	}
 	open := map[string]bool{}
@@ -339,7 +392,7 @@ func (s *Shell) View(c *ui.Context) {
 		if tab == nil {
 			s.welcome(c)
 			// The settings are there without a repository too.
-			s.home.OnSettings, s.home.SetLocale, s.home.Accounts = s.set, s.SetLocale, &s.Accounts
+			s.home.OnSettings, s.home.SetLocale, s.home.Accounts, s.home.AI = s.set, s.SetLocale, &s.Accounts, &s.AI
 			s.home.settingsView(c)
 			return
 		}
@@ -383,6 +436,9 @@ func (s *Shell) openMenu(m *ui.Menu) {
 	}
 	if m.Item(locales.CloneRepository()).Chosen() {
 		s.later(s.AskClone)
+	}
+	if m.Item(locales.NewRepository()).Chosen() {
+		s.later(s.make)
 	}
 	open := map[string]bool{}
 	for _, tab := range s.tabs {
@@ -570,12 +626,14 @@ func (s *Shell) tabBar(c *ui.Context, themed *App) {
 						Shadow(0, fs(2), fs(10), 0, ui.RGBA(0, 0, 0, 110))
 				}
 				pill.Children(func() {
-					// A paw print where changes are not committed.
-					ui.Box(c).Size(fs(10), fs(10)).Draw(func(p *ui.Painter, b ui.Rect) {
-						if tab.wip {
+					// A paw print where changes are not committed, and no room
+					// kept for one where there are none: a tab is as wide as
+					// what it says.
+					if tab.wip {
+						ui.Box(c).Size(fs(10), fs(10)).Draw(func(p *ui.Painter, b ui.Rect) {
 							drawPaw(p, b.X+b.W/2, b.Y+b.H/2, b.W, 0, t.Warning)
-						}
-					})
+						})
+					}
 					label := ui.Text(c, name).MaxLines(1).Shrink(1).TextColor(text)
 					if active {
 						label.Bold()

@@ -982,13 +982,13 @@ func (msgs Messages) OpDeleteTag(name string) string {
 	return Catalog.Format(msgs.locale, "opDeleteTag", map[string]any{"name": name})
 }
 
-// SettingsButton says "Settings"
+// SettingsButton says "Preferences"
 // in the language the app shows.
 //
 // Toolbar button that opens the settings. Cmd+, does the same.
 func SettingsButton() string { return In(i18n.Locale()).SettingsButton() }
 
-// SettingsButton says "Settings"
+// SettingsButton says "Preferences"
 // in the language of msgs.
 //
 // Toolbar button that opens the settings. Cmd+, does the same.
@@ -996,13 +996,13 @@ func (msgs Messages) SettingsButton() string {
 	return Catalog.Format(msgs.locale, "settingsButton", nil)
 }
 
-// SettingsTitle says "Settings"
+// SettingsTitle says "Preferences"
 // in the language the app shows.
 //
 // Title of the settings dialog.
 func SettingsTitle() string { return In(i18n.Locale()).SettingsTitle() }
 
-// SettingsTitle says "Settings"
+// SettingsTitle says "Preferences"
 // in the language of msgs.
 //
 // Title of the settings dialog.
@@ -4076,14 +4076,14 @@ func (msgs Messages) UndoStashed() string {
 	return Catalog.Format(msgs.locale, "undoStashed", nil)
 }
 
-// SettingsTooltip says "Settings (⌘,)"
+// SettingsTooltip says "Preferences (⌘,)"
 // in the language the app shows.
 //
 // Tooltip of the settings button at the end of the tab bar, with its
 // shortcut Command+comma.
 func SettingsTooltip() string { return In(i18n.Locale()).SettingsTooltip() }
 
-// SettingsTooltip says "Settings (⌘,)"
+// SettingsTooltip says "Preferences (⌘,)"
 // in the language of msgs.
 //
 // Tooltip of the settings button at the end of the tab bar, with its
@@ -4152,34 +4152,34 @@ func (msgs Messages) SettingsAvatars() string {
 	return Catalog.Format(msgs.locale, "settingsAvatars", nil)
 }
 
-// SettingsAvatarsHost says "From GitHub or GitLab"
+// SettingsAvatarsHost says "From GitHub or GitLab only"
 // in the language the app shows.
 //
 // A choice of the Author pictures setting: ask only the host the
-// repository's remote is on.
+// repository's remote is on, never Gravatar.
 func SettingsAvatarsHost() string { return In(i18n.Locale()).SettingsAvatarsHost() }
 
-// SettingsAvatarsHost says "From GitHub or GitLab"
+// SettingsAvatarsHost says "From GitHub or GitLab only"
 // in the language of msgs.
 //
 // A choice of the Author pictures setting: ask only the host the
-// repository's remote is on.
+// repository's remote is on, never Gravatar.
 func (msgs Messages) SettingsAvatarsHost() string {
 	return Catalog.Format(msgs.locale, "settingsAvatarsHost", nil)
 }
 
-// SettingsAvatarsAnywhere says "Also from Gravatar"
+// SettingsAvatarsAnywhere says "From GitHub or GitLab, then Gravatar"
 // in the language the app shows.
 //
-// A choice of the Author pictures setting: after the repository's host, ask
-// Gravatar too.
+// The default choice of the Author pictures setting: ask the repository's
+// host, then Gravatar for those it has no picture of.
 func SettingsAvatarsAnywhere() string { return In(i18n.Locale()).SettingsAvatarsAnywhere() }
 
-// SettingsAvatarsAnywhere says "Also from Gravatar"
+// SettingsAvatarsAnywhere says "From GitHub or GitLab, then Gravatar"
 // in the language of msgs.
 //
-// A choice of the Author pictures setting: after the repository's host, ask
-// Gravatar too.
+// The default choice of the Author pictures setting: ask the repository's
+// host, then Gravatar for those it has no picture of.
 func (msgs Messages) SettingsAvatarsAnywhere() string {
 	return Catalog.Format(msgs.locale, "settingsAvatarsAnywhere", nil)
 }
@@ -4214,6 +4214,22 @@ func SettingsAvatarsHint() string { return In(i18n.Locale()).SettingsAvatarsHint
 // pictures are looked up.
 func (msgs Messages) SettingsAvatarsHint() string {
 	return Catalog.Format(msgs.locale, "settingsAvatarsHint", nil)
+}
+
+// SettingsAvatarsMake says "No picture? Add one on Gravatar for the email address your commits use."
+// in the language the app shows.
+//
+// A link under the Author pictures setting, which opens Gravatar's site:
+// how somebody whose picture does not show gets one.
+func SettingsAvatarsMake() string { return In(i18n.Locale()).SettingsAvatarsMake() }
+
+// SettingsAvatarsMake says "No picture? Add one on Gravatar for the email address your commits use."
+// in the language of msgs.
+//
+// A link under the Author pictures setting, which opens Gravatar's site:
+// how somebody whose picture does not show gets one.
+func (msgs Messages) SettingsAvatarsMake() string {
+	return Catalog.Format(msgs.locale, "settingsAvatarsMake", nil)
 }
 
 // SettingsAccounts says "Accounts"
@@ -4420,24 +4436,6 @@ func (msgs Messages) SidebarPulls(kind string) string {
 	return Catalog.Format(msgs.locale, "sidebarPulls", map[string]any{"kind": kind})
 }
 
-// RequestTooltip says "{title}\nby {author}: {branch} → {base}"
-// in the language the app shows.
-//
-// Tooltip of a pull or merge request: its title, who opened it, the branch
-// to merge and the branch it goes into.
-func RequestTooltip(title string, author string, branch string, base string) string {
-	return In(i18n.Locale()).RequestTooltip(title, author, branch, base)
-}
-
-// RequestTooltip says "{title}\nby {author}: {branch} → {base}"
-// in the language of msgs.
-//
-// Tooltip of a pull or merge request: its title, who opened it, the branch
-// to merge and the branch it goes into.
-func (msgs Messages) RequestTooltip(title string, author string, branch string, base string) string {
-	return Catalog.Format(msgs.locale, "requestTooltip", map[string]any{"title": title, "author": author, "branch": branch, "base": base})
-}
-
 // MenuPullBrowse says "Open {kind} #{number} in the browser"
 // in the language the app shows.
 //
@@ -4628,6 +4626,24 @@ func (msgs Messages) AccountOwnHint() string {
 	return Catalog.Format(msgs.locale, "accountOwnHint", nil)
 }
 
+// AccountOwnTitle says "Hosts of your own"
+// in the language the app shows.
+//
+// Heading in the Accounts settings, over the self-hosted GitLab and GitHub
+// Enterprise servers the user added, and the fields that add another.
+// github.com and gitlab.com are listed above it.
+func AccountOwnTitle() string { return In(i18n.Locale()).AccountOwnTitle() }
+
+// AccountOwnTitle says "Hosts of your own"
+// in the language of msgs.
+//
+// Heading in the Accounts settings, over the self-hosted GitLab and GitHub
+// Enterprise servers the user added, and the fields that add another.
+// github.com and gitlab.com are listed above it.
+func (msgs Messages) AccountOwnTitle() string {
+	return Catalog.Format(msgs.locale, "accountOwnTitle", nil)
+}
+
 // AccountTokenSteps says "This host has no browser sign-in set up, so Catree needs a token you make on it:\n1. Press “Open the token page”. …"
 // in the language the app shows.
 //
@@ -4744,14 +4760,14 @@ func (msgs Messages) SidebarSignIn(host string) string {
 	return Catalog.Format(msgs.locale, "sidebarSignIn", map[string]any{"host": host})
 }
 
-// SidebarSignInTooltip says "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings."
+// SidebarSignInTooltip says "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the preferences."
 // in the language the app shows.
 //
 // Text beside the button that opens the Accounts page, over the list of PRs
 // or MRs. {kind} is PR or MR.
 func SidebarSignInTooltip(kind string) string { return In(i18n.Locale()).SidebarSignInTooltip(kind) }
 
-// SidebarSignInTooltip says "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings."
+// SidebarSignInTooltip says "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the preferences."
 // in the language of msgs.
 //
 // Text beside the button that opens the Accounts page, over the list of PRs
@@ -4926,14 +4942,14 @@ func (msgs Messages) CloneNeedsSignIn() string {
 	return Catalog.Format(msgs.locale, "cloneNeedsSignIn", nil)
 }
 
-// CloneOpenAccounts says "Open Accounts in the settings"
+// CloneOpenAccounts says "Open Accounts in the preferences"
 // in the language the app shows.
 //
 // Button under the sign-in error of the clone dialog: open the Accounts
 // page of the settings.
 func CloneOpenAccounts() string { return In(i18n.Locale()).CloneOpenAccounts() }
 
-// CloneOpenAccounts says "Open Accounts in the settings"
+// CloneOpenAccounts says "Open Accounts in the preferences"
 // in the language of msgs.
 //
 // Button under the sign-in error of the clone dialog: open the Accounts
@@ -5004,14 +5020,14 @@ func (msgs Messages) ForgeRefused(host string, why string) string {
 	return Catalog.Format(msgs.locale, "forgeRefused", map[string]any{"host": host, "why": why})
 }
 
-// ForgeSignIn says "{host} wants you to sign in again. Open the settings, then Accounts."
+// ForgeSignIn says "{host} wants you to sign in again. Open the preferences, then Accounts."
 // in the language the app shows.
 //
 // Shown when the host no longer accepts the saved sign-in. {host} is the
 // host.
 func ForgeSignIn(host string) string { return In(i18n.Locale()).ForgeSignIn(host) }
 
-// ForgeSignIn says "{host} wants you to sign in again. Open the settings, then Accounts."
+// ForgeSignIn says "{host} wants you to sign in again. Open the preferences, then Accounts."
 // in the language of msgs.
 //
 // Shown when the host no longer accepts the saved sign-in. {host} is the
@@ -5090,24 +5106,6 @@ func ReviewClose() string { return In(i18n.Locale()).ReviewClose() }
 // right panel, which then shows the selected commit again.
 func (msgs Messages) ReviewClose() string {
 	return Catalog.Format(msgs.locale, "reviewClose", nil)
-}
-
-// ReviewWants says "{author} wants to merge {branch} into {base}"
-// in the language the app shows.
-//
-// Line under the title of a pull or merge request. {author} is a user name,
-// {branch} and {base} are branch names.
-func ReviewWants(author string, branch string, base string) string {
-	return In(i18n.Locale()).ReviewWants(author, branch, base)
-}
-
-// ReviewWants says "{author} wants to merge {branch} into {base}"
-// in the language of msgs.
-//
-// Line under the title of a pull or merge request. {author} is a user name,
-// {branch} and {base} are branch names.
-func (msgs Messages) ReviewWants(author string, branch string, base string) string {
-	return Catalog.Format(msgs.locale, "reviewWants", map[string]any{"author": author, "branch": branch, "base": base})
 }
 
 // ReviewLoading says "Asking the host…"
@@ -5404,24 +5402,6 @@ func ReviewCheckBrowse() string { return In(i18n.Locale()).ReviewCheckBrowse() }
 // Tooltip of a CI check of a pull or merge request.
 func (msgs Messages) ReviewCheckBrowse() string {
 	return Catalog.Format(msgs.locale, "reviewCheckBrowse", nil)
-}
-
-// MenuPullShow says "Show {kind} #{number}"
-// in the language the app shows.
-//
-// Menu item of a branch that has a pull or merge request: show it in the
-// right panel. {kind} is PR or MR.
-func MenuPullShow(kind string, number string) string {
-	return In(i18n.Locale()).MenuPullShow(kind, number)
-}
-
-// MenuPullShow says "Show {kind} #{number}"
-// in the language of msgs.
-//
-// Menu item of a branch that has a pull or merge request: show it in the
-// right panel. {kind} is PR or MR.
-func (msgs Messages) MenuPullShow(kind string, number string) string {
-	return Catalog.Format(msgs.locale, "menuPullShow", map[string]any{"kind": kind, "number": number})
 }
 
 // DraftTitle says "Open a {kind} for {branch}"
@@ -5940,4 +5920,3608 @@ func ReviewChanging() string { return In(i18n.Locale()).ReviewChanging() }
 // host is asked to.
 func (msgs Messages) ReviewChanging() string {
 	return Catalog.Format(msgs.locale, "reviewChanging", nil)
+}
+
+// ReviewChecks says "Reviews and checks"
+// in the language the app shows.
+//
+// Heading over the list of who approved a pull request and of the CI checks
+// that ran on it.
+func ReviewChecks() string { return In(i18n.Locale()).ReviewChecks() }
+
+// ReviewChecks says "Reviews and checks"
+// in the language of msgs.
+//
+// Heading over the list of who approved a pull request and of the CI checks
+// that ran on it.
+func (msgs Messages) ReviewChecks() string {
+	return Catalog.Format(msgs.locale, "reviewChecks", nil)
+}
+
+// CloneYours says "Your repositories"
+// in the language the app shows.
+//
+// Label, in the clone dialog, of the list of repositories of the accounts
+// the user is signed in with.
+func CloneYours() string { return In(i18n.Locale()).CloneYours() }
+
+// CloneYours says "Your repositories"
+// in the language of msgs.
+//
+// Label, in the clone dialog, of the list of repositories of the accounts
+// the user is signed in with.
+func (msgs Messages) CloneYours() string {
+	return Catalog.Format(msgs.locale, "cloneYours", nil)
+}
+
+// CloneAsking says "Asking your accounts…"
+// in the language the app shows.
+//
+// Shown in the clone dialog while the hosts are asked for the user's
+// repositories.
+func CloneAsking() string { return In(i18n.Locale()).CloneAsking() }
+
+// CloneAsking says "Asking your accounts…"
+// in the language of msgs.
+//
+// Shown in the clone dialog while the hosts are asked for the user's
+// repositories.
+func (msgs Messages) CloneAsking() string {
+	return Catalog.Format(msgs.locale, "cloneAsking", nil)
+}
+
+// CloneFind says "Search your repositories"
+// in the language the app shows.
+//
+// Placeholder of the field that narrows the list of the user's repositories
+// in the clone dialog.
+func CloneFind() string { return In(i18n.Locale()).CloneFind() }
+
+// CloneFind says "Search your repositories"
+// in the language of msgs.
+//
+// Placeholder of the field that narrows the list of the user's repositories
+// in the clone dialog.
+func (msgs Messages) CloneFind() string {
+	return Catalog.Format(msgs.locale, "cloneFind", nil)
+}
+
+// CloneNoneFound says "None of your repositories match."
+// in the language the app shows.
+//
+// Shown in the clone dialog when the search matches none of the user's
+// repositories.
+func CloneNoneFound() string { return In(i18n.Locale()).CloneNoneFound() }
+
+// CloneNoneFound says "None of your repositories match."
+// in the language of msgs.
+//
+// Shown in the clone dialog when the search matches none of the user's
+// repositories.
+func (msgs Messages) CloneNoneFound() string {
+	return Catalog.Format(msgs.locale, "cloneNoneFound", nil)
+}
+
+// CloneMoreFound says "{count} more. Type part of a name to find one."
+// in the language the app shows.
+//
+// Shown at the end of the list of the user's repositories when not all are
+// shown; {count} is how many are left out.
+func CloneMoreFound(count string) string { return In(i18n.Locale()).CloneMoreFound(count) }
+
+// CloneMoreFound says "{count} more. Type part of a name to find one."
+// in the language of msgs.
+//
+// Shown at the end of the list of the user's repositories when not all are
+// shown; {count} is how many are left out.
+func (msgs Messages) CloneMoreFound(count string) string {
+	return Catalog.Format(msgs.locale, "cloneMoreFound", map[string]any{"count": count})
+}
+
+// ClonePrivate says "private"
+// in the language the app shows.
+//
+// Small mark beside a repository only its members can see, in the clone
+// dialog.
+func ClonePrivate() string { return In(i18n.Locale()).ClonePrivate() }
+
+// ClonePrivate says "private"
+// in the language of msgs.
+//
+// Small mark beside a repository only its members can see, in the clone
+// dialog.
+func (msgs Messages) ClonePrivate() string {
+	return Catalog.Format(msgs.locale, "clonePrivate", nil)
+}
+
+// ReviewTabs says "What to show of it"
+// in the language the app shows.
+//
+// Accessible label of the switch under a pull request between its files and
+// its conversation.
+func ReviewTabs() string { return In(i18n.Locale()).ReviewTabs() }
+
+// ReviewTabs says "What to show of it"
+// in the language of msgs.
+//
+// Accessible label of the switch under a pull request between its files and
+// its conversation.
+func (msgs Messages) ReviewTabs() string {
+	return Catalog.Format(msgs.locale, "reviewTabs", nil)
+}
+
+// ReviewTabFiles says "Files"
+// in the language the app shows.
+//
+// Tab under a pull request that lists the files it changes.
+func ReviewTabFiles() string { return In(i18n.Locale()).ReviewTabFiles() }
+
+// ReviewTabFiles says "Files"
+// in the language of msgs.
+//
+// Tab under a pull request that lists the files it changes.
+func (msgs Messages) ReviewTabFiles() string {
+	return Catalog.Format(msgs.locale, "reviewTabFiles", nil)
+}
+
+// ReviewTabTalk says "Conversation"
+// in the language the app shows.
+//
+// Tab under a pull request that shows the comments written on it, when
+// there are none yet.
+func ReviewTabTalk() string { return In(i18n.Locale()).ReviewTabTalk() }
+
+// ReviewTabTalk says "Conversation"
+// in the language of msgs.
+//
+// Tab under a pull request that shows the comments written on it, when
+// there are none yet.
+func (msgs Messages) ReviewTabTalk() string {
+	return Catalog.Format(msgs.locale, "reviewTabTalk", nil)
+}
+
+// ReviewTabTalkOf says "Conversation ({count})"
+// in the language the app shows.
+//
+// Tab under a pull request that shows the comments written on it; {count}
+// is how many.
+func ReviewTabTalkOf(count string) string { return In(i18n.Locale()).ReviewTabTalkOf(count) }
+
+// ReviewTabTalkOf says "Conversation ({count})"
+// in the language of msgs.
+//
+// Tab under a pull request that shows the comments written on it; {count}
+// is how many.
+func (msgs Messages) ReviewTabTalkOf(count string) string {
+	return Catalog.Format(msgs.locale, "reviewTabTalkOf", map[string]any{"count": count})
+}
+
+// ReviewNoTalk says "Nobody has written anything here yet."
+// in the language the app shows.
+//
+// Shown in the conversation of a pull request with no comments.
+func ReviewNoTalk() string { return In(i18n.Locale()).ReviewNoTalk() }
+
+// ReviewNoTalk says "Nobody has written anything here yet."
+// in the language of msgs.
+//
+// Shown in the conversation of a pull request with no comments.
+func (msgs Messages) ReviewNoTalk() string {
+	return Catalog.Format(msgs.locale, "reviewNoTalk", nil)
+}
+
+// ReviewSay says "Write a comment…"
+// in the language the app shows.
+//
+// Placeholder of the field where the user writes a comment on a pull
+// request.
+func ReviewSay() string { return In(i18n.Locale()).ReviewSay() }
+
+// ReviewSay says "Write a comment…"
+// in the language of msgs.
+//
+// Placeholder of the field where the user writes a comment on a pull
+// request.
+func (msgs Messages) ReviewSay() string {
+	return Catalog.Format(msgs.locale, "reviewSay", nil)
+}
+
+// ReviewComment says "Comment"
+// in the language the app shows.
+//
+// Button that posts what the user wrote as a comment on a pull request.
+func ReviewComment() string { return In(i18n.Locale()).ReviewComment() }
+
+// ReviewComment says "Comment"
+// in the language of msgs.
+//
+// Button that posts what the user wrote as a comment on a pull request.
+func (msgs Messages) ReviewComment() string {
+	return Catalog.Format(msgs.locale, "reviewComment", nil)
+}
+
+// ReviewApprove says "Approve"
+// in the language the app shows.
+//
+// Button that submits a review approving a pull request.
+func ReviewApprove() string { return In(i18n.Locale()).ReviewApprove() }
+
+// ReviewApprove says "Approve"
+// in the language of msgs.
+//
+// Button that submits a review approving a pull request.
+func (msgs Messages) ReviewApprove() string {
+	return Catalog.Format(msgs.locale, "reviewApprove", nil)
+}
+
+// ReviewAskChanges says "Request changes"
+// in the language the app shows.
+//
+// Button that submits a review asking for changes to a pull request, with
+// what the user wrote.
+func ReviewAskChanges() string { return In(i18n.Locale()).ReviewAskChanges() }
+
+// ReviewAskChanges says "Request changes"
+// in the language of msgs.
+//
+// Button that submits a review asking for changes to a pull request, with
+// what the user wrote.
+func (msgs Messages) ReviewAskChanges() string {
+	return Catalog.Format(msgs.locale, "reviewAskChanges", nil)
+}
+
+// ReviewSending says "Sending…"
+// in the language the app shows.
+//
+// Shown on the button while a comment or a review is being sent to the
+// host.
+func ReviewSending() string { return In(i18n.Locale()).ReviewSending() }
+
+// ReviewSending says "Sending…"
+// in the language of msgs.
+//
+// Shown on the button while a comment or a review is being sent to the
+// host.
+func (msgs Messages) ReviewSending() string {
+	return Catalog.Format(msgs.locale, "reviewSending", nil)
+}
+
+// ReviewSaidApproved says "approved"
+// in the language the app shows.
+//
+// Small mark beside a comment that came with a review approving the pull
+// request.
+func ReviewSaidApproved() string { return In(i18n.Locale()).ReviewSaidApproved() }
+
+// ReviewSaidApproved says "approved"
+// in the language of msgs.
+//
+// Small mark beside a comment that came with a review approving the pull
+// request.
+func (msgs Messages) ReviewSaidApproved() string {
+	return Catalog.Format(msgs.locale, "reviewSaidApproved", nil)
+}
+
+// ReviewSaidChanges says "changes requested"
+// in the language the app shows.
+//
+// Small mark beside a comment that came with a review asking for changes.
+func ReviewSaidChanges() string { return In(i18n.Locale()).ReviewSaidChanges() }
+
+// ReviewSaidChanges says "changes requested"
+// in the language of msgs.
+//
+// Small mark beside a comment that came with a review asking for changes.
+func (msgs Messages) ReviewSaidChanges() string {
+	return Catalog.Format(msgs.locale, "reviewSaidChanges", nil)
+}
+
+// GripResize says "Drag to resize. Double-click to reset."
+// in the language the app shows.
+//
+// Tooltip and accessible label of the bar that makes a text field taller or
+// shorter.
+func GripResize() string { return In(i18n.Locale()).GripResize() }
+
+// GripResize says "Drag to resize. Double-click to reset."
+// in the language of msgs.
+//
+// Tooltip and accessible label of the bar that makes a text field taller or
+// shorter.
+func (msgs Messages) GripResize() string {
+	return Catalog.Format(msgs.locale, "gripResize", nil)
+}
+
+// PreviewTitle says "Preview"
+// in the language the app shows.
+//
+// Button that shows the Markdown the user typed as it will be rendered, in
+// place of the field.
+func PreviewTitle() string { return In(i18n.Locale()).PreviewTitle() }
+
+// PreviewTitle says "Preview"
+// in the language of msgs.
+//
+// Button that shows the Markdown the user typed as it will be rendered, in
+// place of the field.
+func (msgs Messages) PreviewTitle() string {
+	return Catalog.Format(msgs.locale, "previewTitle", nil)
+}
+
+// PreviewEdit says "Edit"
+// in the language the app shows.
+//
+// Button that goes back from the rendered Markdown preview to the field
+// where the text is typed.
+func PreviewEdit() string { return In(i18n.Locale()).PreviewEdit() }
+
+// PreviewEdit says "Edit"
+// in the language of msgs.
+//
+// Button that goes back from the rendered Markdown preview to the field
+// where the text is typed.
+func (msgs Messages) PreviewEdit() string {
+	return Catalog.Format(msgs.locale, "previewEdit", nil)
+}
+
+// AccountMarks says "GITHUB is a trademark of GitHub, Inc. GITLAB is a trademark of GitLab Inc. in the United States and other countries a…"
+// in the language the app shows.
+//
+// Trademark notice at the bottom of the accounts settings, where the hosts
+// are named. Legal text: keep the company names and the marks in capitals
+// as written.
+func AccountMarks() string { return In(i18n.Locale()).AccountMarks() }
+
+// AccountMarks says "GITHUB is a trademark of GitHub, Inc. GITLAB is a trademark of GitLab Inc. in the United States and other countries a…"
+// in the language of msgs.
+//
+// Trademark notice at the bottom of the accounts settings, where the hosts
+// are named. Legal text: keep the company names and the marks in capitals
+// as written.
+func (msgs Messages) AccountMarks() string {
+	return Catalog.Format(msgs.locale, "accountMarks", nil)
+}
+
+// ReviewReply says "Reply"
+// in the language the app shows.
+//
+// Button under the comments written on a line of a pull request's diff, to
+// answer them.
+func ReviewReply() string { return In(i18n.Locale()).ReviewReply() }
+
+// ReviewReply says "Reply"
+// in the language of msgs.
+//
+// Button under the comments written on a line of a pull request's diff, to
+// answer them.
+func (msgs Messages) ReviewReply() string {
+	return Catalog.Format(msgs.locale, "reviewReply", nil)
+}
+
+// ReviewLinesSaid says "{count} comments on its lines"
+// in the language the app shows.
+//
+// Accessible label of the small count beside a file of a pull request: how
+// many comments were written on its lines.
+func ReviewLinesSaid(count string) string { return In(i18n.Locale()).ReviewLinesSaid(count) }
+
+// ReviewLinesSaid says "{count} comments on its lines"
+// in the language of msgs.
+//
+// Accessible label of the small count beside a file of a pull request: how
+// many comments were written on its lines.
+func (msgs Messages) ReviewLinesSaid(count string) string {
+	return Catalog.Format(msgs.locale, "reviewLinesSaid", map[string]any{"count": count})
+}
+
+// ReviewWithdraw says "Withdraw approval"
+// in the language the app shows.
+//
+// Button shown in place of Approve once the signed-in user has approved the
+// pull request: it takes the approval back.
+func ReviewWithdraw() string { return In(i18n.Locale()).ReviewWithdraw() }
+
+// ReviewWithdraw says "Withdraw approval"
+// in the language of msgs.
+//
+// Button shown in place of Approve once the signed-in user has approved the
+// pull request: it takes the approval back.
+func (msgs Messages) ReviewWithdraw() string {
+	return Catalog.Format(msgs.locale, "reviewWithdraw", nil)
+}
+
+// OffBusy says "Wait for what is under way to finish"
+// in the language the app shows.
+//
+// Tooltip of a button or menu item that is disabled while the app is busy
+// with another operation.
+func OffBusy() string { return In(i18n.Locale()).OffBusy() }
+
+// OffBusy says "Wait for what is under way to finish"
+// in the language of msgs.
+//
+// Tooltip of a button or menu item that is disabled while the app is busy
+// with another operation.
+func (msgs Messages) OffBusy() string {
+	return Catalog.Format(msgs.locale, "offBusy", nil)
+}
+
+// OffNoMessage says "Write a commit message first"
+// in the language the app shows.
+//
+// Tooltip of a disabled Commit or Save button: there is no commit message
+// yet.
+func OffNoMessage() string { return In(i18n.Locale()).OffNoMessage() }
+
+// OffNoMessage says "Write a commit message first"
+// in the language of msgs.
+//
+// Tooltip of a disabled Commit or Save button: there is no commit message
+// yet.
+func (msgs Messages) OffNoMessage() string {
+	return Catalog.Format(msgs.locale, "offNoMessage", nil)
+}
+
+// OffNothingStaged says "Stage something to commit first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Commit button: nothing is staged.
+func OffNothingStaged() string { return In(i18n.Locale()).OffNothingStaged() }
+
+// OffNothingStaged says "Stage something to commit first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Commit button: nothing is staged.
+func (msgs Messages) OffNothingStaged() string {
+	return Catalog.Format(msgs.locale, "offNothingStaged", nil)
+}
+
+// OffConflicts says "Resolve the conflicts first"
+// in the language the app shows.
+//
+// Tooltip of a disabled Commit or Continue button: files are still in
+// conflict.
+func OffConflicts() string { return In(i18n.Locale()).OffConflicts() }
+
+// OffConflicts says "Resolve the conflicts first"
+// in the language of msgs.
+//
+// Tooltip of a disabled Commit or Continue button: files are still in
+// conflict.
+func (msgs Messages) OffConflicts() string {
+	return Catalog.Format(msgs.locale, "offConflicts", nil)
+}
+
+// OffEmpty says "Write something first"
+// in the language the app shows.
+//
+// Tooltip of a disabled Comment or Request changes button: the text box is
+// empty.
+func OffEmpty() string { return In(i18n.Locale()).OffEmpty() }
+
+// OffEmpty says "Write something first"
+// in the language of msgs.
+//
+// Tooltip of a disabled Comment or Request changes button: the text box is
+// empty.
+func (msgs Messages) OffEmpty() string {
+	return Catalog.Format(msgs.locale, "offEmpty", nil)
+}
+
+// OffNothingToRead says "Nothing written to preview yet"
+// in the language the app shows.
+//
+// Tooltip of the disabled Preview button: the text box is empty.
+func OffNothingToRead() string { return In(i18n.Locale()).OffNothingToRead() }
+
+// OffNothingToRead says "Nothing written to preview yet"
+// in the language of msgs.
+//
+// Tooltip of the disabled Preview button: the text box is empty.
+func (msgs Messages) OffNothingToRead() string {
+	return Catalog.Format(msgs.locale, "offNothingToRead", nil)
+}
+
+// OffFresh says "This file is in no commit yet, so it has no history"
+// in the language the app shows.
+//
+// Tooltip of the disabled File History and Blame buttons and menu items of
+// a file that was never committed.
+func OffFresh() string { return In(i18n.Locale()).OffFresh() }
+
+// OffFresh says "This file is in no commit yet, so it has no history"
+// in the language of msgs.
+//
+// Tooltip of the disabled File History and Blame buttons and menu items of
+// a file that was never committed.
+func (msgs Messages) OffFresh() string {
+	return Catalog.Format(msgs.locale, "offFresh", nil)
+}
+
+// OffNoMatch says "No matches"
+// in the language the app shows.
+//
+// Tooltip of the disabled previous and next buttons of a search that found
+// nothing.
+func OffNoMatch() string { return In(i18n.Locale()).OffNoMatch() }
+
+// OffNoMatch says "No matches"
+// in the language of msgs.
+//
+// Tooltip of the disabled previous and next buttons of a search that found
+// nothing.
+func (msgs Messages) OffNoMatch() string {
+	return Catalog.Format(msgs.locale, "offNoMatch", nil)
+}
+
+// OffNoUnstaged says "Nothing to stage"
+// in the language the app shows.
+//
+// Tooltip of the disabled Stage all button.
+func OffNoUnstaged() string { return In(i18n.Locale()).OffNoUnstaged() }
+
+// OffNoUnstaged says "Nothing to stage"
+// in the language of msgs.
+//
+// Tooltip of the disabled Stage all button.
+func (msgs Messages) OffNoUnstaged() string {
+	return Catalog.Format(msgs.locale, "offNoUnstaged", nil)
+}
+
+// OffNoStaged says "Nothing to unstage"
+// in the language the app shows.
+//
+// Tooltip of the disabled Unstage all button.
+func OffNoStaged() string { return In(i18n.Locale()).OffNoStaged() }
+
+// OffNoStaged says "Nothing to unstage"
+// in the language of msgs.
+//
+// Tooltip of the disabled Unstage all button.
+func (msgs Messages) OffNoStaged() string {
+	return Catalog.Format(msgs.locale, "offNoStaged", nil)
+}
+
+// OffNoDiscard says "No changes to discard"
+// in the language the app shows.
+//
+// Tooltip of the disabled Discard all menu item.
+func OffNoDiscard() string { return In(i18n.Locale()).OffNoDiscard() }
+
+// OffNoDiscard says "No changes to discard"
+// in the language of msgs.
+//
+// Tooltip of the disabled Discard all menu item.
+func (msgs Messages) OffNoDiscard() string {
+	return Catalog.Format(msgs.locale, "offNoDiscard", nil)
+}
+
+// OffNoChanges says "No changes to stash"
+// in the language the app shows.
+//
+// Tooltip of the disabled Stash button.
+func OffNoChanges() string { return In(i18n.Locale()).OffNoChanges() }
+
+// OffNoChanges says "No changes to stash"
+// in the language of msgs.
+//
+// Tooltip of the disabled Stash button.
+func (msgs Messages) OffNoChanges() string {
+	return Catalog.Format(msgs.locale, "offNoChanges", nil)
+}
+
+// OffNoStash says "No stash to pop"
+// in the language the app shows.
+//
+// Tooltip of the disabled Pop button.
+func OffNoStash() string { return In(i18n.Locale()).OffNoStash() }
+
+// OffNoStash says "No stash to pop"
+// in the language of msgs.
+//
+// Tooltip of the disabled Pop button.
+func (msgs Messages) OffNoStash() string {
+	return Catalog.Format(msgs.locale, "offNoStash", nil)
+}
+
+// OffUnderWay says "Finish or abort the {kind} under way first"
+// in the language the app shows.
+//
+// Tooltip of a button disabled in the middle of an operation. {kind} is
+// merge, rebase, cherry-pick or revert, as git names it.
+func OffUnderWay(kind string) string { return In(i18n.Locale()).OffUnderWay(kind) }
+
+// OffUnderWay says "Finish or abort the {kind} under way first"
+// in the language of msgs.
+//
+// Tooltip of a button disabled in the middle of an operation. {kind} is
+// merge, rebase, cherry-pick or revert, as git names it.
+func (msgs Messages) OffUnderWay(kind string) string {
+	return Catalog.Format(msgs.locale, "offUnderWay", map[string]any{"kind": kind})
+}
+
+// OffCloneNeeds says "Fill in the address, the folder and the name first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Clone button of the clone dialog.
+func OffCloneNeeds() string { return In(i18n.Locale()).OffCloneNeeds() }
+
+// OffCloneNeeds says "Fill in the address, the folder and the name first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Clone button of the clone dialog.
+func (msgs Messages) OffCloneNeeds() string {
+	return Catalog.Format(msgs.locale, "offCloneNeeds", nil)
+}
+
+// OffUnavailable says "Not available on this system"
+// in the language the app shows.
+//
+// Tooltip of a button disabled because the system lacks what it needs.
+func OffUnavailable() string { return In(i18n.Locale()).OffUnavailable() }
+
+// OffUnavailable says "Not available on this system"
+// in the language of msgs.
+//
+// Tooltip of a button disabled because the system lacks what it needs.
+func (msgs Messages) OffUnavailable() string {
+	return Catalog.Format(msgs.locale, "offUnavailable", nil)
+}
+
+// OffNoName says "Give it a name first"
+// in the language the app shows.
+//
+// Tooltip of the disabled confirm button of the dialog that names a branch
+// or a tag.
+func OffNoName() string { return In(i18n.Locale()).OffNoName() }
+
+// OffNoName says "Give it a name first"
+// in the language of msgs.
+//
+// Tooltip of the disabled confirm button of the dialog that names a branch
+// or a tag.
+func (msgs Messages) OffNoName() string {
+	return Catalog.Format(msgs.locale, "offNoName", nil)
+}
+
+// OffTop says "Already at the top"
+// in the language the app shows.
+//
+// Tooltip of the disabled move-up button of a row.
+func OffTop() string { return In(i18n.Locale()).OffTop() }
+
+// OffTop says "Already at the top"
+// in the language of msgs.
+//
+// Tooltip of the disabled move-up button of a row.
+func (msgs Messages) OffTop() string {
+	return Catalog.Format(msgs.locale, "offTop", nil)
+}
+
+// OffBottom says "Already at the bottom"
+// in the language the app shows.
+//
+// Tooltip of the disabled move-down button of a row.
+func OffBottom() string { return In(i18n.Locale()).OffBottom() }
+
+// OffBottom says "Already at the bottom"
+// in the language of msgs.
+//
+// Tooltip of the disabled move-down button of a row.
+func (msgs Messages) OffBottom() string {
+	return Catalog.Format(msgs.locale, "offBottom", nil)
+}
+
+// OffOwn says "You opened this {kind}: its review is somebody else's to give"
+// in the language the app shows.
+//
+// Tooltip of the disabled Approve and Request changes buttons on the user's
+// own PR or MR. {kind} is PR or MR.
+func OffOwn(kind string) string { return In(i18n.Locale()).OffOwn(kind) }
+
+// OffOwn says "You opened this {kind}: its review is somebody else's to give"
+// in the language of msgs.
+//
+// Tooltip of the disabled Approve and Request changes buttons on the user's
+// own PR or MR. {kind} is PR or MR.
+func (msgs Messages) OffOwn(kind string) string {
+	return Catalog.Format(msgs.locale, "offOwn", map[string]any{"kind": kind})
+}
+
+// OffDraft says "This {kind} is still a draft: mark it as ready first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Approve and Request changes buttons on a draft.
+// {kind} is PR or MR.
+func OffDraft(kind string) string { return In(i18n.Locale()).OffDraft(kind) }
+
+// OffDraft says "This {kind} is still a draft: mark it as ready first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Approve and Request changes buttons on a draft.
+// {kind} is PR or MR.
+func (msgs Messages) OffDraft(kind string) string {
+	return Catalog.Format(msgs.locale, "offDraft", map[string]any{"kind": kind})
+}
+
+// OffNoTitle says "Give it a title first"
+// in the language the app shows.
+//
+// Tooltip of the disabled button that opens a PR or MR: it has no title.
+func OffNoTitle() string { return In(i18n.Locale()).OffNoTitle() }
+
+// OffNoTitle says "Give it a title first"
+// in the language of msgs.
+//
+// Tooltip of the disabled button that opens a PR or MR: it has no title.
+func (msgs Messages) OffNoTitle() string {
+	return Catalog.Format(msgs.locale, "offNoTitle", nil)
+}
+
+// OffNoBase says "Choose the branch to merge into first"
+// in the language the app shows.
+//
+// Tooltip of the disabled button that opens a PR or MR: no base branch is
+// chosen.
+func OffNoBase() string { return In(i18n.Locale()).OffNoBase() }
+
+// OffNoBase says "Choose the branch to merge into first"
+// in the language of msgs.
+//
+// Tooltip of the disabled button that opens a PR or MR: no base branch is
+// chosen.
+func (msgs Messages) OffNoBase() string {
+	return Catalog.Format(msgs.locale, "offNoBase", nil)
+}
+
+// OffUnpicked says "Choose what to keep for every conflict first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Save button of the conflict screen.
+func OffUnpicked() string { return In(i18n.Locale()).OffUnpicked() }
+
+// OffUnpicked says "Choose what to keep for every conflict first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Save button of the conflict screen.
+func (msgs Messages) OffUnpicked() string {
+	return Catalog.Format(msgs.locale, "offUnpicked", nil)
+}
+
+// OffTyping says "You are already typing this one"
+// in the language the app shows.
+//
+// Tooltip of the disabled Type button of a conflict that is already being
+// typed.
+func OffTyping() string { return In(i18n.Locale()).OffTyping() }
+
+// OffTyping says "You are already typing this one"
+// in the language of msgs.
+//
+// Tooltip of the disabled Type button of a conflict that is already being
+// typed.
+func (msgs Messages) OffTyping() string {
+	return Catalog.Format(msgs.locale, "offTyping", nil)
+}
+
+// OffNoApp says "This build of Catree is not registered with this host"
+// in the language the app shows.
+//
+// Tooltip of the disabled Sign in button of a host the build has no
+// application ID for.
+func OffNoApp() string { return In(i18n.Locale()).OffNoApp() }
+
+// OffNoApp says "This build of Catree is not registered with this host"
+// in the language of msgs.
+//
+// Tooltip of the disabled Sign in button of a host the build has no
+// application ID for.
+func (msgs Messages) OffNoApp() string {
+	return Catalog.Format(msgs.locale, "offNoApp", nil)
+}
+
+// OffNoToken says "Paste a token first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Save button beside the token field.
+func OffNoToken() string { return In(i18n.Locale()).OffNoToken() }
+
+// OffNoToken says "Paste a token first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Save button beside the token field.
+func (msgs Messages) OffNoToken() string {
+	return Catalog.Format(msgs.locale, "offNoToken", nil)
+}
+
+// OffNoHost says "Type the address of the host first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Add host button: the field is empty.
+func OffNoHost() string { return In(i18n.Locale()).OffNoHost() }
+
+// OffNoHost says "Type the address of the host first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Add host button: the field is empty.
+func (msgs Messages) OffNoHost() string {
+	return Catalog.Format(msgs.locale, "offNoHost", nil)
+}
+
+// OffBadHost says "Only the address of the host: no path and no spaces"
+// in the language the app shows.
+//
+// Tooltip of the disabled Add host button: what is typed is not an address.
+func OffBadHost() string { return In(i18n.Locale()).OffBadHost() }
+
+// OffBadHost says "Only the address of the host: no path and no spaces"
+// in the language of msgs.
+//
+// Tooltip of the disabled Add host button: what is typed is not an address.
+func (msgs Messages) OffBadHost() string {
+	return Catalog.Format(msgs.locale, "offBadHost", nil)
+}
+
+// OffHostListed says "This host is already listed"
+// in the language the app shows.
+//
+// Tooltip of the disabled Add host button.
+func OffHostListed() string { return In(i18n.Locale()).OffHostListed() }
+
+// OffHostListed says "This host is already listed"
+// in the language of msgs.
+//
+// Tooltip of the disabled Add host button.
+func (msgs Messages) OffHostListed() string {
+	return Catalog.Format(msgs.locale, "offHostListed", nil)
+}
+
+// OffCheckedOut says "Already checked out"
+// in the language the app shows.
+//
+// Tooltip of the disabled Check out menu item of the current branch.
+func OffCheckedOut() string { return In(i18n.Locale()).OffCheckedOut() }
+
+// OffCheckedOut says "Already checked out"
+// in the language of msgs.
+//
+// Tooltip of the disabled Check out menu item of the current branch.
+func (msgs Messages) OffCheckedOut() string {
+	return Catalog.Format(msgs.locale, "offCheckedOut", nil)
+}
+
+// OffNoUpstream says "This branch follows no branch of a remote"
+// in the language the app shows.
+//
+// Tooltip of the disabled Pull menu item of a branch without an upstream.
+func OffNoUpstream() string { return In(i18n.Locale()).OffNoUpstream() }
+
+// OffNoUpstream says "This branch follows no branch of a remote"
+// in the language of msgs.
+//
+// Tooltip of the disabled Pull menu item of a branch without an upstream.
+func (msgs Messages) OffNoUpstream() string {
+	return Catalog.Format(msgs.locale, "offNoUpstream", nil)
+}
+
+// OffDeleteHead says "Check out another branch first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Delete menu item of the current branch.
+func OffDeleteHead() string { return In(i18n.Locale()).OffDeleteHead() }
+
+// OffDeleteHead says "Check out another branch first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Delete menu item of the current branch.
+func (msgs Messages) OffDeleteHead() string {
+	return Catalog.Format(msgs.locale, "offDeleteHead", nil)
+}
+
+// OffMergeCommit says "A merge commit has no single change to pick or revert"
+// in the language the app shows.
+//
+// Tooltip of the disabled Cherry-pick and Revert menu items of a merge
+// commit.
+func OffMergeCommit() string { return In(i18n.Locale()).OffMergeCommit() }
+
+// OffMergeCommit says "A merge commit has no single change to pick or revert"
+// in the language of msgs.
+//
+// Tooltip of the disabled Cherry-pick and Revert menu items of a merge
+// commit.
+func (msgs Messages) OffMergeCommit() string {
+	return Catalog.Format(msgs.locale, "offMergeCommit", nil)
+}
+
+// OffIsHead says "This is the commit you are on"
+// in the language the app shows.
+//
+// Tooltip of the disabled Cherry-pick menu item of the current commit.
+func OffIsHead() string { return In(i18n.Locale()).OffIsHead() }
+
+// OffIsHead says "This is the commit you are on"
+// in the language of msgs.
+//
+// Tooltip of the disabled Cherry-pick menu item of the current commit.
+func (msgs Messages) OffIsHead() string {
+	return Catalog.Format(msgs.locale, "offIsHead", nil)
+}
+
+// OffOnlyTab says "This is the only tab"
+// in the language the app shows.
+//
+// Tooltip of the disabled Close other tabs menu item.
+func OffOnlyTab() string { return In(i18n.Locale()).OffOnlyTab() }
+
+// OffOnlyTab says "This is the only tab"
+// in the language of msgs.
+//
+// Tooltip of the disabled Close other tabs menu item.
+func (msgs Messages) OffOnlyTab() string {
+	return Catalog.Format(msgs.locale, "offOnlyTab", nil)
+}
+
+// ReviewLines says "Lines {from}–{to}"
+// in the language the app shows.
+//
+// Over a comment written on several lines of a diff: the first and the last
+// of them.
+func ReviewLines(from string, to string) string { return In(i18n.Locale()).ReviewLines(from, to) }
+
+// ReviewLines says "Lines {from}–{to}"
+// in the language of msgs.
+//
+// Over a comment written on several lines of a diff: the first and the last
+// of them.
+func (msgs Messages) ReviewLines(from string, to string) string {
+	return Catalog.Format(msgs.locale, "reviewLines", map[string]any{"from": from, "to": to})
+}
+
+// ReviewResolve says "Resolve"
+// in the language the app shows.
+//
+// Button under a thread of comments on a line of a diff: marks the thread
+// as resolved on the host.
+func ReviewResolve() string { return In(i18n.Locale()).ReviewResolve() }
+
+// ReviewResolve says "Resolve"
+// in the language of msgs.
+//
+// Button under a thread of comments on a line of a diff: marks the thread
+// as resolved on the host.
+func (msgs Messages) ReviewResolve() string {
+	return Catalog.Format(msgs.locale, "reviewResolve", nil)
+}
+
+// ReviewUnresolve says "Unresolve"
+// in the language the app shows.
+//
+// Button under a resolved thread of comments on a line of a diff: marks it
+// as not resolved after all.
+func ReviewUnresolve() string { return In(i18n.Locale()).ReviewUnresolve() }
+
+// ReviewUnresolve says "Unresolve"
+// in the language of msgs.
+//
+// Button under a resolved thread of comments on a line of a diff: marks it
+// as not resolved after all.
+func (msgs Messages) ReviewUnresolve() string {
+	return Catalog.Format(msgs.locale, "reviewUnresolve", nil)
+}
+
+// ReviewResolved says "Resolved · {count} comments"
+// in the language the app shows.
+//
+// Shown in place of a thread of comments on a line of a diff once it is
+// resolved. {count} is how many comments it has.
+func ReviewResolved(count string) string { return In(i18n.Locale()).ReviewResolved(count) }
+
+// ReviewResolved says "Resolved · {count} comments"
+// in the language of msgs.
+//
+// Shown in place of a thread of comments on a line of a diff once it is
+// resolved. {count} is how many comments it has.
+func (msgs Messages) ReviewResolved(count string) string {
+	return Catalog.Format(msgs.locale, "reviewResolved", map[string]any{"count": count})
+}
+
+// ReviewShow says "Show"
+// in the language the app shows.
+//
+// Button beside a resolved thread that is folded: shows its comments.
+func ReviewShow() string { return In(i18n.Locale()).ReviewShow() }
+
+// ReviewShow says "Show"
+// in the language of msgs.
+//
+// Button beside a resolved thread that is folded: shows its comments.
+func (msgs Messages) ReviewShow() string {
+	return Catalog.Format(msgs.locale, "reviewShow", nil)
+}
+
+// ReviewHide says "Hide"
+// in the language the app shows.
+//
+// Button under a resolved thread that is shown: folds it back to one line.
+func ReviewHide() string { return In(i18n.Locale()).ReviewHide() }
+
+// ReviewHide says "Hide"
+// in the language of msgs.
+//
+// Button under a resolved thread that is shown: folds it back to one line.
+func (msgs Messages) ReviewHide() string {
+	return Catalog.Format(msgs.locale, "reviewHide", nil)
+}
+
+// ReviewOutdated says "Outdated"
+// in the language the app shows.
+//
+// Chip beside a comment written on a line of code that has changed since.
+func ReviewOutdated() string { return In(i18n.Locale()).ReviewOutdated() }
+
+// ReviewOutdated says "Outdated"
+// in the language of msgs.
+//
+// Chip beside a comment written on a line of code that has changed since.
+func (msgs Messages) ReviewOutdated() string {
+	return Catalog.Format(msgs.locale, "reviewOutdated", nil)
+}
+
+// ReviewOutdatedTitle says "On lines that have changed since"
+// in the language the app shows.
+//
+// Heading, in the conversation of a PR or MR, over the comments written on
+// lines of code that changed afterwards.
+func ReviewOutdatedTitle() string { return In(i18n.Locale()).ReviewOutdatedTitle() }
+
+// ReviewOutdatedTitle says "On lines that have changed since"
+// in the language of msgs.
+//
+// Heading, in the conversation of a PR or MR, over the comments written on
+// lines of code that changed afterwards.
+func (msgs Messages) ReviewOutdatedTitle() string {
+	return Catalog.Format(msgs.locale, "reviewOutdatedTitle", nil)
+}
+
+// SidebarWorktrees says "Worktrees"
+// in the language the app shows.
+//
+// Sidebar section: the directories the repository is checked out in (git
+// worktrees).
+func SidebarWorktrees() string { return In(i18n.Locale()).SidebarWorktrees() }
+
+// SidebarWorktrees says "Worktrees"
+// in the language of msgs.
+//
+// Sidebar section: the directories the repository is checked out in (git
+// worktrees).
+func (msgs Messages) SidebarWorktrees() string {
+	return Catalog.Format(msgs.locale, "sidebarWorktrees", nil)
+}
+
+// SidebarSubmodules says "Submodules"
+// in the language the app shows.
+//
+// Sidebar section: the repositories kept in directories of this one (git
+// submodules).
+func SidebarSubmodules() string { return In(i18n.Locale()).SidebarSubmodules() }
+
+// SidebarSubmodules says "Submodules"
+// in the language of msgs.
+//
+// Sidebar section: the repositories kept in directories of this one (git
+// submodules).
+func (msgs Messages) SidebarSubmodules() string {
+	return Catalog.Format(msgs.locale, "sidebarSubmodules", nil)
+}
+
+// SubmoduleNotFetched says "not fetched"
+// in the language the app shows.
+//
+// Beside a submodule in the sidebar whose directory is still empty.
+func SubmoduleNotFetched() string { return In(i18n.Locale()).SubmoduleNotFetched() }
+
+// SubmoduleNotFetched says "not fetched"
+// in the language of msgs.
+//
+// Beside a submodule in the sidebar whose directory is still empty.
+func (msgs Messages) SubmoduleNotFetched() string {
+	return Catalog.Format(msgs.locale, "submoduleNotFetched", nil)
+}
+
+// SubmoduleElsewhere says "at another commit"
+// in the language the app shows.
+//
+// Beside a submodule in the sidebar that is checked out at a commit other
+// than the one the repository records.
+func SubmoduleElsewhere() string { return In(i18n.Locale()).SubmoduleElsewhere() }
+
+// SubmoduleElsewhere says "at another commit"
+// in the language of msgs.
+//
+// Beside a submodule in the sidebar that is checked out at a commit other
+// than the one the repository records.
+func (msgs Messages) SubmoduleElsewhere() string {
+	return Catalog.Format(msgs.locale, "submoduleElsewhere", nil)
+}
+
+// SubmoduleConflict says "in conflict"
+// in the language the app shows.
+//
+// Beside a submodule in the sidebar that is in conflict.
+func SubmoduleConflict() string { return In(i18n.Locale()).SubmoduleConflict() }
+
+// SubmoduleConflict says "in conflict"
+// in the language of msgs.
+//
+// Beside a submodule in the sidebar that is in conflict.
+func (msgs Messages) SubmoduleConflict() string {
+	return Catalog.Format(msgs.locale, "submoduleConflict", nil)
+}
+
+// MenuOpenInTab says "Open in a tab"
+// in the language the app shows.
+//
+// Menu item of a worktree or a submodule in the sidebar: opens its
+// directory as a tab of its own.
+func MenuOpenInTab() string { return In(i18n.Locale()).MenuOpenInTab() }
+
+// MenuOpenInTab says "Open in a tab"
+// in the language of msgs.
+//
+// Menu item of a worktree or a submodule in the sidebar: opens its
+// directory as a tab of its own.
+func (msgs Messages) MenuOpenInTab() string {
+	return Catalog.Format(msgs.locale, "menuOpenInTab", nil)
+}
+
+// MenuRemoveWorktree says "Remove this worktree"
+// in the language the app shows.
+//
+// Menu item of a worktree in the sidebar: git worktree remove.
+func MenuRemoveWorktree() string { return In(i18n.Locale()).MenuRemoveWorktree() }
+
+// MenuRemoveWorktree says "Remove this worktree"
+// in the language of msgs.
+//
+// Menu item of a worktree in the sidebar: git worktree remove.
+func (msgs Messages) MenuRemoveWorktree() string {
+	return Catalog.Format(msgs.locale, "menuRemoveWorktree", nil)
+}
+
+// MenuUpdateSubmodule says "Update to the recorded commit"
+// in the language the app shows.
+//
+// Menu item of a submodule in the sidebar: git submodule update --init,
+// which fetches it first when it was not.
+func MenuUpdateSubmodule() string { return In(i18n.Locale()).MenuUpdateSubmodule() }
+
+// MenuUpdateSubmodule says "Update to the recorded commit"
+// in the language of msgs.
+//
+// Menu item of a submodule in the sidebar: git submodule update --init,
+// which fetches it first when it was not.
+func (msgs Messages) MenuUpdateSubmodule() string {
+	return Catalog.Format(msgs.locale, "menuUpdateSubmodule", nil)
+}
+
+// OffHere says "This window is already in it"
+// in the language the app shows.
+//
+// Tooltip of a disabled menu item of the worktree the window shows: it
+// cannot be opened again, nor removed.
+func OffHere() string { return In(i18n.Locale()).OffHere() }
+
+// OffHere says "This window is already in it"
+// in the language of msgs.
+//
+// Tooltip of a disabled menu item of the worktree the window shows: it
+// cannot be opened again, nor removed.
+func (msgs Messages) OffHere() string {
+	return Catalog.Format(msgs.locale, "offHere", nil)
+}
+
+// OffNotFetched says "Not fetched yet: update it first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Open in a tab item of a submodule whose directory
+// is empty.
+func OffNotFetched() string { return In(i18n.Locale()).OffNotFetched() }
+
+// OffNotFetched says "Not fetched yet: update it first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Open in a tab item of a submodule whose directory
+// is empty.
+func (msgs Messages) OffNotFetched() string {
+	return Catalog.Format(msgs.locale, "offNotFetched", nil)
+}
+
+// OffMainTree says "The repository itself is here: it is not removed"
+// in the language the app shows.
+//
+// Tooltip of the disabled Remove item of the main worktree.
+func OffMainTree() string { return In(i18n.Locale()).OffMainTree() }
+
+// OffMainTree says "The repository itself is here: it is not removed"
+// in the language of msgs.
+//
+// Tooltip of the disabled Remove item of the main worktree.
+func (msgs Messages) OffMainTree() string {
+	return Catalog.Format(msgs.locale, "offMainTree", nil)
+}
+
+// WorktreeDirty says "{name} has changes that are not committed: commit or discard them there first."
+// in the language the app shows.
+//
+// Shown when a worktree cannot be removed because it has uncommitted
+// changes. {name} is its directory.
+func WorktreeDirty(name string) string { return In(i18n.Locale()).WorktreeDirty(name) }
+
+// WorktreeDirty says "{name} has changes that are not committed: commit or discard them there first."
+// in the language of msgs.
+//
+// Shown when a worktree cannot be removed because it has uncommitted
+// changes. {name} is its directory.
+func (msgs Messages) WorktreeDirty(name string) string {
+	return Catalog.Format(msgs.locale, "worktreeDirty", map[string]any{"name": name})
+}
+
+// ClashWarning says "Pulling would conflict in {files}"
+// in the language the app shows.
+//
+// Tooltip of the warning mark beside a branch in the sidebar whose pull
+// would not merge cleanly. {files} is the list of files that would
+// conflict.
+func ClashWarning(files string) string { return In(i18n.Locale()).ClashWarning(files) }
+
+// ClashWarning says "Pulling would conflict in {files}"
+// in the language of msgs.
+//
+// Tooltip of the warning mark beside a branch in the sidebar whose pull
+// would not merge cleanly. {files} is the list of files that would
+// conflict.
+func (msgs Messages) ClashWarning(files string) string {
+	return Catalog.Format(msgs.locale, "clashWarning", map[string]any{"files": files})
+}
+
+// ClashMore says "{files} and {count} more"
+// in the language the app shows.
+//
+// The list of files in the conflict warning when it is cut short. {files}
+// is the first few, {count} how many are left out.
+func ClashMore(files string, count string) string { return In(i18n.Locale()).ClashMore(files, count) }
+
+// ClashMore says "{files} and {count} more"
+// in the language of msgs.
+//
+// The list of files in the conflict warning when it is cut short. {files}
+// is the first few, {count} how many are left out.
+func (msgs Messages) ClashMore(files string, count string) string {
+	return Catalog.Format(msgs.locale, "clashMore", map[string]any{"files": files, "count": count})
+}
+
+// MenuNewWorktree says "New worktree…"
+// in the language the app shows.
+//
+// Menu item of a local branch: checks the branch out in a directory of its
+// own (git worktree add).
+func MenuNewWorktree() string { return In(i18n.Locale()).MenuNewWorktree() }
+
+// MenuNewWorktree says "New worktree…"
+// in the language of msgs.
+//
+// Menu item of a local branch: checks the branch out in a directory of its
+// own (git worktree add).
+func (msgs Messages) MenuNewWorktree() string {
+	return Catalog.Format(msgs.locale, "menuNewWorktree", nil)
+}
+
+// WorktreeTitle says "New worktree for {branch}"
+// in the language the app shows.
+//
+// Title of the dialog that adds a worktree. {branch} is the branch it is
+// for.
+func WorktreeTitle(branch string) string { return In(i18n.Locale()).WorktreeTitle(branch) }
+
+// WorktreeTitle says "New worktree for {branch}"
+// in the language of msgs.
+//
+// Title of the dialog that adds a worktree. {branch} is the branch it is
+// for.
+func (msgs Messages) WorktreeTitle(branch string) string {
+	return Catalog.Format(msgs.locale, "worktreeTitle", map[string]any{"branch": branch})
+}
+
+// WorktreeTaken says "{branch} is already checked out in a folder, and a branch can only be in one at a time. The worktree gets a new branc…"
+// in the language the app shows.
+//
+// Explains, in the new worktree dialog, why a new branch name is asked for.
+func WorktreeTaken(branch string) string { return In(i18n.Locale()).WorktreeTaken(branch) }
+
+// WorktreeTaken says "{branch} is already checked out in a folder, and a branch can only be in one at a time. The worktree gets a new branc…"
+// in the language of msgs.
+//
+// Explains, in the new worktree dialog, why a new branch name is asked for.
+func (msgs Messages) WorktreeTaken(branch string) string {
+	return Catalog.Format(msgs.locale, "worktreeTaken", map[string]any{"branch": branch})
+}
+
+// WorktreeAdd says "Add"
+// in the language the app shows.
+//
+// Confirm button of the new worktree dialog.
+func WorktreeAdd() string { return In(i18n.Locale()).WorktreeAdd() }
+
+// WorktreeAdd says "Add"
+// in the language of msgs.
+//
+// Confirm button of the new worktree dialog.
+func (msgs Messages) WorktreeAdd() string {
+	return Catalog.Format(msgs.locale, "worktreeAdd", nil)
+}
+
+// WorktreeAdding says "Adding…"
+// in the language the app shows.
+//
+// Shown on the confirm button of the new worktree dialog while git works.
+func WorktreeAdding() string { return In(i18n.Locale()).WorktreeAdding() }
+
+// WorktreeAdding says "Adding…"
+// in the language of msgs.
+//
+// Shown on the confirm button of the new worktree dialog while git works.
+func (msgs Messages) WorktreeAdding() string {
+	return Catalog.Format(msgs.locale, "worktreeAdding", nil)
+}
+
+// WorktreeExists says "{path} is already there: choose another folder."
+// in the language the app shows.
+//
+// Shown in the new worktree dialog when the directory exists. {path} is the
+// directory.
+func WorktreeExists(path string) string { return In(i18n.Locale()).WorktreeExists(path) }
+
+// WorktreeExists says "{path} is already there: choose another folder."
+// in the language of msgs.
+//
+// Shown in the new worktree dialog when the directory exists. {path} is the
+// directory.
+func (msgs Messages) WorktreeExists(path string) string {
+	return Catalog.Format(msgs.locale, "worktreeExists", map[string]any{"path": path})
+}
+
+// OffNoFolder says "Choose the folder first"
+// in the language the app shows.
+//
+// Tooltip of the disabled Add button of the new worktree dialog: the folder
+// field is empty.
+func OffNoFolder() string { return In(i18n.Locale()).OffNoFolder() }
+
+// OffNoFolder says "Choose the folder first"
+// in the language of msgs.
+//
+// Tooltip of the disabled Add button of the new worktree dialog: the folder
+// field is empty.
+func (msgs Messages) OffNoFolder() string {
+	return Catalog.Format(msgs.locale, "offNoFolder", nil)
+}
+
+// ReviewLinesHint says "For several lines, press + on another line"
+// in the language the app shows.
+//
+// Hint over the box where a comment on one line of a diff is written:
+// pressing the + button of another line extends the comment to the lines in
+// between.
+func ReviewLinesHint() string { return In(i18n.Locale()).ReviewLinesHint() }
+
+// ReviewLinesHint says "For several lines, press + on another line"
+// in the language of msgs.
+//
+// Hint over the box where a comment on one line of a diff is written:
+// pressing the + button of another line extends the comment to the lines in
+// between.
+func (msgs Messages) ReviewLinesHint() string {
+	return Catalog.Format(msgs.locale, "reviewLinesHint", nil)
+}
+
+// NewRepository says "New repository…"
+// in the language the app shows.
+//
+// Menu item and command: asks for a folder and makes a git repository of it
+// (git init), then opens it.
+func NewRepository() string { return In(i18n.Locale()).NewRepository() }
+
+// NewRepository says "New repository…"
+// in the language of msgs.
+//
+// Menu item and command: asks for a folder and makes a git repository of it
+// (git init), then opens it.
+func (msgs Messages) NewRepository() string {
+	return Catalog.Format(msgs.locale, "newRepository", nil)
+}
+
+// SearchInside says "Search in changes"
+// in the language the app shows.
+//
+// Toggle beside the search field of the graph: when on, the search looks in
+// what the commits change instead of their message, author, branch, tag or
+// hash.
+func SearchInside() string { return In(i18n.Locale()).SearchInside() }
+
+// SearchInside says "Search in changes"
+// in the language of msgs.
+//
+// Toggle beside the search field of the graph: when on, the search looks in
+// what the commits change instead of their message, author, branch, tag or
+// hash.
+func (msgs Messages) SearchInside() string {
+	return Catalog.Format(msgs.locale, "searchInside", nil)
+}
+
+// SearchInsideTooltip says "Find the commits that added or removed this text"
+// in the language the app shows.
+//
+// Tooltip of the In changes toggle and of the search field while it is on
+// (git log -S).
+func SearchInsideTooltip() string { return In(i18n.Locale()).SearchInsideTooltip() }
+
+// SearchInsideTooltip says "Find the commits that added or removed this text"
+// in the language of msgs.
+//
+// Tooltip of the In changes toggle and of the search field while it is on
+// (git log -S).
+func (msgs Messages) SearchInsideTooltip() string {
+	return Catalog.Format(msgs.locale, "searchInsideTooltip", nil)
+}
+
+// SearchInsidePlaceholder says "Text added or removed, then Enter"
+// in the language the app shows.
+//
+// Placeholder of the search field while it looks in what the commits
+// change: the search runs when Enter is pressed.
+func SearchInsidePlaceholder() string { return In(i18n.Locale()).SearchInsidePlaceholder() }
+
+// SearchInsidePlaceholder says "Text added or removed, then Enter"
+// in the language of msgs.
+//
+// Placeholder of the search field while it looks in what the commits
+// change: the search runs when Enter is pressed.
+func (msgs Messages) SearchInsidePlaceholder() string {
+	return Catalog.Format(msgs.locale, "searchInsidePlaceholder", nil)
+}
+
+// SearchInsideBusy says "Searching the changes…"
+// in the language the app shows.
+//
+// Shown beside the search field while git looks through what every commit
+// changes.
+func SearchInsideBusy() string { return In(i18n.Locale()).SearchInsideBusy() }
+
+// SearchInsideBusy says "Searching the changes…"
+// in the language of msgs.
+//
+// Shown beside the search field while git looks through what every commit
+// changes.
+func (msgs Messages) SearchInsideBusy() string {
+	return Catalog.Format(msgs.locale, "searchInsideBusy", nil)
+}
+
+// CompareButton says "Compare"
+// in the language the app shows.
+//
+// Toolbar button: shows the commits picked to be compared, in place of the
+// graph.
+func CompareButton() string { return In(i18n.Locale()).CompareButton() }
+
+// CompareButton says "Compare"
+// in the language of msgs.
+//
+// Toolbar button: shows the commits picked to be compared, in place of the
+// graph.
+func (msgs Messages) CompareButton() string {
+	return Catalog.Format(msgs.locale, "compareButton", nil)
+}
+
+// CompareButtonCount says "Compare ({count})"
+// in the language the app shows.
+//
+// The Compare toolbar button when commits are picked. {count} is how many.
+func CompareButtonCount(count string) string { return In(i18n.Locale()).CompareButtonCount(count) }
+
+// CompareButtonCount says "Compare ({count})"
+// in the language of msgs.
+//
+// The Compare toolbar button when commits are picked. {count} is how many.
+func (msgs Messages) CompareButtonCount(count string) string {
+	return Catalog.Format(msgs.locale, "compareButtonCount", map[string]any{"count": count})
+}
+
+// CompareTooltip says "The commits picked to be compared, in place of the graph. Click again for the graph."
+// in the language the app shows.
+//
+// Tooltip of the Compare toolbar button.
+func CompareTooltip() string { return In(i18n.Locale()).CompareTooltip() }
+
+// CompareTooltip says "The commits picked to be compared, in place of the graph. Click again for the graph."
+// in the language of msgs.
+//
+// Tooltip of the Compare toolbar button.
+func (msgs Messages) CompareTooltip() string {
+	return Catalog.Format(msgs.locale, "compareTooltip", nil)
+}
+
+// CompareTitle says "Compare commits"
+// in the language the app shows.
+//
+// Title of the screen that compares commits.
+func CompareTitle() string { return In(i18n.Locale()).CompareTitle() }
+
+// CompareTitle says "Compare commits"
+// in the language of msgs.
+//
+// Title of the screen that compares commits.
+func (msgs Messages) CompareTitle() string {
+	return Catalog.Format(msgs.locale, "compareTitle", nil)
+}
+
+// CompareAbout says "The others are compared with the one marked as the base"
+// in the language the app shows.
+//
+// Under the title of the compare screen.
+func CompareAbout() string { return In(i18n.Locale()).CompareAbout() }
+
+// CompareAbout says "The others are compared with the one marked as the base"
+// in the language of msgs.
+//
+// Under the title of the compare screen.
+func (msgs Messages) CompareAbout() string {
+	return Catalog.Format(msgs.locale, "compareAbout", nil)
+}
+
+// CompareEmpty says "Nothing to compare yet. In the graph, right-click a commit and choose Add to compare."
+// in the language the app shows.
+//
+// Shown on the compare screen while no commit is picked. Add to compare is
+// the menu item, as translated.
+func CompareEmpty() string { return In(i18n.Locale()).CompareEmpty() }
+
+// CompareEmpty says "Nothing to compare yet. In the graph, right-click a commit and choose Add to compare."
+// in the language of msgs.
+//
+// Shown on the compare screen while no commit is picked. Add to compare is
+// the menu item, as translated.
+func (msgs Messages) CompareEmpty() string {
+	return Catalog.Format(msgs.locale, "compareEmpty", nil)
+}
+
+// CompareOne says "Add one more commit to compare with this one."
+// in the language the app shows.
+//
+// Shown on the compare screen while a single commit is picked.
+func CompareOne() string { return In(i18n.Locale()).CompareOne() }
+
+// CompareOne says "Add one more commit to compare with this one."
+// in the language of msgs.
+//
+// Shown on the compare screen while a single commit is picked.
+func (msgs Messages) CompareOne() string {
+	return Catalog.Format(msgs.locale, "compareOne", nil)
+}
+
+// CompareLoading says "Reading what differs…"
+// in the language the app shows.
+//
+// Shown on the compare screen while git lists the files that differ.
+func CompareLoading() string { return In(i18n.Locale()).CompareLoading() }
+
+// CompareLoading says "Reading what differs…"
+// in the language of msgs.
+//
+// Shown on the compare screen while git lists the files that differ.
+func (msgs Messages) CompareLoading() string {
+	return Catalog.Format(msgs.locale, "compareLoading", nil)
+}
+
+// CompareSame says "Nothing differs from the base."
+// in the language the app shows.
+//
+// Shown on the compare screen when the commits have the same files as the
+// base.
+func CompareSame() string { return In(i18n.Locale()).CompareSame() }
+
+// CompareSame says "Nothing differs from the base."
+// in the language of msgs.
+//
+// Shown on the compare screen when the commits have the same files as the
+// base.
+func (msgs Messages) CompareSame() string {
+	return Catalog.Format(msgs.locale, "compareSame", nil)
+}
+
+// CompareBase says "Base"
+// in the language the app shows.
+//
+// Chip on the card of the commit the others are compared with.
+func CompareBase() string { return In(i18n.Locale()).CompareBase() }
+
+// CompareBase says "Base"
+// in the language of msgs.
+//
+// Chip on the card of the commit the others are compared with.
+func (msgs Messages) CompareBase() string {
+	return Catalog.Format(msgs.locale, "compareBase", nil)
+}
+
+// CompareUseBase says "Use as base"
+// in the language the app shows.
+//
+// Button on the card of a compared commit: makes it the one the others are
+// compared with.
+func CompareUseBase() string { return In(i18n.Locale()).CompareUseBase() }
+
+// CompareUseBase says "Use as base"
+// in the language of msgs.
+//
+// Button on the card of a compared commit: makes it the one the others are
+// compared with.
+func (msgs Messages) CompareUseBase() string {
+	return Catalog.Format(msgs.locale, "compareUseBase", nil)
+}
+
+// CompareUseBaseTooltip says "Compare the others with this commit instead: it stays where it is"
+// in the language the app shows.
+//
+// Tooltip of the Use as base button.
+func CompareUseBaseTooltip() string { return In(i18n.Locale()).CompareUseBaseTooltip() }
+
+// CompareUseBaseTooltip says "Compare the others with this commit instead: it stays where it is"
+// in the language of msgs.
+//
+// Tooltip of the Use as base button.
+func (msgs Messages) CompareUseBaseTooltip() string {
+	return Catalog.Format(msgs.locale, "compareUseBaseTooltip", nil)
+}
+
+// CompareRemove says "Remove {hash} from the comparison"
+// in the language the app shows.
+//
+// Label of the close button on the card of a compared commit. {hash} is its
+// short hash.
+func CompareRemove(hash string) string { return In(i18n.Locale()).CompareRemove(hash) }
+
+// CompareRemove says "Remove {hash} from the comparison"
+// in the language of msgs.
+//
+// Label of the close button on the card of a compared commit. {hash} is its
+// short hash.
+func (msgs Messages) CompareRemove(hash string) string {
+	return Catalog.Format(msgs.locale, "compareRemove", map[string]any{"hash": hash})
+}
+
+// CompareClear says "Clear"
+// in the language the app shows.
+//
+// Button of the compare screen: removes every commit from the comparison.
+func CompareClear() string { return In(i18n.Locale()).CompareClear() }
+
+// CompareClear says "Clear"
+// in the language of msgs.
+//
+// Button of the compare screen: removes every commit from the comparison.
+func (msgs Messages) CompareClear() string {
+	return Catalog.Format(msgs.locale, "compareClear", nil)
+}
+
+// CompareAt says "In {hash}"
+// in the language the app shows.
+//
+// Over a side of the diff of a compared file: which commit it is of. {hash}
+// is its short hash.
+func CompareAt(hash string) string { return In(i18n.Locale()).CompareAt(hash) }
+
+// CompareAt says "In {hash}"
+// in the language of msgs.
+//
+// Over a side of the diff of a compared file: which commit it is of. {hash}
+// is its short hash.
+func (msgs Messages) CompareAt(hash string) string {
+	return Catalog.Format(msgs.locale, "compareAt", map[string]any{"hash": hash})
+}
+
+// CompareAdded says "added"
+// in the language the app shows.
+//
+// In a cell of the compare screen: the file is not in the base and is in
+// this commit.
+func CompareAdded() string { return In(i18n.Locale()).CompareAdded() }
+
+// CompareAdded says "added"
+// in the language of msgs.
+//
+// In a cell of the compare screen: the file is not in the base and is in
+// this commit.
+func (msgs Messages) CompareAdded() string {
+	return Catalog.Format(msgs.locale, "compareAdded", nil)
+}
+
+// CompareChanged says "changed"
+// in the language the app shows.
+//
+// In a cell of the compare screen: the file differs from the base in this
+// commit.
+func CompareChanged() string { return In(i18n.Locale()).CompareChanged() }
+
+// CompareChanged says "changed"
+// in the language of msgs.
+//
+// In a cell of the compare screen: the file differs from the base in this
+// commit.
+func (msgs Messages) CompareChanged() string {
+	return Catalog.Format(msgs.locale, "compareChanged", nil)
+}
+
+// CompareGone says "gone"
+// in the language the app shows.
+//
+// In a cell of the compare screen: the file is in the base and not in this
+// commit.
+func CompareGone() string { return In(i18n.Locale()).CompareGone() }
+
+// CompareGone says "gone"
+// in the language of msgs.
+//
+// In a cell of the compare screen: the file is in the base and not in this
+// commit.
+func (msgs Messages) CompareGone() string {
+	return Catalog.Format(msgs.locale, "compareGone", nil)
+}
+
+// CompareRenamed says "renamed"
+// in the language the app shows.
+//
+// In a cell of the compare screen: the file has another path in this
+// commit.
+func CompareRenamed() string { return In(i18n.Locale()).CompareRenamed() }
+
+// CompareRenamed says "renamed"
+// in the language of msgs.
+//
+// In a cell of the compare screen: the file has another path in this
+// commit.
+func (msgs Messages) CompareRenamed() string {
+	return Catalog.Format(msgs.locale, "compareRenamed", nil)
+}
+
+// CompareShow says "Show below how {path} differs in {hash}"
+// in the language the app shows.
+//
+// Tooltip of a cell of the compare screen: clicking it opens the diff.
+// {path} is the file, {hash} the commit's short hash.
+func CompareShow(path string, hash string) string { return In(i18n.Locale()).CompareShow(path, hash) }
+
+// CompareShow says "Show below how {path} differs in {hash}"
+// in the language of msgs.
+//
+// Tooltip of a cell of the compare screen: clicking it opens the diff.
+// {path} is the file, {hash} the commit's short hash.
+func (msgs Messages) CompareShow(path string, hash string) string {
+	return Catalog.Format(msgs.locale, "compareShow", map[string]any{"path": path, "hash": hash})
+}
+
+// CompareSameFile says "The same as in the base in {hash}"
+// in the language the app shows.
+//
+// Accessible label of an empty cell of the compare screen. {hash} is the
+// commit's short hash.
+func CompareSameFile(hash string) string { return In(i18n.Locale()).CompareSameFile(hash) }
+
+// CompareSameFile says "The same as in the base in {hash}"
+// in the language of msgs.
+//
+// Accessible label of an empty cell of the compare screen. {hash} is the
+// commit's short hash.
+func (msgs Messages) CompareSameFile(hash string) string {
+	return Catalog.Format(msgs.locale, "compareSameFile", map[string]any{"hash": hash})
+}
+
+// MenuCompareAdd says "Add to compare"
+// in the language the app shows.
+//
+// Menu item of a commit in the graph: picks it to be compared with others
+// on the compare screen.
+func MenuCompareAdd() string { return In(i18n.Locale()).MenuCompareAdd() }
+
+// MenuCompareAdd says "Add to compare"
+// in the language of msgs.
+//
+// Menu item of a commit in the graph: picks it to be compared with others
+// on the compare screen.
+func (msgs Messages) MenuCompareAdd() string {
+	return Catalog.Format(msgs.locale, "menuCompareAdd", nil)
+}
+
+// MenuCompareRemove says "Remove from compare"
+// in the language the app shows.
+//
+// Menu item of a commit in the graph that is picked to be compared: takes
+// it out.
+func MenuCompareRemove() string { return In(i18n.Locale()).MenuCompareRemove() }
+
+// MenuCompareRemove says "Remove from compare"
+// in the language of msgs.
+//
+// Menu item of a commit in the graph that is picked to be compared: takes
+// it out.
+func (msgs Messages) MenuCompareRemove() string {
+	return Catalog.Format(msgs.locale, "menuCompareRemove", nil)
+}
+
+// ReviewAddToReview says "Add to review"
+// in the language the app shows.
+//
+// Button under a new comment on a line of a diff: keeps the comment,
+// unsent, to be submitted with the others.
+func ReviewAddToReview() string { return In(i18n.Locale()).ReviewAddToReview() }
+
+// ReviewAddToReview says "Add to review"
+// in the language of msgs.
+//
+// Button under a new comment on a line of a diff: keeps the comment,
+// unsent, to be submitted with the others.
+func (msgs Messages) ReviewAddToReview() string {
+	return Catalog.Format(msgs.locale, "reviewAddToReview", nil)
+}
+
+// ReviewAddToReviewTooltip says "Keep it here, and send it with the others when you submit the review"
+// in the language the app shows.
+//
+// Tooltip of the Add to review button.
+func ReviewAddToReviewTooltip() string { return In(i18n.Locale()).ReviewAddToReviewTooltip() }
+
+// ReviewAddToReviewTooltip says "Keep it here, and send it with the others when you submit the review"
+// in the language of msgs.
+//
+// Tooltip of the Add to review button.
+func (msgs Messages) ReviewAddToReviewTooltip() string {
+	return Catalog.Format(msgs.locale, "reviewAddToReviewTooltip", nil)
+}
+
+// ReviewPending says "Pending"
+// in the language the app shows.
+//
+// Chip on a comment kept to be submitted with a review: it has not been
+// sent yet.
+func ReviewPending() string { return In(i18n.Locale()).ReviewPending() }
+
+// ReviewPending says "Pending"
+// in the language of msgs.
+//
+// Chip on a comment kept to be submitted with a review: it has not been
+// sent yet.
+func (msgs Messages) ReviewPending() string {
+	return Catalog.Format(msgs.locale, "reviewPending", nil)
+}
+
+// ReviewDraftRemove says "Remove"
+// in the language the app shows.
+//
+// Button on a pending comment of a review: discards it.
+func ReviewDraftRemove() string { return In(i18n.Locale()).ReviewDraftRemove() }
+
+// ReviewDraftRemove says "Remove"
+// in the language of msgs.
+//
+// Button on a pending comment of a review: discards it.
+func (msgs Messages) ReviewDraftRemove() string {
+	return Catalog.Format(msgs.locale, "reviewDraftRemove", nil)
+}
+
+// ReviewSubmit says "Submit review ({count})"
+// in the language the app shows.
+//
+// Button of a PR or MR: sends the pending comments together. {count} is how
+// many there are.
+func ReviewSubmit(count string) string { return In(i18n.Locale()).ReviewSubmit(count) }
+
+// ReviewSubmit says "Submit review ({count})"
+// in the language of msgs.
+//
+// Button of a PR or MR: sends the pending comments together. {count} is how
+// many there are.
+func (msgs Messages) ReviewSubmit(count string) string {
+	return Catalog.Format(msgs.locale, "reviewSubmit", map[string]any{"count": count})
+}
+
+// ReviewSubmitting says "Submitting…"
+// in the language the app shows.
+//
+// Shown on the Submit review button while the comments are sent.
+func ReviewSubmitting() string { return In(i18n.Locale()).ReviewSubmitting() }
+
+// ReviewSubmitting says "Submitting…"
+// in the language of msgs.
+//
+// Shown on the Submit review button while the comments are sent.
+func (msgs Messages) ReviewSubmitting() string {
+	return Catalog.Format(msgs.locale, "reviewSubmitting", nil)
+}
+
+// ReviewSuggest says "Suggest a change"
+// in the language the app shows.
+//
+// Link over a new comment on lines of a diff: inserts those lines in a
+// suggestion block, to be rewritten as they should be.
+func ReviewSuggest() string { return In(i18n.Locale()).ReviewSuggest() }
+
+// ReviewSuggest says "Suggest a change"
+// in the language of msgs.
+//
+// Link over a new comment on lines of a diff: inserts those lines in a
+// suggestion block, to be rewritten as they should be.
+func (msgs Messages) ReviewSuggest() string {
+	return Catalog.Format(msgs.locale, "reviewSuggest", nil)
+}
+
+// ReviewSuggestTooltip says "Put these lines here as they are, then rewrite them as they should be"
+// in the language the app shows.
+//
+// Tooltip of the Suggest a change link.
+func ReviewSuggestTooltip() string { return In(i18n.Locale()).ReviewSuggestTooltip() }
+
+// ReviewSuggestTooltip says "Put these lines here as they are, then rewrite them as they should be"
+// in the language of msgs.
+//
+// Tooltip of the Suggest a change link.
+func (msgs Messages) ReviewSuggestTooltip() string {
+	return Catalog.Format(msgs.locale, "reviewSuggestTooltip", nil)
+}
+
+// ReviewApply says "Apply suggestion"
+// in the language the app shows.
+//
+// Button under a comment on lines of a diff that suggests a change to them:
+// asks whether to make the change, in a commit on the branch of the pull
+// request.
+func ReviewApply() string { return In(i18n.Locale()).ReviewApply() }
+
+// ReviewApply says "Apply suggestion"
+// in the language of msgs.
+//
+// Button under a comment on lines of a diff that suggests a change to them:
+// asks whether to make the change, in a commit on the branch of the pull
+// request.
+func (msgs Messages) ReviewApply() string {
+	return Catalog.Format(msgs.locale, "reviewApply", nil)
+}
+
+// ReviewApplyAsk says "This adds a commit to {branch} on {host}."
+// in the language the app shows.
+//
+// Shown in place of the Apply suggestion button once it is clicked, beside
+// the buttons that confirm or cancel. {branch} is the branch of the pull
+// request, {host} is the host, such as github.com.
+func ReviewApplyAsk(branch string, host string) string {
+	return In(i18n.Locale()).ReviewApplyAsk(branch, host)
+}
+
+// ReviewApplyAsk says "This adds a commit to {branch} on {host}."
+// in the language of msgs.
+//
+// Shown in place of the Apply suggestion button once it is clicked, beside
+// the buttons that confirm or cancel. {branch} is the branch of the pull
+// request, {host} is the host, such as github.com.
+func (msgs Messages) ReviewApplyAsk(branch string, host string) string {
+	return Catalog.Format(msgs.locale, "reviewApplyAsk", map[string]any{"branch": branch, "host": host})
+}
+
+// ReviewApplyConfirm says "Apply"
+// in the language the app shows.
+//
+// Button that confirms applying a suggested change: the commit is made on
+// the host.
+func ReviewApplyConfirm() string { return In(i18n.Locale()).ReviewApplyConfirm() }
+
+// ReviewApplyConfirm says "Apply"
+// in the language of msgs.
+//
+// Button that confirms applying a suggested change: the commit is made on
+// the host.
+func (msgs Messages) ReviewApplyConfirm() string {
+	return Catalog.Format(msgs.locale, "reviewApplyConfirm", nil)
+}
+
+// ReviewApplying says "Applying…"
+// in the language the app shows.
+//
+// Shown on the button while a suggested change is being applied on the
+// host.
+func ReviewApplying() string { return In(i18n.Locale()).ReviewApplying() }
+
+// ReviewApplying says "Applying…"
+// in the language of msgs.
+//
+// Shown on the button while a suggested change is being applied on the
+// host.
+func (msgs Messages) ReviewApplying() string {
+	return Catalog.Format(msgs.locale, "reviewApplying", nil)
+}
+
+// ReviewApplied says "Applied"
+// in the language the app shows.
+//
+// Small mark under a comment whose suggested change was already applied.
+func ReviewApplied() string { return In(i18n.Locale()).ReviewApplied() }
+
+// ReviewApplied says "Applied"
+// in the language of msgs.
+//
+// Small mark under a comment whose suggested change was already applied.
+func (msgs Messages) ReviewApplied() string {
+	return Catalog.Format(msgs.locale, "reviewApplied", nil)
+}
+
+// CompareEnlarge says "Enlarge"
+// in the language the app shows.
+//
+// Button over the diff shown under the compared files: gives the diff the
+// whole screen.
+func CompareEnlarge() string { return In(i18n.Locale()).CompareEnlarge() }
+
+// CompareEnlarge says "Enlarge"
+// in the language of msgs.
+//
+// Button over the diff shown under the compared files: gives the diff the
+// whole screen.
+func (msgs Messages) CompareEnlarge() string {
+	return Catalog.Format(msgs.locale, "compareEnlarge", nil)
+}
+
+// CompareEnlargeTooltip says "Give this diff the whole screen"
+// in the language the app shows.
+//
+// Tooltip of the Enlarge button of the compare screen.
+func CompareEnlargeTooltip() string { return In(i18n.Locale()).CompareEnlargeTooltip() }
+
+// CompareEnlargeTooltip says "Give this diff the whole screen"
+// in the language of msgs.
+//
+// Tooltip of the Enlarge button of the compare screen.
+func (msgs Messages) CompareEnlargeTooltip() string {
+	return Catalog.Format(msgs.locale, "compareEnlargeTooltip", nil)
+}
+
+// CompareBack says "Back to compare"
+// in the language the app shows.
+//
+// Button over a diff enlarged from the compare screen: shows the compared
+// commits and files again.
+func CompareBack() string { return In(i18n.Locale()).CompareBack() }
+
+// CompareBack says "Back to compare"
+// in the language of msgs.
+//
+// Button over a diff enlarged from the compare screen: shows the compared
+// commits and files again.
+func (msgs Messages) CompareBack() string {
+	return Catalog.Format(msgs.locale, "compareBack", nil)
+}
+
+// CompareCloseDiff says "Close this diff"
+// in the language the app shows.
+//
+// Label of the close button over the diff shown under the compared files.
+func CompareCloseDiff() string { return In(i18n.Locale()).CompareCloseDiff() }
+
+// CompareCloseDiff says "Close this diff"
+// in the language of msgs.
+//
+// Label of the close button over the diff shown under the compared files.
+func (msgs Messages) CompareCloseDiff() string {
+	return Catalog.Format(msgs.locale, "compareCloseDiff", nil)
+}
+
+// CompareOf says "{base} → {other}"
+// in the language the app shows.
+//
+// Beside the name of the file shown on the compare screen: the base's short
+// hash, then that of the commit it is compared with.
+func CompareOf(base string, other string) string { return In(i18n.Locale()).CompareOf(base, other) }
+
+// CompareOf says "{base} → {other}"
+// in the language of msgs.
+//
+// Beside the name of the file shown on the compare screen: the base's short
+// hash, then that of the commit it is compared with.
+func (msgs Messages) CompareOf(base string, other string) string {
+	return Catalog.Format(msgs.locale, "compareOf", map[string]any{"base": base, "other": other})
+}
+
+// SearchInsideHere says "This commit adds or removes “{words}” in this file"
+// in the language the app shows.
+//
+// Tooltip of the words shown beside a file of a commit, when searching in
+// changes found the commit by that file.
+func SearchInsideHere(words string) string { return In(i18n.Locale()).SearchInsideHere(words) }
+
+// SearchInsideHere says "This commit adds or removes “{words}” in this file"
+// in the language of msgs.
+//
+// Tooltip of the words shown beside a file of a commit, when searching in
+// changes found the commit by that file.
+func (msgs Messages) SearchInsideHere(words string) string {
+	return Catalog.Format(msgs.locale, "searchInsideHere", map[string]any{"words": words})
+}
+
+// MenuHide says "Hide in the graph"
+// in the language the app shows.
+//
+// Item of the menu of a branch or tag: the graph leaves its line out.
+func MenuHide() string { return In(i18n.Locale()).MenuHide() }
+
+// MenuHide says "Hide in the graph"
+// in the language of msgs.
+//
+// Item of the menu of a branch or tag: the graph leaves its line out.
+func (msgs Messages) MenuHide() string {
+	return Catalog.Format(msgs.locale, "menuHide", nil)
+}
+
+// MenuUnhide says "Show in the graph again"
+// in the language the app shows.
+//
+// Item of the menu of a branch or tag hidden in the graph: the graph shows
+// its line again.
+func MenuUnhide() string { return In(i18n.Locale()).MenuUnhide() }
+
+// MenuUnhide says "Show in the graph again"
+// in the language of msgs.
+//
+// Item of the menu of a branch or tag hidden in the graph: the graph shows
+// its line again.
+func (msgs Messages) MenuUnhide() string {
+	return Catalog.Format(msgs.locale, "menuUnhide", nil)
+}
+
+// MenuSolo says "Show only this branch in the graph"
+// in the language the app shows.
+//
+// Item of the menu of a branch or tag: the graph shows its line and no
+// other, beside the branch checked out. Several can be shown so together.
+func MenuSolo() string { return In(i18n.Locale()).MenuSolo() }
+
+// MenuSolo says "Show only this branch in the graph"
+// in the language of msgs.
+//
+// Item of the menu of a branch or tag: the graph shows its line and no
+// other, beside the branch checked out. Several can be shown so together.
+func (msgs Messages) MenuSolo() string {
+	return Catalog.Format(msgs.locale, "menuSolo", nil)
+}
+
+// MenuUnsolo says "Stop showing only this branch"
+// in the language the app shows.
+//
+// Item of the menu of a branch or tag the graph shows alone: the others
+// show again when none is left so.
+func MenuUnsolo() string { return In(i18n.Locale()).MenuUnsolo() }
+
+// MenuUnsolo says "Stop showing only this branch"
+// in the language of msgs.
+//
+// Item of the menu of a branch or tag the graph shows alone: the others
+// show again when none is left so.
+func (msgs Messages) MenuUnsolo() string {
+	return Catalog.Format(msgs.locale, "menuUnsolo", nil)
+}
+
+// SideHidden says "hidden"
+// in the language the app shows.
+//
+// Small mark beside a branch or tag of the sidebar whose line the graph
+// leaves out. Pressed, it shows again.
+func SideHidden() string { return In(i18n.Locale()).SideHidden() }
+
+// SideHidden says "hidden"
+// in the language of msgs.
+//
+// Small mark beside a branch or tag of the sidebar whose line the graph
+// leaves out. Pressed, it shows again.
+func (msgs Messages) SideHidden() string {
+	return Catalog.Format(msgs.locale, "sideHidden", nil)
+}
+
+// SideHiddenTooltip says "Hidden in the graph: click to show it again"
+// in the language the app shows.
+//
+// Tooltip of the mark beside a hidden branch or tag of the sidebar.
+func SideHiddenTooltip() string { return In(i18n.Locale()).SideHiddenTooltip() }
+
+// SideHiddenTooltip says "Hidden in the graph: click to show it again"
+// in the language of msgs.
+//
+// Tooltip of the mark beside a hidden branch or tag of the sidebar.
+func (msgs Messages) SideHiddenTooltip() string {
+	return Catalog.Format(msgs.locale, "sideHiddenTooltip", nil)
+}
+
+// SideSolo says "only"
+// in the language the app shows.
+//
+// Small mark beside a branch or tag of the sidebar that the graph shows
+// alone. Pressed, it is one of the others again.
+func SideSolo() string { return In(i18n.Locale()).SideSolo() }
+
+// SideSolo says "only"
+// in the language of msgs.
+//
+// Small mark beside a branch or tag of the sidebar that the graph shows
+// alone. Pressed, it is one of the others again.
+func (msgs Messages) SideSolo() string {
+	return Catalog.Format(msgs.locale, "sideSolo", nil)
+}
+
+// SideSoloTooltip says "The graph shows only this: click to stop"
+// in the language the app shows.
+//
+// Tooltip of the mark beside a branch or tag of the sidebar that the graph
+// shows alone.
+func SideSoloTooltip() string { return In(i18n.Locale()).SideSoloTooltip() }
+
+// SideSoloTooltip says "The graph shows only this: click to stop"
+// in the language of msgs.
+//
+// Tooltip of the mark beside a branch or tag of the sidebar that the graph
+// shows alone.
+func (msgs Messages) SideSoloTooltip() string {
+	return Catalog.Format(msgs.locale, "sideSoloTooltip", nil)
+}
+
+// GraphShowAll says "Show all"
+// in the language the app shows.
+//
+// Button over the graph, when branches are hidden or shown alone: shows
+// every branch again.
+func GraphShowAll() string { return In(i18n.Locale()).GraphShowAll() }
+
+// GraphShowAll says "Show all"
+// in the language of msgs.
+//
+// Button over the graph, when branches are hidden or shown alone: shows
+// every branch again.
+func (msgs Messages) GraphShowAll() string {
+	return Catalog.Format(msgs.locale, "graphShowAll", nil)
+}
+
+// GraphShowAllTooltip says "Show every branch and tag in the graph again"
+// in the language the app shows.
+//
+// Tooltip of the Show all button over the graph.
+func GraphShowAllTooltip() string { return In(i18n.Locale()).GraphShowAllTooltip() }
+
+// GraphShowAllTooltip says "Show every branch and tag in the graph again"
+// in the language of msgs.
+//
+// Tooltip of the Show all button over the graph.
+func (msgs Messages) GraphShowAllTooltip() string {
+	return Catalog.Format(msgs.locale, "graphShowAllTooltip", nil)
+}
+
+// GraphHidden says "{count, plural, one {# hidden} other {# hidden}}"
+// in the language the app shows.
+//
+// Over the graph: how many branches and tags it leaves out.
+func GraphHidden(count int) string { return In(i18n.Locale()).GraphHidden(count) }
+
+// GraphHidden says "{count, plural, one {# hidden} other {# hidden}}"
+// in the language of msgs.
+//
+// Over the graph: how many branches and tags it leaves out.
+func (msgs Messages) GraphHidden(count int) string {
+	return Catalog.Format(msgs.locale, "graphHidden", map[string]any{"count": count})
+}
+
+// GraphSolo says "{count, plural, one {Showing only #} other {Showing only #}}"
+// in the language the app shows.
+//
+// Over the graph: how many branches and tags it shows alone.
+func GraphSolo(count int) string { return In(i18n.Locale()).GraphSolo(count) }
+
+// GraphSolo says "{count, plural, one {Showing only #} other {Showing only #}}"
+// in the language of msgs.
+//
+// Over the graph: how many branches and tags it shows alone.
+func (msgs Messages) GraphSolo(count int) string {
+	return Catalog.Format(msgs.locale, "graphSolo", map[string]any{"count": count})
+}
+
+// MenuSoloTag says "Show only this tag in the graph"
+// in the language the app shows.
+//
+// Item of the menu of a tag: the graph shows the line it is on and no
+// other, beside the branch checked out.
+func MenuSoloTag() string { return In(i18n.Locale()).MenuSoloTag() }
+
+// MenuSoloTag says "Show only this tag in the graph"
+// in the language of msgs.
+//
+// Item of the menu of a tag: the graph shows the line it is on and no
+// other, beside the branch checked out.
+func (msgs Messages) MenuSoloTag() string {
+	return Catalog.Format(msgs.locale, "menuSoloTag", nil)
+}
+
+// MenuUnsoloTag says "Stop showing only this tag"
+// in the language the app shows.
+//
+// Item of the menu of a tag the graph shows alone: the others show again
+// when none is left so.
+func MenuUnsoloTag() string { return In(i18n.Locale()).MenuUnsoloTag() }
+
+// MenuUnsoloTag says "Stop showing only this tag"
+// in the language of msgs.
+//
+// Item of the menu of a tag the graph shows alone: the others show again
+// when none is left so.
+func (msgs Messages) MenuUnsoloTag() string {
+	return Catalog.Format(msgs.locale, "menuUnsoloTag", nil)
+}
+
+// MenuCompareAddMany says "{count, plural, one {Add # commit to compare} other {Add # commits to compare}}"
+// in the language the app shows.
+//
+// Item of the menu of several commits chosen in the graph: picks those of
+// them not yet picked to be compared.
+func MenuCompareAddMany(count int) string { return In(i18n.Locale()).MenuCompareAddMany(count) }
+
+// MenuCompareAddMany says "{count, plural, one {Add # commit to compare} other {Add # commits to compare}}"
+// in the language of msgs.
+//
+// Item of the menu of several commits chosen in the graph: picks those of
+// them not yet picked to be compared.
+func (msgs Messages) MenuCompareAddMany(count int) string {
+	return Catalog.Format(msgs.locale, "menuCompareAddMany", map[string]any{"count": count})
+}
+
+// MenuCompareRemoveMany says "{count, plural, one {Remove # commit from compare} other {Remove # commits from compare}}"
+// in the language the app shows.
+//
+// Item of the menu of several commits chosen in the graph: takes those of
+// them that are picked out of the comparison.
+func MenuCompareRemoveMany(count int) string { return In(i18n.Locale()).MenuCompareRemoveMany(count) }
+
+// MenuCompareRemoveMany says "{count, plural, one {Remove # commit from compare} other {Remove # commits from compare}}"
+// in the language of msgs.
+//
+// Item of the menu of several commits chosen in the graph: takes those of
+// them that are picked out of the comparison.
+func (msgs Messages) MenuCompareRemoveMany(count int) string {
+	return Catalog.Format(msgs.locale, "menuCompareRemoveMany", map[string]any{"count": count})
+}
+
+// SettingsAi says "AI"
+// in the language the app shows.
+//
+// Name of the tab of the preferences where the user chooses which AI
+// service the app may ask.
+func SettingsAi() string { return In(i18n.Locale()).SettingsAi() }
+
+// SettingsAi says "AI"
+// in the language of msgs.
+//
+// Name of the tab of the preferences where the user chooses which AI
+// service the app may ask.
+func (msgs Messages) SettingsAi() string {
+	return Catalog.Format(msgs.locale, "settingsAi", nil)
+}
+
+// AiAbout says "Catree can write a first version for you where you would otherwise write it yourself, such as a commit message. It on…"
+// in the language the app shows.
+//
+// Text at the top of the AI page of the preferences.
+func AiAbout() string { return In(i18n.Locale()).AiAbout() }
+
+// AiAbout says "Catree can write a first version for you where you would otherwise write it yourself, such as a commit message. It on…"
+// in the language of msgs.
+//
+// Text at the top of the AI page of the preferences.
+func (msgs Messages) AiAbout() string {
+	return Catalog.Format(msgs.locale, "aiAbout", nil)
+}
+
+// AiVendor says "Ask"
+// in the language the app shows.
+//
+// Name of the setting that chooses which AI service is asked. Its options
+// are Off, then names such as Gemini, Claude, ChatGPT.
+func AiVendor() string { return In(i18n.Locale()).AiVendor() }
+
+// AiVendor says "Ask"
+// in the language of msgs.
+//
+// Name of the setting that chooses which AI service is asked. Its options
+// are Off, then names such as Gemini, Claude, ChatGPT.
+func (msgs Messages) AiVendor() string {
+	return Catalog.Format(msgs.locale, "aiVendor", nil)
+}
+
+// AiOff says "Off"
+// in the language the app shows.
+//
+// First option of the Ask setting: no AI service is used.
+func AiOff() string { return In(i18n.Locale()).AiOff() }
+
+// AiOff says "Off"
+// in the language of msgs.
+//
+// First option of the Ask setting: no AI service is used.
+func (msgs Messages) AiOff() string {
+	return Catalog.Format(msgs.locale, "aiOff", nil)
+}
+
+// AiLocal says "A model on this computer (Ollama, LM Studio)"
+// in the language the app shows.
+//
+// Option of the Ask setting: a model run by a program on the user's own
+// computer.
+func AiLocal() string { return In(i18n.Locale()).AiLocal() }
+
+// AiLocal says "A model on this computer (Ollama, LM Studio)"
+// in the language of msgs.
+//
+// Option of the Ask setting: a model run by a program on the user's own
+// computer.
+func (msgs Messages) AiLocal() string {
+	return Catalog.Format(msgs.locale, "aiLocal", nil)
+}
+
+// AiOther says "Another service"
+// in the language the app shows.
+//
+// Option of the Ask setting: a service not in the list, whose address the
+// user types.
+func AiOther() string { return In(i18n.Locale()).AiOther() }
+
+// AiOther says "Another service"
+// in the language of msgs.
+//
+// Option of the Ask setting: a service not in the list, whose address the
+// user types.
+func (msgs Messages) AiOther() string {
+	return Catalog.Format(msgs.locale, "aiOther", nil)
+}
+
+// AiSends says "When you use it, the changes you are working on (the diff) are sent to {name}."
+// in the language the app shows.
+//
+// Notice under the Ask setting. {name} is the service chosen, such as
+// Gemini.
+func AiSends(name string) string { return In(i18n.Locale()).AiSends(name) }
+
+// AiSends says "When you use it, the changes you are working on (the diff) are sent to {name}."
+// in the language of msgs.
+//
+// Notice under the Ask setting. {name} is the service chosen, such as
+// Gemini.
+func (msgs Messages) AiSends(name string) string {
+	return Catalog.Format(msgs.locale, "aiSends", map[string]any{"name": name})
+}
+
+// AiSendsNothing says "Nothing leaves this computer."
+// in the language the app shows.
+//
+// Notice under the Ask setting when the model runs on the user's computer.
+func AiSendsNothing() string { return In(i18n.Locale()).AiSendsNothing() }
+
+// AiSendsNothing says "Nothing leaves this computer."
+// in the language of msgs.
+//
+// Notice under the Ask setting when the model runs on the user's computer.
+func (msgs Messages) AiSendsNothing() string {
+	return Catalog.Format(msgs.locale, "aiSendsNothing", nil)
+}
+
+// AiAddress says "Address"
+// in the language the app shows.
+//
+// Name of the setting for the address of a model on this computer or of
+// another service.
+func AiAddress() string { return In(i18n.Locale()).AiAddress() }
+
+// AiAddress says "Address"
+// in the language of msgs.
+//
+// Name of the setting for the address of a model on this computer or of
+// another service.
+func (msgs Messages) AiAddress() string {
+	return Catalog.Format(msgs.locale, "aiAddress", nil)
+}
+
+// AiKey says "API key"
+// in the language the app shows.
+//
+// Name of the setting where the user pastes the key the AI service gave
+// them.
+func AiKey() string { return In(i18n.Locale()).AiKey() }
+
+// AiKey says "API key"
+// in the language of msgs.
+//
+// Name of the setting where the user pastes the key the AI service gave
+// them.
+func (msgs Messages) AiKey() string {
+	return Catalog.Format(msgs.locale, "aiKey", nil)
+}
+
+// AiKeyPlaceholder says "Paste the key here"
+// in the language the app shows.
+//
+// Placeholder of the API key field.
+func AiKeyPlaceholder() string { return In(i18n.Locale()).AiKeyPlaceholder() }
+
+// AiKeyPlaceholder says "Paste the key here"
+// in the language of msgs.
+//
+// Placeholder of the API key field.
+func (msgs Messages) AiKeyPlaceholder() string {
+	return Catalog.Format(msgs.locale, "aiKeyPlaceholder", nil)
+}
+
+// AiKeyKept says "A key is saved with the passwords of this computer."
+// in the language the app shows.
+//
+// Shown in place of the API key field once a key is saved.
+func AiKeyKept() string { return In(i18n.Locale()).AiKeyKept() }
+
+// AiKeyKept says "A key is saved with the passwords of this computer."
+// in the language of msgs.
+//
+// Shown in place of the API key field once a key is saved.
+func (msgs Messages) AiKeyKept() string {
+	return Catalog.Format(msgs.locale, "aiKeyKept", nil)
+}
+
+// AiKeyRemove says "Remove"
+// in the language the app shows.
+//
+// Button beside the saved API key: forgets it.
+func AiKeyRemove() string { return In(i18n.Locale()).AiKeyRemove() }
+
+// AiKeyRemove says "Remove"
+// in the language of msgs.
+//
+// Button beside the saved API key: forgets it.
+func (msgs Messages) AiKeyRemove() string {
+	return Catalog.Format(msgs.locale, "aiKeyRemove", nil)
+}
+
+// AiKeyGet says "Get a key from {name}"
+// in the language the app shows.
+//
+// Link under the API key field: opens the page of the service where keys
+// are made. {name} is the service, such as Gemini.
+func AiKeyGet(name string) string { return In(i18n.Locale()).AiKeyGet(name) }
+
+// AiKeyGet says "Get a key from {name}"
+// in the language of msgs.
+//
+// Link under the API key field: opens the page of the service where keys
+// are made. {name} is the service, such as Gemini.
+func (msgs Messages) AiKeyGet(name string) string {
+	return Catalog.Format(msgs.locale, "aiKeyGet", map[string]any{"name": name})
+}
+
+// AiKeyHint says "A chat subscription such as ChatGPT Plus or Claude Pro does not include a key. Keys are made, and billed, separately."
+// in the language the app shows.
+//
+// Hint under the API key field.
+func AiKeyHint() string { return In(i18n.Locale()).AiKeyHint() }
+
+// AiKeyHint says "A chat subscription such as ChatGPT Plus or Claude Pro does not include a key. Keys are made, and billed, separately."
+// in the language of msgs.
+//
+// Hint under the API key field.
+func (msgs Messages) AiKeyHint() string {
+	return Catalog.Format(msgs.locale, "aiKeyHint", nil)
+}
+
+// AiModel says "Model"
+// in the language the app shows.
+//
+// Name of the setting that chooses the model of the service.
+func AiModel() string { return In(i18n.Locale()).AiModel() }
+
+// AiModel says "Model"
+// in the language of msgs.
+//
+// Name of the setting that chooses the model of the service.
+func (msgs Messages) AiModel() string {
+	return Catalog.Format(msgs.locale, "aiModel", nil)
+}
+
+// AiModelChoose says "Choose a model"
+// in the language the app shows.
+//
+// First option of the Model setting, shown until one is chosen.
+func AiModelChoose() string { return In(i18n.Locale()).AiModelChoose() }
+
+// AiModelChoose says "Choose a model"
+// in the language of msgs.
+//
+// First option of the Model setting, shown until one is chosen.
+func (msgs Messages) AiModelChoose() string {
+	return Catalog.Format(msgs.locale, "aiModelChoose", nil)
+}
+
+// AiModelNeedsKey says "Save a key to see the models."
+// in the language the app shows.
+//
+// Shown in place of the Model setting before a key is saved.
+func AiModelNeedsKey() string { return In(i18n.Locale()).AiModelNeedsKey() }
+
+// AiModelNeedsKey says "Save a key to see the models."
+// in the language of msgs.
+//
+// Shown in place of the Model setting before a key is saved.
+func (msgs Messages) AiModelNeedsKey() string {
+	return Catalog.Format(msgs.locale, "aiModelNeedsKey", nil)
+}
+
+// AiModelType says "The name of the model"
+// in the language the app shows.
+//
+// Placeholder of the Model field when the service does not list its models.
+func AiModelType() string { return In(i18n.Locale()).AiModelType() }
+
+// AiModelType says "The name of the model"
+// in the language of msgs.
+//
+// Placeholder of the Model field when the service does not list its models.
+func (msgs Messages) AiModelType() string {
+	return Catalog.Format(msgs.locale, "aiModelType", nil)
+}
+
+// AiModelsReading says "Reading the models…"
+// in the language the app shows.
+//
+// Shown while the list of models is being fetched.
+func AiModelsReading() string { return In(i18n.Locale()).AiModelsReading() }
+
+// AiModelsReading says "Reading the models…"
+// in the language of msgs.
+//
+// Shown while the list of models is being fetched.
+func (msgs Messages) AiModelsReading() string {
+	return Catalog.Format(msgs.locale, "aiModelsReading", nil)
+}
+
+// AiModelsAgain says "Read the models again"
+// in the language the app shows.
+//
+// Button under the Model setting: fetches the list of models again.
+func AiModelsAgain() string { return In(i18n.Locale()).AiModelsAgain() }
+
+// AiModelsAgain says "Read the models again"
+// in the language of msgs.
+//
+// Button under the Model setting: fetches the list of models again.
+func (msgs Messages) AiModelsAgain() string {
+	return Catalog.Format(msgs.locale, "aiModelsAgain", nil)
+}
+
+// AiErrKey says "The key was not accepted. Check that it was copied whole, and that it has not been revoked."
+// in the language the app shows.
+//
+// Shown when the AI service refuses the API key.
+func AiErrKey() string { return In(i18n.Locale()).AiErrKey() }
+
+// AiErrKey says "The key was not accepted. Check that it was copied whole, and that it has not been revoked."
+// in the language of msgs.
+//
+// Shown when the AI service refuses the API key.
+func (msgs Messages) AiErrKey() string {
+	return Catalog.Format(msgs.locale, "aiErrKey", nil)
+}
+
+// AiErrQuota says "The service says there is nothing left to use: the free allowance ran out, there is no credit left, or too much was a…"
+// in the language the app shows.
+//
+// Shown when the AI service refuses for lack of quota, credit, or for
+// asking too often.
+func AiErrQuota() string { return In(i18n.Locale()).AiErrQuota() }
+
+// AiErrQuota says "The service says there is nothing left to use: the free allowance ran out, there is no credit left, or too much was a…"
+// in the language of msgs.
+//
+// Shown when the AI service refuses for lack of quota, credit, or for
+// asking too often.
+func (msgs Messages) AiErrQuota() string {
+	return Catalog.Format(msgs.locale, "aiErrQuota", nil)
+}
+
+// AiErrLarge says "This is more than the model can read at once."
+// in the language the app shows.
+//
+// Shown when what was sent to the model is too long for it.
+func AiErrLarge() string { return In(i18n.Locale()).AiErrLarge() }
+
+// AiErrLarge says "This is more than the model can read at once."
+// in the language of msgs.
+//
+// Shown when what was sent to the model is too long for it.
+func (msgs Messages) AiErrLarge() string {
+	return Catalog.Format(msgs.locale, "aiErrLarge", nil)
+}
+
+// AiErrModel says "The service has no model of that name. Choose another in the preferences. It said: {why}"
+// in the language the app shows.
+//
+// Shown when the model chosen does not exist at the service. {why} is the
+// service's own message, usually in English.
+func AiErrModel(why string) string { return In(i18n.Locale()).AiErrModel(why) }
+
+// AiErrModel says "The service has no model of that name. Choose another in the preferences. It said: {why}"
+// in the language of msgs.
+//
+// Shown when the model chosen does not exist at the service. {why} is the
+// service's own message, usually in English.
+func (msgs Messages) AiErrModel(why string) string {
+	return Catalog.Format(msgs.locale, "aiErrModel", map[string]any{"why": why})
+}
+
+// AiErrSaid says "The service would not do that: {why}"
+// in the language the app shows.
+//
+// Shown when the AI service refused and said why. {why} is its own message,
+// usually in English.
+func AiErrSaid(why string) string { return In(i18n.Locale()).AiErrSaid(why) }
+
+// AiErrSaid says "The service would not do that: {why}"
+// in the language of msgs.
+//
+// Shown when the AI service refused and said why. {why} is its own message,
+// usually in English.
+func (msgs Messages) AiErrSaid(why string) string {
+	return Catalog.Format(msgs.locale, "aiErrSaid", map[string]any{"why": why})
+}
+
+// AiErrUnreachable says "The service could not be reached: {why}"
+// in the language the app shows.
+//
+// Shown when the AI service did not answer at all. {why} is the technical
+// reason.
+func AiErrUnreachable(why string) string { return In(i18n.Locale()).AiErrUnreachable(why) }
+
+// AiErrUnreachable says "The service could not be reached: {why}"
+// in the language of msgs.
+//
+// Shown when the AI service did not answer at all. {why} is the technical
+// reason.
+func (msgs Messages) AiErrUnreachable(why string) string {
+	return Catalog.Format(msgs.locale, "aiErrUnreachable", map[string]any{"why": why})
+}
+
+// RepoSettingsButton says "Settings"
+// in the language the app shows.
+//
+// Button of the toolbar: opens the settings of the repository shown, as
+// opposed to the preferences of the whole app.
+func RepoSettingsButton() string { return In(i18n.Locale()).RepoSettingsButton() }
+
+// RepoSettingsButton says "Settings"
+// in the language of msgs.
+//
+// Button of the toolbar: opens the settings of the repository shown, as
+// opposed to the preferences of the whole app.
+func (msgs Messages) RepoSettingsButton() string {
+	return Catalog.Format(msgs.locale, "repoSettingsButton", nil)
+}
+
+// RepoSettingsTooltip says "Settings of this repository"
+// in the language the app shows.
+//
+// Tooltip of the Settings button of the toolbar.
+func RepoSettingsTooltip() string { return In(i18n.Locale()).RepoSettingsTooltip() }
+
+// RepoSettingsTooltip says "Settings of this repository"
+// in the language of msgs.
+//
+// Tooltip of the Settings button of the toolbar.
+func (msgs Messages) RepoSettingsTooltip() string {
+	return Catalog.Format(msgs.locale, "repoSettingsTooltip", nil)
+}
+
+// RepoSettingsTitle says "Settings of {name}"
+// in the language the app shows.
+//
+// Title of the dialog of the settings of one repository. {name} is the name
+// of its folder.
+func RepoSettingsTitle(name string) string { return In(i18n.Locale()).RepoSettingsTitle(name) }
+
+// RepoSettingsTitle says "Settings of {name}"
+// in the language of msgs.
+//
+// Title of the dialog of the settings of one repository. {name} is the name
+// of its folder.
+func (msgs Messages) RepoSettingsTitle(name string) string {
+	return Catalog.Format(msgs.locale, "repoSettingsTitle", map[string]any{"name": name})
+}
+
+// RepoSettingsAbout says "These apply to this repository alone. They are kept by Catree on this computer, not in the repository."
+// in the language the app shows.
+//
+// Text under the title of the settings of a repository.
+func RepoSettingsAbout() string { return In(i18n.Locale()).RepoSettingsAbout() }
+
+// RepoSettingsAbout says "These apply to this repository alone. They are kept by Catree on this computer, not in the repository."
+// in the language of msgs.
+//
+// Text under the title of the settings of a repository.
+func (msgs Messages) RepoSettingsAbout() string {
+	return Catalog.Format(msgs.locale, "repoSettingsAbout", nil)
+}
+
+// RepoAiNobody says "AI is off."
+// in the language the app shows.
+//
+// Shown in the settings of a repository when no AI service is chosen in the
+// preferences.
+func RepoAiNobody() string { return In(i18n.Locale()).RepoAiNobody() }
+
+// RepoAiNobody says "AI is off."
+// in the language of msgs.
+//
+// Shown in the settings of a repository when no AI service is chosen in the
+// preferences.
+func (msgs Messages) RepoAiNobody() string {
+	return Catalog.Format(msgs.locale, "repoAiNobody", nil)
+}
+
+// RepoAiChoose says "Choose who to ask in the preferences"
+// in the language the app shows.
+//
+// Button in the settings of a repository: opens the AI page of the
+// preferences.
+func RepoAiChoose() string { return In(i18n.Locale()).RepoAiChoose() }
+
+// RepoAiChoose says "Choose who to ask in the preferences"
+// in the language of msgs.
+//
+// Button in the settings of a repository: opens the AI page of the
+// preferences.
+func (msgs Messages) RepoAiChoose() string {
+	return Catalog.Format(msgs.locale, "repoAiChoose", nil)
+}
+
+// RepoAiUse says "Use AI in this repository"
+// in the language the app shows.
+//
+// Checkbox in the settings of a repository.
+func RepoAiUse() string { return In(i18n.Locale()).RepoAiUse() }
+
+// RepoAiUse says "Use AI in this repository"
+// in the language of msgs.
+//
+// Checkbox in the settings of a repository.
+func (msgs Messages) RepoAiUse() string {
+	return Catalog.Format(msgs.locale, "repoAiUse", nil)
+}
+
+// RepoAiNotHere says "Nothing of this repository is sent to anyone."
+// in the language the app shows.
+//
+// Shown under the Use AI checkbox when it is unchecked.
+func RepoAiNotHere() string { return In(i18n.Locale()).RepoAiNotHere() }
+
+// RepoAiNotHere says "Nothing of this repository is sent to anyone."
+// in the language of msgs.
+//
+// Shown under the Use AI checkbox when it is unchecked.
+func (msgs Messages) RepoAiNotHere() string {
+	return Catalog.Format(msgs.locale, "repoAiNotHere", nil)
+}
+
+// RepoCommitFormat says "Commit messages"
+// in the language the app shows.
+//
+// Name of the setting, in the settings of a repository, where the user
+// describes the format commit messages follow.
+func RepoCommitFormat() string { return In(i18n.Locale()).RepoCommitFormat() }
+
+// RepoCommitFormat says "Commit messages"
+// in the language of msgs.
+//
+// Name of the setting, in the settings of a repository, where the user
+// describes the format commit messages follow.
+func (msgs Messages) RepoCommitFormat() string {
+	return Catalog.Format(msgs.locale, "repoCommitFormat", nil)
+}
+
+// RepoCommitFormatPlaceholder says "type(scope): summary\n\nWhat changed and why, as a list.\nRefs: the ticket in the name of the branch"
+// in the language the app shows.
+//
+// Placeholder of the commit message format field: an example of a format a
+// team might set.
+func RepoCommitFormatPlaceholder() string { return In(i18n.Locale()).RepoCommitFormatPlaceholder() }
+
+// RepoCommitFormatPlaceholder says "type(scope): summary\n\nWhat changed and why, as a list.\nRefs: the ticket in the name of the branch"
+// in the language of msgs.
+//
+// Placeholder of the commit message format field: an example of a format a
+// team might set.
+func (msgs Messages) RepoCommitFormatPlaceholder() string {
+	return Catalog.Format(msgs.locale, "repoCommitFormatPlaceholder", nil)
+}
+
+// RepoCommitFormatHint says "The format AI follows when it writes a commit message here: a template, an example, or rules in your own words. Left …"
+// in the language the app shows.
+//
+// Hint under the commit message format field.
+func RepoCommitFormatHint() string { return In(i18n.Locale()).RepoCommitFormatHint() }
+
+// RepoCommitFormatHint says "The format AI follows when it writes a commit message here: a template, an example, or rules in your own words. Left …"
+// in the language of msgs.
+//
+// Hint under the commit message format field.
+func (msgs Messages) RepoCommitFormatHint() string {
+	return Catalog.Format(msgs.locale, "repoCommitFormatHint", nil)
+}
+
+// AiWrite says "Write with AI"
+// in the language the app shows.
+//
+// Button beside Commit: asks the AI service for a commit message for what
+// is staged.
+func AiWrite() string { return In(i18n.Locale()).AiWrite() }
+
+// AiWrite says "Write with AI"
+// in the language of msgs.
+//
+// Button beside Commit: asks the AI service for a commit message for what
+// is staged.
+func (msgs Messages) AiWrite() string {
+	return Catalog.Format(msgs.locale, "aiWrite", nil)
+}
+
+// AiWriteTooltip says "Writes a message for what is staged, which you can change before you commit. The staged changes are sent to {name}."
+// in the language the app shows.
+//
+// Tooltip of the Write with AI button. {name} is the service, such as
+// Gemini.
+func AiWriteTooltip(name string) string { return In(i18n.Locale()).AiWriteTooltip(name) }
+
+// AiWriteTooltip says "Writes a message for what is staged, which you can change before you commit. The staged changes are sent to {name}."
+// in the language of msgs.
+//
+// Tooltip of the Write with AI button. {name} is the service, such as
+// Gemini.
+func (msgs Messages) AiWriteTooltip(name string) string {
+	return Catalog.Format(msgs.locale, "aiWriteTooltip", map[string]any{"name": name})
+}
+
+// AiWriteTooltipLocal says "Writes a message for what is staged, which you can change before you commit. Nothing leaves this computer."
+// in the language the app shows.
+//
+// Tooltip of the Write with AI button when the model runs on the user's
+// computer.
+func AiWriteTooltipLocal() string { return In(i18n.Locale()).AiWriteTooltipLocal() }
+
+// AiWriteTooltipLocal says "Writes a message for what is staged, which you can change before you commit. Nothing leaves this computer."
+// in the language of msgs.
+//
+// Tooltip of the Write with AI button when the model runs on the user's
+// computer.
+func (msgs Messages) AiWriteTooltipLocal() string {
+	return Catalog.Format(msgs.locale, "aiWriteTooltipLocal", nil)
+}
+
+// AiStop says "Stop"
+// in the language the app shows.
+//
+// Button shown in place of Write with AI while the message is being
+// written: gives up.
+func AiStop() string { return In(i18n.Locale()).AiStop() }
+
+// AiStop says "Stop"
+// in the language of msgs.
+//
+// Button shown in place of Write with AI while the message is being
+// written: gives up.
+func (msgs Messages) AiStop() string {
+	return Catalog.Format(msgs.locale, "aiStop", nil)
+}
+
+// AiPutBack says "Put back what I had written"
+// in the language the app shows.
+//
+// Link under the commit message once AI wrote one over what the user had
+// typed: restores what they typed.
+func AiPutBack() string { return In(i18n.Locale()).AiPutBack() }
+
+// AiPutBack says "Put back what I had written"
+// in the language of msgs.
+//
+// Link under the commit message once AI wrote one over what the user had
+// typed: restores what they typed.
+func (msgs Messages) AiPutBack() string {
+	return Catalog.Format(msgs.locale, "aiPutBack", nil)
+}
+
+// AiCut says "The staged changes were too long to send whole: this message is from the first part of them."
+// in the language the app shows.
+//
+// Shown under a commit message written by AI when only part of the changes
+// could be sent.
+func AiCut() string { return In(i18n.Locale()).AiCut() }
+
+// AiCut says "The staged changes were too long to send whole: this message is from the first part of them."
+// in the language of msgs.
+//
+// Shown under a commit message written by AI when only part of the changes
+// could be sent.
+func (msgs Messages) AiCut() string {
+	return Catalog.Format(msgs.locale, "aiCut", nil)
+}
+
+// AiWroteNothing says "The model answered with nothing. Try again, or choose another model in the preferences."
+// in the language the app shows.
+//
+// Shown when the AI service answered with an empty message.
+func AiWroteNothing() string { return In(i18n.Locale()).AiWroteNothing() }
+
+// AiWroteNothing says "The model answered with nothing. Try again, or choose another model in the preferences."
+// in the language of msgs.
+//
+// Shown when the AI service answered with an empty message.
+func (msgs Messages) AiWroteNothing() string {
+	return Catalog.Format(msgs.locale, "aiWroteNothing", nil)
+}
+
+// AiModelTrying says "Trying it…"
+// in the language the app shows.
+//
+// Shown under the Model setting while a short test question is sent to the
+// model just chosen.
+func AiModelTrying() string { return In(i18n.Locale()).AiModelTrying() }
+
+// AiModelTrying says "Trying it…"
+// in the language of msgs.
+//
+// Shown under the Model setting while a short test question is sent to the
+// model just chosen.
+func (msgs Messages) AiModelTrying() string {
+	return Catalog.Format(msgs.locale, "aiModelTrying", nil)
+}
+
+// AiModelAnswers says "It answers."
+// in the language the app shows.
+//
+// Shown under the Model setting once the model chosen answered a short test
+// question.
+func AiModelAnswers() string { return In(i18n.Locale()).AiModelAnswers() }
+
+// AiModelAnswers says "It answers."
+// in the language of msgs.
+//
+// Shown under the Model setting once the model chosen answered a short test
+// question.
+func (msgs Messages) AiModelAnswers() string {
+	return Catalog.Format(msgs.locale, "aiModelAnswers", nil)
+}
+
+// AiErrBusy says "The service is too busy to answer right now. Try again in a moment, or choose another model."
+// in the language the app shows.
+//
+// Shown when the AI service says the model is overloaded or temporarily
+// unavailable.
+func AiErrBusy() string { return In(i18n.Locale()).AiErrBusy() }
+
+// AiErrBusy says "The service is too busy to answer right now. Try again in a moment, or choose another model."
+// in the language of msgs.
+//
+// Shown when the AI service says the model is overloaded or temporarily
+// unavailable.
+func (msgs Messages) AiErrBusy() string {
+	return Catalog.Format(msgs.locale, "aiErrBusy", nil)
+}
+
+// AiWriting says "Writing…"
+// in the language the app shows.
+//
+// Shown beside the Stop button while the AI service is writing the commit
+// message.
+func AiWriting() string { return In(i18n.Locale()).AiWriting() }
+
+// AiWriting says "Writing…"
+// in the language of msgs.
+//
+// Shown beside the Stop button while the AI service is writing the commit
+// message.
+func (msgs Messages) AiWriting() string {
+	return Catalog.Format(msgs.locale, "aiWriting", nil)
+}
+
+// AiLanguage says "Writes in"
+// in the language the app shows.
+//
+// Name of the setting, on the AI page of the preferences, that chooses the
+// language the AI service writes in.
+func AiLanguage() string { return In(i18n.Locale()).AiLanguage() }
+
+// AiLanguage says "Writes in"
+// in the language of msgs.
+//
+// Name of the setting, on the AI page of the preferences, that chooses the
+// language the AI service writes in.
+func (msgs Messages) AiLanguage() string {
+	return Catalog.Format(msgs.locale, "aiLanguage", nil)
+}
+
+// AiLanguageCommits says "The language of the commits before"
+// in the language the app shows.
+//
+// First option of the Writes in setting: the AI writes in whatever language
+// the repository's earlier commit messages are in.
+func AiLanguageCommits() string { return In(i18n.Locale()).AiLanguageCommits() }
+
+// AiLanguageCommits says "The language of the commits before"
+// in the language of msgs.
+//
+// First option of the Writes in setting: the AI writes in whatever language
+// the repository's earlier commit messages are in.
+func (msgs Messages) AiLanguageCommits() string {
+	return Catalog.Format(msgs.locale, "aiLanguageCommits", nil)
+}
+
+// AiLanguageApp says "The language of Catree"
+// in the language the app shows.
+//
+// Option of the Writes in setting: the AI writes in the language the app
+// itself is shown in.
+func AiLanguageApp() string { return In(i18n.Locale()).AiLanguageApp() }
+
+// AiLanguageApp says "The language of Catree"
+// in the language of msgs.
+//
+// Option of the Writes in setting: the AI writes in the language the app
+// itself is shown in.
+func (msgs Messages) AiLanguageApp() string {
+	return Catalog.Format(msgs.locale, "aiLanguageApp", nil)
+}
+
+// AiLanguageHint says "The language of what AI writes for you, whatever language Catree itself is shown in."
+// in the language the app shows.
+//
+// Hint under the Writes in setting.
+func AiLanguageHint() string { return In(i18n.Locale()).AiLanguageHint() }
+
+// AiLanguageHint says "The language of what AI writes for you, whatever language Catree itself is shown in."
+// in the language of msgs.
+//
+// Hint under the Writes in setting.
+func (msgs Messages) AiLanguageHint() string {
+	return Catalog.Format(msgs.locale, "aiLanguageHint", nil)
+}
+
+// RepoPullTemplate says "{kind} descriptions"
+// in the language the app shows.
+//
+// Name of the setting, in the settings of a repository, where the user
+// gives the template the descriptions of pull requests follow. {kind} is
+// PR, MR or PR/MR.
+func RepoPullTemplate(kind string) string { return In(i18n.Locale()).RepoPullTemplate(kind) }
+
+// RepoPullTemplate says "{kind} descriptions"
+// in the language of msgs.
+//
+// Name of the setting, in the settings of a repository, where the user
+// gives the template the descriptions of pull requests follow. {kind} is
+// PR, MR or PR/MR.
+func (msgs Messages) RepoPullTemplate(kind string) string {
+	return Catalog.Format(msgs.locale, "repoPullTemplate", map[string]any{"kind": kind})
+}
+
+// RepoPullTemplatePlaceholder says "## What\n\n## Why\n\n## How to test"
+// in the language the app shows.
+//
+// Placeholder of the pull request template field: an example of a template
+// a team might set.
+func RepoPullTemplatePlaceholder() string { return In(i18n.Locale()).RepoPullTemplatePlaceholder() }
+
+// RepoPullTemplatePlaceholder says "## What\n\n## Why\n\n## How to test"
+// in the language of msgs.
+//
+// Placeholder of the pull request template field: an example of a template
+// a team might set.
+func (msgs Messages) RepoPullTemplatePlaceholder() string {
+	return Catalog.Format(msgs.locale, "repoPullTemplatePlaceholder", nil)
+}
+
+// RepoPullTemplateHint says "The template AI follows when it writes the description of a {kind} here. Left empty, it says briefly what changes and…"
+// in the language the app shows.
+//
+// Hint under the pull request template field. {kind} is PR, MR or PR/MR.
+func RepoPullTemplateHint(kind string) string { return In(i18n.Locale()).RepoPullTemplateHint(kind) }
+
+// RepoPullTemplateHint says "The template AI follows when it writes the description of a {kind} here. Left empty, it says briefly what changes and…"
+// in the language of msgs.
+//
+// Hint under the pull request template field. {kind} is PR, MR or PR/MR.
+func (msgs Messages) RepoPullTemplateHint(kind string) string {
+	return Catalog.Format(msgs.locale, "repoPullTemplateHint", map[string]any{"kind": kind})
+}
+
+// AiPullTooltip says "Writes the title and the description from what the branch changes, which you can change before you open the {kind}. T…"
+// in the language the app shows.
+//
+// Tooltip of the Write with AI button in the dialog that opens a pull
+// request. {kind} is PR or MR, {name} is the service, such as Gemini.
+func AiPullTooltip(kind string, name string) string {
+	return In(i18n.Locale()).AiPullTooltip(kind, name)
+}
+
+// AiPullTooltip says "Writes the title and the description from what the branch changes, which you can change before you open the {kind}. T…"
+// in the language of msgs.
+//
+// Tooltip of the Write with AI button in the dialog that opens a pull
+// request. {kind} is PR or MR, {name} is the service, such as Gemini.
+func (msgs Messages) AiPullTooltip(kind string, name string) string {
+	return Catalog.Format(msgs.locale, "aiPullTooltip", map[string]any{"kind": kind, "name": name})
+}
+
+// AiPullTooltipLocal says "Writes the title and the description from what the branch changes, which you can change before you open the {kind}. N…"
+// in the language the app shows.
+//
+// Tooltip of the Write with AI button in the dialog that opens a pull
+// request, when the model runs on the user's computer. {kind} is PR or MR.
+func AiPullTooltipLocal(kind string) string { return In(i18n.Locale()).AiPullTooltipLocal(kind) }
+
+// AiPullTooltipLocal says "Writes the title and the description from what the branch changes, which you can change before you open the {kind}. N…"
+// in the language of msgs.
+//
+// Tooltip of the Write with AI button in the dialog that opens a pull
+// request, when the model runs on the user's computer. {kind} is PR or MR.
+func (msgs Messages) AiPullTooltipLocal(kind string) string {
+	return Catalog.Format(msgs.locale, "aiPullTooltipLocal", map[string]any{"kind": kind})
+}
+
+// AiCutPull says "The changes of the branch were too long to send whole: this is from the first part of them."
+// in the language the app shows.
+//
+// Shown under a pull request description written by AI when only part of
+// the changes could be sent.
+func AiCutPull() string { return In(i18n.Locale()).AiCutPull() }
+
+// AiCutPull says "The changes of the branch were too long to send whole: this is from the first part of them."
+// in the language of msgs.
+//
+// Shown under a pull request description written by AI when only part of
+// the changes could be sent.
+func (msgs Messages) AiCutPull() string {
+	return Catalog.Format(msgs.locale, "aiCutPull", nil)
+}
+
+// RepoReviewRules says "Review rules"
+// in the language the app shows.
+//
+// Label of the field, in the settings of a repository, where the team's
+// code review rules are written.
+func RepoReviewRules() string { return In(i18n.Locale()).RepoReviewRules() }
+
+// RepoReviewRules says "Review rules"
+// in the language of msgs.
+//
+// Label of the field, in the settings of a repository, where the team's
+// code review rules are written.
+func (msgs Messages) RepoReviewRules() string {
+	return Catalog.Format(msgs.locale, "repoReviewRules", nil)
+}
+
+// RepoReviewRulesPlaceholder says "- No function longer than 50 lines\n- Errors are returned or logged, never dropped\n- New code comes with tests"
+// in the language the app shows.
+//
+// Placeholder of the review rules field: an example of rules.
+func RepoReviewRulesPlaceholder() string { return In(i18n.Locale()).RepoReviewRulesPlaceholder() }
+
+// RepoReviewRulesPlaceholder says "- No function longer than 50 lines\n- Errors are returned or logged, never dropped\n- New code comes with tests"
+// in the language of msgs.
+//
+// Placeholder of the review rules field: an example of rules.
+func (msgs Messages) RepoReviewRulesPlaceholder() string {
+	return Catalog.Format(msgs.locale, "repoReviewRulesPlaceholder", nil)
+}
+
+// RepoReviewRulesHint says "What AI checks a {kind} against when you ask it to review one. Left empty, AI reviews nothing here."
+// in the language the app shows.
+//
+// Hint under the review rules field. {kind} is PR, MR or PR/MR.
+func RepoReviewRulesHint(kind string) string { return In(i18n.Locale()).RepoReviewRulesHint(kind) }
+
+// RepoReviewRulesHint says "What AI checks a {kind} against when you ask it to review one. Left empty, AI reviews nothing here."
+// in the language of msgs.
+//
+// Hint under the review rules field. {kind} is PR, MR or PR/MR.
+func (msgs Messages) RepoReviewRulesHint(kind string) string {
+	return Catalog.Format(msgs.locale, "repoReviewRulesHint", map[string]any{"kind": kind})
+}
+
+// AiReview says "Review with AI"
+// in the language the app shows.
+//
+// Button under a PR or MR: has AI read its changes against the review rules
+// of the repository and leave pending comments.
+func AiReview() string { return In(i18n.Locale()).AiReview() }
+
+// AiReview says "Review with AI"
+// in the language of msgs.
+//
+// Button under a PR or MR: has AI read its changes against the review rules
+// of the repository and leave pending comments.
+func (msgs Messages) AiReview() string {
+	return Catalog.Format(msgs.locale, "aiReview", nil)
+}
+
+// AiReviewTooltip says "Checks the changes against the review rules of this repository and leaves what it finds as pending comments. Nothing …"
+// in the language the app shows.
+//
+// Tooltip of the Review with AI button. {kind} is PR or MR, {name} is the
+// service, such as Gemini.
+func AiReviewTooltip(kind string, name string) string {
+	return In(i18n.Locale()).AiReviewTooltip(kind, name)
+}
+
+// AiReviewTooltip says "Checks the changes against the review rules of this repository and leaves what it finds as pending comments. Nothing …"
+// in the language of msgs.
+//
+// Tooltip of the Review with AI button. {kind} is PR or MR, {name} is the
+// service, such as Gemini.
+func (msgs Messages) AiReviewTooltip(kind string, name string) string {
+	return Catalog.Format(msgs.locale, "aiReviewTooltip", map[string]any{"kind": kind, "name": name})
+}
+
+// AiReviewTooltipLocal says "Checks the changes against the review rules of this repository and leaves what it finds as pending comments. Nothing …"
+// in the language the app shows.
+//
+// Tooltip of the Review with AI button when the model runs on the user's
+// computer. {kind} is PR or MR.
+func AiReviewTooltipLocal(kind string) string { return In(i18n.Locale()).AiReviewTooltipLocal(kind) }
+
+// AiReviewTooltipLocal says "Checks the changes against the review rules of this repository and leaves what it finds as pending comments. Nothing …"
+// in the language of msgs.
+//
+// Tooltip of the Review with AI button when the model runs on the user's
+// computer. {kind} is PR or MR.
+func (msgs Messages) AiReviewTooltipLocal(kind string) string {
+	return Catalog.Format(msgs.locale, "aiReviewTooltipLocal", map[string]any{"kind": kind})
+}
+
+// AiReviewing says "Reviewing…"
+// in the language the app shows.
+//
+// Shown while AI reads the changes of a PR or MR.
+func AiReviewing() string { return In(i18n.Locale()).AiReviewing() }
+
+// AiReviewing says "Reviewing…"
+// in the language of msgs.
+//
+// Shown while AI reads the changes of a PR or MR.
+func (msgs Messages) AiReviewing() string {
+	return Catalog.Format(msgs.locale, "aiReviewing", nil)
+}
+
+// AiReviewKept says "AI left {count} pending comments. Open the files marked in yellow to read them: edit or remove each one, then submit …"
+// in the language the app shows.
+//
+// Shown under a PR or MR after AI reviewed it. {count} is how many comments
+// it left.
+func AiReviewKept(count string) string { return In(i18n.Locale()).AiReviewKept(count) }
+
+// AiReviewKept says "AI left {count} pending comments. Open the files marked in yellow to read them: edit or remove each one, then submit …"
+// in the language of msgs.
+//
+// Shown under a PR or MR after AI reviewed it. {count} is how many comments
+// it left.
+func (msgs Messages) AiReviewKept(count string) string {
+	return Catalog.Format(msgs.locale, "aiReviewKept", map[string]any{"count": count})
+}
+
+// AiReviewNothing says "AI found nothing in the changes that breaks the review rules."
+// in the language the app shows.
+//
+// Shown under a PR or MR after AI reviewed it and had nothing to say.
+func AiReviewNothing() string { return In(i18n.Locale()).AiReviewNothing() }
+
+// AiReviewNothing says "AI found nothing in the changes that breaks the review rules."
+// in the language of msgs.
+//
+// Shown under a PR or MR after AI reviewed it and had nothing to say.
+func (msgs Messages) AiReviewNothing() string {
+	return Catalog.Format(msgs.locale, "aiReviewNothing", nil)
+}
+
+// AiReviewUnreadable says "The answer could not be read as comments. Try again, or choose another model."
+// in the language the app shows.
+//
+// Error shown when AI's review answer was not in the expected form.
+func AiReviewUnreadable() string { return In(i18n.Locale()).AiReviewUnreadable() }
+
+// AiReviewUnreadable says "The answer could not be read as comments. Try again, or choose another model."
+// in the language of msgs.
+//
+// Error shown when AI's review answer was not in the expected form.
+func (msgs Messages) AiReviewUnreadable() string {
+	return Catalog.Format(msgs.locale, "aiReviewUnreadable", nil)
+}
+
+// AiCutReview says "The changes were too long to send whole: AI read only the first part of them."
+// in the language the app shows.
+//
+// Shown after an AI review when only part of the changes could be sent.
+func AiCutReview() string { return In(i18n.Locale()).AiCutReview() }
+
+// AiCutReview says "The changes were too long to send whole: AI read only the first part of them."
+// in the language of msgs.
+//
+// Shown after an AI review when only part of the changes could be sent.
+func (msgs Messages) AiCutReview() string {
+	return Catalog.Format(msgs.locale, "aiCutReview", nil)
+}
+
+// AiDraft says "AI"
+// in the language the app shows.
+//
+// Chip on a pending comment that AI wrote and the user has not edited.
+func AiDraft() string { return In(i18n.Locale()).AiDraft() }
+
+// AiDraft says "AI"
+// in the language of msgs.
+//
+// Chip on a pending comment that AI wrote and the user has not edited.
+func (msgs Messages) AiDraft() string {
+	return Catalog.Format(msgs.locale, "aiDraft", nil)
+}
+
+// ReviewDraftEdit says "Edit"
+// in the language the app shows.
+//
+// Button on a pending comment of a review: opens it to be rewritten.
+func ReviewDraftEdit() string { return In(i18n.Locale()).ReviewDraftEdit() }
+
+// ReviewDraftEdit says "Edit"
+// in the language of msgs.
+//
+// Button on a pending comment of a review: opens it to be rewritten.
+func (msgs Messages) ReviewDraftEdit() string {
+	return Catalog.Format(msgs.locale, "reviewDraftEdit", nil)
+}
+
+// ReviewKeptOn says "{count} pending comments"
+// in the language the app shows.
+//
+// Accessible label of the count, beside a file of a PR or MR, of pending
+// comments on it. {count} is the number.
+func ReviewKeptOn(count string) string { return In(i18n.Locale()).ReviewKeptOn(count) }
+
+// ReviewKeptOn says "{count} pending comments"
+// in the language of msgs.
+//
+// Accessible label of the count, beside a file of a PR or MR, of pending
+// comments on it. {count} is the number.
+func (msgs Messages) ReviewKeptOn(count string) string {
+	return Catalog.Format(msgs.locale, "reviewKeptOn", map[string]any{"count": count})
+}
+
+// SyncNameClash says "There is already a branch named {other}, so there cannot be one named {branch}: git does not allow a branch name to c…"
+// in the language the app shows.
+//
+// Error when a branch cannot be created or pushed because another branch's
+// name is its prefix up to a slash. {other} is the existing branch,
+// {branch} the one refused.
+func SyncNameClash(other string, branch string) string {
+	return In(i18n.Locale()).SyncNameClash(other, branch)
+}
+
+// SyncNameClash says "There is already a branch named {other}, so there cannot be one named {branch}: git does not allow a branch name to c…"
+// in the language of msgs.
+//
+// Error when a branch cannot be created or pushed because another branch's
+// name is its prefix up to a slash. {other} is the existing branch,
+// {branch} the one refused.
+func (msgs Messages) SyncNameClash(other string, branch string) string {
+	return Catalog.Format(msgs.locale, "syncNameClash", map[string]any{"other": other, "branch": branch})
+}
+
+// ReviewCommentNow says "Comment now"
+// in the language the app shows.
+//
+// Button under a new comment on a line of a diff: posts it right away,
+// instead of keeping it for a review.
+func ReviewCommentNow() string { return In(i18n.Locale()).ReviewCommentNow() }
+
+// ReviewCommentNow says "Comment now"
+// in the language of msgs.
+//
+// Button under a new comment on a line of a diff: posts it right away,
+// instead of keeping it for a review.
+func (msgs Messages) ReviewCommentNow() string {
+	return Catalog.Format(msgs.locale, "reviewCommentNow", nil)
+}
+
+// ReviewCommentNowTooltip says "Posts this comment right away, on its own. It cannot be taken back."
+// in the language the app shows.
+//
+// Tooltip of the Comment now button.
+func ReviewCommentNowTooltip() string { return In(i18n.Locale()).ReviewCommentNowTooltip() }
+
+// ReviewCommentNowTooltip says "Posts this comment right away, on its own. It cannot be taken back."
+// in the language of msgs.
+//
+// Tooltip of the Comment now button.
+func (msgs Messages) ReviewCommentNowTooltip() string {
+	return Catalog.Format(msgs.locale, "reviewCommentNowTooltip", nil)
+}
+
+// ReviewDraftSave says "Save"
+// in the language the app shows.
+//
+// Button under a pending review comment being edited: keeps the new text,
+// still unsent.
+func ReviewDraftSave() string { return In(i18n.Locale()).ReviewDraftSave() }
+
+// ReviewDraftSave says "Save"
+// in the language of msgs.
+//
+// Button under a pending review comment being edited: keeps the new text,
+// still unsent.
+func (msgs Messages) ReviewDraftSave() string {
+	return Catalog.Format(msgs.locale, "reviewDraftSave", nil)
+}
+
+// ReviewSuggested says "Suggested change"
+// in the language the app shows.
+//
+// Title of the box, in a review comment, that shows lines somebody suggests
+// in place of the current ones.
+func ReviewSuggested() string { return In(i18n.Locale()).ReviewSuggested() }
+
+// ReviewSuggested says "Suggested change"
+// in the language of msgs.
+//
+// Title of the box, in a review comment, that shows lines somebody suggests
+// in place of the current ones.
+func (msgs Messages) ReviewSuggested() string {
+	return Catalog.Format(msgs.locale, "reviewSuggested", nil)
+}
+
+// ReviewSuggestsNothing says "These lines are already as suggested."
+// in the language the app shows.
+//
+// Shown in a suggested change box when the current lines already equal the
+// suggested ones: the suggestion changes nothing, or was applied.
+func ReviewSuggestsNothing() string { return In(i18n.Locale()).ReviewSuggestsNothing() }
+
+// ReviewSuggestsNothing says "These lines are already as suggested."
+// in the language of msgs.
+//
+// Shown in a suggested change box when the current lines already equal the
+// suggested ones: the suggestion changes nothing, or was applied.
+func (msgs Messages) ReviewSuggestsNothing() string {
+	return Catalog.Format(msgs.locale, "reviewSuggestsNothing", nil)
+}
+
+// ReviewSuggestsRemoving says "Suggests removing these lines."
+// in the language the app shows.
+//
+// Shown in a suggested change box when the suggestion is empty and the
+// current lines cannot be shown.
+func ReviewSuggestsRemoving() string { return In(i18n.Locale()).ReviewSuggestsRemoving() }
+
+// ReviewSuggestsRemoving says "Suggests removing these lines."
+// in the language of msgs.
+//
+// Shown in a suggested change box when the suggestion is empty and the
+// current lines cannot be shown.
+func (msgs Messages) ReviewSuggestsRemoving() string {
+	return Catalog.Format(msgs.locale, "reviewSuggestsRemoving", nil)
 }

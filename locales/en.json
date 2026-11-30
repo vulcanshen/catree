@@ -396,11 +396,11 @@
       }
     }
   },
-  "settingsButton": "Settings",
+  "settingsButton": "Preferences",
   "@settingsButton": {
     "description": "Toolbar button that opens the settings. Cmd+, does the same."
   },
-  "settingsTitle": "Settings",
+  "settingsTitle": "Preferences",
   "@settingsTitle": {
     "description": "Title of the settings dialog."
   },
@@ -1390,7 +1390,7 @@
   "@undoStashed": {
     "description": "Shown in the toolbar after undoing a hard reset, when the uncommitted changes it had thrown away could not be restored because the work tree has other changes now; they were saved as a stash instead."
   },
-  "settingsTooltip": "Settings (⌘,)",
+  "settingsTooltip": "Preferences (⌘,)",
   "@settingsTooltip": {
     "description": "Tooltip of the settings button at the end of the tab bar, with its shortcut Command+comma."
   },
@@ -1410,13 +1410,13 @@
   "@settingsAvatars": {
     "description": "Label of the setting that chooses where the pictures (avatars) of commit authors are looked up."
   },
-  "settingsAvatarsHost": "From GitHub or GitLab",
+  "settingsAvatarsHost": "From GitHub or GitLab only",
   "@settingsAvatarsHost": {
-    "description": "A choice of the Author pictures setting: ask only the host the repository's remote is on."
+    "description": "A choice of the Author pictures setting: ask only the host the repository's remote is on, never Gravatar."
   },
-  "settingsAvatarsAnywhere": "Also from Gravatar",
+  "settingsAvatarsAnywhere": "From GitHub or GitLab, then Gravatar",
   "@settingsAvatarsAnywhere": {
-    "description": "A choice of the Author pictures setting: after the repository's host, ask Gravatar too."
+    "description": "The default choice of the Author pictures setting: ask the repository's host, then Gravatar for those it has no picture of."
   },
   "settingsAvatarsOff": "Initials only",
   "@settingsAvatarsOff": {
@@ -1425,6 +1425,10 @@
   "settingsAvatarsHint": "Looking up a picture sends the author’s email address to the host the repository is on. Gravatar receives a hash of the address instead. Pictures are kept on this computer once found.",
   "@settingsAvatarsHint": {
     "description": "Under the Author pictures setting: what is sent, and to whom, when pictures are looked up."
+  },
+  "settingsAvatarsMake": "No picture? Add one on Gravatar for the email address your commits use.",
+  "@settingsAvatarsMake": {
+    "description": "A link under the Author pictures setting, which opens Gravatar's site: how somebody whose picture does not show gets one."
   },
   "settingsAccounts": "Accounts",
   "@settingsAccounts": {
@@ -1478,10 +1482,6 @@
   "@sidebarPulls": {
     "description": "Title of the screen that lists the pull requests (GitHub) or merge requests (GitLab) that are open, and label of that list. {kind} is PR or MR."
   },
-  "requestTooltip": "{title}\nby {author}: {branch} → {base}",
-  "@requestTooltip": {
-    "description": "Tooltip of a pull or merge request: its title, who opened it, the branch to merge and the branch it goes into."
-  },
   "menuPullBrowse": "Open {kind} #{number} in the browser",
   "@menuPullBrowse": {
     "description": "Menu item of a pull or merge request, or of its branch: open its page in the web browser. {kind} is PR or MR, {number} its number."
@@ -1530,6 +1530,10 @@
   "@accountOwnHint": {
     "description": "Under the row that adds a self-hosted host on the Accounts page."
   },
+  "accountOwnTitle": "Hosts of your own",
+  "@accountOwnTitle": {
+    "description": "Heading in the Accounts settings, over the self-hosted GitLab and GitHub Enterprise servers the user added, and the fields that add another. github.com and gitlab.com are listed above it."
+  },
   "accountTokenSteps": "This host has no browser sign-in set up, so Catree needs a token you make on it:\n1. Press “Open the token page”. {host} opens in your browser with the name and the scopes ({scopes}) already filled in.\n2. Pick an expiry date if the page asks for one, then create the token.\n3. Copy the token right away: the host shows it only once.\n4. Paste it here and press Save.",
   "@accountTokenSteps": {
     "description": "Step-by-step instructions on the Accounts page for a self-hosted host without an application ID: how to create a personal access token and give it to the app. {host} is the host, {scopes} the scope names as the host spells them."
@@ -1558,7 +1562,7 @@
   "@sidebarSignIn": {
     "description": "Button over the list of PRs or MRs when the repository is on a host the user is not signed in to: a click opens the Accounts page of the settings. {host} is the host, such as github.com."
   },
-  "sidebarSignInTooltip": "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the settings.",
+  "sidebarSignInTooltip": "Sign in to see the {kind}s and author pictures of this repository, also when it is private. Opens the preferences.",
   "@sidebarSignInTooltip": {
     "description": "Text beside the button that opens the Accounts page, over the list of PRs or MRs. {kind} is PR or MR."
   },
@@ -1606,7 +1610,7 @@
   "@cloneNeedsSignIn": {
     "description": "Shown in the clone dialog when the host refused for lack of valid credentials."
   },
-  "cloneOpenAccounts": "Open Accounts in the settings",
+  "cloneOpenAccounts": "Open Accounts in the preferences",
   "@cloneOpenAccounts": {
     "description": "Button under the sign-in error of the clone dialog: open the Accounts page of the settings."
   },
@@ -1626,7 +1630,7 @@
   "@forgeRefused": {
     "description": "Shown when the host (GitHub or GitLab) refused a request and said why. {host} is the host, {why} is its own message, usually in English."
   },
-  "forgeSignIn": "{host} wants you to sign in again. Open the settings, then Accounts.",
+  "forgeSignIn": "{host} wants you to sign in again. Open the preferences, then Accounts.",
   "@forgeSignIn": {
     "description": "Shown when the host no longer accepts the saved sign-in. {host} is the host."
   },
@@ -1649,10 +1653,6 @@
   "reviewClose": "Back to the commit",
   "@reviewClose": {
     "description": "Tooltip of the button that closes the pull or merge request shown in the right panel, which then shows the selected commit again."
-  },
-  "reviewWants": "{author} wants to merge {branch} into {base}",
-  "@reviewWants": {
-    "description": "Line under the title of a pull or merge request. {author} is a user name, {branch} and {base} are branch names."
   },
   "reviewLoading": "Asking the host…",
   "@reviewLoading": {
@@ -1730,10 +1730,6 @@
   "@reviewCheckBrowse": {
     "description": "Tooltip of a CI check of a pull or merge request."
   },
-  "menuPullShow": "Show {kind} #{number}",
-  "@menuPullShow": {
-    "description": "Menu item of a branch that has a pull or merge request: show it in the right panel. {kind} is PR or MR."
-  },
   "draftTitle": "Open a {kind} for {branch}",
   "@draftTitle": {
     "description": "Title of the dialog that opens a pull or merge request. {kind} is PR or MR, {branch} the branch to merge."
@@ -1766,7 +1762,7 @@
   "@pullsTooltip": {
     "description": "Tooltip of the toolbar button that shows the list of open pull or merge requests. {kind} is PR, MR, or PR/MR."
   },
-  "pullsNoHost": "This repository's remote is not on GitHub or GitLab, so there is nothing to list here.\nA self-hosted GitLab can be added in Settings › Accounts.",
+  "pullsNoHost": "This repository's remote is not on GitHub or GitLab, so there is nothing to list here.\nA self-hosted GitLab can be added in Preferences › Accounts.",
   "@pullsNoHost": {
     "description": "Shown in place of the list of PRs/MRs when the remote of the repository is on no known host."
   },
@@ -1865,5 +1861,969 @@
   "reviewChanging": "Changing…",
   "@reviewChanging": {
     "description": "On the button that makes a PR or MR a draft or ready, disabled, while the host is asked to."
+  },
+  "reviewChecks": "Reviews and checks",
+  "@reviewChecks": {
+    "description": "Heading over the list of who approved a pull request and of the CI checks that ran on it."
+  },
+  "cloneYours": "Your repositories",
+  "@cloneYours": {
+    "description": "Label, in the clone dialog, of the list of repositories of the accounts the user is signed in with."
+  },
+  "cloneAsking": "Asking your accounts…",
+  "@cloneAsking": {
+    "description": "Shown in the clone dialog while the hosts are asked for the user's repositories."
+  },
+  "cloneFind": "Search your repositories",
+  "@cloneFind": {
+    "description": "Placeholder of the field that narrows the list of the user's repositories in the clone dialog."
+  },
+  "cloneNoneFound": "None of your repositories match.",
+  "@cloneNoneFound": {
+    "description": "Shown in the clone dialog when the search matches none of the user's repositories."
+  },
+  "cloneMoreFound": "{count} more. Type part of a name to find one.",
+  "@cloneMoreFound": {
+    "description": "Shown at the end of the list of the user's repositories when not all are shown; {count} is how many are left out."
+  },
+  "clonePrivate": "private",
+  "@clonePrivate": {
+    "description": "Small mark beside a repository only its members can see, in the clone dialog."
+  },
+  "reviewTabs": "What to show of it",
+  "@reviewTabs": {
+    "description": "Accessible label of the switch under a pull request between its files and its conversation."
+  },
+  "reviewTabFiles": "Files",
+  "@reviewTabFiles": {
+    "description": "Tab under a pull request that lists the files it changes."
+  },
+  "reviewTabTalk": "Conversation",
+  "@reviewTabTalk": {
+    "description": "Tab under a pull request that shows the comments written on it, when there are none yet."
+  },
+  "reviewTabTalkOf": "Conversation ({count})",
+  "@reviewTabTalkOf": {
+    "description": "Tab under a pull request that shows the comments written on it; {count} is how many."
+  },
+  "reviewNoTalk": "Nobody has written anything here yet.",
+  "@reviewNoTalk": {
+    "description": "Shown in the conversation of a pull request with no comments."
+  },
+  "reviewSay": "Write a comment…",
+  "@reviewSay": {
+    "description": "Placeholder of the field where the user writes a comment on a pull request."
+  },
+  "reviewComment": "Comment",
+  "@reviewComment": {
+    "description": "Button that posts what the user wrote as a comment on a pull request."
+  },
+  "reviewApprove": "Approve",
+  "@reviewApprove": {
+    "description": "Button that submits a review approving a pull request."
+  },
+  "reviewAskChanges": "Request changes",
+  "@reviewAskChanges": {
+    "description": "Button that submits a review asking for changes to a pull request, with what the user wrote."
+  },
+  "reviewSending": "Sending…",
+  "@reviewSending": {
+    "description": "Shown on the button while a comment or a review is being sent to the host."
+  },
+  "reviewSaidApproved": "approved",
+  "@reviewSaidApproved": {
+    "description": "Small mark beside a comment that came with a review approving the pull request."
+  },
+  "reviewSaidChanges": "changes requested",
+  "@reviewSaidChanges": {
+    "description": "Small mark beside a comment that came with a review asking for changes."
+  },
+  "gripResize": "Drag to resize. Double-click to reset.",
+  "@gripResize": {
+    "description": "Tooltip and accessible label of the bar that makes a text field taller or shorter."
+  },
+  "previewTitle": "Preview",
+  "@previewTitle": {
+    "description": "Button that shows the Markdown the user typed as it will be rendered, in place of the field."
+  },
+  "previewEdit": "Edit",
+  "@previewEdit": {
+    "description": "Button that goes back from the rendered Markdown preview to the field where the text is typed."
+  },
+  "accountMarks": "GITHUB is a trademark of GitHub, Inc. GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions. Catree is not affiliated with, endorsed, sponsored, or approved by either.",
+  "@accountMarks": {
+    "description": "Trademark notice at the bottom of the accounts settings, where the hosts are named. Legal text: keep the company names and the marks in capitals as written."
+  },
+  "reviewReply": "Reply",
+  "@reviewReply": {
+    "description": "Button under the comments written on a line of a pull request's diff, to answer them."
+  },
+  "reviewLinesSaid": "{count} comments on its lines",
+  "@reviewLinesSaid": {
+    "description": "Accessible label of the small count beside a file of a pull request: how many comments were written on its lines."
+  },
+  "reviewWithdraw": "Withdraw approval",
+  "@reviewWithdraw": {
+    "description": "Button shown in place of Approve once the signed-in user has approved the pull request: it takes the approval back."
+  },
+  "offBusy": "Wait for what is under way to finish",
+  "@offBusy": {
+    "description": "Tooltip of a button or menu item that is disabled while the app is busy with another operation."
+  },
+  "offNoMessage": "Write a commit message first",
+  "@offNoMessage": {
+    "description": "Tooltip of a disabled Commit or Save button: there is no commit message yet."
+  },
+  "offNothingStaged": "Stage something to commit first",
+  "@offNothingStaged": {
+    "description": "Tooltip of the disabled Commit button: nothing is staged."
+  },
+  "offConflicts": "Resolve the conflicts first",
+  "@offConflicts": {
+    "description": "Tooltip of a disabled Commit or Continue button: files are still in conflict."
+  },
+  "offEmpty": "Write something first",
+  "@offEmpty": {
+    "description": "Tooltip of a disabled Comment or Request changes button: the text box is empty."
+  },
+  "offNothingToRead": "Nothing written to preview yet",
+  "@offNothingToRead": {
+    "description": "Tooltip of the disabled Preview button: the text box is empty."
+  },
+  "offFresh": "This file is in no commit yet, so it has no history",
+  "@offFresh": {
+    "description": "Tooltip of the disabled File History and Blame buttons and menu items of a file that was never committed."
+  },
+  "offNoMatch": "No matches",
+  "@offNoMatch": {
+    "description": "Tooltip of the disabled previous and next buttons of a search that found nothing."
+  },
+  "offNoUnstaged": "Nothing to stage",
+  "@offNoUnstaged": {
+    "description": "Tooltip of the disabled Stage all button."
+  },
+  "offNoStaged": "Nothing to unstage",
+  "@offNoStaged": {
+    "description": "Tooltip of the disabled Unstage all button."
+  },
+  "offNoDiscard": "No changes to discard",
+  "@offNoDiscard": {
+    "description": "Tooltip of the disabled Discard all menu item."
+  },
+  "offNoChanges": "No changes to stash",
+  "@offNoChanges": {
+    "description": "Tooltip of the disabled Stash button."
+  },
+  "offNoStash": "No stash to pop",
+  "@offNoStash": {
+    "description": "Tooltip of the disabled Pop button."
+  },
+  "offUnderWay": "Finish or abort the {kind} under way first",
+  "@offUnderWay": {
+    "description": "Tooltip of a button disabled in the middle of an operation. {kind} is merge, rebase, cherry-pick or revert, as git names it."
+  },
+  "offCloneNeeds": "Fill in the address, the folder and the name first",
+  "@offCloneNeeds": {
+    "description": "Tooltip of the disabled Clone button of the clone dialog."
+  },
+  "offUnavailable": "Not available on this system",
+  "@offUnavailable": {
+    "description": "Tooltip of a button disabled because the system lacks what it needs."
+  },
+  "offNoName": "Give it a name first",
+  "@offNoName": {
+    "description": "Tooltip of the disabled confirm button of the dialog that names a branch or a tag."
+  },
+  "offTop": "Already at the top",
+  "@offTop": {
+    "description": "Tooltip of the disabled move-up button of a row."
+  },
+  "offBottom": "Already at the bottom",
+  "@offBottom": {
+    "description": "Tooltip of the disabled move-down button of a row."
+  },
+  "offOwn": "You opened this {kind}: its review is somebody else's to give",
+  "@offOwn": {
+    "description": "Tooltip of the disabled Approve and Request changes buttons on the user's own PR or MR. {kind} is PR or MR."
+  },
+  "offDraft": "This {kind} is still a draft: mark it as ready first",
+  "@offDraft": {
+    "description": "Tooltip of the disabled Approve and Request changes buttons on a draft. {kind} is PR or MR."
+  },
+  "offNoTitle": "Give it a title first",
+  "@offNoTitle": {
+    "description": "Tooltip of the disabled button that opens a PR or MR: it has no title."
+  },
+  "offNoBase": "Choose the branch to merge into first",
+  "@offNoBase": {
+    "description": "Tooltip of the disabled button that opens a PR or MR: no base branch is chosen."
+  },
+  "offUnpicked": "Choose what to keep for every conflict first",
+  "@offUnpicked": {
+    "description": "Tooltip of the disabled Save button of the conflict screen."
+  },
+  "offTyping": "You are already typing this one",
+  "@offTyping": {
+    "description": "Tooltip of the disabled Type button of a conflict that is already being typed."
+  },
+  "offNoApp": "This build of Catree is not registered with this host",
+  "@offNoApp": {
+    "description": "Tooltip of the disabled Sign in button of a host the build has no application ID for."
+  },
+  "offNoToken": "Paste a token first",
+  "@offNoToken": {
+    "description": "Tooltip of the disabled Save button beside the token field."
+  },
+  "offNoHost": "Type the address of the host first",
+  "@offNoHost": {
+    "description": "Tooltip of the disabled Add host button: the field is empty."
+  },
+  "offBadHost": "Only the address of the host: no path and no spaces",
+  "@offBadHost": {
+    "description": "Tooltip of the disabled Add host button: what is typed is not an address."
+  },
+  "offHostListed": "This host is already listed",
+  "@offHostListed": {
+    "description": "Tooltip of the disabled Add host button."
+  },
+  "offCheckedOut": "Already checked out",
+  "@offCheckedOut": {
+    "description": "Tooltip of the disabled Check out menu item of the current branch."
+  },
+  "offNoUpstream": "This branch follows no branch of a remote",
+  "@offNoUpstream": {
+    "description": "Tooltip of the disabled Pull menu item of a branch without an upstream."
+  },
+  "offDeleteHead": "Check out another branch first",
+  "@offDeleteHead": {
+    "description": "Tooltip of the disabled Delete menu item of the current branch."
+  },
+  "offMergeCommit": "A merge commit has no single change to pick or revert",
+  "@offMergeCommit": {
+    "description": "Tooltip of the disabled Cherry-pick and Revert menu items of a merge commit."
+  },
+  "offIsHead": "This is the commit you are on",
+  "@offIsHead": {
+    "description": "Tooltip of the disabled Cherry-pick menu item of the current commit."
+  },
+  "offOnlyTab": "This is the only tab",
+  "@offOnlyTab": {
+    "description": "Tooltip of the disabled Close other tabs menu item."
+  },
+  "reviewLines": "Lines {from}–{to}",
+  "@reviewLines": {
+    "description": "Over a comment written on several lines of a diff: the first and the last of them."
+  },
+  "reviewResolve": "Resolve",
+  "@reviewResolve": {
+    "description": "Button under a thread of comments on a line of a diff: marks the thread as resolved on the host."
+  },
+  "reviewUnresolve": "Unresolve",
+  "@reviewUnresolve": {
+    "description": "Button under a resolved thread of comments on a line of a diff: marks it as not resolved after all."
+  },
+  "reviewResolved": "Resolved · {count} comments",
+  "@reviewResolved": {
+    "description": "Shown in place of a thread of comments on a line of a diff once it is resolved. {count} is how many comments it has."
+  },
+  "reviewShow": "Show",
+  "@reviewShow": {
+    "description": "Button beside a resolved thread that is folded: shows its comments."
+  },
+  "reviewHide": "Hide",
+  "@reviewHide": {
+    "description": "Button under a resolved thread that is shown: folds it back to one line."
+  },
+  "reviewOutdated": "Outdated",
+  "@reviewOutdated": {
+    "description": "Chip beside a comment written on a line of code that has changed since."
+  },
+  "reviewOutdatedTitle": "On lines that have changed since",
+  "@reviewOutdatedTitle": {
+    "description": "Heading, in the conversation of a PR or MR, over the comments written on lines of code that changed afterwards."
+  },
+  "sidebarWorktrees": "Worktrees",
+  "@sidebarWorktrees": {
+    "description": "Sidebar section: the directories the repository is checked out in (git worktrees)."
+  },
+  "sidebarSubmodules": "Submodules",
+  "@sidebarSubmodules": {
+    "description": "Sidebar section: the repositories kept in directories of this one (git submodules)."
+  },
+  "submoduleNotFetched": "not fetched",
+  "@submoduleNotFetched": {
+    "description": "Beside a submodule in the sidebar whose directory is still empty."
+  },
+  "submoduleElsewhere": "at another commit",
+  "@submoduleElsewhere": {
+    "description": "Beside a submodule in the sidebar that is checked out at a commit other than the one the repository records."
+  },
+  "submoduleConflict": "in conflict",
+  "@submoduleConflict": {
+    "description": "Beside a submodule in the sidebar that is in conflict."
+  },
+  "menuOpenInTab": "Open in a tab",
+  "@menuOpenInTab": {
+    "description": "Menu item of a worktree or a submodule in the sidebar: opens its directory as a tab of its own."
+  },
+  "menuRemoveWorktree": "Remove this worktree",
+  "@menuRemoveWorktree": {
+    "description": "Menu item of a worktree in the sidebar: git worktree remove."
+  },
+  "menuUpdateSubmodule": "Update to the recorded commit",
+  "@menuUpdateSubmodule": {
+    "description": "Menu item of a submodule in the sidebar: git submodule update --init, which fetches it first when it was not."
+  },
+  "offHere": "This window is already in it",
+  "@offHere": {
+    "description": "Tooltip of a disabled menu item of the worktree the window shows: it cannot be opened again, nor removed."
+  },
+  "offNotFetched": "Not fetched yet: update it first",
+  "@offNotFetched": {
+    "description": "Tooltip of the disabled Open in a tab item of a submodule whose directory is empty."
+  },
+  "offMainTree": "The repository itself is here: it is not removed",
+  "@offMainTree": {
+    "description": "Tooltip of the disabled Remove item of the main worktree."
+  },
+  "worktreeDirty": "{name} has changes that are not committed: commit or discard them there first.",
+  "@worktreeDirty": {
+    "description": "Shown when a worktree cannot be removed because it has uncommitted changes. {name} is its directory."
+  },
+  "clashWarning": "Pulling would conflict in {files}",
+  "@clashWarning": {
+    "description": "Tooltip of the warning mark beside a branch in the sidebar whose pull would not merge cleanly. {files} is the list of files that would conflict."
+  },
+  "clashMore": "{files} and {count} more",
+  "@clashMore": {
+    "description": "The list of files in the conflict warning when it is cut short. {files} is the first few, {count} how many are left out."
+  },
+  "menuNewWorktree": "New worktree…",
+  "@menuNewWorktree": {
+    "description": "Menu item of a local branch: checks the branch out in a directory of its own (git worktree add)."
+  },
+  "worktreeTitle": "New worktree for {branch}",
+  "@worktreeTitle": {
+    "description": "Title of the dialog that adds a worktree. {branch} is the branch it is for."
+  },
+  "worktreeTaken": "{branch} is already checked out in a folder, and a branch can only be in one at a time. The worktree gets a new branch that starts from it.",
+  "@worktreeTaken": {
+    "description": "Explains, in the new worktree dialog, why a new branch name is asked for."
+  },
+  "worktreeAdd": "Add",
+  "@worktreeAdd": {
+    "description": "Confirm button of the new worktree dialog."
+  },
+  "worktreeAdding": "Adding…",
+  "@worktreeAdding": {
+    "description": "Shown on the confirm button of the new worktree dialog while git works."
+  },
+  "worktreeExists": "{path} is already there: choose another folder.",
+  "@worktreeExists": {
+    "description": "Shown in the new worktree dialog when the directory exists. {path} is the directory."
+  },
+  "offNoFolder": "Choose the folder first",
+  "@offNoFolder": {
+    "description": "Tooltip of the disabled Add button of the new worktree dialog: the folder field is empty."
+  },
+  "reviewLinesHint": "For several lines, press + on another line",
+  "@reviewLinesHint": {
+    "description": "Hint over the box where a comment on one line of a diff is written: pressing the + button of another line extends the comment to the lines in between."
+  },
+  "newRepository": "New repository…",
+  "@newRepository": {
+    "description": "Menu item and command: asks for a folder and makes a git repository of it (git init), then opens it."
+  },
+  "searchInside": "Search in changes",
+  "@searchInside": {
+    "description": "Toggle beside the search field of the graph: when on, the search looks in what the commits change instead of their message, author, branch, tag or hash."
+  },
+  "searchInsideTooltip": "Find the commits that added or removed this text",
+  "@searchInsideTooltip": {
+    "description": "Tooltip of the In changes toggle and of the search field while it is on (git log -S)."
+  },
+  "searchInsidePlaceholder": "Text added or removed, then Enter",
+  "@searchInsidePlaceholder": {
+    "description": "Placeholder of the search field while it looks in what the commits change: the search runs when Enter is pressed."
+  },
+  "searchInsideBusy": "Searching the changes…",
+  "@searchInsideBusy": {
+    "description": "Shown beside the search field while git looks through what every commit changes."
+  },
+  "compareButton": "Compare",
+  "@compareButton": {
+    "description": "Toolbar button: shows the commits picked to be compared, in place of the graph."
+  },
+  "compareButtonCount": "Compare ({count})",
+  "@compareButtonCount": {
+    "description": "The Compare toolbar button when commits are picked. {count} is how many."
+  },
+  "compareTooltip": "The commits picked to be compared, in place of the graph. Click again for the graph.",
+  "@compareTooltip": {
+    "description": "Tooltip of the Compare toolbar button."
+  },
+  "compareTitle": "Compare commits",
+  "@compareTitle": {
+    "description": "Title of the screen that compares commits."
+  },
+  "compareAbout": "The others are compared with the one marked as the base",
+  "@compareAbout": {
+    "description": "Under the title of the compare screen."
+  },
+  "compareEmpty": "Nothing to compare yet. In the graph, right-click a commit and choose Add to compare.",
+  "@compareEmpty": {
+    "description": "Shown on the compare screen while no commit is picked. Add to compare is the menu item, as translated."
+  },
+  "compareOne": "Add one more commit to compare with this one.",
+  "@compareOne": {
+    "description": "Shown on the compare screen while a single commit is picked."
+  },
+  "compareLoading": "Reading what differs…",
+  "@compareLoading": {
+    "description": "Shown on the compare screen while git lists the files that differ."
+  },
+  "compareSame": "Nothing differs from the base.",
+  "@compareSame": {
+    "description": "Shown on the compare screen when the commits have the same files as the base."
+  },
+  "compareBase": "Base",
+  "@compareBase": {
+    "description": "Chip on the card of the commit the others are compared with."
+  },
+  "compareUseBase": "Use as base",
+  "@compareUseBase": {
+    "description": "Button on the card of a compared commit: makes it the one the others are compared with."
+  },
+  "compareUseBaseTooltip": "Compare the others with this commit instead: it stays where it is",
+  "@compareUseBaseTooltip": {
+    "description": "Tooltip of the Use as base button."
+  },
+  "compareRemove": "Remove {hash} from the comparison",
+  "@compareRemove": {
+    "description": "Label of the close button on the card of a compared commit. {hash} is its short hash."
+  },
+  "compareClear": "Clear",
+  "@compareClear": {
+    "description": "Button of the compare screen: removes every commit from the comparison."
+  },
+  "compareAt": "In {hash}",
+  "@compareAt": {
+    "description": "Over a side of the diff of a compared file: which commit it is of. {hash} is its short hash."
+  },
+  "compareAdded": "added",
+  "@compareAdded": {
+    "description": "In a cell of the compare screen: the file is not in the base and is in this commit."
+  },
+  "compareChanged": "changed",
+  "@compareChanged": {
+    "description": "In a cell of the compare screen: the file differs from the base in this commit."
+  },
+  "compareGone": "gone",
+  "@compareGone": {
+    "description": "In a cell of the compare screen: the file is in the base and not in this commit."
+  },
+  "compareRenamed": "renamed",
+  "@compareRenamed": {
+    "description": "In a cell of the compare screen: the file has another path in this commit."
+  },
+  "compareShow": "Show below how {path} differs in {hash}",
+  "@compareShow": {
+    "description": "Tooltip of a cell of the compare screen: clicking it opens the diff. {path} is the file, {hash} the commit's short hash."
+  },
+  "compareSameFile": "The same as in the base in {hash}",
+  "@compareSameFile": {
+    "description": "Accessible label of an empty cell of the compare screen. {hash} is the commit's short hash."
+  },
+  "menuCompareAdd": "Add to compare",
+  "@menuCompareAdd": {
+    "description": "Menu item of a commit in the graph: picks it to be compared with others on the compare screen."
+  },
+  "menuCompareRemove": "Remove from compare",
+  "@menuCompareRemove": {
+    "description": "Menu item of a commit in the graph that is picked to be compared: takes it out."
+  },
+  "reviewAddToReview": "Add to review",
+  "@reviewAddToReview": {
+    "description": "Button under a new comment on a line of a diff: keeps the comment, unsent, to be submitted with the others."
+  },
+  "reviewAddToReviewTooltip": "Keep it here, and send it with the others when you submit the review",
+  "@reviewAddToReviewTooltip": {
+    "description": "Tooltip of the Add to review button."
+  },
+  "reviewPending": "Pending",
+  "@reviewPending": {
+    "description": "Chip on a comment kept to be submitted with a review: it has not been sent yet."
+  },
+  "reviewDraftRemove": "Remove",
+  "@reviewDraftRemove": {
+    "description": "Button on a pending comment of a review: discards it."
+  },
+  "reviewSubmit": "Submit review ({count})",
+  "@reviewSubmit": {
+    "description": "Button of a PR or MR: sends the pending comments together. {count} is how many there are."
+  },
+  "reviewSubmitting": "Submitting…",
+  "@reviewSubmitting": {
+    "description": "Shown on the Submit review button while the comments are sent."
+  },
+  "reviewSuggest": "Suggest a change",
+  "@reviewSuggest": {
+    "description": "Link over a new comment on lines of a diff: inserts those lines in a suggestion block, to be rewritten as they should be."
+  },
+  "reviewSuggestTooltip": "Put these lines here as they are, then rewrite them as they should be",
+  "@reviewSuggestTooltip": {
+    "description": "Tooltip of the Suggest a change link."
+  },
+  "reviewApply": "Apply suggestion",
+  "@reviewApply": {
+    "description": "Button under a comment on lines of a diff that suggests a change to them: asks whether to make the change, in a commit on the branch of the pull request."
+  },
+  "reviewApplyAsk": "This adds a commit to {branch} on {host}.",
+  "@reviewApplyAsk": {
+    "description": "Shown in place of the Apply suggestion button once it is clicked, beside the buttons that confirm or cancel. {branch} is the branch of the pull request, {host} is the host, such as github.com."
+  },
+  "reviewApplyConfirm": "Apply",
+  "@reviewApplyConfirm": {
+    "description": "Button that confirms applying a suggested change: the commit is made on the host."
+  },
+  "reviewApplying": "Applying…",
+  "@reviewApplying": {
+    "description": "Shown on the button while a suggested change is being applied on the host."
+  },
+  "reviewApplied": "Applied",
+  "@reviewApplied": {
+    "description": "Small mark under a comment whose suggested change was already applied."
+  },
+  "compareEnlarge": "Enlarge",
+  "@compareEnlarge": {
+    "description": "Button over the diff shown under the compared files: gives the diff the whole screen."
+  },
+  "compareEnlargeTooltip": "Give this diff the whole screen",
+  "@compareEnlargeTooltip": {
+    "description": "Tooltip of the Enlarge button of the compare screen."
+  },
+  "compareBack": "Back to compare",
+  "@compareBack": {
+    "description": "Button over a diff enlarged from the compare screen: shows the compared commits and files again."
+  },
+  "compareCloseDiff": "Close this diff",
+  "@compareCloseDiff": {
+    "description": "Label of the close button over the diff shown under the compared files."
+  },
+  "compareOf": "{base} → {other}",
+  "@compareOf": {
+    "description": "Beside the name of the file shown on the compare screen: the base's short hash, then that of the commit it is compared with."
+  },
+  "searchInsideHere": "This commit adds or removes “{words}” in this file",
+  "@searchInsideHere": {
+    "description": "Tooltip of the words shown beside a file of a commit, when searching in changes found the commit by that file."
+  },
+  "menuHide": "Hide in the graph",
+  "@menuHide": {
+    "description": "Item of the menu of a branch or tag: the graph leaves its line out."
+  },
+  "menuUnhide": "Show in the graph again",
+  "@menuUnhide": {
+    "description": "Item of the menu of a branch or tag hidden in the graph: the graph shows its line again."
+  },
+  "menuSolo": "Show only this branch in the graph",
+  "@menuSolo": {
+    "description": "Item of the menu of a branch or tag: the graph shows its line and no other, beside the branch checked out. Several can be shown so together."
+  },
+  "menuUnsolo": "Stop showing only this branch",
+  "@menuUnsolo": {
+    "description": "Item of the menu of a branch or tag the graph shows alone: the others show again when none is left so."
+  },
+  "sideHidden": "hidden",
+  "@sideHidden": {
+    "description": "Small mark beside a branch or tag of the sidebar whose line the graph leaves out. Pressed, it shows again."
+  },
+  "sideHiddenTooltip": "Hidden in the graph: click to show it again",
+  "@sideHiddenTooltip": {
+    "description": "Tooltip of the mark beside a hidden branch or tag of the sidebar."
+  },
+  "sideSolo": "only",
+  "@sideSolo": {
+    "description": "Small mark beside a branch or tag of the sidebar that the graph shows alone. Pressed, it is one of the others again."
+  },
+  "sideSoloTooltip": "The graph shows only this: click to stop",
+  "@sideSoloTooltip": {
+    "description": "Tooltip of the mark beside a branch or tag of the sidebar that the graph shows alone."
+  },
+  "graphShowAll": "Show all",
+  "@graphShowAll": {
+    "description": "Button over the graph, when branches are hidden or shown alone: shows every branch again."
+  },
+  "graphShowAllTooltip": "Show every branch and tag in the graph again",
+  "@graphShowAllTooltip": {
+    "description": "Tooltip of the Show all button over the graph."
+  },
+  "graphHidden": "{count, plural, one {# hidden} other {# hidden}}",
+  "@graphHidden": {
+    "description": "Over the graph: how many branches and tags it leaves out.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "graphSolo": "{count, plural, one {Showing only #} other {Showing only #}}",
+  "@graphSolo": {
+    "description": "Over the graph: how many branches and tags it shows alone.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "menuSoloTag": "Show only this tag in the graph",
+  "@menuSoloTag": {
+    "description": "Item of the menu of a tag: the graph shows the line it is on and no other, beside the branch checked out."
+  },
+  "menuUnsoloTag": "Stop showing only this tag",
+  "@menuUnsoloTag": {
+    "description": "Item of the menu of a tag the graph shows alone: the others show again when none is left so."
+  },
+  "menuCompareAddMany": "{count, plural, one {Add # commit to compare} other {Add # commits to compare}}",
+  "@menuCompareAddMany": {
+    "description": "Item of the menu of several commits chosen in the graph: picks those of them not yet picked to be compared.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "menuCompareRemoveMany": "{count, plural, one {Remove # commit from compare} other {Remove # commits from compare}}",
+  "@menuCompareRemoveMany": {
+    "description": "Item of the menu of several commits chosen in the graph: takes those of them that are picked out of the comparison.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "settingsAi": "AI",
+  "@settingsAi": {
+    "description": "Name of the tab of the preferences where the user chooses which AI service the app may ask."
+  },
+  "aiAbout": "Catree can write a first version for you where you would otherwise write it yourself, such as a commit message. It only suggests: nothing is committed or sent until you say so. It is off until you choose who to ask.",
+  "@aiAbout": {
+    "description": "Text at the top of the AI page of the preferences."
+  },
+  "aiVendor": "Ask",
+  "@aiVendor": {
+    "description": "Name of the setting that chooses which AI service is asked. Its options are Off, then names such as Gemini, Claude, ChatGPT."
+  },
+  "aiOff": "Off",
+  "@aiOff": {
+    "description": "First option of the Ask setting: no AI service is used."
+  },
+  "aiLocal": "A model on this computer (Ollama, LM Studio)",
+  "@aiLocal": {
+    "description": "Option of the Ask setting: a model run by a program on the user's own computer."
+  },
+  "aiOther": "Another service",
+  "@aiOther": {
+    "description": "Option of the Ask setting: a service not in the list, whose address the user types."
+  },
+  "aiSends": "When you use it, the changes you are working on (the diff) are sent to {name}.",
+  "@aiSends": {
+    "description": "Notice under the Ask setting. {name} is the service chosen, such as Gemini."
+  },
+  "aiSendsNothing": "Nothing leaves this computer.",
+  "@aiSendsNothing": {
+    "description": "Notice under the Ask setting when the model runs on the user's computer."
+  },
+  "aiAddress": "Address",
+  "@aiAddress": {
+    "description": "Name of the setting for the address of a model on this computer or of another service."
+  },
+  "aiKey": "API key",
+  "@aiKey": {
+    "description": "Name of the setting where the user pastes the key the AI service gave them."
+  },
+  "aiKeyPlaceholder": "Paste the key here",
+  "@aiKeyPlaceholder": {
+    "description": "Placeholder of the API key field."
+  },
+  "aiKeyKept": "A key is saved with the passwords of this computer.",
+  "@aiKeyKept": {
+    "description": "Shown in place of the API key field once a key is saved."
+  },
+  "aiKeyRemove": "Remove",
+  "@aiKeyRemove": {
+    "description": "Button beside the saved API key: forgets it."
+  },
+  "aiKeyGet": "Get a key from {name}",
+  "@aiKeyGet": {
+    "description": "Link under the API key field: opens the page of the service where keys are made. {name} is the service, such as Gemini."
+  },
+  "aiKeyHint": "A chat subscription such as ChatGPT Plus or Claude Pro does not include a key. Keys are made, and billed, separately.",
+  "@aiKeyHint": {
+    "description": "Hint under the API key field."
+  },
+  "aiModel": "Model",
+  "@aiModel": {
+    "description": "Name of the setting that chooses the model of the service."
+  },
+  "aiModelChoose": "Choose a model",
+  "@aiModelChoose": {
+    "description": "First option of the Model setting, shown until one is chosen."
+  },
+  "aiModelNeedsKey": "Save a key to see the models.",
+  "@aiModelNeedsKey": {
+    "description": "Shown in place of the Model setting before a key is saved."
+  },
+  "aiModelType": "The name of the model",
+  "@aiModelType": {
+    "description": "Placeholder of the Model field when the service does not list its models."
+  },
+  "aiModelsReading": "Reading the models…",
+  "@aiModelsReading": {
+    "description": "Shown while the list of models is being fetched."
+  },
+  "aiModelsAgain": "Read the models again",
+  "@aiModelsAgain": {
+    "description": "Button under the Model setting: fetches the list of models again."
+  },
+  "aiErrKey": "The key was not accepted. Check that it was copied whole, and that it has not been revoked.",
+  "@aiErrKey": {
+    "description": "Shown when the AI service refuses the API key."
+  },
+  "aiErrQuota": "The service says there is nothing left to use: the free allowance ran out, there is no credit left, or too much was asked in a short time.",
+  "@aiErrQuota": {
+    "description": "Shown when the AI service refuses for lack of quota, credit, or for asking too often."
+  },
+  "aiErrLarge": "This is more than the model can read at once.",
+  "@aiErrLarge": {
+    "description": "Shown when what was sent to the model is too long for it."
+  },
+  "aiErrModel": "The service has no model of that name. Choose another in the preferences. It said: {why}",
+  "@aiErrModel": {
+    "description": "Shown when the model chosen does not exist at the service. {why} is the service's own message, usually in English."
+  },
+  "aiErrSaid": "The service would not do that: {why}",
+  "@aiErrSaid": {
+    "description": "Shown when the AI service refused and said why. {why} is its own message, usually in English."
+  },
+  "aiErrUnreachable": "The service could not be reached: {why}",
+  "@aiErrUnreachable": {
+    "description": "Shown when the AI service did not answer at all. {why} is the technical reason."
+  },
+  "repoSettingsButton": "Settings",
+  "@repoSettingsButton": {
+    "description": "Button of the toolbar: opens the settings of the repository shown, as opposed to the preferences of the whole app."
+  },
+  "repoSettingsTooltip": "Settings of this repository",
+  "@repoSettingsTooltip": {
+    "description": "Tooltip of the Settings button of the toolbar."
+  },
+  "repoSettingsTitle": "Settings of {name}",
+  "@repoSettingsTitle": {
+    "description": "Title of the dialog of the settings of one repository. {name} is the name of its folder."
+  },
+  "repoSettingsAbout": "These apply to this repository alone. They are kept by Catree on this computer, not in the repository.",
+  "@repoSettingsAbout": {
+    "description": "Text under the title of the settings of a repository."
+  },
+  "repoAiNobody": "AI is off.",
+  "@repoAiNobody": {
+    "description": "Shown in the settings of a repository when no AI service is chosen in the preferences."
+  },
+  "repoAiChoose": "Choose who to ask in the preferences",
+  "@repoAiChoose": {
+    "description": "Button in the settings of a repository: opens the AI page of the preferences."
+  },
+  "repoAiUse": "Use AI in this repository",
+  "@repoAiUse": {
+    "description": "Checkbox in the settings of a repository."
+  },
+  "repoAiNotHere": "Nothing of this repository is sent to anyone.",
+  "@repoAiNotHere": {
+    "description": "Shown under the Use AI checkbox when it is unchecked."
+  },
+  "repoCommitFormat": "Commit messages",
+  "@repoCommitFormat": {
+    "description": "Name of the setting, in the settings of a repository, where the user describes the format commit messages follow."
+  },
+  "repoCommitFormatPlaceholder": "type(scope): summary\n\nWhat changed and why, as a list.\nRefs: the ticket in the name of the branch",
+  "@repoCommitFormatPlaceholder": {
+    "description": "Placeholder of the commit message format field: an example of a format a team might set."
+  },
+  "repoCommitFormatHint": "The format AI follows when it writes a commit message here: a template, an example, or rules in your own words. Left empty, it writes as the commits before were written.",
+  "@repoCommitFormatHint": {
+    "description": "Hint under the commit message format field."
+  },
+  "aiWrite": "Write with AI",
+  "@aiWrite": {
+    "description": "Button beside Commit: asks the AI service for a commit message for what is staged."
+  },
+  "aiWriteTooltip": "Writes a message for what is staged, which you can change before you commit. The staged changes are sent to {name}.",
+  "@aiWriteTooltip": {
+    "description": "Tooltip of the Write with AI button. {name} is the service, such as Gemini."
+  },
+  "aiWriteTooltipLocal": "Writes a message for what is staged, which you can change before you commit. Nothing leaves this computer.",
+  "@aiWriteTooltipLocal": {
+    "description": "Tooltip of the Write with AI button when the model runs on the user's computer."
+  },
+  "aiStop": "Stop",
+  "@aiStop": {
+    "description": "Button shown in place of Write with AI while the message is being written: gives up."
+  },
+  "aiPutBack": "Put back what I had written",
+  "@aiPutBack": {
+    "description": "Link under the commit message once AI wrote one over what the user had typed: restores what they typed."
+  },
+  "aiCut": "The staged changes were too long to send whole: this message is from the first part of them.",
+  "@aiCut": {
+    "description": "Shown under a commit message written by AI when only part of the changes could be sent."
+  },
+  "aiWroteNothing": "The model answered with nothing. Try again, or choose another model in the preferences.",
+  "@aiWroteNothing": {
+    "description": "Shown when the AI service answered with an empty message."
+  },
+  "aiModelTrying": "Trying it…",
+  "@aiModelTrying": {
+    "description": "Shown under the Model setting while a short test question is sent to the model just chosen."
+  },
+  "aiModelAnswers": "It answers.",
+  "@aiModelAnswers": {
+    "description": "Shown under the Model setting once the model chosen answered a short test question."
+  },
+  "aiErrBusy": "The service is too busy to answer right now. Try again in a moment, or choose another model.",
+  "@aiErrBusy": {
+    "description": "Shown when the AI service says the model is overloaded or temporarily unavailable."
+  },
+  "aiWriting": "Writing…",
+  "@aiWriting": {
+    "description": "Shown beside the Stop button while the AI service is writing the commit message."
+  },
+  "aiLanguage": "Writes in",
+  "@aiLanguage": {
+    "description": "Name of the setting, on the AI page of the preferences, that chooses the language the AI service writes in."
+  },
+  "aiLanguageCommits": "The language of the commits before",
+  "@aiLanguageCommits": {
+    "description": "First option of the Writes in setting: the AI writes in whatever language the repository's earlier commit messages are in."
+  },
+  "aiLanguageApp": "The language of Catree",
+  "@aiLanguageApp": {
+    "description": "Option of the Writes in setting: the AI writes in the language the app itself is shown in."
+  },
+  "aiLanguageHint": "The language of what AI writes for you, whatever language Catree itself is shown in.",
+  "@aiLanguageHint": {
+    "description": "Hint under the Writes in setting."
+  },
+  "repoPullTemplate": "{kind} descriptions",
+  "@repoPullTemplate": {
+    "description": "Name of the setting, in the settings of a repository, where the user gives the template the descriptions of pull requests follow. {kind} is PR, MR or PR/MR."
+  },
+  "repoPullTemplatePlaceholder": "## What\n\n## Why\n\n## How to test",
+  "@repoPullTemplatePlaceholder": {
+    "description": "Placeholder of the pull request template field: an example of a template a team might set."
+  },
+  "repoPullTemplateHint": "The template AI follows when it writes the description of a {kind} here. Left empty, it says briefly what changes and why.",
+  "@repoPullTemplateHint": {
+    "description": "Hint under the pull request template field. {kind} is PR, MR or PR/MR."
+  },
+  "aiPullTooltip": "Writes the title and the description from what the branch changes, which you can change before you open the {kind}. The changes of the branch are sent to {name}.",
+  "@aiPullTooltip": {
+    "description": "Tooltip of the Write with AI button in the dialog that opens a pull request. {kind} is PR or MR, {name} is the service, such as Gemini."
+  },
+  "aiPullTooltipLocal": "Writes the title and the description from what the branch changes, which you can change before you open the {kind}. Nothing leaves this computer.",
+  "@aiPullTooltipLocal": {
+    "description": "Tooltip of the Write with AI button in the dialog that opens a pull request, when the model runs on the user's computer. {kind} is PR or MR."
+  },
+  "aiCutPull": "The changes of the branch were too long to send whole: this is from the first part of them.",
+  "@aiCutPull": {
+    "description": "Shown under a pull request description written by AI when only part of the changes could be sent."
+  },
+  "repoReviewRules": "Review rules",
+  "@repoReviewRules": {
+    "description": "Label of the field, in the settings of a repository, where the team's code review rules are written."
+  },
+  "repoReviewRulesPlaceholder": "- No function longer than 50 lines\n- Errors are returned or logged, never dropped\n- New code comes with tests",
+  "@repoReviewRulesPlaceholder": {
+    "description": "Placeholder of the review rules field: an example of rules."
+  },
+  "repoReviewRulesHint": "What AI checks a {kind} against when you ask it to review one. Left empty, AI reviews nothing here.",
+  "@repoReviewRulesHint": {
+    "description": "Hint under the review rules field. {kind} is PR, MR or PR/MR."
+  },
+  "aiReview": "Review with AI",
+  "@aiReview": {
+    "description": "Button under a PR or MR: has AI read its changes against the review rules of the repository and leave pending comments."
+  },
+  "aiReviewTooltip": "Checks the changes against the review rules of this repository and leaves what it finds as pending comments. Nothing is sent to the {kind} until you submit the review. The changes are sent to {name}.",
+  "@aiReviewTooltip": {
+    "description": "Tooltip of the Review with AI button. {kind} is PR or MR, {name} is the service, such as Gemini."
+  },
+  "aiReviewTooltipLocal": "Checks the changes against the review rules of this repository and leaves what it finds as pending comments. Nothing is sent to the {kind} until you submit the review. Nothing leaves this computer.",
+  "@aiReviewTooltipLocal": {
+    "description": "Tooltip of the Review with AI button when the model runs on the user's computer. {kind} is PR or MR."
+  },
+  "aiReviewing": "Reviewing…",
+  "@aiReviewing": {
+    "description": "Shown while AI reads the changes of a PR or MR."
+  },
+  "aiReviewKept": "AI left {count} pending comments. Open the files marked in yellow to read them: edit or remove each one, then submit the review.",
+  "@aiReviewKept": {
+    "description": "Shown under a PR or MR after AI reviewed it. {count} is how many comments it left."
+  },
+  "aiReviewNothing": "AI found nothing in the changes that breaks the review rules.",
+  "@aiReviewNothing": {
+    "description": "Shown under a PR or MR after AI reviewed it and had nothing to say."
+  },
+  "aiReviewUnreadable": "The answer could not be read as comments. Try again, or choose another model.",
+  "@aiReviewUnreadable": {
+    "description": "Error shown when AI's review answer was not in the expected form."
+  },
+  "aiCutReview": "The changes were too long to send whole: AI read only the first part of them.",
+  "@aiCutReview": {
+    "description": "Shown after an AI review when only part of the changes could be sent."
+  },
+  "aiDraft": "AI",
+  "@aiDraft": {
+    "description": "Chip on a pending comment that AI wrote and the user has not edited."
+  },
+  "reviewDraftEdit": "Edit",
+  "@reviewDraftEdit": {
+    "description": "Button on a pending comment of a review: opens it to be rewritten."
+  },
+  "reviewKeptOn": "{count} pending comments",
+  "@reviewKeptOn": {
+    "description": "Accessible label of the count, beside a file of a PR or MR, of pending comments on it. {count} is the number."
+  },
+  "syncNameClash": "There is already a branch named {other}, so there cannot be one named {branch}: git does not allow a branch name to continue another with a slash. Rename one of them.",
+  "@syncNameClash": {
+    "description": "Error when a branch cannot be created or pushed because another branch's name is its prefix up to a slash. {other} is the existing branch, {branch} the one refused."
+  },
+  "reviewCommentNow": "Comment now",
+  "@reviewCommentNow": {
+    "description": "Button under a new comment on a line of a diff: posts it right away, instead of keeping it for a review."
+  },
+  "reviewCommentNowTooltip": "Posts this comment right away, on its own. It cannot be taken back.",
+  "@reviewCommentNowTooltip": {
+    "description": "Tooltip of the Comment now button."
+  },
+  "reviewDraftSave": "Save",
+  "@reviewDraftSave": {
+    "description": "Button under a pending review comment being edited: keeps the new text, still unsent."
+  },
+  "reviewSuggested": "Suggested change",
+  "@reviewSuggested": {
+    "description": "Title of the box, in a review comment, that shows lines somebody suggests in place of the current ones."
+  },
+  "reviewSuggestsNothing": "These lines are already as suggested.",
+  "@reviewSuggestsNothing": {
+    "description": "Shown in a suggested change box when the current lines already equal the suggested ones: the suggestion changes nothing, or was applied."
+  },
+  "reviewSuggestsRemoving": "Suggests removing these lines.",
+  "@reviewSuggestsRemoving": {
+    "description": "Shown in a suggested change box when the suggestion is empty and the current lines cannot be shown."
   }
 }

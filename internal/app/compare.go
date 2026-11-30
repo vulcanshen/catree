@@ -1,0 +1,481 @@
+package app
+
+import (
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/theme"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// screenCompare shows, in place of the graph, the commits picked to be
+// compared: side by side, with the files in which each differs from the
+// one of them that is the base, and under them the file that is looked
+// at.
+const screenCompare = "compare"
+
+// compareColumn is the least width of the column of a commit compared:
+// in less room, the commits and their files scroll sideways together.
+const compareColumn = 156
+
+// A comparison is the commits picked in the graph, in the order they
+// were, one of which the others are compared with, and what was found
+// of them.
+type comparison struct {
+	picked []string // their hashes, each in its column
+	base   string   // the one the others are compared with, where it is
+	// differs are, by commit, the files in which it differs from the
+	// base they were read for; of is that base with the commits.
+	differs map[string][]git.FileChange
+	of      string
+	busy    bool
+	err     string
+	list    ui.ListState
+	at      int
+	// The file shown under the others, as it differs in one commit:
+	// large, it has the screen to itself.
+	shownIn, shown string
+	large          bool
+}
+
+// comparing reports whether a commit is one of those picked.
+func (a *App) comparing(hash string) bool { return slices.Contains(a.compare.picked, hash) }
+
+// compareAdd picks a commit to compare, or takes it back when it is one.
+// The first picked is the base, until another is made it.
+func (a *App) compareAdd(hash string) {
+	cmp := &a.compare
+	if i := slices.Index(cmp.picked, hash); i >= 0 {
+		cmp.picked = slices.Delete(cmp.picked, i, i+1)
+	} else {
+		cmp.picked = append(cmp.picked, hash)
+	}
+	a.comparePicked()
+}
+
+// comparePicked keeps the comparison right once its commits changed: one
+// of them is the base, and the screen, when it shows, reads them again.
+func (a *App) comparePicked() {
+	cmp := &a.compare
+	if !slices.Contains(cmp.picked, cmp.base) {
+		cmp.base = ""
+		if len(cmp.picked) > 0 {
+			cmp.base = cmp.picked[0]
+		}
+	}
+	a.keep()
+	if a.screen == screenCompare {
+		a.loadCompare()
+	}
+}
+
+// chosenCommits are the commits of the rows chosen in the graph, in the
+// order of the graph, when several are.
+func (a *App) chosenCommits() []string {
+	if a.picks.Len() < 2 {
+		return nil
+	}
+	var hashes []string
+	for i := range a.commits {
+		if a.picks.Has(a.commits[i].Hash) {
+			hashes = append(hashes, a.commits[i].Hash)
+		}
+	}
+	return hashes
+}
+
+// compareMany picks the commits not yet picked to be compared, or takes
+// out those that are.
+func (a *App) compareMany(hashes []string, add bool) {
+	cmp := &a.compare
+	for _, hash := range hashes {
+		i := slices.Index(cmp.picked, hash)
+		switch {
+		case add && i < 0:
+			cmp.picked = append(cmp.picked, hash)
+		case !add && i >= 0:
+			cmp.picked = slices.Delete(cmp.picked, i, i+1)
+		}
+	}
+	a.comparePicked()
+}
+
+// compareBase makes one of the commits picked the one the others are
+// compared with, where it is: the columns keep their places.
+func (a *App) compareBase(hash string) {
+	if cmp := &a.compare; slices.Contains(cmp.picked, hash) && cmp.base != hash {
+		cmp.base = hash
+		a.keep()
+		a.loadCompare()
+	}
+}
+
+// compareButton is the name of the screen on the toolbar, with how many
+// commits are picked when any is.
+func (a *App) compareButton() string {
+	if n := len(a.compare.picked); n > 0 {
+		return locales.CompareButtonCount(strconv.Itoa(n))
+	}
+	return locales.CompareButton()
+}
+
+// loadCompare reads the files in which the commits picked differ from
+// the base, when they are not those last read. What was shown of the
+// ones before is closed: it is of another comparison.
+func (a *App) loadCompare() {
+	cmp := &a.compare
+	of := cmp.base + "|" + strings.Join(cmp.picked, " ")
+	if len(cmp.picked) < 2 {
+		cmp.of, cmp.differs, cmp.err = "", nil, ""
+		a.compareClose()
+		return
+	}
+	if of == cmp.of {
+		return
+	}
+	a.compareClose()
+	cmp.of, cmp.busy, cmp.err, cmp.at = of, true, "", -1
+	cmp.list = ui.ListState{}
+	picked, base := slices.Clone(cmp.picked), cmp.base
+	a.Go(func() {
+		differs := map[string][]git.FileChange{}
+		var err error
+		for _, other := range picked {
+			if other == base {
+				continue
+			}
+			var files []git.FileChange
+			if files, err = a.repo.Between(base, other); err != nil {
+				break
+			}
+			differs[other] = files
+		}
+		a.Post(func() {
+			if cmp.of != of {
+				return // others were picked since
+			}
+			cmp.busy = false
+			if err != nil {
+				cmp.err = a.explain(err)
+				return
+			}
+			cmp.differs = differs
+		})
+	})
+}
+
+// A compared is a file that differs from the base in one of the commits
+// at least, and how in each, in the order of their columns: nil where it
+// is the same as in the base, and for the base itself.
+type compared struct {
+	path string
+	in   []*git.FileChange
+}
+
+// compareRows are the files that differ, by their paths.
+func (a *App) compareRows() []compared {
+	cmp := &a.compare
+	if len(cmp.picked) < 2 {
+		return nil
+	}
+	at := map[string]int{}
+	var rows []compared
+	for k, other := range cmp.picked {
+		files := cmp.differs[other]
+		for i := range files {
+			j, ok := at[files[i].Path]
+			if !ok {
+				j = len(rows)
+				at[files[i].Path] = j
+				rows = append(rows, compared{path: files[i].Path, in: make([]*git.FileChange, len(cmp.picked))})
+			}
+			rows[j].in[k] = &files[i]
+		}
+	}
+	sort.Slice(rows, func(i, j int) bool { return rows[i].path < rows[j].path })
+	return rows
+}
+
+// openCompared shows, under the files, one of them as it is in the base
+// beside what it is in a commit compared with it.
+func (a *App) openCompared(other string, fc git.FileChange) {
+	cmp := &a.compare
+	base := cmp.base
+	a.openEntry, a.history, a.blame = nil, nil, nil
+	of := openFile{fc.Path, fc.OldPath, commitFile(other, fc), locales.CompareAt(short(base)), locales.CompareAt(short(other))}
+	a.openDiff(of, func() (before, after string, binary bool, err error) {
+		var binBefore, binAfter bool
+		if fc.Status != 'A' {
+			path := fc.Path
+			if fc.OldPath != "" {
+				path = fc.OldPath
+			}
+			before, binBefore, err = a.repo.File(base, path)
+		}
+		if err == nil && fc.Status != 'D' {
+			after, binAfter, err = a.repo.File(other, fc.Path)
+		}
+		return before, after, binBefore || binAfter, err
+	})
+	cmp.shownIn, cmp.shown = other, fc.Path
+}
+
+// compareShows reports whether the screen shows a file of its own under
+// its files, or in their place.
+func (a *App) compareShows() bool {
+	return a.screen == screenCompare && a.compare.shown != "" && a.open != nil
+}
+
+// compareClose closes the file the screen shows, and leaves the screen.
+func (a *App) compareClose() {
+	cmp := &a.compare
+	if cmp.shown != "" {
+		cmp.shownIn, cmp.shown, cmp.large = "", "", false
+		a.closeDiff()
+	}
+}
+
+// short is a hash as it is shown.
+func short(hash string) string {
+	if len(hash) > 7 {
+		return hash[:7]
+	}
+	return hash
+}
+
+// compareView is the screen: the commits picked, each a card, under
+// them the files in which the others differ from the base, each column
+// under its card, and under those the file looked at.
+func (a *App) compareView(c *ui.Context) {
+	t := c.Theme()
+	cmp := &a.compare
+	if cmp.shown != "" && a.open == nil {
+		cmp.shownIn, cmp.shown, cmp.large = "", "", false // closed elsewhere
+	}
+	if cmp.large && a.compareShows() {
+		a.compareLarge(c)
+		return
+	}
+	ui.Column(c).Fill().Children(func() {
+		a.screenBar(c, locales.CompareTitle(), locales.CompareAbout(), func() {
+			if len(cmp.picked) > 0 && ui.Button(c, locales.CompareClear()).Shrink(0).Clicked() {
+				a.later(func() {
+					cmp.picked, cmp.base = nil, ""
+					a.keep()
+					a.loadCompare()
+				})
+			}
+		})
+		if len(cmp.picked) == 0 {
+			message(c, locales.CompareEmpty(), t.TextMuted)
+			return
+		}
+		// The commits, side by side, in the order they were picked, and
+		// under them their files: in a window too narrow for them, they
+		// scroll sideways together, each column still under its card.
+		cols := len(cmp.picked)
+		shows := a.compareShows()
+		wide := float32(cols)*fs(compareColumn) + float32(cols-1)*10 + 24
+		over := ui.ScrollHorizontal(c.Key("compared-over")).FillWidth()
+		if shows {
+			over.Shrink(0) // the file looked at has the room left
+		} else {
+			over.Grow(1).Basis(0)
+		}
+		over.Children(func() {
+			ui.Column(c).Width(max(wide, over.Bounds().W)).FillHeight().Children(func() { a.compareFiles(c, cols, shows) })
+		})
+		if shows {
+			ui.Divider(c)
+			a.compareShown(c, false)
+		}
+	})
+}
+
+// compareFiles is the cards of the commits and, under them, the files
+// in which the others differ from the base, each column under its card.
+func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
+	t := c.Theme()
+	cmp := &a.compare
+	ui.Grid(c).Columns(cols).Gap(10).Padding(10, 12).FillWidth().Children(func() {
+		for _, hash := range cmp.picked {
+			a.compareCard(c.Key(hash), hash, hash == cmp.base)
+		}
+	})
+	ui.Divider(c)
+	rows := a.compareRows()
+	switch {
+	case len(cmp.picked) < 2:
+		message(c, locales.CompareOne(), t.TextMuted)
+		return
+	case cmp.busy:
+		waiting(c, locales.CompareLoading())
+		return
+	case cmp.err != "":
+		message(c, cmp.err, t.Danger)
+		return
+	case len(rows) == 0:
+		message(c, locales.CompareSame(), t.TextMuted)
+		return
+	}
+	// Their paths under the base, wherever it is, and under each other
+	// commit how the file differs there.
+	ui.Grid(c).Columns(cols).Gap(10).Padding(6, 12, 4, 12).FillWidth().Children(func() {
+		for _, hash := range cmp.picked {
+			if hash == cmp.base {
+				ui.Text(c, locales.DetailFiles(len(rows))).FontSize(fs(11)).Bold().TextColor(t.TextMuted).SingleLine()
+				continue
+			}
+			ui.Text(c, short(hash)).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).TextAlign(ui.Center).SingleLine()
+		}
+	})
+	cmp.list.Selected = &cmp.at
+	cmp.list.Key = func(i int) any { return rows[i].path }
+	cmp.list.Label = func(i int) string { return rows[i].path }
+	files := a.inList(c).FillWidth()
+	if shows {
+		// The file looked at has the room: the files keep a few rows.
+		files.Height(min(float32(len(rows))*fs(26)+fs(8), fs(190))).Shrink(0)
+	} else {
+		files.Grow(1)
+	}
+	files.Children(func() {
+		ui.List(c.Key("compared"), &cmp.list, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).
+			Rows(func(row ui.ListRow) {
+				rc, r := row.Context, rows[row.Index]
+				ui.Grid(rc).Columns(cols).Gap(10).Padding(3, max(12-listInset, 0)).AlignItems(ui.Center).FillWidth().Children(func() {
+					for k, fc := range r.in {
+						other := cmp.picked[k]
+						cc := rc.Key(other)
+						switch {
+						case other == cmp.base:
+							ui.Text(cc, r.path).SingleLine().Tooltip(r.path)
+						case fc == nil:
+							// As in the base.
+							ui.Text(cc, "—").TextColor(t.TextMuted).TextAlign(ui.Center).Label(locales.CompareSameFile(short(other)))
+						default:
+							a.compareMark(cc, other, *fc)
+						}
+					}
+				})
+			})
+	})
+}
+
+// compareShown is the file looked at: what it is and between which
+// commits, the ways to give it the screen or to close it, and its diff.
+func (a *App) compareShown(c *ui.Context, large bool) {
+	t := c.Theme()
+	cmp := &a.compare
+	ui.Column(c).Grow(1).Basis(0).FillWidth().Children(func() {
+		ui.Row(c).Padding(6, 12).Gap(10).AlignItems(ui.Center).FillWidth().Children(func() {
+			if large {
+				// The way back is said as what it goes back to.
+				if ui.Button(c, locales.CompareBack()).Shrink(0).Clicked() {
+					a.later(func() { cmp.large = false })
+				}
+			}
+			ui.Text(c, cmp.shown).Bold().Shrink(1).SingleLine()
+			ui.Text(c, locales.CompareOf(short(cmp.base), short(cmp.shownIn))).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0).SingleLine()
+			ui.Spacer(c)
+			if !large {
+				if ui.Button(c, locales.CompareEnlarge()).Tooltip(locales.CompareEnlargeTooltip()).Shrink(0).Clicked() {
+					a.later(func() { cmp.large = true })
+				}
+			}
+			if closeButton(c, locales.CompareCloseDiff(), t.TextMuted) {
+				a.later(a.compareClose)
+			}
+		})
+		ui.Divider(c)
+		a.diffBody(c)
+	})
+}
+
+// compareLarge gives the screen to the file looked at, until the user
+// goes back to the commits compared.
+func (a *App) compareLarge(c *ui.Context) {
+	ui.Column(c).Fill().Children(func() { a.compareShown(c, true) })
+}
+
+// compareMark says how a file differs in a commit, and shows it under
+// the files when pressed: added, changed, gone or renamed, in the color
+// of each. The one shown is outlined.
+func (a *App) compareMark(c *ui.Context, other string, fc git.FileChange) {
+	t := c.Theme()
+	cmp := &a.compare
+	color := a.statusColor(t, fc.Status)
+	name := locales.CompareChanged()
+	switch fc.Status {
+	case 'A':
+		name = locales.CompareAdded()
+	case 'D':
+		name = locales.CompareGone()
+	case 'R', 'C':
+		name = locales.CompareRenamed()
+	}
+	said := locales.CompareShow(fc.Path, short(other))
+	ui.Row(c).Justify(ui.Center).Children(func() {
+		mark := ui.Row(c).Padding(1, 8).Radius(5).Gap(5).AlignItems(ui.Center).Role(ui.RoleButton).Label(said).Tooltip(said).Cursor(ui.CursorPointer).
+			Background(theme.Mix(t.Background, color, 0.16)).Border(1, ui.RGBA(0, 0, 0, 0))
+		if mark.Hovered() {
+			mark.Background(theme.Mix(t.Background, color, 0.32))
+		}
+		if a.compareShows() && cmp.shownIn == other && cmp.shown == fc.Path {
+			mark.BorderColor(color).Background(theme.Mix(t.Background, color, 0.32))
+		}
+		mark.Children(func() {
+			ui.Text(c, string(fc.Status)).Font(mono()).Bold().FontSize(fs(11)).TextColor(color)
+			ui.Text(c, name).FontSize(fs(11)).TextColor(color).SingleLine()
+		})
+		if mark.Clicked() {
+			a.later(func() { a.openCompared(other, fc) })
+		}
+	})
+}
+
+// compareCard is one of the commits picked: what it is, whether the
+// others are compared with it, and the ways to make it so or to take it
+// out.
+func (a *App) compareCard(c *ui.Context, hash string, base bool) {
+	t := c.Theme()
+	edge := t.Border
+	if base {
+		edge = a.look.ui.Accent
+	}
+	ui.Column(c).Padding(10, 12).Gap(6).Radius(8).Border(1, edge).Background(theme.Mix(t.Background, t.Text, 0.04)).Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+			ui.Text(c, short(hash)).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
+			ui.Spacer(c)
+			if closeButton(c, locales.CompareRemove(short(hash)), t.TextMuted) {
+				a.later(func() { a.compareAdd(hash) })
+			}
+		})
+		// What the graph knows of it, when it has it.
+		if i, ok := a.rowOf[hash]; ok && i < len(a.commits) {
+			cm := &a.commits[i]
+			ui.Text(c, cm.Subject).Bold().MaxLines(2)
+			ui.Row(c).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
+				ui.Text(c, cm.Author).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
+				ui.Text(c, cm.When.Local().Format("2006-01-02")).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0)
+			})
+			for _, ref := range a.refsAt[hash] {
+				ui.Text(c, ref.Name).FontSize(fs(11)).TextColor(a.look.ui.Accent).SingleLine()
+			}
+		}
+		ui.Spacer(c)
+		if base {
+			// Where the others have the way to be it.
+			ui.Row(c).Height(fs(30)).AlignItems(ui.Center).Children(func() { chip(c, locales.CompareBase(), a.look.ui.Accent) })
+		} else {
+			if ui.Button(c, locales.CompareUseBase()).Tooltip(locales.CompareUseBaseTooltip()).AlignSelf(ui.Start).Clicked() {
+				a.later(func() { a.compareBase(hash) })
+			}
+		}
+	})
+}

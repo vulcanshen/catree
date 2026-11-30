@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"github.com/vulcanshen/catree/internal/settings"
 	"maps"
 	"slices"
 	"strings"
@@ -38,12 +39,36 @@ type Accounts struct {
 	// Login returns the name of the account a token is of.
 	Login func(kind forge.Kind, host, token string) (string, error)
 	// Pulls returns the requests to merge of a repository that are open.
-	Pulls func(repo forge.Repo) ([]forge.Pull, error)
+	// Read a page after another, those there are so far are given to
+	// sofar before each further page.
+	Pulls func(repo forge.Repo, sofar func([]forge.Pull)) ([]forge.Pull, error)
 	// Detail reads one of them, Open opens one, and Merge merges one, in
 	// one of the ways of forge.
 	Detail func(repo forge.Repo, number int) (*forge.PullDetail, error)
 	Open   func(repo forge.Repo, n forge.NewPull) (*forge.Pull, error)
 	Merge  func(repo forge.Repo, number int, how string) error
+	// Comments returns what was written on a request, the oldest first,
+	// and Say writes on it: a comment, or a review, one of forge.Say*.
+	Comments func(repo forge.Repo, number int) ([]forge.Comment, error)
+	Say      func(repo forge.Repo, number int, what, body string) error
+	// LineComments returns what was written on the lines of what a
+	// request changes, and SayOnLine writes there: at a place, or in
+	// answer to a thread of them.
+	LineComments func(repo forge.Repo, number int) ([]forge.LineComment, error)
+	SayOnLine    func(repo forge.Repo, d *forge.PullDetail, at forge.Place, thread, body string) error
+	// Resolve says a talk on the lines of a request is settled, or is
+	// not after all.
+	Resolve func(repo forge.Repo, number int, thread string, resolved bool) error
+	// Apply makes the lines of a file of a request what somebody
+	// suggested, in a commit on its branch.
+	Apply func(repo forge.Repo, d *forge.PullDetail, path string, s forge.Suggestion) error
+	// Review sends together what was written on the lines of a request
+	// and kept until then.
+	Review func(repo forge.Repo, d *forge.PullDetail, drafts []forge.Draft) error
+	// Repos returns the repositories the account signed in on a host can
+	// reach, none when nobody is signed in there. Those read so far are
+	// given to sofar before each further page.
+	Repos func(kind forge.Kind, host string, sofar func([]forge.Listed)) ([]forge.Listed, error)
 	// SetDraft makes one a draft, or ready to be merged.
 	SetDraft func(repo forge.Repo, d *forge.PullDetail, draft bool) error
 
@@ -60,6 +85,7 @@ type account struct {
 	login string
 	err   string
 	busy  bool
+	away  bool // the host did not answer: what is kept may well be right
 	// A sign-in under way: the code the host wants, the page to give it
 	// on, whether the page is still to open, and what gives up.
 	code, address string
@@ -148,10 +174,12 @@ func (a *App) check(host string, row *account) {
 			login, err = acc.Login(kind, host, token)
 		}
 		a.Post(func() {
-			if row.has != (token != "") && a.Pictures != nil {
+			// Signed in or out since it was last read, not read for the
+			// first time: the pictures there are were asked for as now.
+			if row.known && row.has != (token != "") && a.Pictures != nil {
 				a.Pictures.forget()
 			}
-			row.has, row.login, row.err, row.busy = token != "", login, "", false
+			row.has, row.login, row.err, row.busy, row.away = token != "", login, "", false, false
 			if !row.known || host == a.forge.Host {
 				// The sidebar says to sign in, or no longer does.
 				row.known = true
@@ -161,7 +189,7 @@ func (a *App) check(host string, row *account) {
 			case errors.Is(err, forge.ErrRefused):
 				row.err = locales.AccountRefused()
 			case err != nil:
-				row.err = locales.AccountUnreachable(err.Error())
+				row.err, row.away = locales.AccountUnreachable(err.Error()), true
 			}
 		})
 	})
@@ -292,7 +320,7 @@ func (a *App) accountSettings(c *ui.Context) {
 		return
 	}
 	ui.Text(c, locales.AccountsAbout()).FontSize(fs(12)).TextColor(t.TextMuted)
-	for _, host := range a.hosts() {
+	card := func(host string) {
 		hc := c.Key(host)
 		row := a.account(host)
 		if row.open {
@@ -332,12 +360,12 @@ func (a *App) accountSettings(c *ui.Context) {
 					}
 				case !row.known:
 				case row.has:
-					if ui.Button(hc.Key("out"), locales.AccountSignOut()).Disabled(row.busy).Clicked() {
+					if unless(hc, ui.Button(hc.Key("out"), locales.AccountSignOut()), why(row.busy, locales.OffBusy())).Clicked() {
 						a.later(func() { a.signOut(host) })
 					}
 				case a.pastes(host):
 				default:
-					if ui.PrimaryButton(hc.Key("in"), locales.AccountSignIn()).Disabled(row.busy || a.clientID(host) == "").Clicked() {
+					if unless(hc, ui.PrimaryButton(hc.Key("in"), locales.AccountSignIn()), either(why(a.clientID(host) == "", locales.OffNoApp()), why(row.busy, locales.OffBusy()))).Clicked() {
 						a.later(func() { a.signIn(host) })
 					}
 				}
@@ -375,7 +403,8 @@ func (a *App) accountSettings(c *ui.Context) {
 					a.browse(address)
 				}
 			case !row.known:
-			case row.err != "" && !a.pastes(host):
+			case row.err != "" && (!a.pastes(host) || row.away):
+				// A host that did not answer needs no other token.
 				ui.Text(hc, row.err).FontSize(fs(12)).TextColor(t.Danger)
 			case a.pastes(host) && (!row.has || row.err != ""):
 				// How to make a token, step by step, then where it goes.
@@ -401,7 +430,7 @@ func (a *App) accountSettings(c *ui.Context) {
 					if pasted {
 						save = ui.PrimaryButton
 					}
-					if save(hc.Key("save"), locales.AccountSave()).Disabled(!pasted || row.busy).Clicked() {
+					if unless(hc, save(hc.Key("save"), locales.AccountSave()), either(why(!pasted, locales.OffNoToken()), why(row.busy, locales.OffBusy()))).Clicked() {
 						a.later(func() { a.saveToken(host) })
 					}
 				})
@@ -410,24 +439,44 @@ func (a *App) accountSettings(c *ui.Context) {
 			}
 		})
 	}
+	heading := func(title string) {
+		group(c)
+		ui.Text(c, title).FontSize(fs(13)).Bold()
+	}
+	// Those everybody knows first, then the hosts of one's own, with
+	// what adds another.
+	public := func(host string) bool { return host == "github.com" || host == "gitlab.com" }
+	for _, host := range a.hosts() {
+		if public(host) {
+			card(host)
+		}
+	}
 	// A host of one's own: its name does not say what it is, and it knows
 	// the app only by what somebody registered there.
+	heading(locales.AccountOwnTitle())
+	for _, host := range a.hosts() {
+		if !public(host) {
+			card(host)
+		}
+	}
+	ui.Text(c, locales.AccountOwnHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+	ui.TextInput(c.Key("host"), &acc.host).Label(locales.AccountHost()).Placeholder(locales.AccountHostPlaceholder()).FillWidth()
 	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.TextInput(c.Key("host"), &acc.host).Label(locales.AccountHost()).Placeholder(locales.AccountHostPlaceholder()).Grow(1).Shrink(1).Basis(0)
 		kinds := []string{"GitLab", "GitHub Enterprise"}
 		if acc.kind == "" {
 			acc.kind = kinds[0]
 		}
-		ui.Select(c, &acc.kind, kinds).Label(locales.AccountKind()).Width(fs(150))
-		ui.TextInput(c.Key("client"), &acc.client).Label(locales.AccountClient()).Placeholder(locales.AccountClientOptional()).Width(fs(170))
+		ui.Select(c, &acc.kind, kinds).Label(locales.AccountKind()).Width(fs(170))
+		ui.TextInput(c.Key("client"), &acc.client).Label(locales.AccountClient()).Placeholder(locales.AccountClientOptional()).Grow(1).Shrink(1).Basis(0)
 		// Where its pages are: a name or a number, with its port if it
 		// has one, and http:// before it when it does not answer https.
 		host := strings.ToLower(strings.TrimSpace(acc.host))
 		host = strings.TrimSuffix(strings.TrimPrefix(host, "https://"), "/")
 		client := strings.TrimSpace(acc.client)
 		name := strings.TrimPrefix(host, "http://")
-		bad := name == "" || strings.ContainsAny(name, "/ ") || slices.Contains(a.hosts(), host)
-		if ui.Button(c, locales.AccountAddHost()).Disabled(bad).Clicked() {
+		bad := either(why(name == "", locales.OffNoHost()), why(strings.ContainsAny(name, "/ "), locales.OffBadHost()),
+			why(slices.Contains(a.hosts(), host), locales.OffHostListed()))
+		if unless(c, ui.Button(c, locales.AccountAddHost()), bad).Clicked() {
 			kind := forge.GitLab
 			if acc.kind != kinds[0] {
 				kind = forge.GitHub
@@ -448,5 +497,28 @@ func (a *App) accountSettings(c *ui.Context) {
 			})
 		}
 	})
-	ui.Text(c, locales.AccountOwnHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+	// Who is asked for the pictures of authors, and what they then learn.
+	heading(locales.SettingsAvatars())
+	func() {
+		modes := []string{"", settings.AvatarsHost, settings.AvatarsOff}
+		options := []string{locales.SettingsAvatarsAnywhere(), locales.SettingsAvatarsHost(), locales.SettingsAvatarsOff()}
+		chosen := options[max(0, slices.Index(modes, a.Settings.Avatars))]
+		ui.Text(c, locales.SettingsAvatarsHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+		if ui.Select(c, &chosen, options).Label(locales.SettingsAvatars()).Width(fs(300)).Changed() {
+			a.Settings.Avatars = modes[slices.Index(options, chosen)]
+			a.changed()
+		}
+		// Where one whose picture does not show gets one that does.
+		link := ui.Text(c, locales.SettingsAvatarsMake()).FontSize(fs(11)).TextColor(t.Accent).Role(ui.RoleButton).
+			Cursor(ui.CursorPointer).AlignSelf(ui.Start)
+		if link.Hovered() {
+			link.Underline()
+		}
+		if link.Clicked() {
+			a.browse("https://gravatar.com")
+		}
+	}()
+	group(c)
+	// Whose the names of the hosts are, where the app names them most.
+	ui.Text(c, locales.AccountMarks()).FontSize(fs(10)).TextColor(t.TextMuted)
 }

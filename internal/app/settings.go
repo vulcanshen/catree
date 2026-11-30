@@ -1,7 +1,6 @@
 package app
 
 import (
-	"slices"
 	"strconv"
 
 	"github.com/egoist/mygo/ui"
@@ -17,6 +16,7 @@ const (
 	settingsAppearance
 	settingsOfTerminal
 	settingsAccounts
+	settingsAI
 )
 
 // How high a page of the settings is, before the size of the text.
@@ -41,23 +41,31 @@ func (a *App) settingsView(c *ui.Context) {
 					{iconAppearance, locales.SettingsAppearance()},
 					{iconTerminal, locales.SettingsTerminal()},
 					{iconAccount, locales.SettingsAccounts()},
+					{iconAI, locales.SettingsAi()},
 				} {
-					if i == settingsAccounts && a.Accounts == nil {
+					if i == settingsAccounts && a.Accounts == nil || i == settingsAI && a.AI == nil {
 						continue
 					}
 					chosen := i == a.settingsTab
 					b := ui.Column(c).Role(ui.RoleButton).Label(tab.name).AlignItems(ui.Center).Gap(3).
 						Padding(7, 16).MinWidth(fs(84)).Radius(8).Cursor(ui.CursorPointer)
-					color := t.TextMuted
+					color, tint := t.TextMuted, t.Accent
+					if i == settingsAI {
+						tint = a.aiColor() // what a model does has its color
+					}
 					switch {
 					case chosen:
-						b.Background(theme.Mix(t.Background, t.Accent, 0.18))
-						color = t.Accent
+						b.Background(theme.Mix(t.Background, tint, 0.18))
+						color = tint
 					case b.Hovered():
 						b.Background(theme.Mix(t.Background, t.Text, 0.08))
 					}
 					b.Children(func() {
-						ui.Icon(c, tab.icon).FontSize(fs(20)).TextColor(color)
+						mark := color
+						if i == settingsAI {
+							mark = tint
+						}
+						ui.Icon(c, tab.icon).FontSize(fs(20)).TextColor(mark)
 						ui.Text(c, tab.name).FontSize(fs(11)).TextColor(color).SingleLine()
 					})
 					if b.Clicked() {
@@ -78,6 +86,8 @@ func (a *App) settingsView(c *ui.Context) {
 						a.terminalSettings(c)
 					case settingsAccounts:
 						a.accountSettings(c)
+					case settingsAI:
+						a.aiSettings(c)
 					default:
 						a.generalSettings(c)
 					}
@@ -213,18 +223,6 @@ func (a *App) generalSettings(c *ui.Context) {
 			}
 			a.changed()
 		}
-	})
-	group(c)
-	// Who is asked for the pictures of authors, and what they then learn.
-	setting(c, locales.SettingsAvatars(), func() {
-		modes := []string{"", settings.AvatarsAnywhere, settings.AvatarsOff}
-		options := []string{locales.SettingsAvatarsHost(), locales.SettingsAvatarsAnywhere(), locales.SettingsAvatarsOff()}
-		chosen := options[max(0, slices.Index(modes, a.Settings.Avatars))]
-		if ui.Select(c, &chosen, options).Label(locales.SettingsAvatars()).Width(fs(220)).Changed() {
-			a.Settings.Avatars = modes[slices.Index(options, chosen)]
-			a.changed()
-		}
-		ui.Text(c, locales.SettingsAvatarsHint()).FontSize(fs(11)).TextColor(c.Theme().TextMuted)
 	})
 }
 

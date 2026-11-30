@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/app"
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/settings"
@@ -40,6 +41,11 @@ func main() {
 			}
 			// The pictures of authors are kept there too.
 			avatars := &forge.Avatars{Dir: filepath.Join(dir, "avatars"), Token: token}
+			if os.Getenv("CATREE_TRACE_AVATARS") != "" {
+				// To find why a picture does not show: what is asked, and
+				// what comes of it, on the standard error.
+				avatars.Trace = log.Printf
+			}
 			anywhere := *avatars
 			anywhere.Gravatar = true
 			s.Pictures.Lookup = func(repo forge.Repo, email, commit string, any bool) ([]byte, error) {
@@ -66,6 +72,18 @@ func main() {
 		}
 		// The user's accounts on the hosts: their tokens are the system's
 		// to keep.
+		// Who is asked for text: the key is the system's to keep too.
+		s.AI.Key, s.AI.Save = aiKey, saveAIKey
+		s.AI.Models = func(base, key string) ([]string, error) {
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			return ai.Models(ctx, nil, base, key)
+		}
+		s.AI.Ask = func(ctx context.Context, q ai.Question, sofar func(string)) (string, error) {
+			ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+			defer cancel()
+			return ai.Ask(ctx, nil, q, sofar)
+		}
 		s.Accounts.ClientIDs = clientIDs
 		s.Accounts.Token, s.Accounts.SignIn, s.Accounts.SignOut = token, signIn, signOut
 		s.Accounts.Save = saveToken
@@ -74,10 +92,20 @@ func main() {
 			defer cancel()
 			return forge.Login(ctx, nil, kind, host, token)
 		}
-		s.Accounts.Pulls = func(repo forge.Repo) ([]forge.Pull, error) {
-			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		s.Accounts.Pulls = func(repo forge.Repo, sofar func([]forge.Pull)) ([]forge.Pull, error) {
+			// Long enough for the many pages of a repository with many.
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 			defer cancel()
-			return forge.Pulls(ctx, nil, repo, token(repo.Host))
+			return forge.Pulls(ctx, nil, repo, token(repo.Host), sofar)
+		}
+		s.Accounts.Repos = func(kind forge.Kind, host string, sofar func([]forge.Listed)) ([]forge.Listed, error) {
+			tok := token(host)
+			if tok == "" {
+				return nil, nil
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+			defer cancel()
+			return forge.Repos(ctx, nil, kind, host, tok, sofar)
 		}
 		within := func() (context.Context, context.CancelFunc) {
 			return context.WithTimeout(context.Background(), 30*time.Second)
@@ -96,6 +124,41 @@ func main() {
 			ctx, cancel := within()
 			defer cancel()
 			return forge.Merge(ctx, nil, repo, token(repo.Host), number, how)
+		}
+		s.Accounts.Comments = func(repo forge.Repo, number int) ([]forge.Comment, error) {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Comments(ctx, nil, repo, token(repo.Host), number)
+		}
+		s.Accounts.Say = func(repo forge.Repo, number int, what, body string) error {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Say(ctx, nil, repo, token(repo.Host), number, what, body)
+		}
+		s.Accounts.LineComments = func(repo forge.Repo, number int) ([]forge.LineComment, error) {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.LineComments(ctx, nil, repo, token(repo.Host), number)
+		}
+		s.Accounts.SayOnLine = func(repo forge.Repo, d *forge.PullDetail, at forge.Place, thread, body string) error {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.SayOnLine(ctx, nil, repo, token(repo.Host), d, at, thread, body)
+		}
+		s.Accounts.Resolve = func(repo forge.Repo, number int, thread string, resolved bool) error {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Resolve(ctx, nil, repo, token(repo.Host), number, thread, resolved)
+		}
+		s.Accounts.Apply = func(repo forge.Repo, d *forge.PullDetail, path string, sg forge.Suggestion) error {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.Apply(ctx, nil, repo, token(repo.Host), d, path, sg)
+		}
+		s.Accounts.Review = func(repo forge.Repo, d *forge.PullDetail, drafts []forge.Draft) error {
+			ctx, cancel := within()
+			defer cancel()
+			return forge.SendReview(ctx, nil, repo, token(repo.Host), d, drafts)
 		}
 		s.Accounts.SetDraft = func(repo forge.Repo, d *forge.PullDetail, draft bool) error {
 			ctx, cancel := within()

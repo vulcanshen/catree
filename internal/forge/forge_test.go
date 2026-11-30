@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -99,6 +100,35 @@ func TestAvatars(t *testing.T) {
 			w.Write([]byte(`{"avatar_url": "https://gitlab.com/uploads/grace.png"}`))
 		case at == "gitlab.com/uploads/grace.png":
 			w.Write([]byte("picture of grace"))
+		case strings.HasPrefix(at, "git.example.com/api/v4/avatar?email=locked"):
+			w.Write([]byte(`{"avatar_url": "https://git.example.com/uploads/locked.png"}`))
+		case at == "git.example.com/uploads/locked.png":
+			w.WriteHeader(http.StatusUnauthorized) // for those signed in on its pages alone
+		case strings.HasPrefix(at, "git.example.com/api/v4/avatar?email=refused"):
+			w.WriteHeader(http.StatusForbidden) // what lets the user in may not ask this
+		case strings.HasPrefix(at, "git.example.com/api/v4/avatar?email="):
+			// The host of one's own knows nobody by an address shown to all.
+			w.Write([]byte(`{"avatar_url": null}`))
+		case at == "git.example.com/api/graphql":
+			body, _ := io.ReadAll(r.Body)
+			if r.Method != http.MethodPost || r.Header.Get("Authorization") != "Bearer inside" || !strings.Contains(string(body), `"path":"group/engine"`) {
+				t.Errorf("asked the graph %s as %q: %s", r.Method, r.Header.Get("Authorization"), body)
+			}
+			switch {
+			case strings.Contains(string(body), `"ref":"c0ffee"`):
+				w.Write([]byte(`{"data": {"project": {"repository": {"commit": {"author": {"avatarUrl": "/uploads/-/system/user/avatar/7/hopper.png"}}}}}}`))
+			case strings.Contains(string(body), `"ref":"fresh"`):
+				w.Write([]byte(`{"data": {"project": {"repository": {"commit": null}}}}`)) // not pushed
+			default:
+				w.Write([]byte(`{"data": {"project": {"repository": {"commit": {"author": null}}}}}`))
+			}
+		case at == "git.example.com/uploads/-/system/user/avatar/7/hopper.png", at == "git.example.com/uploads/me.png":
+			if r.Header.Get("Authorization") != "Bearer inside" {
+				t.Errorf("the host's own picture asked as %q", r.Header.Get("Authorization"))
+			}
+			w.Write([]byte("picture at " + r.URL.Path))
+		case at == "git.example.com/api/v4/user":
+			w.Write([]byte(`{"email": "me@example.com", "commit_email": "Me@Work.example.com", "avatar_url": "https://git.example.com/uploads/me.png"}`))
 		case strings.HasPrefix(at, "gitlab.com/api/v4/avatar?email=nobody"):
 			w.Write([]byte(`{"avatar_url": "https://secure.gravatar.com/avatar/abc?s=96&d=identicon"}`))
 		case strings.HasPrefix(at, "www.gravatar.com/avatar/") && strings.HasSuffix(at, "?d=404&s=96"):
@@ -116,8 +146,10 @@ func TestAvatars(t *testing.T) {
 	a := &Avatars{
 		Dir:    t.TempDir(),
 		Client: &http.Client{Transport: elsewhere{to}},
-		Token:  func(host string) string { return map[string]string{"github.com": "secret"}[host] },
-		Now:    func() time.Time { return now },
+		Token: func(host string) string {
+			return map[string]string{"github.com": "secret", "git.example.com": "inside"}[host]
+		},
+		Now: func() time.Time { return now },
 	}
 	hub := Repo{GitHub, "github.com", "ada", "engine"}
 	lab := Repo{GitLab, "gitlab.com", "group", "engine"}
@@ -161,6 +193,36 @@ func TestAvatars(t *testing.T) {
 	// GitLab is asked by the address; what it has from Gravatar is none.
 	want(lab, "grace@example.com", "", "picture of grace")
 	want(lab, "nobody@example.com", "", "")
+
+	// A host of one's own knows few by their address: it tells the author
+	// of a commit it has, and who is signed in by their own addresses, for
+	// the commits not pushed yet. Others it does not know have none.
+	own := Repo{GitLab, "git.example.com", "group", "engine"}
+	want(own, "hopper@example.com", "c0ffee", "picture at /uploads/-/system/user/avatar/7/hopper.png")
+	want(own, "me@work.example.com", "fresh", "picture at /uploads/me.png")
+	want(own, "stranger@example.com", "beef", "")
+	// One way refused, the next is tried; refused and nothing found is
+	// not the lack of a picture.
+	want(own, "refused@example.com", "c0ffee", "picture at /uploads/-/system/user/avatar/7/hopper.png")
+	if _, err := a.Lookup(ctx, own, "refused-too@example.com", "beef"); err == nil || errors.Is(err, ErrNoAvatar) {
+		t.Errorf("refused, and nothing found: %v", err)
+	}
+	// A picture the host keeps for its pages alone is none, and is not
+	// asked for again.
+	want(own, "locked@example.com", "", "")
+	n = len(asked)
+	want(own, "locked@example.com", "", "")
+	if len(asked) != n {
+		t.Error("a picture refused was asked for again")
+	}
+	// The lack of a picture is of the host asked: another may have one.
+	want(lab, "nobody@example.com", "", "")
+	want(hub, "ghost@example.com", "beef", "")
+	n = len(asked)
+	want(own, "ghost@example.com", "c0ffee", "picture at /uploads/-/system/user/avatar/7/hopper.png")
+	if len(asked) == n {
+		t.Error("none on one host was believed of another")
+	}
 
 	// Gravatar is asked last, when it may be, and gets a hash.
 	a.Gravatar, a.Dir = true, t.TempDir()
@@ -233,11 +295,11 @@ func TestPulls(t *testing.T) {
 	client := &http.Client{Transport: elsewhere{to}}
 	hub := Repo{GitHub, "github.com", "ada", "engine"}
 	lab := Repo{GitLab, "gitlab.com", "group/sub", "engine"}
-	got, err := Pulls(context.Background(), client, hub, "")
+	got, err := Pulls(context.Background(), client, hub, "", nil)
 	if want := (Pull{12, "Add the parser", "grace", "feature", "main", "https://github.com/ada/engine/pull/12", true, false, "https://avatars.githubusercontent.com/u/7?v=4"}); err != nil || len(got) != 2 || got[0] != want || !got[1].Fork {
 		t.Errorf("GitHub: %+v, %v", got, err)
 	}
-	got, err = Pulls(context.Background(), client, lab, "")
+	got, err = Pulls(context.Background(), client, lab, "", nil)
 	if want := (Pull{7, "Fix it", "ada", "hotfix", "main", "https://gitlab.com/group/sub/engine/-/merge_requests/7", false, false, ""}); err != nil || len(got) != 2 || got[0] != want || !got[1].Fork {
 		t.Errorf("GitLab: %+v, %v", got, err)
 	}

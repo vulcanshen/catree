@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
 
 	"github.com/vulcanshen/catree/internal/forge"
@@ -36,6 +37,227 @@ type viewing struct {
 	said    string // why the host refused to
 	// Making it a draft, or ready.
 	changing bool
+	// What shows under it: the files it changes, or what was written on
+	// it, which is read apart; what the user is writing there, what of
+	// forge.Say* is being sent, and why the host would not take it.
+	tab     int
+	talk    []forge.Comment
+	talkOf  bool
+	talkErr string
+	saying  *writer
+	reading bool // it shows as it will read, where it is written
+	sending string
+	sayErr  string
+	// What was written on the lines of what it changes; where the user
+	// writes on one, nil for nowhere, what they write, and how it goes.
+	lines    []forge.LineComment
+	at       *lineAt
+	lineIn   *writer
+	lineRead bool
+	lineBusy bool
+	lineErr  string
+	// unfolded are the settled talks shown in full, and settling the one
+	// being said settled, or not after all.
+	unfolded map[string]bool
+	settling string
+	// applyAt is the suggestion asked about, as lineSaid names it, and
+	// applying while the host makes it; reopen is the file to show again
+	// once the request is read anew, as the commit made leaves it.
+	applyAt  string
+	applying bool
+	reopen   string
+	// taken are the lines of a file of the request taken by their numbers,
+	// to be written on together.
+	taken   *editor.DiffLineRange
+	takenIn string
+	// drafts are what was written on the lines of the request and kept to
+	// be sent together; submitting while they are.
+	drafts     []lineDraft
+	submitting bool
+	// A model reading it against the rules of the repository, and the way
+	// to stop it; how that went, and that it read a part only.
+	aiReading bool
+	aiStop    func()
+	aiSaid    string
+	aiErr     string
+	aiCut     bool
+}
+
+// The tabs under a request.
+const (
+	tabFiles = iota
+	tabTalk
+)
+
+// loadTalk reads what was written on the request shown.
+func (a *App) loadTalk(v *viewing) {
+	a.loadLines(v)
+	acc := a.Accounts
+	if acc == nil || acc.Comments == nil {
+		return
+	}
+	repo, number := a.forge, v.pull.Number
+	a.Go(func() {
+		talk, err := acc.Comments(repo, number)
+		a.Post(func() {
+			if a.viewing != v {
+				return
+			}
+			v.talkOf, v.talkErr = true, ""
+			if err != nil {
+				if v.talk == nil {
+					v.talkErr = a.forgeError(err)
+				}
+				return
+			}
+			v.talk = talk
+		})
+	})
+}
+
+// say sends what the user wrote on the request shown: a comment, or a
+// review that approves it or asks for changes. Then what is there now is
+// read again, and who approved.
+func (a *App) say(v *viewing, what string) {
+	acc := a.Accounts
+	body := strings.TrimSpace(v.saying.text())
+	// An approval, given or taken back, is said beside Merge, away from
+	// what is being written: it sends none of it, and leaves it there.
+	verdict := what == forge.SayApprove || what == forge.SayWithdraw
+	if verdict {
+		body = ""
+	}
+	if acc == nil || acc.Say == nil || v.sending != "" || body == "" && !verdict {
+		return
+	}
+	v.sending, v.sayErr, v.said = what, "", ""
+	repo, number := a.forge, v.pull.Number
+	a.Go(func() {
+		err := acc.Say(repo, number, what, body)
+		var talk []forge.Comment
+		var terr error
+		if err == nil && acc.Comments != nil {
+			talk, terr = acc.Comments(repo, number)
+		}
+		a.Post(func() {
+			v.sending = ""
+			if err != nil && verdict {
+				v.said = a.forgeError(err) // where it was asked
+				return
+			}
+			if err != nil {
+				v.sayErr = a.forgeError(err)
+				return
+			}
+			if !verdict {
+				v.saying.set("")
+				v.reading = false
+			}
+			if terr == nil && talk != nil {
+				v.talk, v.talkOf = talk, true
+			}
+			if a.viewing == v && what != forge.SayComment {
+				a.refreshPull() // who approved it shows over the files too
+			}
+		})
+	})
+}
+
+// noReview is why the account cannot review a request: a review is of
+// what somebody else wrote, once they say it is ready.
+func (a *App) noReview(v *viewing) string {
+	return either(why(a.mine(v.detail.Author), locales.OffOwn(a.pullKind())), why(v.detail.Draft, locales.OffDraft(a.pullKind())))
+}
+
+// talkView is what was written on a request, and where the user writes.
+func (a *App) talkView(c *ui.Context, v *viewing) {
+	t := c.Theme()
+	ui.Scroll(c.Key("talk")).Grow(1).Basis(0).FillWidth().Children(func() {
+		ui.Column(c).Padding(10, 12).Gap(12).FillWidth().Children(func() {
+			switch {
+			case !v.talkOf:
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+					turning(c, t.TextMuted)
+					ui.Text(c, locales.ReviewLoading()).TextColor(t.TextMuted)
+				})
+			case v.talkErr != "":
+				ui.Text(c, v.talkErr).TextColor(t.Danger).Selectable()
+			case len(v.talk) == 0 && v.detail.Body == "":
+				ui.Text(c, locales.ReviewNoTalk()).TextColor(t.TextMuted)
+			}
+			// What its author wrote of it comes first, as on the host.
+			said := v.talk
+			if d := v.detail; d.Body != "" {
+				said = append([]forge.Comment{{Author: d.Author, Avatar: d.Avatar, Body: d.Body}}, said...)
+			}
+			for i, m := range said {
+				cc := c.Key("said " + strconv.Itoa(i))
+				ui.Column(cc).Gap(4).FillWidth().Children(func() {
+					ui.Row(cc).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
+						a.face(cc, m.Author, a.accountKey(m.Author), a.pictureOf(forge.Pull{Author: m.Author, Avatar: m.Avatar}), fs(18))
+						ui.Text(cc, m.Author).Bold().Shrink(1).SingleLine()
+						switch m.State {
+						case forge.ReviewApproved:
+							chip(cc, locales.ReviewSaidApproved(), t.Success)
+						case forge.ReviewChanges:
+							chip(cc, locales.ReviewSaidChanges(), t.Danger)
+						}
+						ui.Spacer(cc)
+						if !m.When.IsZero() {
+							ui.Text(cc, m.When.Local().Format("2006-01-02 15:04")).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0)
+						}
+					})
+					if m.Body != "" {
+						a.prose(cc, m.Body)
+					}
+				})
+			}
+			a.outdatedTalk(c, v)
+		})
+	})
+	if a.Accounts.Say == nil || v.detail.State != "open" {
+		return
+	}
+	ui.Divider(c)
+	ui.Column(c).Padding(2, 12, 12, 12).Gap(6).FillWidth().Children(func() {
+		busy := v.sending != ""
+		if v.saying == nil {
+			v.saying = newWriter("")
+		}
+		// Made higher by the bar over it: it grows up, into the talk.
+		high := a.grip(c, "saying-grip", &a.sayHigh, fs(64), -1)
+		a.writerView(c, "saying", v.saying, locales.ReviewSay(), busy, high, &v.reading)
+		if v.sayErr != "" {
+			ui.Text(c, v.sayErr).FontSize(fs(12)).TextColor(t.Danger).Selectable()
+		}
+		empty := strings.TrimSpace(v.saying.text()) == ""
+		ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).FillWidth().Children(func() {
+			button := func(what, name, doing string, primary bool, off string) {
+				if v.sending == what {
+					busyButton(c, "saying-"+what, doing)
+					return
+				}
+				make := ui.Button
+				if primary {
+					make = ui.PrimaryButton
+				}
+				if unless(c, make(c, name), either(why(busy, locales.OffBusy()), off)).Clicked() {
+					a.later(func() { a.say(v, what) })
+				}
+			}
+			defer func() {
+				ui.Spacer(c)
+				readButton(c, v.saying, &v.reading)
+			}()
+			nothing := why(empty, locales.OffEmpty())
+			button(forge.SayComment, locales.ReviewComment(), locales.ReviewSending(), true, nothing)
+			// Asking for changes says which: it is beside what is written.
+			// The approval is beside Merge.
+			if a.forge.Kind != forge.GitLab {
+				button(forge.SayChanges, locales.ReviewAskChanges(), locales.ReviewSending(), false, either(a.noReview(v), nothing))
+			}
+		})
+	})
 }
 
 // showPull shows a request in the right panel: asked of the host, and of
@@ -45,8 +267,15 @@ func (a *App) showPull(p *forge.Pull) {
 	if acc == nil || acc.Detail == nil {
 		return
 	}
-	v := &viewing{pull: *p, row: -1}
+	v := &viewing{pull: *p, row: -1, saying: newWriter("")}
+	if was := a.viewing; was != nil && was.pull.Number == p.Number {
+		// The same one, read anew: where the user was, and what they
+		// were writing, stay.
+		v.tab, v.saying, v.talk, v.talkOf = was.tab, was.saying, was.talk, was.talkOf
+		v.lines, v.at, v.lineIn = was.lines, was.at, was.lineIn
+	}
 	a.viewing = v
+	a.loadTalk(v)
 	repo, number := a.forge, p.Number
 	a.Go(func() {
 		d, err := acc.Detail(repo, number)
@@ -76,6 +305,11 @@ func (a *App) showPull(p *forge.Pull) {
 				return
 			}
 			v.base, v.files = base, files
+			for _, fc := range files {
+				if fc.Path == v.reopen {
+					a.openPullFile(v, fc)
+				}
+			}
 		})
 	})
 }
@@ -89,6 +323,7 @@ func (a *App) refreshPull() {
 		return
 	}
 	repo, number := a.forge, v.pull.Number
+	a.loadTalk(v)
 	a.Go(func() {
 		d, err := acc.Detail(repo, number)
 		a.Post(func() {
@@ -136,6 +371,7 @@ func (a *App) openPullFile(v *viewing, fc git.FileChange) {
 		}
 		return before, after, binBefore || binAfter, err
 	})
+	a.openPull = v.pull.Number // what was written on its lines shows under them
 }
 
 // chip is a word on a color: the state of something.
@@ -179,7 +415,18 @@ func (a *App) pullView(c *ui.Context) {
 			ui.Text(c, p.Title).FontSize(fs(15)).Bold().Selectable()
 			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 				a.face(c, p.Author, a.accountKey(p.Author), a.pictureOf(p), fs(20))
-				ui.Text(c, locales.ReviewWants(p.Author, p.Branch, p.Base)).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).MaxLines(2)
+				ui.Text(c, p.Author).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).SingleLine()
+			})
+			// From which branch into which: a label each, as branches have
+			// in the graph, so that they are not read as what is written.
+			ui.Row(c).Gap(6).AlignItems(ui.Center).FillWidth().Wrap().Label(p.Branch + " → " + p.Base).Children(func() {
+				for i, name := range []string{p.Branch, p.Base} {
+					if i > 0 {
+						ui.Text(c, "→").TextColor(t.TextMuted).Shrink(0)
+					}
+					ui.Text(c.Key(i), name).Font(mono()).FontSize(fs(11)).Padding(2, 7).Radius(4).Shrink(1).SingleLine().
+						Background(theme.Mix(t.Background, t.Accent, 0.22))
+				}
 			})
 			if v.err != "" {
 				ui.Text(c, v.err).TextColor(t.Danger).Selectable()
@@ -187,26 +434,44 @@ func (a *App) pullView(c *ui.Context) {
 			if d == nil {
 				if v.err == "" {
 					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-						ui.Spinner(c).FontSize(fs(13))
+						turning(c, t.TextMuted)
 						ui.Text(c, locales.ReviewLoading()).TextColor(t.TextMuted)
 					})
 				}
 				return
 			}
-			if d.Body != "" {
+			// With what was written on it showing, what its author wrote
+			// is the first of it, below, and the room is left to the talk.
+			talking := v.tab == tabTalk && a.Accounts.Comments != nil
+			if d.Body != "" && !talking {
+				ui.Divider(c) // under what the request is, over what was written of it
 				ui.Scroll(c).MaxHeight(fs(200)).FillWidth().Children(func() {
 					a.prose(c, d.Body)
 				})
 			}
 			a.pullActions(c, v)
-			a.pullChecks(c, d)
+			if !talking {
+				a.pullChecks(c, d)
+			}
 		})
 		ui.Divider(c)
+		if d != nil && a.Accounts.Comments != nil {
+			// What it changes, or what was written on it.
+			talk := locales.ReviewTabTalk()
+			if n := len(v.talk); n > 0 {
+				talk = locales.ReviewTabTalkOf(strconv.Itoa(n))
+			}
+			ui.Row(c).Padding(8, 12, 0, 12).FillWidth().Children(func() {
+				ui.Segmented(c, &v.tab, locales.ReviewTabFiles(), talk).Label(locales.ReviewTabs())
+			})
+		}
 		switch {
 		case d == nil:
+		case v.tab == tabTalk && a.Accounts.Comments != nil:
+			a.talkView(c, v)
 		case !v.filesOf:
 			ui.Row(c).Gap(8).Padding(12).AlignItems(ui.Center).Children(func() {
-				ui.Spinner(c).FontSize(fs(13))
+				turning(c, t.TextMuted)
 				ui.Text(c, locales.ReviewLoadingFiles()).TextColor(t.TextMuted)
 			})
 		case v.noFiles != "":
@@ -219,7 +484,11 @@ func (a *App) pullView(c *ui.Context) {
 				ui.List(c.Key("pull-files"), &v.list, len(v.files)).Fill().Padding(0, listInset).Label(locales.DetailFilesLabel()).
 					Rows(func(row ui.ListRow) {
 						fc := v.files[row.Index]
-						if a.fileLine(row, fc.Status, fc.Path, nil).RowClicked() {
+						said := func() {
+							a.linesMark(row.Context, v.linesOn(fc.Path))
+							a.keptMark(row.Context, v.keptOn(fc.Path))
+						}
+						if a.fileLine(row, fc.Status, fc.Path, said).RowClicked() {
 							a.openPullFile(v, fc)
 						}
 					})
@@ -258,12 +527,22 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 	if v.said != "" {
 		ui.Text(c, v.said).FontSize(fs(12)).TextColor(t.Danger).Selectable()
 	}
-	ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).FillWidth().Children(func() {
+	a.reviewFromAINotes(c, v)
+	// Two to a line, each as wide as the other: a button whose words
+	// change, as the approval given and taken back, moves none of them.
+	ui.Grid(c).Columns(2).Gap(8).FillWidth().Children(func() {
 		if open && a.Accounts.Merge != nil && v.merging {
 			busyButton(c, "merging", locales.ReviewMerging())
 		} else if open && a.Accounts.Merge != nil {
-			merge := ui.PrimaryButton(c, locales.ReviewMerge()).Disabled(v.merging || d.Merge == forge.MergeConflict || d.Draft || d.Denied)
-			merge.PopoverMenuButton(func(m *ui.Menu) {
+			merge := unless(c, ui.PrimaryButton(c, locales.ReviewMerge()), either(
+				why(d.Draft, locales.ReviewStillDraft(a.pullKind())), why(d.Denied, locales.ReviewNoRight()),
+				why(d.Merge == forge.MergeConflict, locales.ReviewConflicts(d.Base))))
+			// Off, it opens no menu of the ways to.
+			ways := merge.PopoverMenuButton
+			if merge.off {
+				ways = func(func(*ui.Menu), ...ui.PopoverMenuButtonOptions) ui.Element { return merge.Element }
+			}
+			ways(func(m *ui.Menu) {
 				ways := []struct{ how, name string }{
 					{forge.ByMerge, locales.ReviewByMerge()}, {forge.BySquash, locales.ReviewBySquash()}, {forge.ByRebase, locales.ReviewByRebase()},
 				}
@@ -277,6 +556,35 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 				}
 			})
 		}
+		// What was written on its lines and kept is sent from here, at
+		// once: it is of the request, whichever file shows.
+		if n := len(v.drafts); n > 0 && open && a.Accounts.Review != nil {
+			if v.submitting {
+				busyButton(c, "submitting", locales.ReviewSubmitting())
+			} else if ui.PrimaryButton(c, locales.ReviewSubmit(strconv.Itoa(n))).Clicked() {
+				a.later(func() { a.submitReview(v) })
+			}
+		}
+		if open && a.Accounts.Review != nil {
+			a.reviewFromAIButton(c, v)
+		}
+		// What the account thinks of it is said beside what is done with
+		// it, from its files as from what was written on it; given once,
+		// it is taken back from where it was given.
+		if open && a.Accounts.Say != nil {
+			given := slices.ContainsFunc(d.Reviews, func(r forge.Review) bool {
+				return r.State == forge.ReviewApproved && a.mine(r.User)
+			})
+			what, name, off := forge.SayApprove, locales.ReviewApprove(), a.noReview(v)
+			if given {
+				what, name, off = forge.SayWithdraw, locales.ReviewWithdraw(), ""
+			}
+			if v.sending == what {
+				busyButton(c, "saying-"+what, locales.ReviewSending())
+			} else if unless(c, ui.Button(c, name), either(why(v.sending != "", locales.OffBusy()), off)).Clicked() {
+				a.later(func() { a.say(v, what) })
+			}
+		}
 		// A draft is made ready, and back, by who may merge it or wrote it.
 		if open && a.Accounts.SetDraft != nil && (!d.Denied || a.mine(d.Author)) {
 			name := locales.ReviewMakeDraft()
@@ -285,13 +593,13 @@ func (a *App) pullActions(c *ui.Context, v *viewing) {
 			}
 			if v.changing {
 				busyButton(c, "changing", locales.ReviewChanging())
-			} else if ui.Button(c, name).Disabled(v.merging).Clicked() {
+			} else if unless(c, ui.Button(c, name), why(v.merging, locales.OffBusy())).Clicked() {
 				a.later(func() { a.setDraft(v, !d.Draft) })
 			}
 		}
 		if ref := a.pullRef(&v.pull); ref != nil && !ref.Head && !v.pull.Fork {
 			name := ref.Name
-			if ui.Button(c, locales.ReviewCheckout()).Tooltip(locales.MenuCheckout(name)).Disabled(a.busy).Clicked() {
+			if unlessTip(c, ui.Button(c, locales.ReviewCheckout()), locales.MenuCheckout(name), why(a.busy, locales.OffBusy())).Clicked() {
 				if ref.Kind == git.Remote {
 					a.later(func() { a.checkoutRemote(name) })
 				} else {
@@ -312,6 +620,8 @@ func (a *App) pullChecks(c *ui.Context, d *forge.PullDetail) {
 	if len(d.Checks) == 0 && len(d.Reviews) == 0 {
 		return
 	}
+	// Named, so that the list is not taken for more of what is written.
+	ui.Text(c, locales.ReviewChecks()).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
 	ui.Scroll(c).MaxHeight(fs(132)).FillWidth().Children(func() {
 		ui.Column(c).Gap(1).FillWidth().Children(func() {
 			for _, r := range d.Reviews {
@@ -461,38 +771,67 @@ func brokenLines(text string) string {
 	return strings.Join(lines, "\n")
 }
 
+// turning is the icon of Fetch going round, the way its arrows point: what
+// the app shows wherever something is under way.
+func turning(c *ui.Context, color ui.Color) {
+	e := ui.Icon(c, iconFetch).FontSize(fs(14)).TextColor(color)
+	e.Rotate(-e.Loop("turn", time.Second, ui.Linear) * 360)
+}
+
 // busyButton stands for a button while what it started is under way: it
 // turns as the icon of Fetch does, and says what is being done.
 func busyButton(c *ui.Context, key, doing string) {
 	ui.PrimaryButton(c.Key(key), "").Label(doing).Disabled(true).Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			e := ui.Icon(c, iconFetch).FontSize(fs(14)).TextColor(c.Theme().AccentText)
-			e.Rotate(-e.Loop("turn", time.Second, ui.Linear) * 360) // the way its arrows point
+			turning(c, c.Theme().AccentText)
 			ui.Text(c, doing).SingleLine()
+		})
+	})
+}
+
+// waiting fills a view with what is being read, and the icon that turns.
+func waiting(c *ui.Context, text string) {
+	t := c.Theme()
+	ui.Column(c).Fill().Center().Padding(24).Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			turning(c, t.TextMuted)
+			ui.Text(c, text).TextColor(t.TextMuted)
 		})
 	})
 }
 
 // A drafting is the dialog that opens a request for a branch.
 type drafting struct {
-	open   bool
-	branch string
-	title  string
-	body   string
-	base   string
-	bases  []string
-	draft  bool
-	push   bool // the host has not the branch yet: it is pushed first
-	busy   bool
-	pushed bool // while busy: the branch is there, the request is asked for
-	err    string
+	open    bool
+	branch  string
+	title   string
+	body    *writer
+	reading bool // the body shows as it will read, where it is written
+	base    string
+	bases   []string
+	draft   bool
+	push    bool // the host has not the branch yet: it is pushed first
+	busy    bool
+	pushed  bool // while busy: the branch is there, the request is asked for
+	err     string
+	// A model writing its title and its description: while it does, the
+	// way to stop it; what was written before, and whether that can be
+	// put back; why it did not come; and that it is of a part of what
+	// the branch changes.
+	aiWriting  bool
+	aiStop     func()
+	wasTitle   string
+	wasBody    string
+	canPutBack bool
+	aiErr      string
+	aiCut      bool
 }
 
 // askPull opens the dialog for a branch: named after its last commit,
 // into the branch the others start from. A branch the host has not yet
 // is pushed when the request is opened.
 func (a *App) askPull(branch string, unpushed bool) {
-	d := drafting{open: true, branch: branch, title: branch, push: unpushed, bases: a.pullBases(branch)}
+	d := drafting{open: true, branch: branch, title: branch, push: unpushed, bases: a.pullBases(branch), body: newWriter("")}
 	// Its last commit: as the repository has it, or else the remote.
 	found := false
 	for _, ref := range a.refs {
@@ -529,7 +868,7 @@ func (a *App) submitPull() {
 	}
 	d.busy, d.pushed, d.err = true, !d.push, ""
 	repo := a.forge
-	n := forge.NewPull{Title: strings.TrimSpace(d.title), Body: strings.TrimSpace(d.body), Branch: d.branch, Base: d.base, Draft: d.draft}
+	n := forge.NewPull{Title: strings.TrimSpace(d.title), Body: strings.TrimSpace(d.body.text()), Branch: d.branch, Base: d.base, Draft: d.draft}
 	push := d.push
 	a.Go(func() {
 		if push {
@@ -579,8 +918,20 @@ func (a *App) draftView(c *ui.Context) {
 				ui.TextInput(c, &d.title).Label(locales.DraftName()).AutoFocus().Disabled(d.busy).FillWidth()
 			})
 			setting(c, locales.DraftBody(), func() {
-				ui.TextArea(c, &d.body).Label(locales.DraftBody()).Placeholder(locales.DraftBodyHint()).Disabled(d.busy).Height(fs(150)).FillWidth()
-				ui.Checkbox(c, &d.draft, locales.DraftAsDraft()).Disabled(d.busy)
+				// Made higher by the bar under it: the dialog grows with it.
+				high := a.bodyHigh
+				if high == 0 {
+					high = fs(150)
+				}
+				a.writerView(c, "body", d.body, locales.DraftBodyHint(), d.busy, high, &d.reading)
+				a.grip(c, "body-grip", &a.bodyHigh, fs(150), 1)
+				ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+					ui.Checkbox(c, &d.draft, locales.DraftAsDraft()).Disabled(d.busy)
+					ui.Spacer(c)
+					a.pullFromAI(c)
+					readButton(c, d.body, &d.reading)
+				})
+				a.pullFromAINotes(c)
 			})
 			if d.push {
 				ui.Text(c, locales.DraftPush(d.branch, kind)).FontSize(fs(12)).TextColor(t.TextMuted)
@@ -596,7 +947,7 @@ func (a *App) draftView(c *ui.Context) {
 					busyButton(c, "opening", locales.Pushing())
 				} else if d.busy {
 					busyButton(c, "opening", locales.DraftOpening(kind))
-				} else if ui.PrimaryButton(c, locales.DraftOpen(kind)).Disabled(strings.TrimSpace(d.title) == "" || d.base == "").Clicked() {
+				} else if unless(c, ui.PrimaryButton(c, locales.DraftOpen(kind)), either(why(d.aiWriting, locales.OffBusy()), either(why(strings.TrimSpace(d.title) == "", locales.OffNoTitle()), why(d.base == "", locales.OffNoBase())))).Clicked() {
 					a.later(a.submitPull)
 				}
 			})

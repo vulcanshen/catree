@@ -6,13 +6,16 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -29,7 +32,24 @@ type cloning struct {
 	err     string
 	signIn  bool // the host wants the user signed in: the way there shows
 	cancel  context.CancelFunc
+	// The repositories of the accounts signed in, by host as they are
+	// read, to pick the address from; how many hosts are still asked;
+	// and what is typed to find one among them.
+	hosted  map[string][]forge.Listed
+	hosts   []string
+	reading int
+	find    string
 }
+
+// A hosted is a repository of an account, and the host it is on.
+type hosted struct {
+	host string
+	forge.Listed
+}
+
+// How many repositories of the accounts show at once: more are found by
+// typing some of their name.
+const hostedShown = 60
 
 // creds are what lets git in at the hosts the user is signed in on, over
 // http and https: the app's own sign-ins, so that nothing else has to be
@@ -68,6 +88,145 @@ func (s *Shell) AskClone() {
 		parent, _ = os.UserHomeDir()
 	}
 	s.cloning = cloning{open: true, parent: parent}
+	s.loadHosted()
+}
+
+// loadHosted asks the hosts the user is signed in on for the repositories
+// of their accounts, a host after another: they show as they come.
+func (s *Shell) loadHosted() {
+	list := s.Accounts.Repos
+	if list == nil {
+		return
+	}
+	hosts := []string{"github.com", "gitlab.com"}
+	for _, host := range slices.Sorted(maps.Keys(s.Settings.Hosts)) {
+		if !slices.Contains(hosts, host) {
+			hosts = append(hosts, host)
+		}
+	}
+	kinds := map[string]forge.Kind{}
+	for _, host := range hosts {
+		kind := forge.Kind(s.Settings.Hosts[host])
+		if kind == "" {
+			kind = forge.GitHub
+			if strings.Contains(host, "gitlab") {
+				kind = forge.GitLab
+			}
+		}
+		kinds[host] = kind
+	}
+	d := &s.cloning
+	d.hosted, d.hosts, d.reading = map[string][]forge.Listed{}, hosts, len(hosts)
+	// The dialog asked for may be closed, and another opened, before a
+	// host answers: its answer is for the one that asked.
+	of := d.hosted
+	s.Go(func() {
+		for _, host := range hosts {
+			show := func(repos []forge.Listed) {
+				s.Post(func() {
+					if d := &s.cloning; d.hosted != nil && sameMap(d.hosted, of) {
+						d.hosted[host] = repos
+					}
+				})
+			}
+			repos, err := list(kinds[host], host, show)
+			s.Post(func() {
+				d := &s.cloning
+				if d.hosted == nil || !sameMap(d.hosted, of) {
+					return
+				}
+				d.reading--
+				if err == nil {
+					d.hosted[host] = repos
+				}
+			})
+		}
+	})
+}
+
+// sameMap reports whether two maps are the one map.
+func sameMap(a, b map[string][]forge.Listed) bool {
+	return reflect.ValueOf(a).Pointer() == reflect.ValueOf(b).Pointer()
+}
+
+// hostedFound are the repositories of the accounts that have what is
+// typed, in their name or in what is said of them: all, with nothing
+// typed.
+func (d *cloning) hostedFound() []hosted {
+	words := strings.ToLower(strings.TrimSpace(d.find))
+	var found []hosted
+	for _, host := range d.hosts {
+		for _, r := range d.hosted[host] {
+			if words == "" || has(words, r.Path, r.About) {
+				found = append(found, hosted{host, r})
+			}
+		}
+	}
+	return found
+}
+
+// hostedView is the list of them in the dialog: a click takes the address
+// of one.
+func (s *Shell) hostedView(c *ui.Context) {
+	d := &s.cloning
+	t := c.Theme()
+	any := false
+	for _, repos := range d.hosted {
+		any = any || len(repos) > 0
+	}
+	if !any && d.reading == 0 {
+		return // nobody signed in, or nothing theirs: the address is typed
+	}
+	setting(c, locales.CloneYours(), func() {
+		if !any {
+			ui.Row(c).Gap(8).MinHeight(fs(28)).AlignItems(ui.Center).Children(func() {
+				turning(c, t.TextMuted)
+				ui.Text(c, locales.CloneAsking()).TextColor(t.TextMuted)
+			})
+			return
+		}
+		ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+			ui.TextInput(c.Key("find-hosted"), &d.find).Label(locales.CloneFind()).Placeholder(locales.CloneFind()).
+				Disabled(d.busy).Grow(1).Shrink(1).Basis(0)
+			if d.reading > 0 {
+				turning(c, t.TextMuted) // more of them are on their way
+			}
+		})
+		repos := d.hostedFound()
+		words := strings.ToLower(strings.TrimSpace(d.find))
+		ui.Scroll(c.Key("hosted")).Height(fs(190)).FillWidth().Radius(6).Background(theme.Mix(t.Background, t.Text, 0.04)).Children(func() {
+			ui.Column(c).Padding(4).Gap(1).FillWidth().Children(func() {
+				if len(repos) == 0 {
+					ui.Text(c, locales.CloneNoneFound()).TextColor(t.TextMuted).Padding(6, 8)
+				}
+				for i, r := range repos {
+					if i == hostedShown {
+						ui.Text(c, locales.CloneMoreFound(strconv.Itoa(len(repos)-hostedShown))).FontSize(fs(11)).TextColor(t.TextMuted).Padding(6, 8)
+						break
+					}
+					line := ui.Row(c.Key(r.host+"/"+r.Path)).Gap(8).Padding(4, 8).Radius(4).AlignItems(ui.Center).FillWidth().
+						Label(r.Path).Cursor(ui.CursorPointer)
+					switch {
+					case r.Clone == strings.TrimSpace(d.address):
+						line.Background(theme.Mix(t.Background, t.Accent, 0.3))
+					case line.Hovered():
+						line.Background(theme.Mix(t.Background, t.Text, 0.1))
+					}
+					if line.Clicked() && !d.busy {
+						d.address = r.Clone
+					}
+					line.Children(func() {
+						found(c, r.Path, words, false, 0).Shrink(1).SingleLine()
+						if r.Private {
+							ui.Text(c, locales.ClonePrivate()).FontSize(fs(10)).TextColor(t.TextMuted).Shrink(0)
+						}
+						ui.Spacer(c)
+						ui.Text(c, r.host).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0)
+					})
+				}
+			})
+		})
+	})
 }
 
 // repoName is the name of the repository an address is of: what its
@@ -134,10 +293,11 @@ func (s *Shell) cloneView(c *ui.Context, themed *App) {
 				ui.TextInput(c.Key("address"), &d.address).Label(locales.CloneAddress()).Placeholder("https://github.com/owner/repository.git").
 					AutoFocus().Disabled(d.busy).FillWidth()
 			})
+			s.hostedView(c)
 			setting(c, locales.CloneInto(), func() {
 				ui.Row(c).Gap(8).FillWidth().AlignItems(ui.Center).Children(func() {
 					ui.TextInput(c.Key("parent"), &d.parent).Label(locales.CloneInto()).Disabled(d.busy).Grow(1).Shrink(1).Basis(0)
-					if ui.Button(c, locales.CloneBrowse()).Disabled(d.busy || s.PickFolder == nil).Clicked() {
+					if unless(c, ui.Button(c, locales.CloneBrowse()), either(why(d.busy, locales.OffBusy()), why(s.PickFolder == nil, locales.OffUnavailable()))).Clicked() {
 						if picked := s.PickFolder(); picked != "" {
 							d.parent = picked
 						}
@@ -178,7 +338,7 @@ func (s *Shell) cloneView(c *ui.Context, themed *App) {
 				}
 				if d.busy {
 					busyButton(c, "cloning", locales.CloneCloning())
-				} else if ui.PrimaryButton(c, locales.CloneStart()).Disabled(!ready).Clicked() {
+				} else if unless(c, ui.PrimaryButton(c, locales.CloneStart()), why(!ready, locales.OffCloneNeeds())).Clicked() {
 					s.later(s.clone)
 				}
 			})

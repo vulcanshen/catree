@@ -70,7 +70,7 @@ func (a *App) pictureBy(email string, ask func(repo forge.Repo, key string, anyw
 		return bmp
 	}
 	p.asked[key] = true
-	repo, anywhere := a.forge, mode == settings.AvatarsAnywhere
+	repo, anywhere := a.forge, mode != settings.AvatarsHost
 	a.Go(func() {
 		data, err := ask(repo, key, anywhere)
 		if err != nil {

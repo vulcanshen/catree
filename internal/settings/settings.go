@@ -55,8 +55,8 @@ type Settings struct {
 	// arguments: the user's login shell when empty.
 	TerminalShell string `json:"terminalShell,omitempty"`
 	// Avatars is who is asked for the pictures of the authors of
-	// commits: the host of the repository when empty, Gravatar too for
-	// AvatarsAnywhere, nobody for AvatarsOff.
+	// commits: the host of the repository, then Gravatar, when empty; the
+	// host alone for AvatarsHost, nobody for AvatarsOff.
 	Avatars string `json:"avatars,omitempty"`
 	// Hosts are the hosts of one's own the user added, and of what kind
 	// each is: "github" or "gitlab". Those whose names say it need not
@@ -68,13 +68,46 @@ type Settings struct {
 	// CloneDir is the directory the last repository cloned was put in,
 	// where the next one goes unless the user says otherwise.
 	CloneDir string `json:"cloneDir,omitempty"`
+	// AIVendor is who is asked for text, one of those of the package ai,
+	// and nobody when empty; AIModel is the model of theirs, and AIBase
+	// the address of one that has none of its own, or runs here. The key
+	// is not here: it is the system's to keep.
+	AIVendor string `json:"aiVendor,omitempty"`
+	AIModel  string `json:"aiModel,omitempty"`
+	AIBase   string `json:"aiBase,omitempty"`
+	// AILanguage is the language a model is told to write in: as the
+	// commits before are written when empty, the language of the app for
+	// AILanguageApp, and otherwise the language of that tag.
+	AILanguage string `json:"aiLanguage,omitempty"`
+	// Repos are what the user set for one repository and no other, by
+	// its directory.
+	Repos map[string]Repo `json:"repos,omitempty"`
+}
+
+// AILanguageApp: a model writes in the language the app shows.
+const AILanguageApp = "app"
+
+// A Repo is what the user set for one repository. The zero value is the
+// defaults.
+type Repo struct {
+	// NoAI: no model is asked in it, whoever is chosen.
+	NoAI bool `json:"noAI,omitempty"`
+	// CommitFormat is how its commit messages are to be written, in the
+	// user's words: what a model that writes one is told to follow.
+	CommitFormat string `json:"commitFormat,omitempty"`
+	// PullTemplate is how the descriptions of its requests to merge are
+	// to be written, in the user's words.
+	PullTemplate string `json:"pullTemplate,omitempty"`
+	// ReviewRules are what its requests to merge are read against, in
+	// the user's words: without them no model reads one.
+	ReviewRules string `json:"reviewRules,omitempty"`
 }
 
 // Who is asked for the pictures of authors, beside the default: the host
-// of the repository alone.
+// of the repository, then Gravatar.
 const (
-	AvatarsAnywhere = "gravatar"
-	AvatarsOff      = "off"
+	AvatarsHost = "host"
+	AvatarsOff  = "off"
 )
 
 // FetchEvery is the time between two fetches in the background, 0 for

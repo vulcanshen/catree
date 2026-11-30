@@ -139,3 +139,18 @@ func TestFile(t *testing.T) {
 		t.Error("no error for a missing file")
 	}
 }
+
+// The remotes of a repository are told with their addresses.
+func TestRemotes(t *testing.T) {
+	s := gittest.Sample(t)
+	if got := open(t, s.Dir).Remotes(); len(got) != 0 {
+		t.Errorf("without one: %+v", got)
+	}
+	s.Git("remote", "add", "origin", "https://github.com/ada/engine.git")
+	s.Git("remote", "add", "mirror.of", "git@gitlab.com:ada/engine.git")
+	got := open(t, s.Dir).Remotes()
+	want := []git.RemoteAt{{"mirror.of", "git@gitlab.com:ada/engine.git"}, {"origin", "https://github.com/ada/engine.git"}}
+	if !slices.Equal(got, want) {
+		t.Errorf("%+v", got)
+	}
+}
