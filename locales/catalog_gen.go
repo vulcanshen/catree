@@ -4040,16 +4040,18 @@ func (msgs Messages) PullAskRebase() string {
 	return Catalog.Format(msgs.locale, "pullAskRebase", nil)
 }
 
-// ReworkBody says "The first line is the title. Leave an empty line, then write the rest."
+// ReworkBody says "Body (optional)"
 // in the language the app shows.
 //
-// Placeholder of the field where the new message of a commit is written.
+// Label and placeholder of the field for the rest of a commit's new
+// message, after its first line.
 func ReworkBody() string { return In(i18n.Locale()).ReworkBody() }
 
-// ReworkBody says "The first line is the title. Leave an empty line, then write the rest."
+// ReworkBody says "Body (optional)"
 // in the language of msgs.
 //
-// Placeholder of the field where the new message of a commit is written.
+// Label and placeholder of the field for the rest of a commit's new
+// message, after its first line.
 func (msgs Messages) ReworkBody() string {
 	return Catalog.Format(msgs.locale, "reworkBody", nil)
 }
@@ -9924,4 +9926,20 @@ func ReworkNewMessage() string { return In(i18n.Locale()).ReworkNewMessage() }
 // struck out just above.
 func (msgs Messages) ReworkNewMessage() string {
 	return Catalog.Format(msgs.locale, "reworkNewMessage", nil)
+}
+
+// ReworkFirstLine says "Title (the first line)"
+// in the language the app shows.
+//
+// Label and placeholder of the field for the first line of a commit's new
+// message.
+func ReworkFirstLine() string { return In(i18n.Locale()).ReworkFirstLine() }
+
+// ReworkFirstLine says "Title (the first line)"
+// in the language of msgs.
+//
+// Label and placeholder of the field for the first line of a commit's new
+// message.
+func (msgs Messages) ReworkFirstLine() string {
+	return Catalog.Format(msgs.locale, "reworkFirstLine", nil)
 }

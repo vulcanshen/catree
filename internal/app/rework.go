@@ -46,16 +46,6 @@ type reworkRow struct {
 	// commit when its message is first asked for.
 	body         string
 	asked, known bool
-	// whole is the message as it is written in the dialog, its first line
-	// and the rest in one.
-	whole string
-}
-
-// parted parts a message as it is written into its first line and the
-// rest.
-func parted(whole string) (subject, body string) {
-	subject, body, _ = strings.Cut(strings.TrimSpace(whole), "\n")
-	return strings.TrimSpace(subject), strings.TrimSpace(body)
 }
 
 // reworkable returns the commits from the one checked out back to hash,
@@ -188,8 +178,11 @@ func (a *App) reworkView(c *ui.Context) {
 	// of what it grew, so that its top stays and it grows downwards.
 	more := float32(0)
 	for _, row := range d.rows {
-		if row.action == git.Reword && row.known {
-			more += fs(124) // what says it is the new message, and where it is written
+		if row.action == git.Reword {
+			more += fs(58) // what says it is the new message, and its title
+			if row.known {
+				more += fs(72)
+			}
 		}
 	}
 	base := min(float32(len(d.rows))*fs(40), fs(360))
@@ -286,21 +279,16 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 			// The message it gets, whole and in one place under the one
 			// it has, which stays in the row: its first line over the
 			// rest, under the words that say what the two are.
-			// One place to write it, as a commit message is written
-			// anywhere: two would be taken for two messages.
-			if row.known {
-				if subject, body := parted(row.whole); subject != strings.TrimSpace(row.subject) || body != strings.TrimSpace(row.body) {
-					// Changed from elsewhere, or not written here yet.
-					row.whole = strings.TrimSpace(strings.TrimSpace(row.subject) + "\n\n" + strings.TrimSpace(row.body))
+			// Its title and the rest, each where it is written, together
+			// under the words that say what they take the place of.
+			ui.Column(rc.Key("rest")).Gap(4).FillWidth().Padding(2, 0, 3, 0).Children(func() {
+				ui.Text(rc, locales.ReworkNewMessage()).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
+				ui.TextInput(rc, &row.subject).Label(locales.ReworkFirstLine()).Placeholder(locales.ReworkFirstLine()).FillWidth()
+				if row.known {
+					ui.TextArea(rc.Key("body"), &row.body).Label(locales.ReworkBody()).Placeholder(locales.ReworkBody()).
+						Height(fs(66)).FillWidth()
 				}
-				ui.Column(rc.Key("rest")).Gap(4).FillWidth().Padding(2, 0, 3, 0).Children(func() {
-					ui.Text(rc, locales.ReworkNewMessage()).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
-					if ui.TextArea(rc.Key("message"), &row.whole).Label(locales.ReworkNewMessage()).Placeholder(locales.ReworkBody()).
-						Height(fs(96)).FillWidth().Changed() {
-						row.subject, row.body = parted(row.whole)
-					}
-				})
-			}
+			})
 		}
 	})
 	first.Children(func() {
