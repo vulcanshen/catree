@@ -3,9 +3,14 @@ package git
 import "strings"
 
 // Stash puts the changes not committed away, new files too, and leaves
-// the work tree as HEAD has it.
-func (r *Repo) Stash() error {
-	_, err := r.run("stash", "push", "--include-untracked", "--quiet")
+// the work tree as HEAD has it. With a name, the stash is told by it;
+// with none, by the commit it was made on, as git does.
+func (r *Repo) Stash(name string) error {
+	args := []string{"stash", "push", "--include-untracked", "--quiet"}
+	if name != "" {
+		args = append(args, "-m", name)
+	}
+	_, err := r.run(args...)
 	return err
 }
 

@@ -16,6 +16,7 @@ func TestStashAndPop(t *testing.T) {
 	s := dirty(t)
 	a, tt := open(t, s)
 	click(t, tt, locales.StashButton())
+	click(t, tt, locales.StashDo())
 	if got := s.Git("status", "--porcelain"); got != "" || a.wip || a.notice != "" {
 		t.Fatalf("after the stash: status %q, notice %q", got, a.notice)
 	}
@@ -34,6 +35,7 @@ func TestApplyAndDropAStash(t *testing.T) {
 	s := dirty(t)
 	a, tt := open(t, s)
 	click(t, tt, locales.StashButton())
+	click(t, tt, locales.StashDo())
 
 	menu(t, tt, "stash@{0}", locales.MenuStashApply())
 	if got := s.Git("status", "--porcelain"); got != dirtyStatus || s.Git("stash", "list") == "" {
@@ -58,6 +60,7 @@ func TestPopAStashThatConflicts(t *testing.T) {
 	s.Write("README.md", "# Stashed\n")
 	a, tt := open(t, s)
 	click(t, tt, locales.StashButton())
+	click(t, tt, locales.StashDo())
 	s.Commit("Say more", "README.md", "# Sample, and more\n")
 	a.Refresh()
 	tt.Frame()

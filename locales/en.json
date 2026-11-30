@@ -3053,5 +3053,29 @@
   "aiSplitStopped": "{made, plural, one {# commit was created; the next one was not, nor those after it: {reason}} other {# commits were created; the next one was not, nor those after it: {reason}}}",
   "@aiSplitStopped": {
     "description": "Notice when making the proposed commits stopped partway. {reason} is the error, already a sentence."
+  },
+  "stashTitle": "Stash the uncommitted changes",
+  "@stashTitle": {
+    "description": "Title of the dialog that stashes the uncommitted changes."
+  },
+  "stashName": "Name (optional)",
+  "@stashName": {
+    "description": "Label and placeholder of the field for the name of a stash."
+  },
+  "stashNameHint": "A name makes the stash easier to find later. Without one it is named after the commit it was made on.",
+  "@stashNameHint": {
+    "description": "Under the name field of the stash dialog."
+  },
+  "stashDo": "Stash the changes",
+  "@stashDo": {
+    "description": "Main button of the stash dialog."
+  },
+  "aiStashNameTooltip": "Suggests a name from your uncommitted changes. You can change it. The changes are sent to {name}.",
+  "@aiStashNameTooltip": {
+    "description": "Tooltip of the Suggest a name button of the stash dialog. {name} is the AI service."
+  },
+  "aiStashNameTooltipLocal": "Suggests a name from your uncommitted changes. You can change it. Nothing leaves this computer.",
+  "@aiStashNameTooltipLocal": {
+    "description": "Same as aiStashNameTooltip, when the model runs on this computer."
   }
 }
