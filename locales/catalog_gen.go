@@ -10623,3 +10623,451 @@ func BlameMovedTooltip() string { return In(i18n.Locale()).BlameMovedTooltip() }
 func (msgs Messages) BlameMovedTooltip() string {
 	return Catalog.Format(msgs.locale, "blameMovedTooltip", nil)
 }
+
+// SettingsIdentity says "Identity"
+// in the language the app shows.
+//
+// Tab of Preferences: the name and email git records on commits.
+func SettingsIdentity() string { return In(i18n.Locale()).SettingsIdentity() }
+
+// SettingsIdentity says "Identity"
+// in the language of msgs.
+//
+// Tab of Preferences: the name and email git records on commits.
+func (msgs Messages) SettingsIdentity() string {
+	return Catalog.Format(msgs.locale, "settingsIdentity", nil)
+}
+
+// IdentityLabel says "Who the commit is by"
+// in the language the app shows.
+//
+// Accessible name of the line over the Commit button that shows the name
+// and email the commit will carry.
+func IdentityLabel() string { return In(i18n.Locale()).IdentityLabel() }
+
+// IdentityLabel says "Who the commit is by"
+// in the language of msgs.
+//
+// Accessible name of the line over the Commit button that shows the name
+// and email the commit will carry.
+func (msgs Messages) IdentityLabel() string {
+	return Catalog.Format(msgs.locale, "identityLabel", nil)
+}
+
+// IdentityTooltip says "The name and email this commit will carry. Click to use another for this repository."
+// in the language the app shows.
+//
+// Tooltip of the identity line over the Commit button.
+func IdentityTooltip() string { return In(i18n.Locale()).IdentityTooltip() }
+
+// IdentityTooltip says "The name and email this commit will carry. Click to use another for this repository."
+// in the language of msgs.
+//
+// Tooltip of the identity line over the Commit button.
+func (msgs Messages) IdentityTooltip() string {
+	return Catalog.Format(msgs.locale, "identityTooltip", nil)
+}
+
+// IdentityNone says "No name and email set: git cannot commit yet. Click to set them."
+// in the language the app shows.
+//
+// Shown over the Commit button when git has no user.name and user.email.
+func IdentityNone() string { return In(i18n.Locale()).IdentityNone() }
+
+// IdentityNone says "No name and email set: git cannot commit yet. Click to set them."
+// in the language of msgs.
+//
+// Shown over the Commit button when git has no user.name and user.email.
+func (msgs Messages) IdentityNone() string {
+	return Catalog.Format(msgs.locale, "identityNone", nil)
+}
+
+// IdentityFromGlobal says "default"
+// in the language the app shows.
+//
+// Small note after the name and email over the Commit button: they come
+// from the user's global git configuration.
+func IdentityFromGlobal() string { return In(i18n.Locale()).IdentityFromGlobal() }
+
+// IdentityFromGlobal says "default"
+// in the language of msgs.
+//
+// Small note after the name and email over the Commit button: they come
+// from the user's global git configuration.
+func (msgs Messages) IdentityFromGlobal() string {
+	return Catalog.Format(msgs.locale, "identityFromGlobal", nil)
+}
+
+// IdentityFromRepo says "this repository"
+// in the language the app shows.
+//
+// Small note after the name and email over the Commit button: they are set
+// for this repository alone.
+func IdentityFromRepo() string { return In(i18n.Locale()).IdentityFromRepo() }
+
+// IdentityFromRepo says "this repository"
+// in the language of msgs.
+//
+// Small note after the name and email over the Commit button: they are set
+// for this repository alone.
+func (msgs Messages) IdentityFromRepo() string {
+	return Catalog.Format(msgs.locale, "identityFromRepo", nil)
+}
+
+// IdentityUseGlobal says "The default: {who}"
+// in the language the app shows.
+//
+// Menu item: stop using a name and email of its own for this repository.
+// {who} is the global name and email.
+func IdentityUseGlobal(who string) string { return In(i18n.Locale()).IdentityUseGlobal(who) }
+
+// IdentityUseGlobal says "The default: {who}"
+// in the language of msgs.
+//
+// Menu item: stop using a name and email of its own for this repository.
+// {who} is the global name and email.
+func (msgs Messages) IdentityUseGlobal(who string) string {
+	return Catalog.Format(msgs.locale, "identityUseGlobal", map[string]any{"who": who})
+}
+
+// IdentityUseGlobalNone says "The default (not set yet)"
+// in the language the app shows.
+//
+// Same as identityUseGlobal, when there is no global name and email.
+func IdentityUseGlobalNone() string { return In(i18n.Locale()).IdentityUseGlobalNone() }
+
+// IdentityUseGlobalNone says "The default (not set yet)"
+// in the language of msgs.
+//
+// Same as identityUseGlobal, when there is no global name and email.
+func (msgs Messages) IdentityUseGlobalNone() string {
+	return Catalog.Format(msgs.locale, "identityUseGlobalNone", nil)
+}
+
+// IdentityManage says "Manage identities…"
+// in the language the app shows.
+//
+// Menu item that opens the Identity tab of Preferences.
+func IdentityManage() string { return In(i18n.Locale()).IdentityManage() }
+
+// IdentityManage says "Manage identities…"
+// in the language of msgs.
+//
+// Menu item that opens the Identity tab of Preferences.
+func (msgs Messages) IdentityManage() string {
+	return Catalog.Format(msgs.locale, "identityManage", nil)
+}
+
+// IdentityAbout says "The name and email git records on your commits. Git keeps them, in its own configuration: Catree only reads them, and…"
+// in the language the app shows.
+//
+// At the top of the Identity tab of Preferences.
+func IdentityAbout() string { return In(i18n.Locale()).IdentityAbout() }
+
+// IdentityAbout says "The name and email git records on your commits. Git keeps them, in its own configuration: Catree only reads them, and…"
+// in the language of msgs.
+//
+// At the top of the Identity tab of Preferences.
+func (msgs Messages) IdentityAbout() string {
+	return Catalog.Format(msgs.locale, "identityAbout", nil)
+}
+
+// IdentityGlobal says "Default"
+// in the language the app shows.
+//
+// Name of a setting: the global git name and email.
+func IdentityGlobal() string { return In(i18n.Locale()).IdentityGlobal() }
+
+// IdentityGlobal says "Default"
+// in the language of msgs.
+//
+// Name of a setting: the global git name and email.
+func (msgs Messages) IdentityGlobal() string {
+	return Catalog.Format(msgs.locale, "identityGlobal", nil)
+}
+
+// IdentityGlobalNone says "Not set yet"
+// in the language the app shows.
+//
+// Shown when there is no global git name and email.
+func IdentityGlobalNone() string { return In(i18n.Locale()).IdentityGlobalNone() }
+
+// IdentityGlobalNone says "Not set yet"
+// in the language of msgs.
+//
+// Shown when there is no global git name and email.
+func (msgs Messages) IdentityGlobalNone() string {
+	return Catalog.Format(msgs.locale, "identityGlobalNone", nil)
+}
+
+// IdentityGlobalHint says "Used by every repository on this computer that does not have its own, whether you commit from Catree, a terminal or a…"
+// in the language the app shows.
+//
+// Under the default identity.
+func IdentityGlobalHint() string { return In(i18n.Locale()).IdentityGlobalHint() }
+
+// IdentityGlobalHint says "Used by every repository on this computer that does not have its own, whether you commit from Catree, a terminal or a…"
+// in the language of msgs.
+//
+// Under the default identity.
+func (msgs Messages) IdentityGlobalHint() string {
+	return Catalog.Format(msgs.locale, "identityGlobalHint", nil)
+}
+
+// IdentityKept says "Identities"
+// in the language the app shows.
+//
+// Name of a setting: the list of saved names and emails.
+func IdentityKept() string { return In(i18n.Locale()).IdentityKept() }
+
+// IdentityKept says "Identities"
+// in the language of msgs.
+//
+// Name of a setting: the list of saved names and emails.
+func (msgs Messages) IdentityKept() string {
+	return Catalog.Format(msgs.locale, "identityKept", nil)
+}
+
+// IdentityKeptNone says "None yet"
+// in the language the app shows.
+//
+// Shown when no identity is saved.
+func IdentityKeptNone() string { return In(i18n.Locale()).IdentityKeptNone() }
+
+// IdentityKeptNone says "None yet"
+// in the language of msgs.
+//
+// Shown when no identity is saved.
+func (msgs Messages) IdentityKeptNone() string {
+	return Catalog.Format(msgs.locale, "identityKeptNone", nil)
+}
+
+// IdentityIsGlobal says "Default"
+// in the language the app shows.
+//
+// Marks the saved identity that is the global one.
+func IdentityIsGlobal() string { return In(i18n.Locale()).IdentityIsGlobal() }
+
+// IdentityIsGlobal says "Default"
+// in the language of msgs.
+//
+// Marks the saved identity that is the global one.
+func (msgs Messages) IdentityIsGlobal() string {
+	return Catalog.Format(msgs.locale, "identityIsGlobal", nil)
+}
+
+// IdentityMakeGlobal says "Make default"
+// in the language the app shows.
+//
+// Button on a saved identity: write it as the global git name and email,
+// after confirming.
+func IdentityMakeGlobal() string { return In(i18n.Locale()).IdentityMakeGlobal() }
+
+// IdentityMakeGlobal says "Make default"
+// in the language of msgs.
+//
+// Button on a saved identity: write it as the global git name and email,
+// after confirming.
+func (msgs Messages) IdentityMakeGlobal() string {
+	return Catalog.Format(msgs.locale, "identityMakeGlobal", nil)
+}
+
+// IdentityMakeGlobalTooltip says "Writes this name and email to your git configuration, for every repository on this computer"
+// in the language the app shows.
+//
+// Tooltip of the Make default button.
+func IdentityMakeGlobalTooltip() string { return In(i18n.Locale()).IdentityMakeGlobalTooltip() }
+
+// IdentityMakeGlobalTooltip says "Writes this name and email to your git configuration, for every repository on this computer"
+// in the language of msgs.
+//
+// Tooltip of the Make default button.
+func (msgs Messages) IdentityMakeGlobalTooltip() string {
+	return Catalog.Format(msgs.locale, "identityMakeGlobalTooltip", nil)
+}
+
+// IdentityRemove says "Remove"
+// in the language the app shows.
+//
+// Button on a saved identity: take it off the list.
+func IdentityRemove() string { return In(i18n.Locale()).IdentityRemove() }
+
+// IdentityRemove says "Remove"
+// in the language of msgs.
+//
+// Button on a saved identity: take it off the list.
+func (msgs Messages) IdentityRemove() string {
+	return Catalog.Format(msgs.locale, "identityRemove", nil)
+}
+
+// IdentityRemoveTooltip says "Takes it off this list. Repositories already using it keep it."
+// in the language the app shows.
+//
+// Tooltip of the Remove button of a saved identity.
+func IdentityRemoveTooltip() string { return In(i18n.Locale()).IdentityRemoveTooltip() }
+
+// IdentityRemoveTooltip says "Takes it off this list. Repositories already using it keep it."
+// in the language of msgs.
+//
+// Tooltip of the Remove button of a saved identity.
+func (msgs Messages) IdentityRemoveTooltip() string {
+	return Catalog.Format(msgs.locale, "identityRemoveTooltip", nil)
+}
+
+// IdentityAdd says "Add one"
+// in the language the app shows.
+//
+// Name of a setting: the fields that add an identity to the list.
+func IdentityAdd() string { return In(i18n.Locale()).IdentityAdd() }
+
+// IdentityAdd says "Add one"
+// in the language of msgs.
+//
+// Name of a setting: the fields that add an identity to the list.
+func (msgs Messages) IdentityAdd() string {
+	return Catalog.Format(msgs.locale, "identityAdd", nil)
+}
+
+// IdentityName says "Name"
+// in the language the app shows.
+//
+// Field: the name of an identity.
+func IdentityName() string { return In(i18n.Locale()).IdentityName() }
+
+// IdentityName says "Name"
+// in the language of msgs.
+//
+// Field: the name of an identity.
+func (msgs Messages) IdentityName() string {
+	return Catalog.Format(msgs.locale, "identityName", nil)
+}
+
+// IdentityEmail says "Email"
+// in the language the app shows.
+//
+// Field: the email of an identity.
+func IdentityEmail() string { return In(i18n.Locale()).IdentityEmail() }
+
+// IdentityEmail says "Email"
+// in the language of msgs.
+//
+// Field: the email of an identity.
+func (msgs Messages) IdentityEmail() string {
+	return Catalog.Format(msgs.locale, "identityEmail", nil)
+}
+
+// IdentityAddButton says "Add"
+// in the language the app shows.
+//
+// Button that adds the typed name and email to the list of identities.
+func IdentityAddButton() string { return In(i18n.Locale()).IdentityAddButton() }
+
+// IdentityAddButton says "Add"
+// in the language of msgs.
+//
+// Button that adds the typed name and email to the list of identities.
+func (msgs Messages) IdentityAddButton() string {
+	return Catalog.Format(msgs.locale, "identityAddButton", nil)
+}
+
+// IdentityAddHint says "Adding one changes nothing in git. Choose it for a repository from the line over the Commit button."
+// in the language the app shows.
+//
+// Under the fields that add an identity.
+func IdentityAddHint() string { return In(i18n.Locale()).IdentityAddHint() }
+
+// IdentityAddHint says "Adding one changes nothing in git. Choose it for a repository from the line over the Commit button."
+// in the language of msgs.
+//
+// Under the fields that add an identity.
+func (msgs Messages) IdentityAddHint() string {
+	return Catalog.Format(msgs.locale, "identityAddHint", nil)
+}
+
+// OffIdentityEmpty says "Type a name and an email"
+// in the language the app shows.
+//
+// Why the Add button of identities cannot be pressed.
+func OffIdentityEmpty() string { return In(i18n.Locale()).OffIdentityEmpty() }
+
+// OffIdentityEmpty says "Type a name and an email"
+// in the language of msgs.
+//
+// Why the Add button of identities cannot be pressed.
+func (msgs Messages) OffIdentityEmpty() string {
+	return Catalog.Format(msgs.locale, "offIdentityEmpty", nil)
+}
+
+// OffIdentityEmail says "That does not look like an email"
+// in the language the app shows.
+//
+// Why the Add button of identities cannot be pressed.
+func OffIdentityEmail() string { return In(i18n.Locale()).OffIdentityEmail() }
+
+// OffIdentityEmail says "That does not look like an email"
+// in the language of msgs.
+//
+// Why the Add button of identities cannot be pressed.
+func (msgs Messages) OffIdentityEmail() string {
+	return Catalog.Format(msgs.locale, "offIdentityEmail", nil)
+}
+
+// OffIdentityKept says "Already on the list"
+// in the language the app shows.
+//
+// Why the Add button of identities cannot be pressed.
+func OffIdentityKept() string { return In(i18n.Locale()).OffIdentityKept() }
+
+// OffIdentityKept says "Already on the list"
+// in the language of msgs.
+//
+// Why the Add button of identities cannot be pressed.
+func (msgs Messages) OffIdentityKept() string {
+	return Catalog.Format(msgs.locale, "offIdentityKept", nil)
+}
+
+// IdentityAskTitle says "Change the default identity of this computer?"
+// in the language the app shows.
+//
+// Title of the confirmation before writing the global git name and email.
+func IdentityAskTitle() string { return In(i18n.Locale()).IdentityAskTitle() }
+
+// IdentityAskTitle says "Change the default identity of this computer?"
+// in the language of msgs.
+//
+// Title of the confirmation before writing the global git name and email.
+func (msgs Messages) IdentityAskTitle() string {
+	return Catalog.Format(msgs.locale, "identityAskTitle", nil)
+}
+
+// IdentityAskMessage says "Every repository on this computer that does not have its own will commit as {who}, whether from Catree, a terminal or…"
+// in the language the app shows.
+//
+// Message of the confirmation before writing the global git name and email.
+// {who} is the new one, {was} the current one.
+func IdentityAskMessage(who string, was string) string {
+	return In(i18n.Locale()).IdentityAskMessage(who, was)
+}
+
+// IdentityAskMessage says "Every repository on this computer that does not have its own will commit as {who}, whether from Catree, a terminal or…"
+// in the language of msgs.
+//
+// Message of the confirmation before writing the global git name and email.
+// {who} is the new one, {was} the current one.
+func (msgs Messages) IdentityAskMessage(who string, was string) string {
+	return Catalog.Format(msgs.locale, "identityAskMessage", map[string]any{"who": who, "was": was})
+}
+
+// IdentityAskConfirm says "Make default"
+// in the language the app shows.
+//
+// Confirm button of the dialog that writes the global git name and email.
+func IdentityAskConfirm() string { return In(i18n.Locale()).IdentityAskConfirm() }
+
+// IdentityAskConfirm says "Make default"
+// in the language of msgs.
+//
+// Confirm button of the dialog that writes the global git name and email.
+func (msgs Messages) IdentityAskConfirm() string {
+	return Catalog.Format(msgs.locale, "identityAskConfirm", nil)
+}

@@ -16,6 +16,7 @@ const (
 	settingsAppearance
 	settingsOfTerminal
 	settingsAccounts
+	settingsIdentity
 	settingsAI
 )
 
@@ -37,6 +38,7 @@ func (a *App) settingsView(c *ui.Context) {
 				{icon: iconAppearance, name: locales.SettingsAppearance()},
 				{icon: iconTerminal, name: locales.SettingsTerminal()},
 				{icon: iconAccount, name: locales.SettingsAccounts()},
+				{icon: iconIdentity, name: locales.SettingsIdentity()},
 				{icon: iconAI, name: locales.SettingsAi(), ofAI: true},
 			} {
 				tab.at = i
@@ -59,6 +61,8 @@ func (a *App) settingsView(c *ui.Context) {
 						a.terminalSettings(c)
 					case settingsAccounts:
 						a.accountSettings(c)
+					case settingsIdentity:
+						a.identitySettings(c)
 					case settingsAI:
 						a.aiSettings(c)
 					default:
@@ -94,7 +98,7 @@ func (a *App) pageTabs(c *ui.Context, tabs []pageTab, at *int) {
 		for _, tab := range tabs {
 			chosen := tab.at == *at
 			b := ui.Column(c.Key(tab.at)).Role(ui.RoleButton).Label(tab.name).AlignItems(ui.Center).Gap(3).
-				Padding(7, 16).MinWidth(fs(84)).Radius(8).Cursor(ui.CursorPointer)
+				Padding(7, 12).MinWidth(fs(78)).Radius(8).Cursor(ui.CursorPointer)
 			color, tint := t.TextMuted, t.Accent
 			if tab.ofAI {
 				tint = a.aiColor() // what a model does has its color

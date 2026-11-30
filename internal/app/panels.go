@@ -1202,6 +1202,7 @@ func (a *App) stagingView(c *ui.Context) {
 				ui.Text(c, a.commitErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(8)
 			}
 			a.messageFromAINotes(c)
+			a.identityLine(c)
 			// Amending: what is staged joins the last commit, whose message
 			// is offered when none is being written.
 			if a.doing.Kind == "" && a.head != "" {

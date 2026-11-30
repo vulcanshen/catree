@@ -66,6 +66,9 @@ var (
 	iconPreferences = icon(`<path d="M10.14 5.05 L10.61 2.10 L13.39 2.10 L13.86 5.05 L15.60 5.76 L18.02 4.01 L19.99 5.98 L18.24 8.40 L18.95 10.14 L21.90 10.61 L21.90 13.39 L18.95 13.86 L18.24 15.60 L19.99 18.02 L18.02 19.99 L15.60 18.24 L13.86 18.95 L13.39 21.90 L10.61 21.90 L10.14 18.95 L8.40 18.24 L5.98 19.99 L4.01 18.02 L5.76 15.60 L5.05 13.86 L2.10 13.39 L2.10 10.61 L5.05 10.14 L5.76 8.40 L4.01 5.98 L5.98 4.01 L8.40 5.76z"/><circle cx="12" cy="12" r="3"/>`)
 	// A commit on its line.
 	iconCommit = icon(`<circle cx="12" cy="12" r="3.5"/><path d="M3 12h5.5"/><path d="M15.5 12H21"/>`)
+	// A card with somebody on it.
+	iconIdentity = icon(`<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/>` +
+		`<path d="M6 16a3 3 0 0 1 6 0"/><path d="M15 10h3"/><path d="M15 14h3"/>`)
 	// A window with a prompt.
 	// A disc, half of it dark.
 	iconAppearance = icon(`<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>`)

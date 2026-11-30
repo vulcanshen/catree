@@ -227,6 +227,7 @@ type App struct {
 	diverged  bool   // asking how to pull, with commits on both sides
 	reworking rework
 	summing   summing
+	ids       identities
 	splitting splitting
 	lines     linePick           // of the diff shown
 	widths    map[string]float32 // of what is built by its width, as last laid out
@@ -301,6 +302,7 @@ func (a *App) Load(then ...func()) {
 		hosted, _ := forge.Parse(a.repo.RemoteURL(), kinds)
 		remotes := a.repo.Remotes()
 		trees, subs := a.repo.Worktrees(), a.repo.Submodules()
+		by, own, global := a.readIdentity()
 		// Of a branch that went its own way from the one it follows: what
 		// pulling it would leave in conflict, known before it is pulled.
 		clash := map[string][]string{}
@@ -316,6 +318,7 @@ func (a *App) Load(then ...func()) {
 				return
 			}
 			a.remotes, a.trees, a.subs, a.clash = remotes, trees, subs, clash
+			a.ids.now, a.ids.own, a.ids.global = by, own, global
 			if a.forge != hosted {
 				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
 			}
@@ -1426,6 +1429,7 @@ func (a *App) body(c *ui.Context) {
 	a.stashingView(c)
 	a.repoSettingsView(c)
 	a.settingsView(c)
+	a.identityAskView(c) // over the preferences, which ask it
 	a.paletteView(c)
 	a.runPending()
 }
