@@ -31,6 +31,11 @@ DEV_ID  := io.github.vulcanshen.catree.dev
 REPOS    := .local/repos
 REPO_DIR := $(abspath $(if $(wildcard $(REPOS)/$(REPO)/.git),$(REPOS)/$(REPO),$(REPO)))
 
+# The git that ships with the app, when `make git` has fetched it: the app
+# run here runs it too, for its own commands. Without it, the git of this
+# computer runs.
+GIT_DIR := $(wildcard $(abspath resources/$(shell go env GOOS)-$(shell go env GOARCH)/git))
+
 .PHONY: help
 help: ## 列出所有指令
 	@awk 'BEGIN {FS = ":.*## "} /^##@/ {printf "\n%s\n", substr($$0, 5)} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -43,7 +48,7 @@ run: generate ## 開 Catree：make run [REPO=<測試用 repo 的名字，或任�
 	@mkdir -p $(dir $(DEV_BIN))
 	go build -o $(DEV_BIN) .
 	@test -z "$(SIGN)" || codesign --force --sign "$(SIGN)" --identifier $(DEV_ID) $(DEV_BIN)
-	$(DEV_BIN) "$(REPO_DIR)"
+	CATREE_GIT="$(GIT_DIR)" $(DEV_BIN) "$(REPO_DIR)"
 
 .PHONY: dev
 dev: ## 開 Catree，改程式碼或語言檔會自動重新載入（開的是 catree 自己這個 repo，別在上面測會改 repo 的功能）
@@ -63,13 +68,17 @@ icon: ## 重畫 app 圖示（scripts/icon/make.py → resources/icon.png），�
 	mkdir -p resources
 	rsvg-convert -w 1024 -h 1024 scripts/icon/icon.svg -o resources/icon.png
 
+.PHONY: git
+git: ## 下載 app 自帶的 git（dugite-native）到 resources/<平台>/git：make git [PLATFORM=windows-amd64]，不寫就是這台電腦的平台
+	sh scripts/git.sh $(PLATFORM)
+
 .PHONY: build
 build: ## 打包成 app（輸出到 build/）
 	go tool mygo build
 
 .PHONY: test
-test: ## 跑 app 的測試
-	go test -count=1 ./...
+test: ## 跑 app 的測試（有下載自帶的 git 就用它跑）
+	CATREE_GIT="$(GIT_DIR)" go test -count=1 ./...
 
 .PHONY: vet
 vet: ## gofmt 檢查加 go vet（app 和小測試）

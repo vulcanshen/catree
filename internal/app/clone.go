@@ -232,8 +232,10 @@ func (s *Shell) hostedView(c *ui.Context) {
 // repoName is the name of the repository an address is of: what its
 // directory is called unless the user says otherwise.
 func repoName(address string) string {
-	address = strings.TrimSuffix(strings.TrimRight(strings.TrimSpace(address), "/"), ".git")
-	if i := strings.LastIndexAny(address, "/:"); i >= 0 {
+	// A directory of this computer may be the address, and on Windows its
+	// parts are parted by backslashes.
+	address = strings.TrimSuffix(strings.TrimRight(strings.TrimSpace(address), `/\`), ".git")
+	if i := strings.LastIndexAny(address, `/:\`); i >= 0 {
 		address = address[i+1:]
 	}
 	return address

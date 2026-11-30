@@ -10,6 +10,8 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+
+	"github.com/vulcanshen/catree/internal/git/bundled"
 )
 
 // A Cred is what lets git in at a host over http or https, for the user:
@@ -69,8 +71,8 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 	if entries, err := os.ReadDir(dir); err == nil && len(entries) > 0 {
 		return ErrExists
 	}
-	cmd := exec.CommandContext(ctx, "git", "clone", "--progress", "--", address, dir)
-	cmd.Env = withCreds(os.Environ(), creds)
+	cmd := exec.CommandContext(ctx, bundled.Git(), "clone", "--progress", "--", address, dir)
+	cmd.Env = withCreds(bundled.Environ(), creds)
 	all, err := follow(cmd, progress)
 	if err == nil {
 		return nil

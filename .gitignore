@@ -2,3 +2,5 @@
 /.mygo/
 mygo_windows_*.syso
 /.local/
+# The git that ships with the app: scripts/git.sh fetches it.
+/resources/*/git/

@@ -7,7 +7,36 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/vulcanshen/catree/internal/git/bundled"
 )
+
+// The tests run the git the app ships when they are told where it is, as
+// they are where the app is built to be released.
+func init() {
+	bundled.Use(os.Getenv(bundled.Env))
+	hermetic()
+}
+
+// hermetic gives the git of the tests a configuration of their own, with
+// someone to commit as: what the app does in a test is then the same on
+// every computer, and nothing of the person who runs the tests is read,
+// nor written.
+func hermetic() {
+	if os.Getenv("GIT_CONFIG_GLOBAL") != "" {
+		return
+	}
+	dir, err := os.MkdirTemp("", "catree-test-")
+	if err != nil {
+		panic(err)
+	}
+	file := filepath.Join(dir, "gitconfig")
+	if err := os.WriteFile(file, []byte("[user]\n\tname = Ada\n\temail = ada@example.com\n"), 0o644); err != nil {
+		panic(err)
+	}
+	os.Setenv("GIT_CONFIG_GLOBAL", file)
+	os.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+}
 
 // A Repo is a repository in a temporary directory.
 type Repo struct {
@@ -25,9 +54,9 @@ func New(t testing.TB) *Repo {
 // Git runs git in the repository and returns what it printed.
 func (r *Repo) Git(args ...string) string {
 	r.t.Helper()
-	cmd := exec.Command("git", args...)
+	cmd := exec.Command(bundled.Git(), args...)
 	cmd.Dir = r.Dir
-	cmd.Env = append(os.Environ(),
+	cmd.Env = append(bundled.Environ(),
 		"GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1",
 		"GIT_AUTHOR_NAME=Ada", "GIT_AUTHOR_EMAIL=ada@example.com",
 		"GIT_COMMITTER_NAME=Ada", "GIT_COMMITTER_EMAIL=ada@example.com",

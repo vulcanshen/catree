@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -16,6 +17,7 @@ import (
 	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/app"
 	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/internal/git/bundled"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
@@ -24,6 +26,16 @@ import (
 func main() {
 	s := app.NewShell()
 	mygo.App.WhenReady(func() {
+		// The git that ships with the app is the one it runs; its terminal
+		// is the user's shell, with the git that finds. From the sources
+		// there may be none to ship: the git of the computer runs then.
+		res, _ := mygo.App.Path(mygo.PathResources)
+		if res != "" {
+			bundled.Use(os.Getenv(bundled.Env), filepath.Join(res, "git"), filepath.Join(res, runtime.GOOS+"-"+runtime.GOARCH, "git"))
+		} else {
+			bundled.Use(os.Getenv(bundled.Env))
+		}
+		log.Print("git: ", bundled.Git())
 		// The user's choices are kept with the app's data.
 		if dir, err := mygo.App.Path(mygo.PathUserData); err == nil {
 			file := filepath.Join(dir, "settings.json")

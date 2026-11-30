@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/vulcanshen/catree/internal/git/bundled"
 )
 
 // A Worktree is a directory the repository is checked out in: the one
@@ -142,8 +144,8 @@ func Init(dir string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	cmd := exec.Command("git", "init", "--quiet")
-	cmd.Dir = dir
+	cmd := exec.Command(bundled.Git(), "init", "--quiet")
+	cmd.Dir, cmd.Env = dir, bundled.Environ()
 	_, err := output(cmd, "init")
 	return err
 }
