@@ -3,12 +3,14 @@ package app
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -208,7 +210,7 @@ func (a *App) writeJoined() {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	d.aiBusy, d.aiStop, d.aiErr = true, cancel, ""
+	d.aiBusy, d.aiStop, d.aiErr, d.aiGot = true, cancel, "", nil
 	// The oldest first: the row itself, then those over it.
 	type one struct {
 		hash, subject, body string
@@ -238,6 +240,7 @@ func (a *App) writeJoined() {
 	repo, language, format := a.repo, a.aiLanguage(), a.repoSet().CommitFormat
 	a.Go(func() {
 		failed := ""
+		var got []joinedGot
 		for _, group := range groups {
 			var messages []string
 			var changes strings.Builder
@@ -266,30 +269,91 @@ func (a *App) writeJoined() {
 				failed = locales.AiWroteNothing()
 				break
 			}
-			target, others := group[0].hash, map[string]bool{}
+			one := joinedGot{target: group[0].hash, of: group[0].subject, subject: subject, body: strings.TrimSpace(body)}
 			for _, cm := range group[1:] {
-				others[cm.hash] = true
+				one.others = append(one.others, cm.hash)
 			}
-			a.Post(func() {
-				d := &a.reworking
-				if !d.aiBusy {
-					return // stopped, or another dialog since
-				}
-				for k := range d.rows {
-					switch row := &d.rows[k]; {
-					case row.Hash == target:
-						row.action, row.subject, row.body = git.Reword, subject, strings.TrimSpace(body)
-						row.asked, row.known = true, true
-					case others[row.Hash] && row.action == git.Squash:
-						row.action = git.Fixup
-					}
-				}
-			})
+			got = append(got, one)
 		}
 		cancel()
 		a.Post(func() {
 			d := &a.reworking
+			if !d.aiBusy {
+				return // stopped, or another dialog since
+			}
 			d.aiBusy, d.aiStop, d.aiErr = false, nil, failed
+			if failed == "" {
+				d.aiGot = got
+			}
+		})
+	})
+}
+
+// A joinedGot is the one message a model wrote of a commit and of those
+// joined to it: the commits, by their hashes, the first line the one
+// they join had, and the message.
+type joinedGot struct {
+	target        string
+	others        []string
+	of            string
+	subject, body string
+}
+
+// joinedHigh is how high what a model wrote of the commits joined shows,
+// whatever it wrote: more is scrolled to.
+func joinedHigh() float32 { return fs(150) }
+
+// takeJoined makes what a model wrote the messages of the commits it
+// wrote them of, to be changed there, and joins the others without
+// theirs, which it says already.
+func (a *App) takeJoined() {
+	d := &a.reworking
+	for _, got := range d.aiGot {
+		for k := range d.rows {
+			switch row := &d.rows[k]; {
+			case row.Hash == got.target:
+				row.action, row.subject, row.body = git.Reword, got.subject, got.body
+				row.asked, row.known = true, true
+			case slices.Contains(got.others, row.Hash) && row.action == git.Squash:
+				row.action = git.Fixup
+			}
+		}
+	}
+	d.aiGot = nil
+}
+
+// joinedGotView is what a model wrote of the commits joined, under the
+// commits and apart from them, in the color of what a model does: taken,
+// it is theirs; left, nothing of it stays.
+func (a *App) joinedGotView(c *ui.Context, d *rework) {
+	if len(d.aiGot) == 0 {
+		return
+	}
+	t, color := c.Theme(), a.aiColor()
+	ui.Column(c).Gap(6).Padding(8, 10).Radius(6).FillWidth().Height(joinedHigh()).Border(1, theme.Mix(t.Background, color, 0.55)).
+		Background(theme.Mix(t.Background, color, 0.08)).Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+			ui.Icon(c, iconAI).FontSize(fs(13)).TextColor(color)
+			ui.Text(c, locales.AiJoinedGot()).FontSize(fs(11)).Bold().TextColor(color).Grow(1).Shrink(1).MaxLines(1)
+			if ui.PrimaryButton(c, locales.AiConflictTake()).Tooltip(locales.AiJoinedTakeTooltip()).Clicked() {
+				a.later(a.takeJoined)
+			}
+			if ui.Button(c, locales.AiConflictLeave()).Clicked() {
+				a.later(func() { a.reworking.aiGot = nil })
+			}
+		})
+		ui.Scroll(c.Key("written")).Grow(1).Shrink(1).Basis(0).FillWidth().Children(func() {
+			ui.Column(c).Gap(8).FillWidth().Children(func() {
+				for k, got := range d.aiGot {
+					ui.Column(c.Key(k)).Gap(2).FillWidth().Children(func() {
+						ui.Text(c, locales.AiJoinedFor(len(got.others), got.of)).FontSize(fs(11)).TextColor(t.TextMuted)
+						ui.Text(c, got.subject).Bold().Selectable()
+						if got.body != "" {
+							ui.Text(c, got.body).FontSize(fs(12)).Selectable()
+						}
+					})
+				}
+			})
 		})
 	})
 }

@@ -111,6 +111,20 @@ func TestAModelWritesTheMessageOfCommitsJoined(t *testing.T) {
 	if !strings.Contains(asked[0].User, "<message>\nOne\n\nThe first.\n</message>\n<message>\nThree\n</message>") || strings.Contains(asked[0].User, "<message>\nTwo") || !strings.Contains(asked[0].User, "+++ b/three.txt") || !strings.Contains(asked[0].User, "+++ b/two.txt") {
 		t.Errorf("the question:\n%s", asked[0].User)
 	}
+	// Shown under the commits, and nothing of them changed, until taken.
+	if len(d.aiGot) != 1 || d.rows[2].action != git.Keep || d.rows[0].action != git.Squash {
+		t.Fatalf("before it is taken: %+v, %s", d.aiGot, d.rows[2].action)
+	}
+	wantTexts(t, tt, locales.AiJoinedGot(), locales.AiJoinedFor(2, "One"), "Count to three", "One, two and three.")
+	click(t, tt, locales.AiConflictLeave())
+	tt.Frame()
+	if len(d.aiGot) != 0 || d.rows[2].action != git.Keep {
+		t.Fatalf("left: %+v", d.aiGot)
+	}
+	click(t, tt, locales.AiJoined())
+	tt.Frame()
+	click(t, tt, locales.AiConflictTake())
+	tt.Frame()
 	if r := d.rows[2]; r.action != git.Reword || r.subject != "Count to three" || r.body != "One, two and three." || !r.known {
 		t.Fatalf("the row: %+v", r)
 	}

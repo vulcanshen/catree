@@ -28,13 +28,13 @@ type rework struct {
 	// How high the rows were, by their commits: one whose message is
 	// changed is higher than the others.
 	heights map[string]float32
-	// How far into a row the first line of its message starts.
-	inset float32
 	// A model being asked the messages of the commits others are joined
 	// to, the way to stop it, and why nothing came.
 	aiBusy bool
 	aiStop func()
 	aiErr  string
+	// What it wrote, shown under the commits to be taken or left.
+	aiGot []joinedGot
 }
 
 // A reworkRow is a commit of a rework, the newest first as in the graph.
@@ -182,7 +182,17 @@ func (a *App) reworkView(c *ui.Context) {
 			// As high as its rows and the rest of one message, whatever is
 			// chosen for them: a dialog that grew as a row is given a
 			// message to change would move, all of it, under the pointer.
-			ui.Scroll(c).Height(min(float32(len(d.rows))*fs(40)+fs(80), fs(360))).FillWidth().Children(func() {
+			// What a model wrote takes its room from them, for the same.
+			high := min(max(float32(len(d.rows))*fs(40)+fs(80), fs(250)), fs(360))
+			if a.aiHere() {
+				// With room for what a model may write under a few commits,
+				// which would else hide them.
+				high = min(max(float32(len(d.rows))*fs(40)+joinedHigh()+10, fs(250)), fs(420))
+			}
+			if len(d.aiGot) > 0 {
+				high -= joinedHigh() + 10
+			}
+			ui.Scroll(c).Height(high).FillWidth().Children(func() {
 				ui.Column(c).Gap(2).FillWidth().Children(func() {
 					for i := range d.rows {
 						a.reworkRow(c, d, i, labels)
@@ -202,6 +212,10 @@ func (a *App) reworkView(c *ui.Context) {
 					ui.Text(c, d.aiErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(3)
 				}
 			})
+			// Under the commits, apart from them: what a model wrote of
+			// them, and what is done with the dialog.
+			ui.Divider(c)
+			a.joinedGotView(c, d)
 			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 				a.joinedFromAI(c, d)
 				ui.Spacer(c)
@@ -262,7 +276,8 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 			a.askBody(row)
 			if row.known {
 				// Under the first line, as wide: from where it starts.
-				ui.Row(rc.Key("rest")).FillWidth().Padding(0, 0, 3, max(0, d.inset)).Children(func() {
+				// As wide as the row: room left empty beside it serves nothing.
+				ui.Row(rc.Key("rest")).FillWidth().Padding(0, 0, 3, 0).Children(func() {
 					ui.TextArea(rc.Key("body"), &row.body).Label(locales.ReworkBody()).Placeholder(locales.ReworkBody()).
 						Height(fs(66)).Grow(1).Shrink(1).Basis(0)
 				})
@@ -311,16 +326,8 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 		move("↑", locales.ReworkUp(), i-1)
 		move("↓", locales.ReworkDown(), i+1)
 		chosen := labels[slices.Index(reworkActions, row.action)]
-		what := ui.Select(rc, &chosen, labels).Label(locales.ReworkAction()).Width(fs(190))
-		if what.Changed() {
+		if ui.Select(rc, &chosen, labels).Label(locales.ReworkAction()).Width(fs(190)).Changed() {
 			row.action = reworkActions[slices.Index(labels, chosen)]
-		}
-		// The message starts after it, in every row and from the first
-		// time the dialog shows: measured on the message itself, the rest
-		// of one would be a moment at the edge of the row when a row is
-		// first given a message to change.
-		if at := what.Bounds(); at.W > 0 {
-			d.inset = at.X + at.W + 8 - first.Bounds().X
 		}
 		switch row.action {
 		case git.Reword:

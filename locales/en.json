@@ -2902,16 +2902,28 @@
   "@aiJoined": {
     "description": "Button at the foot of the dialog that reworks commits: asks AI for one message for each group of commits joined together."
   },
-  "aiJoinedTooltip": "For each commit that others are joined to with their messages, writes one message for them all, which you can change. The others are then joined without their own messages. The messages and the changes of those commits are sent to {name}.",
+  "aiJoinedTooltip": "For each commit that others are joined to with their messages, writes one message for them all, shown below for you to use or dismiss. The messages and the changes of those commits are sent to {name}.",
   "@aiJoinedTooltip": {
     "description": "Tooltip of the Write one message with AI button. {name} is the service, such as Gemini."
   },
-  "aiJoinedTooltipLocal": "For each commit that others are joined to with their messages, writes one message for them all, which you can change. The others are then joined without their own messages. Nothing leaves this computer.",
+  "aiJoinedTooltipLocal": "For each commit that others are joined to with their messages, writes one message for them all, shown below for you to use or dismiss. Nothing leaves this computer.",
   "@aiJoinedTooltipLocal": {
     "description": "Tooltip of the Write one message with AI button when the model runs on the user's computer."
   },
   "offNothingJoined": "No commit is joined to the one below with its message yet",
   "@offNothingJoined": {
     "description": "Why the Write joined messages with AI button is off: no commit of the rework is set to be joined (squashed) into the one below."
+  },
+  "aiJoinedGot": "Written by AI",
+  "@aiJoinedGot": {
+    "description": "Title of the box, in the dialog that reworks commits, that shows the messages AI wrote for joined commits."
+  },
+  "aiJoinedFor": "{count, plural, one {For “{subject}” and the # commit joined to it} other {For “{subject}” and the # commits joined to it}}",
+  "@aiJoinedFor": {
+    "description": "Line over a message AI wrote: which commits it is for. {subject} is the first line of the commit the others are joined to, {count} how many are joined."
+  },
+  "aiJoinedTakeTooltip": "Makes this the message of the commit, where you can still edit it, and joins the others without their own messages. Nothing is rewritten until you start.",
+  "@aiJoinedTakeTooltip": {
+    "description": "Tooltip of the Use this button of the messages AI wrote for joined commits."
   }
 }

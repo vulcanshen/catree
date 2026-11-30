@@ -9812,14 +9812,14 @@ func (msgs Messages) AiJoined() string {
 	return Catalog.Format(msgs.locale, "aiJoined", nil)
 }
 
-// AiJoinedTooltip says "For each commit that others are joined to with their messages, writes one message for them all, which you can change.…"
+// AiJoinedTooltip says "For each commit that others are joined to with their messages, writes one message for them all, shown below for you t…"
 // in the language the app shows.
 //
 // Tooltip of the Write one message with AI button. {name} is the service,
 // such as Gemini.
 func AiJoinedTooltip(name string) string { return In(i18n.Locale()).AiJoinedTooltip(name) }
 
-// AiJoinedTooltip says "For each commit that others are joined to with their messages, writes one message for them all, which you can change.…"
+// AiJoinedTooltip says "For each commit that others are joined to with their messages, writes one message for them all, shown below for you t…"
 // in the language of msgs.
 //
 // Tooltip of the Write one message with AI button. {name} is the service,
@@ -9828,14 +9828,14 @@ func (msgs Messages) AiJoinedTooltip(name string) string {
 	return Catalog.Format(msgs.locale, "aiJoinedTooltip", map[string]any{"name": name})
 }
 
-// AiJoinedTooltipLocal says "For each commit that others are joined to with their messages, writes one message for them all, which you can change.…"
+// AiJoinedTooltipLocal says "For each commit that others are joined to with their messages, writes one message for them all, shown below for you t…"
 // in the language the app shows.
 //
 // Tooltip of the Write one message with AI button when the model runs on
 // the user's computer.
 func AiJoinedTooltipLocal() string { return In(i18n.Locale()).AiJoinedTooltipLocal() }
 
-// AiJoinedTooltipLocal says "For each commit that others are joined to with their messages, writes one message for them all, which you can change.…"
+// AiJoinedTooltipLocal says "For each commit that others are joined to with their messages, writes one message for them all, shown below for you t…"
 // in the language of msgs.
 //
 // Tooltip of the Write one message with AI button when the model runs on
@@ -9858,4 +9858,56 @@ func OffNothingJoined() string { return In(i18n.Locale()).OffNothingJoined() }
 // rework is set to be joined (squashed) into the one below.
 func (msgs Messages) OffNothingJoined() string {
 	return Catalog.Format(msgs.locale, "offNothingJoined", nil)
+}
+
+// AiJoinedGot says "Written by AI"
+// in the language the app shows.
+//
+// Title of the box, in the dialog that reworks commits, that shows the
+// messages AI wrote for joined commits.
+func AiJoinedGot() string { return In(i18n.Locale()).AiJoinedGot() }
+
+// AiJoinedGot says "Written by AI"
+// in the language of msgs.
+//
+// Title of the box, in the dialog that reworks commits, that shows the
+// messages AI wrote for joined commits.
+func (msgs Messages) AiJoinedGot() string {
+	return Catalog.Format(msgs.locale, "aiJoinedGot", nil)
+}
+
+// AiJoinedFor says "{count, plural, one {For “{subject}” and the # commit joined to it} other {For “{subject}” and the # commits …"
+// in the language the app shows.
+//
+// Line over a message AI wrote: which commits it is for. {subject} is the
+// first line of the commit the others are joined to, {count} how many are
+// joined.
+func AiJoinedFor(count int, subject string) string {
+	return In(i18n.Locale()).AiJoinedFor(count, subject)
+}
+
+// AiJoinedFor says "{count, plural, one {For “{subject}” and the # commit joined to it} other {For “{subject}” and the # commits …"
+// in the language of msgs.
+//
+// Line over a message AI wrote: which commits it is for. {subject} is the
+// first line of the commit the others are joined to, {count} how many are
+// joined.
+func (msgs Messages) AiJoinedFor(count int, subject string) string {
+	return Catalog.Format(msgs.locale, "aiJoinedFor", map[string]any{"count": count, "subject": subject})
+}
+
+// AiJoinedTakeTooltip says "Makes this the message of the commit, where you can still edit it, and joins the others without their own messages. N…"
+// in the language the app shows.
+//
+// Tooltip of the Use this button of the messages AI wrote for joined
+// commits.
+func AiJoinedTakeTooltip() string { return In(i18n.Locale()).AiJoinedTakeTooltip() }
+
+// AiJoinedTakeTooltip says "Makes this the message of the commit, where you can still edit it, and joins the others without their own messages. N…"
+// in the language of msgs.
+//
+// Tooltip of the Use this button of the messages AI wrote for joined
+// commits.
+func (msgs Messages) AiJoinedTakeTooltip() string {
+	return Catalog.Format(msgs.locale, "aiJoinedTakeTooltip", nil)
 }
