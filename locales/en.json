@@ -2973,5 +2973,85 @@
   "offNoSummary": "There is no summary to copy yet",
   "@offNoSummary": {
     "description": "Why the Copy button of the summary dialog cannot be pressed."
+  },
+  "aiSplit": "Split…",
+  "@aiSplit": {
+    "description": "Button beside the Commit button. Opens a dialog where AI proposes how to part the uncommitted changes into several commits; nothing is sent until the user asks there."
+  },
+  "aiSplitTooltip": "Has AI propose how to part everything that is not committed into several commits. A dialog opens first: nothing is sent until you ask there.",
+  "@aiSplitTooltip": {
+    "description": "Tooltip of the Split into commits button."
+  },
+  "offNothingToSplit": "There is nothing uncommitted to split",
+  "@offNothingToSplit": {
+    "description": "Why the Split into commits button cannot be pressed."
+  },
+  "offSplitNoCommit": "Make the first commit of the repository yourself",
+  "@offSplitNoCommit": {
+    "description": "Why the Split into commits button cannot be pressed in a repository with no commit yet."
+  },
+  "aiSplitTitle": "Split the changes into commits",
+  "@aiSplitTitle": {
+    "description": "Title of the dialog where AI proposes commits for the uncommitted changes."
+  },
+  "aiSplitAbout": "AI sorts everything that is not committed, staged or not, new files too, into commits with a message each. The changes and recent commit messages are sent to {name}. Nothing is staged or committed until you press Create the commits.",
+  "@aiSplitAbout": {
+    "description": "Under the title of the split dialog, and tooltip of its AI button. {name} is the AI service. Create the commits is the dialog's main button (aiSplitCommit)."
+  },
+  "aiSplitAboutLocal": "AI sorts everything that is not committed, staged or not, new files too, into commits with a message each. Nothing leaves this computer. Nothing is staged or committed until you press Create the commits.",
+  "@aiSplitAboutLocal": {
+    "description": "Same as aiSplitAbout, when the model runs on this computer."
+  },
+  "aiSplitAsk": "Propose commits",
+  "@aiSplitAsk": {
+    "description": "Button of the split dialog that asks AI how to part the changes."
+  },
+  "aiSplitAgain": "Propose again",
+  "@aiSplitAgain": {
+    "description": "Button of the split dialog that asks AI once more, in place of what is shown."
+  },
+  "aiSplitNumber": "Commit {n} of {count}",
+  "@aiSplitNumber": {
+    "description": "Small label of one of the commits AI proposes, in the order they will be made."
+  },
+  "aiSplitWhole": "the whole file",
+  "@aiSplitWhole": {
+    "description": "Beside a file name in the split dialog: the change is the file as a whole, not a range of lines."
+  },
+  "aiSplitAt": "from line {line}",
+  "@aiSplitAt": {
+    "description": "Beside a file name in the split dialog: where the changed lines start."
+  },
+  "aiSplitLeft": "In no commit: stays uncommitted",
+  "@aiSplitLeft": {
+    "description": "Heading over the changes AI put in none of the proposed commits."
+  },
+  "aiSplitCommit": "Create the commits",
+  "@aiSplitCommit": {
+    "description": "Main button of the split dialog: makes the proposed commits, one after the other."
+  },
+  "offNoSplit": "Have AI propose the commits first",
+  "@offNoSplit": {
+    "description": "Why the Create the commits button cannot be pressed."
+  },
+  "offSplitNoSubject": "One of the commits has no title",
+  "@offSplitNoSubject": {
+    "description": "Why the Create the commits button cannot be pressed."
+  },
+  "aiSplitTooMuch": "There is too much uncommitted to send at once. Commit a part of it yourself, then try again.",
+  "@aiSplitTooMuch": {
+    "description": "Error in the split dialog."
+  },
+  "aiSplitUnread": "The model's answer could not be read as commits. Try again, or choose another model in Preferences.",
+  "@aiSplitUnread": {
+    "description": "Error in the split dialog."
+  },
+  "aiSplitMoved": "The repository changed since the commits were proposed. Close this and start again.",
+  "@aiSplitMoved": {
+    "description": "Error in the split dialog when HEAD is no longer the commit the changes were read against."
+  },
+  "aiSplitStopped": "{made, plural, one {# commit was created; the next one was not, nor those after it: {reason}} other {# commits were created; the next one was not, nor those after it: {reason}}}",
+  "@aiSplitStopped": {
+    "description": "Notice when making the proposed commits stopped partway. {reason} is the error, already a sentence."
   }
 }

@@ -10095,3 +10095,309 @@ func OffNoSummary() string { return In(i18n.Locale()).OffNoSummary() }
 func (msgs Messages) OffNoSummary() string {
 	return Catalog.Format(msgs.locale, "offNoSummary", nil)
 }
+
+// AiSplit says "Split…"
+// in the language the app shows.
+//
+// Button beside the Commit button. Opens a dialog where AI proposes how to
+// part the uncommitted changes into several commits; nothing is sent until
+// the user asks there.
+func AiSplit() string { return In(i18n.Locale()).AiSplit() }
+
+// AiSplit says "Split…"
+// in the language of msgs.
+//
+// Button beside the Commit button. Opens a dialog where AI proposes how to
+// part the uncommitted changes into several commits; nothing is sent until
+// the user asks there.
+func (msgs Messages) AiSplit() string {
+	return Catalog.Format(msgs.locale, "aiSplit", nil)
+}
+
+// AiSplitTooltip says "Has AI propose how to part everything that is not committed into several commits. A dialog opens first: nothing is se…"
+// in the language the app shows.
+//
+// Tooltip of the Split into commits button.
+func AiSplitTooltip() string { return In(i18n.Locale()).AiSplitTooltip() }
+
+// AiSplitTooltip says "Has AI propose how to part everything that is not committed into several commits. A dialog opens first: nothing is se…"
+// in the language of msgs.
+//
+// Tooltip of the Split into commits button.
+func (msgs Messages) AiSplitTooltip() string {
+	return Catalog.Format(msgs.locale, "aiSplitTooltip", nil)
+}
+
+// OffNothingToSplit says "There is nothing uncommitted to split"
+// in the language the app shows.
+//
+// Why the Split into commits button cannot be pressed.
+func OffNothingToSplit() string { return In(i18n.Locale()).OffNothingToSplit() }
+
+// OffNothingToSplit says "There is nothing uncommitted to split"
+// in the language of msgs.
+//
+// Why the Split into commits button cannot be pressed.
+func (msgs Messages) OffNothingToSplit() string {
+	return Catalog.Format(msgs.locale, "offNothingToSplit", nil)
+}
+
+// OffSplitNoCommit says "Make the first commit of the repository yourself"
+// in the language the app shows.
+//
+// Why the Split into commits button cannot be pressed in a repository with
+// no commit yet.
+func OffSplitNoCommit() string { return In(i18n.Locale()).OffSplitNoCommit() }
+
+// OffSplitNoCommit says "Make the first commit of the repository yourself"
+// in the language of msgs.
+//
+// Why the Split into commits button cannot be pressed in a repository with
+// no commit yet.
+func (msgs Messages) OffSplitNoCommit() string {
+	return Catalog.Format(msgs.locale, "offSplitNoCommit", nil)
+}
+
+// AiSplitTitle says "Split the changes into commits"
+// in the language the app shows.
+//
+// Title of the dialog where AI proposes commits for the uncommitted
+// changes.
+func AiSplitTitle() string { return In(i18n.Locale()).AiSplitTitle() }
+
+// AiSplitTitle says "Split the changes into commits"
+// in the language of msgs.
+//
+// Title of the dialog where AI proposes commits for the uncommitted
+// changes.
+func (msgs Messages) AiSplitTitle() string {
+	return Catalog.Format(msgs.locale, "aiSplitTitle", nil)
+}
+
+// AiSplitAbout says "AI sorts everything that is not committed, staged or not, new files too, into commits with a message each. The change…"
+// in the language the app shows.
+//
+// Under the title of the split dialog, and tooltip of its AI button. {name}
+// is the AI service. Create the commits is the dialog's main button
+// (aiSplitCommit).
+func AiSplitAbout(name string) string { return In(i18n.Locale()).AiSplitAbout(name) }
+
+// AiSplitAbout says "AI sorts everything that is not committed, staged or not, new files too, into commits with a message each. The change…"
+// in the language of msgs.
+//
+// Under the title of the split dialog, and tooltip of its AI button. {name}
+// is the AI service. Create the commits is the dialog's main button
+// (aiSplitCommit).
+func (msgs Messages) AiSplitAbout(name string) string {
+	return Catalog.Format(msgs.locale, "aiSplitAbout", map[string]any{"name": name})
+}
+
+// AiSplitAboutLocal says "AI sorts everything that is not committed, staged or not, new files too, into commits with a message each. Nothing le…"
+// in the language the app shows.
+//
+// Same as aiSplitAbout, when the model runs on this computer.
+func AiSplitAboutLocal() string { return In(i18n.Locale()).AiSplitAboutLocal() }
+
+// AiSplitAboutLocal says "AI sorts everything that is not committed, staged or not, new files too, into commits with a message each. Nothing le…"
+// in the language of msgs.
+//
+// Same as aiSplitAbout, when the model runs on this computer.
+func (msgs Messages) AiSplitAboutLocal() string {
+	return Catalog.Format(msgs.locale, "aiSplitAboutLocal", nil)
+}
+
+// AiSplitAsk says "Propose commits"
+// in the language the app shows.
+//
+// Button of the split dialog that asks AI how to part the changes.
+func AiSplitAsk() string { return In(i18n.Locale()).AiSplitAsk() }
+
+// AiSplitAsk says "Propose commits"
+// in the language of msgs.
+//
+// Button of the split dialog that asks AI how to part the changes.
+func (msgs Messages) AiSplitAsk() string {
+	return Catalog.Format(msgs.locale, "aiSplitAsk", nil)
+}
+
+// AiSplitAgain says "Propose again"
+// in the language the app shows.
+//
+// Button of the split dialog that asks AI once more, in place of what is
+// shown.
+func AiSplitAgain() string { return In(i18n.Locale()).AiSplitAgain() }
+
+// AiSplitAgain says "Propose again"
+// in the language of msgs.
+//
+// Button of the split dialog that asks AI once more, in place of what is
+// shown.
+func (msgs Messages) AiSplitAgain() string {
+	return Catalog.Format(msgs.locale, "aiSplitAgain", nil)
+}
+
+// AiSplitNumber says "Commit {n} of {count}"
+// in the language the app shows.
+//
+// Small label of one of the commits AI proposes, in the order they will be
+// made.
+func AiSplitNumber(n string, count string) string { return In(i18n.Locale()).AiSplitNumber(n, count) }
+
+// AiSplitNumber says "Commit {n} of {count}"
+// in the language of msgs.
+//
+// Small label of one of the commits AI proposes, in the order they will be
+// made.
+func (msgs Messages) AiSplitNumber(n string, count string) string {
+	return Catalog.Format(msgs.locale, "aiSplitNumber", map[string]any{"n": n, "count": count})
+}
+
+// AiSplitWhole says "the whole file"
+// in the language the app shows.
+//
+// Beside a file name in the split dialog: the change is the file as a
+// whole, not a range of lines.
+func AiSplitWhole() string { return In(i18n.Locale()).AiSplitWhole() }
+
+// AiSplitWhole says "the whole file"
+// in the language of msgs.
+//
+// Beside a file name in the split dialog: the change is the file as a
+// whole, not a range of lines.
+func (msgs Messages) AiSplitWhole() string {
+	return Catalog.Format(msgs.locale, "aiSplitWhole", nil)
+}
+
+// AiSplitAt says "from line {line}"
+// in the language the app shows.
+//
+// Beside a file name in the split dialog: where the changed lines start.
+func AiSplitAt(line string) string { return In(i18n.Locale()).AiSplitAt(line) }
+
+// AiSplitAt says "from line {line}"
+// in the language of msgs.
+//
+// Beside a file name in the split dialog: where the changed lines start.
+func (msgs Messages) AiSplitAt(line string) string {
+	return Catalog.Format(msgs.locale, "aiSplitAt", map[string]any{"line": line})
+}
+
+// AiSplitLeft says "In no commit: stays uncommitted"
+// in the language the app shows.
+//
+// Heading over the changes AI put in none of the proposed commits.
+func AiSplitLeft() string { return In(i18n.Locale()).AiSplitLeft() }
+
+// AiSplitLeft says "In no commit: stays uncommitted"
+// in the language of msgs.
+//
+// Heading over the changes AI put in none of the proposed commits.
+func (msgs Messages) AiSplitLeft() string {
+	return Catalog.Format(msgs.locale, "aiSplitLeft", nil)
+}
+
+// AiSplitCommit says "Create the commits"
+// in the language the app shows.
+//
+// Main button of the split dialog: makes the proposed commits, one after
+// the other.
+func AiSplitCommit() string { return In(i18n.Locale()).AiSplitCommit() }
+
+// AiSplitCommit says "Create the commits"
+// in the language of msgs.
+//
+// Main button of the split dialog: makes the proposed commits, one after
+// the other.
+func (msgs Messages) AiSplitCommit() string {
+	return Catalog.Format(msgs.locale, "aiSplitCommit", nil)
+}
+
+// OffNoSplit says "Have AI propose the commits first"
+// in the language the app shows.
+//
+// Why the Create the commits button cannot be pressed.
+func OffNoSplit() string { return In(i18n.Locale()).OffNoSplit() }
+
+// OffNoSplit says "Have AI propose the commits first"
+// in the language of msgs.
+//
+// Why the Create the commits button cannot be pressed.
+func (msgs Messages) OffNoSplit() string {
+	return Catalog.Format(msgs.locale, "offNoSplit", nil)
+}
+
+// OffSplitNoSubject says "One of the commits has no title"
+// in the language the app shows.
+//
+// Why the Create the commits button cannot be pressed.
+func OffSplitNoSubject() string { return In(i18n.Locale()).OffSplitNoSubject() }
+
+// OffSplitNoSubject says "One of the commits has no title"
+// in the language of msgs.
+//
+// Why the Create the commits button cannot be pressed.
+func (msgs Messages) OffSplitNoSubject() string {
+	return Catalog.Format(msgs.locale, "offSplitNoSubject", nil)
+}
+
+// AiSplitTooMuch says "There is too much uncommitted to send at once. Commit a part of it yourself, then try again."
+// in the language the app shows.
+//
+// Error in the split dialog.
+func AiSplitTooMuch() string { return In(i18n.Locale()).AiSplitTooMuch() }
+
+// AiSplitTooMuch says "There is too much uncommitted to send at once. Commit a part of it yourself, then try again."
+// in the language of msgs.
+//
+// Error in the split dialog.
+func (msgs Messages) AiSplitTooMuch() string {
+	return Catalog.Format(msgs.locale, "aiSplitTooMuch", nil)
+}
+
+// AiSplitUnread says "The model's answer could not be read as commits. Try again, or choose another model in Preferences."
+// in the language the app shows.
+//
+// Error in the split dialog.
+func AiSplitUnread() string { return In(i18n.Locale()).AiSplitUnread() }
+
+// AiSplitUnread says "The model's answer could not be read as commits. Try again, or choose another model in Preferences."
+// in the language of msgs.
+//
+// Error in the split dialog.
+func (msgs Messages) AiSplitUnread() string {
+	return Catalog.Format(msgs.locale, "aiSplitUnread", nil)
+}
+
+// AiSplitMoved says "The repository changed since the commits were proposed. Close this and start again."
+// in the language the app shows.
+//
+// Error in the split dialog when HEAD is no longer the commit the changes
+// were read against.
+func AiSplitMoved() string { return In(i18n.Locale()).AiSplitMoved() }
+
+// AiSplitMoved says "The repository changed since the commits were proposed. Close this and start again."
+// in the language of msgs.
+//
+// Error in the split dialog when HEAD is no longer the commit the changes
+// were read against.
+func (msgs Messages) AiSplitMoved() string {
+	return Catalog.Format(msgs.locale, "aiSplitMoved", nil)
+}
+
+// AiSplitStopped says "{made, plural, one {# commit was created; the next one was not, nor those after it: {reason}} other {# commits were c…"
+// in the language the app shows.
+//
+// Notice when making the proposed commits stopped partway. {reason} is the
+// error, already a sentence.
+func AiSplitStopped(made int, reason string) string {
+	return In(i18n.Locale()).AiSplitStopped(made, reason)
+}
+
+// AiSplitStopped says "{made, plural, one {# commit was created; the next one was not, nor those after it: {reason}} other {# commits were c…"
+// in the language of msgs.
+//
+// Notice when making the proposed commits stopped partway. {reason} is the
+// error, already a sentence.
+func (msgs Messages) AiSplitStopped(made int, reason string) string {
+	return Catalog.Format(msgs.locale, "aiSplitStopped", map[string]any{"made": made, "reason": reason})
+}
