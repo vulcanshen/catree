@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/vulcanshen/catree/internal/git/bundled"
 )
 
 // What a Todo does with its commit.
@@ -76,7 +78,7 @@ func (r *Repo) Rework(base string, todos []Todo) error {
 	cmd := r.command(args...)
 	// Git gives the editor of the list its file: the list made here
 	// replaces what it holds.
-	cmd.Env = append(os.Environ(), "GIT_SEQUENCE_EDITOR=cp "+quote(todo))
+	cmd.Env = append(bundled.Environ(), "GIT_SEQUENCE_EDITOR=cp "+quote(todo))
 	_, err = output(cmd, "rebase")
 	return r.rebaseStopped(err)
 }

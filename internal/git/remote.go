@@ -3,9 +3,10 @@ package git
 import (
 	"errors"
 	"fmt"
-	"os"
 	"slices"
 	"strings"
+
+	"github.com/vulcanshen/catree/internal/git/bundled"
 )
 
 // Why a push or a pull cannot start.
@@ -28,7 +29,7 @@ func (r *Repo) network(args ...string) error {
 		creds = r.Auth()
 	}
 	if r.Told == nil {
-		cmd.Env = withCreds(os.Environ(), creds)
+		cmd.Env = withCreds(bundled.Environ(), creds)
 		_, err := output(cmd, args[0])
 		return err
 	}
@@ -39,7 +40,7 @@ func (r *Repo) network(args ...string) error {
 		}
 	}
 	cmd = r.command(args...)
-	cmd.Env = withCreds(os.Environ(), creds)
+	cmd.Env = withCreds(bundled.Environ(), creds)
 	said, err := follow(cmd, r.Told)
 	if err != nil && said != "" {
 		return fmt.Errorf("git %s: %s", args[0], said)

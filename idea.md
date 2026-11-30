@@ -75,7 +75,7 @@
 ### 發布前要處理
 
 - 授權（2026-11-30 使用者定）：GPL-3.0。`LICENSE`、`THIRD-PARTY.md`（編進 app 的函式庫與授權）、`README.md` 和 `README.zh-Hant.md` 已加。依賴全部是 MIT／BSD／Apache-2.0，可以放進 GPL-3 的專案。
-- **自帶的 git**：已接上（dugite-native v2.56.1，`make git` 下載到 `resources/<平台>/git`，打包時跟著進 app；`internal/git/bundled` 在啟動時把它放到 PATH 最前面）。macOS 用它跑過整套測試；Windows、Linux 由 CI 跑。git 出安全更新時改 `scripts/git.sh` 的版本並發新版。
+- **自帶的 git**：已接上（dugite-native v2.56.1，`make git` 下載到 `resources/<平台>/git`，打包時跟著進 app；`internal/git/bundled` 只讓 app 自己執行的 git 指令用它，不改 app 的環境變數）。macOS 用它跑過整套測試；Windows、Linux 由 CI 跑。git 出安全更新時改 `scripts/git.sh` 的版本並發新版。
 - repo 要改成公開（目前是私有），公開後把整套測試和三個平台的打包搬上 GitHub Actions。
 - 商標：規則與各家規範的網址在 `TRADEMARKS.md`；app 內不放任何平台的 logo，只用文字名稱。
 - 三個平台的打包、簽名、公證還沒跑過完整流程；Windows 與 Linux 沒有實測。
@@ -240,7 +240,7 @@
   - token、API key：系統鑰匙圈（macOS Keychain、Windows 認證管理員、Linux Secret Service）。
 - **部署**：MyGo 在 Mac 上一次編出三個平台（純 Go、沒有 cgo）：macOS 的 `.app`、dmg（簽名、公證）；Windows 10 以上的 exe 和安裝程式（amd64／arm64）；Linux 的 `.deb`、`.rpm`、PKGBUILD、安裝腳本（amd64／arm64，需要 GTK 3）。不支援 32 位元。
 - **MyGo 現成能用的**：`ui.List`（只畫看得到的列，號稱幾百萬列）、`Painter`（路徑、曲線，畫線圖）、`editor`（程式碼編輯器、語法上色、LSP）、`editor.DiffView`（左右或上下、行內差異、收起沒改的行、可編輯、大檔案背景比對、行號旁留言、行間放留言串）、拖拉、分欄、樹、表格、分頁、terminal plugin（Ghostty 的 libghostty-vt，GoRex 就是用它）。
-- **終端機**：MyGo 的 terminal plugin；內建終端機的 PATH 把自帶的 git 放最前面，app 裡外用同一個 git（`~/.gitconfig` 共用）。
+- **終端機**：MyGo 的 terminal plugin；內建終端機就是使用者自己的 shell，用它找到的 git，Catree 不改它的環境（2026-11-30 定：原本想把自帶的 git 放到 PATH 最前面，但 shell 的設定檔會重排 PATH，硬改等於插手使用者的 shell）。`~/.gitconfig` 共用。
 - **AI**：兩種格式的轉接（Anthropic、OpenAI 相容）。
 - **參考的開源程式**：GitHub Desktop（MIT，TypeScript）、Gittyup（MIT，C++）、lazygit（MIT，reflog 式 undo）、VS Code 的 merge editor（MIT）、`microsoft/vscode-pull-request-github`（MIT，GitHub PR review 的 API 用法）、`gitlab-org/gitlab-vscode-extension`（MIT，GitLab MR review 的 API 用法）、`noahbclarkson/rgitui`（MIT，GPUI 做的 git client）。Gitnuro 是 GPL-3.0，拿它的程式碼專案就得用 GPL。
 
@@ -252,7 +252,7 @@
 - **平台轉接**：GitHub 和 GitLab 各一層，對外是同一個「PR／MR」模型。兩邊留言位置的格式不同（GitHub：commit、檔案、行號、左右邊；GitLab：base／start／head 三個 commit 加新舊兩邊的檔名和行號），核准規則也不同。
 - **頭像**：依 remote 決定查詢順序，以 email 為單位快取。
 - **AI**：組 prompt（我們的指示加 diff）送給使用者設定的 provider，回來的結果一律當成建議。
-- **終端機**：每個分頁一個 PTY，起始目錄是 repo，PATH 先放自帶的 git。
+- **終端機**：每個分頁一個 PTY，起始目錄是 repo，環境就是使用者 shell 的環境。
 
 ## 已知代價與待釐清事項
 

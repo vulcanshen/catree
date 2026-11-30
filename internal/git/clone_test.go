@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/vulcanshen/catree/internal/git/gittest"
+
+	"github.com/vulcanshen/catree/internal/git/bundled"
 )
 
 // Git, asked for a name and a password at an origin it has some for,
@@ -21,9 +23,9 @@ func TestCredsAreGivenToGit(t *testing.T) {
 		{Origin: "https://none.example.org"},
 	}
 	fill := func(protocol, host string) string {
-		cmd := exec.Command("git", "-c", "credential.helper=!echo username=other; echo password=other", "credential", "fill")
+		cmd := exec.Command(bundled.Git(), "-c", "credential.helper=!echo username=other; echo password=other", "credential", "fill")
 		cmd.Dir = t.TempDir()
-		cmd.Env = withCreds(os.Environ(), creds)
+		cmd.Env = withCreds(bundled.Environ(), creds)
 		cmd.Stdin = strings.NewReader("protocol=" + protocol + "\nhost=" + host + "\n\n")
 		out, _ := cmd.Output()
 		return string(out)

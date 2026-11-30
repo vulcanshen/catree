@@ -58,9 +58,12 @@ Catree does not read the sign-ins or settings of other tools on your
 computer, such as `gh` or `glab`. It signs in on its own, and keeps tokens
 and API keys in the keychain of your system.
 
-Catree ships its own git and runs that one, in the app and in its
-terminal, so it does not depend on the git your computer has, or lacks.
-It reads the same `~/.gitconfig`, so your settings apply.
+Catree ships its own git and runs that one for what you do in the app, so
+it does not depend on the git your computer has, or lacks. It reads the
+same `~/.gitconfig`, so your settings apply.
+
+The terminal in the app is your own shell, as it is anywhere else: it runs
+the git your shell finds, signed in the way you set it up.
 
 Your name and email for commits are git's own settings. Catree shows them
 and writes them only where you say: for one repository, or as your default.

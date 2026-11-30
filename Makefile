@@ -32,7 +32,8 @@ REPOS    := .local/repos
 REPO_DIR := $(abspath $(if $(wildcard $(REPOS)/$(REPO)/.git),$(REPOS)/$(REPO),$(REPO)))
 
 # The git that ships with the app, when `make git` has fetched it: the app
-# run here runs it too. Without it, the git of this computer runs.
+# run here runs it too, for its own commands. Without it, the git of this
+# computer runs.
 GIT_DIR := $(wildcard $(abspath resources/$(shell go env GOOS)-$(shell go env GOARCH)/git))
 
 .PHONY: help

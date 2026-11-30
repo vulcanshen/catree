@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/vulcanshen/catree/internal/git/bundled"
 )
 
 // A Piece is a part of what is not committed that can be committed
@@ -27,7 +29,7 @@ func (r *Repo) Pieces() ([]Piece, error) {
 	defer os.RemoveAll(dir)
 	with := func(args ...string) ([]byte, error) {
 		cmd := r.command(args...)
-		cmd.Env = append(os.Environ(), "GIT_INDEX_FILE="+filepath.Join(dir, "index"))
+		cmd.Env = append(bundled.Environ(), "GIT_INDEX_FILE="+filepath.Join(dir, "index"))
 		return output(cmd, args[0])
 	}
 	if _, err := with("read-tree", "HEAD"); err != nil {

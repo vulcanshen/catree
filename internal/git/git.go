@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/vulcanshen/catree/internal/git/bundled"
 )
 
 // A Repo is a repository's work tree and the git that reads it.
@@ -28,7 +30,7 @@ type Repo struct {
 
 // Open finds the repository dir is in.
 func Open(dir string) (*Repo, error) {
-	r := &Repo{Dir: dir, Bin: "git"}
+	r := &Repo{Dir: dir, Bin: bundled.Git()}
 	top, err := r.run("rev-parse", "--show-toplevel")
 	if err != nil {
 		// A bare repository has no work tree.
@@ -77,7 +79,9 @@ next:
 // a look at the status that wrote the index would be a change in the
 // repository, for whoever watches its files, this app first.
 func (r *Repo) command(args ...string) *exec.Cmd {
-	return exec.Command(r.Bin, append([]string{"-C", r.Dir, "--no-optional-locks", "-c", "core.quotepath=false"}, args...)...)
+	cmd := exec.Command(r.Bin, append([]string{"-C", r.Dir, "--no-optional-locks", "-c", "core.quotepath=false"}, args...)...)
+	cmd.Env = bundled.Environ()
+	return cmd
 }
 
 // run returns what git printed, or an error with what it complained of.
