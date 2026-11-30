@@ -173,7 +173,7 @@
 ### 其他
 
 - [ ] Command palette（Cmd／Ctrl+P）：所有操作，跳到分支、commit、檔案、分頁
-- 多個 profile（一組 git 名字和 email 加平台帳號，依 repo 切換）：不做（2026-11-30 使用者定：超出 app 該管的範圍，git 的身分是使用者自己的 git 設定）
+- 身分（git 的名字和 email；2026-11-30 使用者定，先說超出範圍、後來決定做，全域也做）：commit 按鈕上方顯示這次 commit 會記上的名字和 email，並標明是預設（全域）還是這個 repo 自己設的；沒設定時用警告色說明。點一下會開這個 repo 的設定。repo 的設定有兩個分頁（使用者定：不在 commit 那邊選，repo 要有自己的身分設定；AI 是其中一個分頁，不是整個視窗）：「身分」可以從偏好設定存的幾組裡挑一組給這個 repo（寫進 repo 的 .git/config），或跟預設一樣；「AI」一頁放語言、commit 格式、PR／MR 範本、review 原則。偏好設定有「身分」分頁：顯示全域的、管理常用的幾組、把某一組設為全域（寫 ~/.gitconfig，按之前會確認並說明影響所有 repo 和所有工具）。一律走 git config，只碰 user.name 和 user.email。不做：依路徑或 remote 自動切換（要改 ~/.gitconfig 的結構）、跟平台帳號綁定、簽章與 SSH 金鑰。測試用假的全域設定檔，不碰真的。
 - [ ] Hooks：用 git 指令操作，hooks 自然會跑；把 hook 的輸出（例如 pre-commit 失敗訊息）顯示出來
 - [ ] LFS：在檔案上標出 LFS 檔
 - [ ] 搜尋 commit：訊息、作者、SHA，以及「哪個 commit 加入或刪掉某段程式碼」（`git log -S`）

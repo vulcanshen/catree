@@ -20,6 +20,9 @@ const (
 
 // Settings are the user's choices. The zero value is the defaults.
 type Settings struct {
+	// Identities are those the user keeps to choose among for who commits
+	// are by. Git keeps who they are by; these are only to choose from.
+	Identities []Identity `json:"identities,omitempty"`
 	// BlameNoSpace: who changed only the spaces of a line is not who
 	// wrote it. BlameMoved: lines moved or copied are of who wrote them
 	// where they were.
@@ -90,6 +93,12 @@ type Settings struct {
 	// Repos are what the user set for one repository and no other, by
 	// its directory.
 	Repos map[string]Repo `json:"repos,omitempty"`
+}
+
+// An Identity is a name and an address commits can be made by.
+type Identity struct {
+	Name  string `json:"name"`
+	Email string `json:"email"`
 }
 
 // AILanguageApp: a model writes in the language the app shows.

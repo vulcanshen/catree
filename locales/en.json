@@ -2618,11 +2618,11 @@
   "@repoSettingsButton": {
     "description": "Button of the toolbar: opens the settings of the repository shown, as opposed to the preferences of the whole app."
   },
-  "repoSettingsTooltip": "How AI writes in this repository",
+  "repoSettingsTooltip": "Settings of this repository",
   "@repoSettingsTooltip": {
     "description": "Tooltip of the Settings button of the toolbar."
   },
-  "repoSettingsTitle": "AI settings of {name}",
+  "repoSettingsTitle": "Settings of {name}",
   "@repoSettingsTitle": {
     "description": "Title of the dialog of the settings of one repository. {name} is the name of its folder."
   },
@@ -3090,14 +3090,6 @@
   "@repoAiLanguageHint": {
     "description": "Under the language setting of a repository."
   },
-  "repoTabCommit": "Commit",
-  "@repoTabCommit": {
-    "description": "Tab of the AI settings of a repository: how AI writes commit messages."
-  },
-  "repoTabReview": "Review",
-  "@repoTabReview": {
-    "description": "Tab of the AI settings of a repository: what AI checks when it reviews."
-  },
   "blameNoSpace": "Ignore whitespace",
   "@blameNoSpace": {
     "description": "Checkbox of the blame screen: a commit that only changed spaces or indentation in a line does not count as having written it."
@@ -3113,5 +3105,149 @@
   "blameMovedTooltip": "Lines moved or copied, within the file or from another file in the same commit, are shown under the commit that first wrote them. Slower on large files.",
   "@blameMovedTooltip": {
     "description": "Tooltip of the Follow moved lines checkbox of the blame screen."
+  },
+  "settingsIdentity": "Identity",
+  "@settingsIdentity": {
+    "description": "Tab of Preferences: the name and email git records on commits."
+  },
+  "identityLabel": "Who the commit is by",
+  "@identityLabel": {
+    "description": "Accessible name of the line over the Commit button that shows the name and email the commit will carry."
+  },
+  "identityTooltip": "The name and email this commit will carry. Click to change them in the settings of this repository.",
+  "@identityTooltip": {
+    "description": "Tooltip of the identity line over the Commit button."
+  },
+  "identityNone": "No name and email set: git cannot commit yet. Click to set them.",
+  "@identityNone": {
+    "description": "Shown over the Commit button when git has no user.name and user.email."
+  },
+  "identityFromGlobal": "default",
+  "@identityFromGlobal": {
+    "description": "Small note after the name and email over the Commit button: they come from the user's global git configuration."
+  },
+  "identityFromRepo": "this repository",
+  "@identityFromRepo": {
+    "description": "Small note after the name and email over the Commit button: they are set for this repository alone."
+  },
+  "identityManage": "Manage identities in Preferences…",
+  "@identityManage": {
+    "description": "Menu item that opens the Identity tab of Preferences."
+  },
+  "identityAbout": "The name and email git records on your commits. Git keeps them, in its own configuration: Catree only reads them, and writes them where you say.",
+  "@identityAbout": {
+    "description": "At the top of the Identity tab of Preferences."
+  },
+  "identityGlobal": "Default",
+  "@identityGlobal": {
+    "description": "Name of a setting: the global git name and email."
+  },
+  "identityGlobalNone": "Not set yet",
+  "@identityGlobalNone": {
+    "description": "Shown when there is no global git name and email."
+  },
+  "identityGlobalHint": "Used by every repository on this computer that does not have its own, whether you commit from Catree, a terminal or another tool.",
+  "@identityGlobalHint": {
+    "description": "Under the default identity."
+  },
+  "identityKept": "Identities",
+  "@identityKept": {
+    "description": "Name of a setting: the list of saved names and emails."
+  },
+  "identityKeptNone": "None yet",
+  "@identityKeptNone": {
+    "description": "Shown when no identity is saved."
+  },
+  "identityIsGlobal": "Default",
+  "@identityIsGlobal": {
+    "description": "Marks the saved identity that is the global one."
+  },
+  "identityMakeGlobal": "Make default",
+  "@identityMakeGlobal": {
+    "description": "Button on a saved identity: write it as the global git name and email, after confirming."
+  },
+  "identityMakeGlobalTooltip": "Writes this name and email to your git configuration, for every repository on this computer",
+  "@identityMakeGlobalTooltip": {
+    "description": "Tooltip of the Make default button."
+  },
+  "identityRemove": "Remove",
+  "@identityRemove": {
+    "description": "Button on a saved identity: take it off the list."
+  },
+  "identityRemoveTooltip": "Takes it off this list. Repositories already using it keep it.",
+  "@identityRemoveTooltip": {
+    "description": "Tooltip of the Remove button of a saved identity."
+  },
+  "identityAdd": "Add one",
+  "@identityAdd": {
+    "description": "Name of a setting: the fields that add an identity to the list."
+  },
+  "identityName": "Name",
+  "@identityName": {
+    "description": "Field: the name of an identity."
+  },
+  "identityEmail": "Email",
+  "@identityEmail": {
+    "description": "Field: the email of an identity."
+  },
+  "identityAddButton": "Add",
+  "@identityAddButton": {
+    "description": "Button that adds the typed name and email to the list of identities."
+  },
+  "identityAddHint": "Adding one changes nothing in git. Choose it for a repository in the settings of that repository.",
+  "@identityAddHint": {
+    "description": "Under the fields that add an identity."
+  },
+  "offIdentityEmpty": "Type a name and an email",
+  "@offIdentityEmpty": {
+    "description": "Why the Add button of identities cannot be pressed."
+  },
+  "offIdentityEmail": "That does not look like an email",
+  "@offIdentityEmail": {
+    "description": "Why the Add button of identities cannot be pressed."
+  },
+  "offIdentityKept": "Already on the list",
+  "@offIdentityKept": {
+    "description": "Why the Add button of identities cannot be pressed."
+  },
+  "identityAskTitle": "Change the default identity of this computer?",
+  "@identityAskTitle": {
+    "description": "Title of the confirmation before writing the global git name and email."
+  },
+  "identityAskMessage": "Every repository on this computer that does not have its own will commit as {who}, whether from Catree, a terminal or another tool. It is now: {was}.",
+  "@identityAskMessage": {
+    "description": "Message of the confirmation before writing the global git name and email. {who} is the new one, {was} the current one."
+  },
+  "identityAskConfirm": "Make default",
+  "@identityAskConfirm": {
+    "description": "Confirm button of the dialog that writes the global git name and email."
+  },
+  "repoIdentityAbout": "Who the commits of this repository are by. Written to this repository's own git configuration, and nowhere else.",
+  "@repoIdentityAbout": {
+    "description": "At the top of the Identity tab of a repository's settings."
+  },
+  "repoIdentityNow": "Now",
+  "@repoIdentityNow": {
+    "description": "Name of a setting: the name and email commits of this repository carry now."
+  },
+  "repoIdentityUse": "Use",
+  "@repoIdentityUse": {
+    "description": "Name of a setting: the list to choose this repository's identity from."
+  },
+  "repoIdentityDefault": "The default",
+  "@repoIdentityDefault": {
+    "description": "First choice of a repository's identity: use the global git name and email, shown under it."
+  },
+  "repoIdentityUsed": "In use",
+  "@repoIdentityUsed": {
+    "description": "Marks the identity this repository uses."
+  },
+  "repoIdentityChoose": "Use this",
+  "@repoIdentityChoose": {
+    "description": "Button on an identity in a repository's settings: use it for this repository."
+  },
+  "repoIdentityHint": "The default is the one of this computer. The others are those you keep in Preferences.",
+  "@repoIdentityHint": {
+    "description": "Under the list of identities in a repository's settings."
   }
 }
