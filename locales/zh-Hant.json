@@ -695,5 +695,7 @@
   "aiStashNameTooltipLocal": "依還沒 commit 的修改建議名稱，你可以再改。不會有任何東西離開這台電腦。",
   "settingsSuggestions": "套用建議",
   "settingsSuggestionCredit": "在 commit 裡把提建議的人記為共同作者",
-  "settingsSuggestionCreditHint": "會在 commit 訊息加一行 Co-authored-by，寫對方的 GitHub 帳號，跟在 GitHub 網頁上套用時一樣。建議是你自己提的就不會加。GitLab 的 commit 由 GitLab 自己決定怎麼寫，不受這個設定影響。"
+  "settingsSuggestionCreditHint": "會在 commit 訊息加一行 Co-authored-by，寫對方的 GitHub 帳號，跟在 GitHub 網頁上套用時一樣。建議是你自己提的就不會加。GitLab 的 commit 由 GitLab 自己決定怎麼寫，不受這個設定影響。",
+  "repoAiLanguageApp": "跟偏好設定一樣",
+  "repoAiLanguageHint": "只有這個 repo 要用不一樣的語言時才改，例如公司的 repo 規定用英文，你自己的 repo 用中文。"
 }

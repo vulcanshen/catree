@@ -17,7 +17,7 @@ func fs(size float32) float32 { return size * textScale }
 func mono() string { return codeFamily }
 
 // The languages the app comes in, by their own names.
-var languages = []struct{ tag, name string }{{"en", "English"}, {"zh-Hant", "繁體中文"}}
+var languages = []struct{ tag, name string }{{"en", "English"}, {"zh-Hant", "繁體中文（台灣）"}}
 
 // The sizes of text offered.
 var fontSizes = []float32{11, 12, 13, 14, 15, 16, 18, 20}

@@ -3089,5 +3089,13 @@
   "settingsSuggestionCreditHint": "Adds a Co-authored-by line with their GitHub account, as GitHub's own page does. Not added when the suggestion is your own. GitLab writes its commit its own way, whatever is set here.",
   "@settingsSuggestionCreditHint": {
     "description": "Under the checkbox settingsSuggestionCredit."
+  },
+  "repoAiLanguageApp": "Same as in Preferences",
+  "@repoAiLanguageApp": {
+    "description": "First option of the language AI writes in for one repository: use what is set in Preferences for all repositories."
+  },
+  "repoAiLanguageHint": "For this repository only, when it differs from what you set in Preferences: a team's repository in English, say, while your own are not.",
+  "@repoAiLanguageHint": {
+    "description": "Under the language setting of a repository."
   }
 }

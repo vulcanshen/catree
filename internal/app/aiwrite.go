@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -80,6 +81,30 @@ func (a *App) repoSettingsView(c *ui.Context) {
 				}
 				ui.Text(c, sends).FontSize(fs(11)).TextColor(t.TextMuted)
 			})
+			if _, ok := ai.VendorOf(a.Settings.AIVendor); ok && a.AI != nil {
+				// The language it writes in here, when not the one set for
+				// every repository: the two most teams write in.
+				setting(c, locales.AiLanguage(), func() {
+					options, chosen := []string{locales.RepoAiLanguageApp()}, locales.RepoAiLanguageApp()
+					var tags []string
+					for _, l := range aiLanguages {
+						if l.tag == "en" || l.tag == "zh-Hant" {
+							options, tags = append(options, l.name), append(tags, l.tag)
+							if l.tag == set.AILanguage {
+								chosen = l.name
+							}
+						}
+					}
+					if ui.Select(c.Key("language"), &chosen, options).Label(locales.AiLanguage()).Width(fs(300)).Changed() {
+						set.AILanguage = ""
+						if i := slices.Index(options, chosen); i > 0 {
+							set.AILanguage = tags[i-1]
+						}
+						a.setRepo(set)
+					}
+					ui.Text(c, locales.RepoAiLanguageHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+				})
+			}
 			setting(c, locales.RepoCommitFormat(), func() {
 				format := set.CommitFormat
 				if ui.TextArea(c, &format).Label(locales.RepoCommitFormat()).Placeholder(locales.RepoCommitFormatPlaceholder()).

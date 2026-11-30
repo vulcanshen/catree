@@ -118,6 +118,16 @@ func TestAModelWritesTheCommitMessage(t *testing.T) {
 	if q := asked[len(asked)-1]; strings.Contains(q.User, "<format>") || !strings.Contains(q.User, "in the language the recent commit messages") {
 		t.Errorf("with no format:\n%s", q.User)
 	}
+	// What is set for the repository comes before what is set for all.
+	a.Settings.AILanguage = "zh-Hant"
+	a.setRepo(settings.Repo{AILanguage: "en"})
+	if got := a.aiLanguage(); got != "English" {
+		t.Errorf("set to English for the repository: %q", got)
+	}
+	a.setRepo(settings.Repo{})
+	if got := a.aiLanguage(); !strings.HasPrefix(got, "Traditional Chinese") {
+		t.Errorf("as every repository: %q", got)
+	}
 	// The language is the one set, or the one the app shows: whatever
 	// the commits before are written in.
 	for set, told := range map[string]string{"zh-Hant": "Write the message in Traditional Chinese", "ja": "Write the message in Japanese", settings.AILanguageApp: "Write the message in English", "xx": "in the language the recent commit messages"} {

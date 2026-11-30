@@ -10533,3 +10533,33 @@ func SettingsSuggestionCreditHint() string { return In(i18n.Locale()).SettingsSu
 func (msgs Messages) SettingsSuggestionCreditHint() string {
 	return Catalog.Format(msgs.locale, "settingsSuggestionCreditHint", nil)
 }
+
+// RepoAiLanguageApp says "Same as in Preferences"
+// in the language the app shows.
+//
+// First option of the language AI writes in for one repository: use what is
+// set in Preferences for all repositories.
+func RepoAiLanguageApp() string { return In(i18n.Locale()).RepoAiLanguageApp() }
+
+// RepoAiLanguageApp says "Same as in Preferences"
+// in the language of msgs.
+//
+// First option of the language AI writes in for one repository: use what is
+// set in Preferences for all repositories.
+func (msgs Messages) RepoAiLanguageApp() string {
+	return Catalog.Format(msgs.locale, "repoAiLanguageApp", nil)
+}
+
+// RepoAiLanguageHint says "For this repository only, when it differs from what you set in Preferences: a team's repository in English, say, whil…"
+// in the language the app shows.
+//
+// Under the language setting of a repository.
+func RepoAiLanguageHint() string { return In(i18n.Locale()).RepoAiLanguageHint() }
+
+// RepoAiLanguageHint says "For this repository only, when it differs from what you set in Preferences: a team's repository in English, say, whil…"
+// in the language of msgs.
+//
+// Under the language setting of a repository.
+func (msgs Messages) RepoAiLanguageHint() string {
+	return Catalog.Format(msgs.locale, "repoAiLanguageHint", nil)
+}

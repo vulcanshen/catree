@@ -95,6 +95,9 @@ const AILanguageApp = "app"
 type Repo struct {
 	// NoAI: no model is asked in it, whoever is chosen.
 	NoAI bool `json:"noAI,omitempty"`
+	// AILanguage is the language a model writes in for it, as "en" or
+	// "zh-Hant": the one set for every repository when empty.
+	AILanguage string `json:"aiLanguage,omitempty"`
 	// CommitFormat is how its commit messages are to be written, in the
 	// user's words: what a model that writes one is told to follow.
 	CommitFormat string `json:"commitFormat,omitempty"`
