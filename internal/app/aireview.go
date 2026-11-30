@@ -88,7 +88,7 @@ func reviewQuestion(changes, title, language, rules string) (system, user string
 	b.WriteString("Review the changes below against these rules, which the team set:\n<rules>\n" + strings.TrimSpace(rules) + "\n</rules>\n\n")
 	b.WriteString("Comment only where the changes break one of the rules. Say nothing of what is fine: no praise, no summary, nothing the rules do not ask for.\n\n")
 	b.WriteString("Each comment is on one line of a file as the request leaves it. The lines are shown with their numbers: one marked + is added, one with no mark is unchanged, and one marked - was removed and has no number. Give the number of the added line the comment is about, or of the nearest numbered line when it is about a removed one. Give the path as it is written after \"File:\". At most one comment on a line, and no more than 20 in all: keep those that matter most.\n\n")
-	b.WriteString("In a comment, say which rule is broken and what to do instead, in one to three sentences. State only what the changes show: never guess at code you are not shown, and when a rule cannot be judged from what is shown, say nothing of it.\n\n")
+	b.WriteString("In a comment, say which rule is broken and what to do instead, in one to three sentences. State only what the changes show: never guess at code you are not shown, and when a rule cannot be judged from what is shown, say nothing of it. Before you say that something is missing, such as a test or a check, look for it in every file shown: it is often in another file of the same request.\n\n")
 	if language != "" {
 		b.WriteString("Write the comments in " + language + ". Leave as they are the names of files and of things in the code.\n\n")
 	} else {
