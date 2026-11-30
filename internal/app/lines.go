@@ -153,10 +153,7 @@ func (a *App) annotate() {
 			seen[c.Thread], firsts[c.Thread] = i, c
 			notes = append(notes, editor.DiffAnnotation{Side: side, Line: c.Line - 1, Key: "talk " + c.Thread})
 		}
-		notes[i].Height += noteHigh(c)
-		for _, s := range c.Suggestions {
-			notes[i].Height += float32(max(s.To-s.From+1, 0))*fs(18) + fs(8)
-		}
+		notes[i].Height += a.saidHigh(&c)
 		if a.offered(v, &c) {
 			notes[i].Height += fs(34)
 			if strings.HasPrefix(v.applyAt, strconv.Itoa(n)+"/") {
@@ -513,6 +510,50 @@ func suggestionParts(body string) []saidPart {
 	return append(parts, saidPart{text: strings.Join(text, "\n")})
 }
 
+// thereNow are the lines a suggestion would replace, as the file shown
+// has them, nil when it shows them not: made already, they are what was
+// suggested.
+func (a *App) thereNow(m *forge.LineComment, s forge.Suggestion) []string {
+	if s.From < 1 || s.Applied || m.Outdated || m.Old || a.open == nil || a.open.path != m.Path || a.diff == nil || a.diff.New == nil {
+		return nil
+	}
+	file := strings.Split(a.diff.New.String(), "\n")
+	if s.To > len(file) || s.From > s.To {
+		return nil
+	}
+	return file[s.From-1 : s.To]
+}
+
+// saidHigh is about how high what somebody wrote shows: its words, and
+// each thing it suggests in its box.
+func (a *App) saidHigh(m *forge.LineComment) float32 {
+	var words []string
+	high, n := float32(0), 0
+	for _, part := range suggestionParts(m.Body) {
+		if !part.block {
+			words = append(words, part.text)
+			continue
+		}
+		lines := part.lines
+		var s forge.Suggestion
+		if n < len(m.Suggestions) {
+			s = m.Suggestions[n]
+			lines = s.Lines
+		}
+		n++
+		rows := 1 // that it changes nothing, or takes the lines away
+		if now := a.thereNow(m, s); now == nil || !slices.Equal(now, lines) {
+			rows = max(len(now)+len(lines), 1)
+		}
+		high += fs(30) + float32(rows)*fs(18)
+	}
+	for ; n < len(m.Suggestions); n++ {
+		s := m.Suggestions[n]
+		high += fs(30) + float32(max(len(a.thereNow(m, s))+len(s.Lines), 1))*fs(18)
+	}
+	return high + noteHigh(forge.LineComment{Body: strings.TrimSpace(strings.Join(words, "\n"))})
+}
+
 // suggestion is what the comment of that number suggests of its lines,
 // the nth it does: the lines as they are, when the file shown has them,
 // over what they would be; and the way to make them so.
@@ -524,14 +565,7 @@ func (a *App) suggestion(cc *ui.Context, v *viewing, i, n int, lines []string) {
 		s = m.Suggestions[n]
 		lines = s.Lines
 	}
-	// What is there now, as the file shown has it: made already, it is
-	// what was suggested.
-	var now []string
-	if s.From > 0 && !s.Applied && !m.Outdated && !m.Old && a.open != nil && a.open.path == m.Path && a.diff != nil && a.diff.New != nil {
-		if file := strings.Split(a.diff.New.String(), "\n"); s.To <= len(file) && s.From <= s.To {
-			now = file[s.From-1 : s.To]
-		}
-	}
+	now := a.thereNow(m, s)
 	row := func(key, mark, line string, color ui.Color) {
 		ui.Text(cc.Key(key), mark+" "+strings.ReplaceAll(line, "\t", "    ")).Font(mono()).FontSize(fs(12)).TextColor(color).
 			Background(theme.Mix(t.Background, color, 0.10)).Padding(1, 8).FillWidth().SingleLine().Selectable()
