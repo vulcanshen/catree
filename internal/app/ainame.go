@@ -143,7 +143,7 @@ func joinedQuestion(messages []string, changes, language, format string) (system
 	if format = strings.TrimSpace(format); format != "" {
 		b.WriteString("The team set this format for commit messages. Follow it exactly, and fill in every part of it from the changes:\n<format>\n" + format + "\n</format>\n\n")
 	} else {
-		b.WriteString("Write a first line that says the whole of it, as short as the first lines of these messages. When the joined commit does more than that line can say, add an empty line and a few lines on the rest: the changes tell what a message such as \"Apply suggestion\" does not. Add no prefix such as feat: or refactor: unless these messages have one.\n\n")
+		b.WriteString("Write a first line that says the whole of it, as short as the first lines of these messages. Then an empty line and a short body, two to five lines, on what the joined commit adds or changes and why: the changes tell what a message such as \"Apply suggestion\" does not. Leave the body out only when the commits change a line or two. Add no prefix such as feat: or refactor: unless these messages have one.\n\n")
 	}
 	b.WriteString("Say what the joined commit does, not the steps it took: a commit that only fixes or undoes part of another is not worth a line of its own. State only what the messages and the changes show. Never invent a ticket or issue number, a name or a reason: keep those the messages have.\n\n")
 	if language != "" {

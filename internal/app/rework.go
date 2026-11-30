@@ -179,7 +179,10 @@ func (a *App) reworkView(c *ui.Context) {
 		ui.Column(c).Gap(10).Width(fs(680)).Children(func() {
 			ui.Text(c, locales.ReworkTitle(len(d.rows))).FontSize(fs(15)).Bold()
 			ui.Text(c, locales.ReworkAbout()).FontSize(fs(12)).TextColor(t.TextMuted)
-			ui.Scroll(c).MaxHeight(fs(360)).FillWidth().Children(func() {
+			// As high as its rows and the rest of one message, whatever is
+			// chosen for them: a dialog that grew as a row is given a
+			// message to change would move, all of it, under the pointer.
+			ui.Scroll(c).Height(min(float32(len(d.rows))*fs(40)+fs(80), fs(360))).FillWidth().Children(func() {
 				ui.Column(c).Gap(2).FillWidth().Children(func() {
 					for i := range d.rows {
 						a.reworkRow(c, d, i, labels)
@@ -189,12 +192,16 @@ func (a *App) reworkView(c *ui.Context) {
 			if d.pushed > 0 {
 				ui.Text(c, locales.ReworkPushed(d.pushed)).FontSize(fs(12)).TextColor(t.Warning)
 			}
-			if problem != "" {
-				ui.Text(c, problem).FontSize(fs(12)).TextColor(t.Danger)
-			}
-			if d.aiErr != "" {
-				ui.Text(c, d.aiErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(3)
-			}
+			// Room for a line whether there is one to say or not: what
+			// is chosen for a commit must not move the dialog.
+			ui.Column(c).MinHeight(fs(18)).FillWidth().Children(func() {
+				if problem != "" {
+					ui.Text(c, problem).FontSize(fs(12)).TextColor(t.Danger)
+				}
+				if d.aiErr != "" {
+					ui.Text(c, d.aiErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(3)
+				}
+			})
 			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 				a.joinedFromAI(c, d)
 				ui.Spacer(c)
