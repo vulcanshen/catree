@@ -316,8 +316,15 @@ func (a *App) remoteMenu(m *ui.Menu, ref git.Ref) {
 
 // tagMenu is the menu of a tag.
 func (a *App) tagMenu(m *ui.Menu, ref git.Ref) {
-	if name := ref.Name; m.Item(locales.MenuDelete(name)).Chosen() {
+	name := ref.Name
+	if m.Item(locales.MenuDelete(name)).Chosen() {
 		a.later(func() { a.deleteTag(name) })
+	}
+	// What was done since it: what release notes are written of.
+	if a.aiHere() {
+		if unlessItem(m.Item(locales.MenuSummarizeSince()), why(len(a.since(name)) == 0, locales.OffNothingSince())).Chosen() {
+			a.later(func() { a.askSummarySince(name) })
+		}
 	}
 }
 
@@ -370,6 +377,12 @@ func (a *App) commitsMenu(m *ui.Menu, hashes []string) {
 	}
 	if in > 0 && m.Item(locales.MenuCompareRemoveMany(in)).Chosen() {
 		a.later(func() { a.compareMany(hashes, false) })
+	}
+	if a.aiHere() {
+		m.Separator()
+		if m.Item(locales.MenuSummarizeMany(len(hashes))).Chosen() {
+			a.later(func() { a.askSummary(hashes) })
+		}
 	}
 }
 

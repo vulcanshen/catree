@@ -1203,7 +1203,13 @@ func (a *App) stagingView(c *ui.Context) {
 			// Amending: what is staged joins the last commit, whose message
 			// is offered when none is being written.
 			if a.doing.Kind == "" && a.head != "" {
-				ui.Checkbox(c, &a.amend, locales.CommitAmend())
+				// With what parts the changes into commits at its end: beside
+				// the button that commits there is no room for it.
+				ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+					ui.Checkbox(c, &a.amend, locales.CommitAmend())
+					ui.Spacer(c)
+					a.splitFromAI(c)
+				})
 				if a.amend && a.pushed() {
 					ui.Text(c, locales.AmendPushed()).FontSize(fs(12)).TextColor(t.Warning)
 				}

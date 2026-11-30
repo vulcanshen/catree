@@ -62,6 +62,8 @@ var (
 	// Two sliders.
 	iconSettings = icon(`<path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/>` +
 		`<path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/>`)
+	// A cog: of the app itself, where the sliders are of one repository.
+	iconPreferences = icon(`<path d="M10.14 5.05 L10.61 2.10 L13.39 2.10 L13.86 5.05 L15.60 5.76 L18.02 4.01 L19.99 5.98 L18.24 8.40 L18.95 10.14 L21.90 10.61 L21.90 13.39 L18.95 13.86 L18.24 15.60 L19.99 18.02 L18.02 19.99 L15.60 18.24 L13.86 18.95 L13.39 21.90 L10.61 21.90 L10.14 18.95 L8.40 18.24 L5.98 19.99 L4.01 18.02 L5.76 15.60 L5.05 13.86 L2.10 13.39 L2.10 10.61 L5.05 10.14 L5.76 8.40 L4.01 5.98 L5.98 4.01 L8.40 5.76z"/><circle cx="12" cy="12" r="3"/>`)
 	// A window with a prompt.
 	// A disc, half of it dark.
 	iconAppearance = icon(`<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>`)
