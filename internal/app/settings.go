@@ -30,49 +30,22 @@ func (a *App) settingsView(c *ui.Context) {
 		a.settingsUI = true
 	}
 	ui.Modal(c, &a.settingsUI, func() {
-		t := c.Theme()
 		ui.Column(c).Width(fs(560)).Label(locales.SettingsTitle()).Children(func() {
-			ui.Row(c).FillWidth().Justify(ui.Center).Gap(4).Children(func() {
-				for i, tab := range []struct {
-					icon *ui.SVG
-					name string
-				}{
-					{iconPreferences, locales.SettingsGeneral()},
-					{iconAppearance, locales.SettingsAppearance()},
-					{iconTerminal, locales.SettingsTerminal()},
-					{iconAccount, locales.SettingsAccounts()},
-					{iconAI, locales.SettingsAi()},
-				} {
-					if i == settingsAccounts && a.Accounts == nil || i == settingsAI && a.AI == nil {
-						continue
-					}
-					chosen := i == a.settingsTab
-					b := ui.Column(c).Role(ui.RoleButton).Label(tab.name).AlignItems(ui.Center).Gap(3).
-						Padding(7, 16).MinWidth(fs(84)).Radius(8).Cursor(ui.CursorPointer)
-					color, tint := t.TextMuted, t.Accent
-					if i == settingsAI {
-						tint = a.aiColor() // what a model does has its color
-					}
-					switch {
-					case chosen:
-						b.Background(theme.Mix(t.Background, tint, 0.18))
-						color = tint
-					case b.Hovered():
-						b.Background(theme.Mix(t.Background, t.Text, 0.08))
-					}
-					b.Children(func() {
-						mark := color
-						if i == settingsAI {
-							mark = tint
-						}
-						ui.Icon(c, tab.icon).FontSize(fs(20)).TextColor(mark)
-						ui.Text(c, tab.name).FontSize(fs(11)).TextColor(color).SingleLine()
-					})
-					if b.Clicked() {
-						a.settingsTab = i
-					}
+			var tabs []pageTab
+			for i, tab := range []pageTab{
+				{icon: iconPreferences, name: locales.SettingsGeneral()},
+				{icon: iconAppearance, name: locales.SettingsAppearance()},
+				{icon: iconTerminal, name: locales.SettingsTerminal()},
+				{icon: iconAccount, name: locales.SettingsAccounts()},
+				{icon: iconAI, name: locales.SettingsAi(), ofAI: true},
+			} {
+				tab.at = i
+				if i == settingsAccounts && a.Accounts == nil || i == settingsAI && a.AI == nil {
+					continue
 				}
-			})
+				tabs = append(tabs, tab)
+			}
+			a.pageTabs(c, tabs, &a.settingsTab)
 			ui.Divider(c).Margin(10, 0, 0, 0)
 			// As high for every page, whatever it holds: the dialog keeps
 			// its size and its place from one to the next, and a page
@@ -100,6 +73,51 @@ func (a *App) settingsView(c *ui.Context) {
 				}
 			})
 		})
+	})
+}
+
+// A pageTab is a tab of a dialog of settings: its mark, its name, which
+// page it is, and whether the page is of what a model does, whose mark
+// keeps the color of that.
+type pageTab struct {
+	icon *ui.SVG
+	name string
+	at   int
+	ofAI bool
+}
+
+// pageTabs are the tabs across the top of a dialog of settings: the one
+// chosen is tinted, and a click chooses another.
+func (a *App) pageTabs(c *ui.Context, tabs []pageTab, at *int) {
+	t := c.Theme()
+	ui.Row(c).FillWidth().Justify(ui.Center).Gap(4).Children(func() {
+		for _, tab := range tabs {
+			chosen := tab.at == *at
+			b := ui.Column(c.Key(tab.at)).Role(ui.RoleButton).Label(tab.name).AlignItems(ui.Center).Gap(3).
+				Padding(7, 16).MinWidth(fs(84)).Radius(8).Cursor(ui.CursorPointer)
+			color, tint := t.TextMuted, t.Accent
+			if tab.ofAI {
+				tint = a.aiColor() // what a model does has its color
+			}
+			switch {
+			case chosen:
+				b.Background(theme.Mix(t.Background, tint, 0.18))
+				color = tint
+			case b.Hovered():
+				b.Background(theme.Mix(t.Background, t.Text, 0.08))
+			}
+			b.Children(func() {
+				mark := color
+				if tab.ofAI {
+					mark = tint
+				}
+				ui.Icon(c, tab.icon).FontSize(fs(20)).TextColor(mark)
+				ui.Text(c, tab.name).FontSize(fs(11)).TextColor(color).SingleLine()
+			})
+			if b.Clicked() {
+				*at = tab.at
+			}
+		}
 	})
 }
 
@@ -223,6 +241,13 @@ func (a *App) generalSettings(c *ui.Context) {
 			}
 			a.changed()
 		}
+	})
+	group(c)
+	setting(c, locales.SettingsSuggestions(), func() {
+		if ui.Checkbox(c, &a.Settings.SuggestionCredit, locales.SettingsSuggestionCredit()).Changed() {
+			a.changed()
+		}
+		ui.Text(c, locales.SettingsSuggestionCreditHint()).FontSize(fs(11)).TextColor(c.Theme().TextMuted)
 	})
 }
 

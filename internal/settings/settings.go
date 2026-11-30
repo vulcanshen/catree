@@ -20,6 +20,9 @@ const (
 
 // Settings are the user's choices. The zero value is the defaults.
 type Settings struct {
+	// SuggestionCredit: a commit that makes lines what somebody suggested
+	// on GitHub names them as having made it too.
+	SuggestionCredit bool `json:"suggestionCredit,omitempty"`
 	// GraphNode is how a commit is drawn: NodePaw when empty.
 	GraphNode string `json:"graphNode,omitempty"`
 	// GraphLine is how the paths between commits are drawn: LineTrail
@@ -90,8 +93,9 @@ const AILanguageApp = "app"
 // A Repo is what the user set for one repository. The zero value is the
 // defaults.
 type Repo struct {
-	// NoAI: no model is asked in it, whoever is chosen.
-	NoAI bool `json:"noAI,omitempty"`
+	// AILanguage is the language a model writes in for it, as "en" or
+	// "zh-Hant": the one set for every repository when empty.
+	AILanguage string `json:"aiLanguage,omitempty"`
 	// CommitFormat is how its commit messages are to be written, in the
 	// user's words: what a model that writes one is told to follow.
 	CommitFormat string `json:"commitFormat,omitempty"`

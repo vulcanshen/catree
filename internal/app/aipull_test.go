@@ -75,6 +75,8 @@ func TestAModelWritesARequest(t *testing.T) {
 	tt.Frame()
 	click(t, tt, locales.RepoSettingsButton())
 	tt.Frame()
+	a.repoSettingsTab = repoPull
+	tt.Frame()
 	wantTexts(t, tt, locales.RepoPullTemplate(a.pullKind()), locales.RepoPullTemplateHint(a.pullKind()))
 }
 

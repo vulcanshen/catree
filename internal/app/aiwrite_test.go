@@ -47,22 +47,23 @@ func TestAModelWritesTheCommitMessage(t *testing.T) {
 	wantTexts(t, tt, locales.AiWrite())
 	wantTip(t, tt, locales.AiWrite(), locales.AiWriteTooltip("Gemini"))
 
-	// The settings of the repository: the format of its messages, and
-	// whether a model is asked in it at all.
+	// The settings of the repository are of what a model does in it, a
+	// page for each thing it writes: there is nothing to turn on, for a
+	// model is asked wherever somebody is chosen.
 	click(t, tt, locales.RepoSettingsButton())
 	tt.Frame()
-	wantTexts(t, tt, locales.RepoSettingsTitle(a.repo.Dir[strings.LastIndexByte(a.repo.Dir, '/')+1:]), locales.RepoAiUse(), locales.AiSends("Gemini"), locales.RepoCommitFormat())
-	click(t, tt, locales.RepoAiUse())
-	tt.Frame()
-	if !a.repoSet().NoAI {
-		t.Fatalf("kept from them: %+v", a.Settings.Repos)
+	wantTexts(t, tt, locales.RepoSettingsTitle(a.repo.Dir[strings.LastIndexByte(a.repo.Dir, '/')+1:]), locales.AiSends("Gemini"), locales.RepoAiLanguageApp(), locales.RepoTabCommit(), locales.RepoTabReview())
+	if tt.HasText(locales.RepoCommitFormatHint()) {
+		t.Error("the page of commits shows before it is chosen")
 	}
-	wantTexts(t, tt, locales.RepoAiNotHere())
+	click(t, tt, locales.RepoTabCommit())
+	tt.Frame()
+	wantTexts(t, tt, locales.RepoCommitFormat(), locales.RepoCommitFormatHint())
+	click(t, tt, locales.RepoTabReview())
+	tt.Frame()
+	wantTexts(t, tt, locales.RepoReviewRules())
 	click(t, tt, locales.SettingsDone())
 	tt.Frame()
-	if tt.HasText(locales.AiWrite()) {
-		t.Error("it is offered in a repository kept from them")
-	}
 	a.setRepo(settings.Repo{CommitFormat: "type(scope): summary"})
 	tt.Frame()
 
@@ -117,6 +118,16 @@ func TestAModelWritesTheCommitMessage(t *testing.T) {
 	tt.Frame()
 	if q := asked[len(asked)-1]; strings.Contains(q.User, "<format>") || !strings.Contains(q.User, "in the language the recent commit messages") {
 		t.Errorf("with no format:\n%s", q.User)
+	}
+	// What is set for the repository comes before what is set for all.
+	a.Settings.AILanguage = "zh-Hant"
+	a.setRepo(settings.Repo{AILanguage: "en"})
+	if got := a.aiLanguage(); got != "English" {
+		t.Errorf("set to English for the repository: %q", got)
+	}
+	a.setRepo(settings.Repo{})
+	if got := a.aiLanguage(); !strings.HasPrefix(got, "Traditional Chinese") {
+		t.Errorf("as every repository: %q", got)
 	}
 	// The language is the one set, or the one the app shows: whatever
 	// the commits before are written in.

@@ -55,7 +55,8 @@ type App struct {
 	// AI is how a model is asked, nil when none can be.
 	AI *AI
 	// The dialog of what is set for the repository shown.
-	repoSettingsUI bool
+	repoSettingsUI  bool
+	repoSettingsTab int
 	// A model writing the commit message: while it does, the way to stop
 	// it; what was written before, and whether that can be put back; why
 	// it did not come; and that it is of a part of what is staged.

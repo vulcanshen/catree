@@ -50,7 +50,7 @@ type AI struct {
 // keep, the name its speakers read, and the name the model is told.
 var aiLanguages = []struct{ tag, name, told string }{
 	{"en", "English", "English"},
-	{"zh-Hant", "繁體中文", "Traditional Chinese as written in Taiwan (never Simplified Chinese)"},
+	{"zh-Hant", "繁體中文（台灣）", "Traditional Chinese as written in Taiwan (never Simplified Chinese)"},
 	{"ja", "日本語", "Japanese"},
 	{"ko", "한국어", "Korean"},
 	{"es", "Español", "Spanish"},
@@ -62,6 +62,13 @@ var aiLanguages = []struct{ tag, name, told string }{
 // told, and "" when it is to write as the commits before are written.
 func (a *App) aiLanguage() string {
 	tag := a.Settings.AILanguage
+	// What is set for the repository comes first: a team writes in one
+	// language whatever the user writes theirs in.
+	if a.repo != nil {
+		if of := a.repoSet().AILanguage; of != "" {
+			tag = of
+		}
+	}
 	if tag == settings.AILanguageApp {
 		tag = i18n.Locale()
 	}

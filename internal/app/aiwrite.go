@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -36,78 +37,109 @@ func (a *App) setRepo(r settings.Repo) {
 }
 
 // aiHere tells whether a model can be asked in the repository shown:
-// somebody is chosen in the preferences, and the repository is not one
-// the user keeps from them.
-func (a *App) aiHere() bool { return a.aiReady() && !a.repoSet().NoAI }
+// somebody is chosen in the preferences, and that is all it takes.
+func (a *App) aiHere() bool { return a.aiReady() }
+
+// The pages of the settings of a repository.
+const (
+	repoGeneral = iota
+	repoCommit
+	repoPull
+	repoReview
+)
 
 // repoSettingsView is the dialog of what the user set for the repository
-// shown, and for no other: whether a model is asked in it, and how its
-// commit messages are written.
+// shown, and for no other, of what a model does in it: as the dialog of
+// the preferences is, a page for each thing it writes.
 func (a *App) repoSettingsView(c *ui.Context) {
 	ui.Modal(c, &a.repoSettingsUI, func() {
 		t := c.Theme()
 		set := a.repoSet()
 		title := locales.RepoSettingsTitle(filepath.Base(a.repo.Dir))
-		ui.Column(c).Width(fs(560)).Gap(14).Label(title).Children(func() {
-			ui.Text(c, title).FontSize(fs(15)).Bold()
-			ui.Text(c, locales.RepoSettingsAbout()).FontSize(fs(12)).TextColor(t.TextMuted)
-			ui.Divider(c)
-			setting(c, locales.SettingsAi(), func() {
-				v, ok := ai.VendorOf(a.Settings.AIVendor)
-				if !ok || a.AI == nil {
-					// Nobody to ask yet: where one is chosen.
-					ui.Row(c).MinHeight(fs(28)).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, locales.RepoAiNobody()).TextColor(t.TextMuted)
-					})
-					if a.AI != nil && ui.Button(c, locales.RepoAiChoose()).AlignSelf(ui.Start).Clicked() {
-						a.later(func() { a.repoSettingsUI, a.settingsUI, a.settingsTab = false, true, settingsAI })
+		ui.Column(c).Width(fs(560)).Label(title).Children(func() {
+			ui.Text(c, title).FontSize(fs(13)).Bold().TextAlign(ui.Center).FillWidth().Margin(0, 0, 10, 0)
+			a.pageTabs(c, []pageTab{
+				{icon: iconAI, name: locales.SettingsGeneral(), at: repoGeneral},
+				{icon: iconCommit, name: locales.RepoTabCommit(), at: repoCommit},
+				{icon: iconPull2, name: a.pullKind(), at: repoPull},
+				{icon: iconComment, name: locales.RepoTabReview(), at: repoReview},
+			}, &a.repoSettingsTab)
+			ui.Divider(c).Margin(10, 0, 0, 0)
+			ui.Scroll(c.Key(a.repoSettingsTab)).Height(fs(300)).FillWidth().Children(func() {
+				ui.Column(c).Gap(14).FillWidth().Padding(20, 12, 8, 12).Children(func() {
+					// What is written on a page, and under it what it is for.
+					written := func(name, hint, about string, text string, keep func(string)) {
+						setting(c, name, func() {
+							if ui.TextArea(c, &text).Label(name).Placeholder(hint).
+								Font(mono()).FontSize(fs(12)).Height(fs(190)).FillWidth().Changed() {
+								keep(text)
+							}
+							ui.Text(c, about).FontSize(fs(11)).TextColor(t.TextMuted)
+						})
 					}
-					return
-				}
-				use := !set.NoAI
-				ui.Row(c).MinHeight(fs(28)).AlignItems(ui.Center).Children(func() {
-					if ui.Checkbox(c, &use, locales.RepoAiUse()).Changed() {
-						set.NoAI = !use
-						a.setRepo(set)
+					switch a.repoSettingsTab {
+					case repoCommit:
+						written(locales.RepoCommitFormat(), locales.RepoCommitFormatPlaceholder(), locales.RepoCommitFormatHint(), set.CommitFormat, func(text string) {
+							set.CommitFormat = text
+							a.setRepo(set)
+						})
+					case repoPull:
+						written(locales.RepoPullTemplate(a.pullKind()), locales.RepoPullTemplatePlaceholder(), locales.RepoPullTemplateHint(a.pullKind()), set.PullTemplate, func(text string) {
+							set.PullTemplate = text
+							a.setRepo(set)
+						})
+					case repoReview:
+						written(locales.RepoReviewRules(), locales.RepoReviewRulesPlaceholder(), locales.RepoReviewRulesHint(a.pullKind()), set.ReviewRules, func(text string) {
+							set.ReviewRules = text
+							a.setRepo(set)
+						})
+					default:
+						ui.Text(c, locales.RepoSettingsAbout()).FontSize(fs(12)).TextColor(t.TextMuted)
+						v, ok := ai.VendorOf(a.Settings.AIVendor)
+						if !ok || a.AI == nil {
+							// Nobody to ask yet: where one is chosen.
+							setting(c, locales.SettingsAi(), func() {
+								ui.Row(c).MinHeight(fs(28)).AlignItems(ui.Center).Children(func() {
+									ui.Text(c, locales.RepoAiNobody()).TextColor(t.TextMuted)
+								})
+								if a.AI != nil && ui.Button(c, locales.RepoAiChoose()).AlignSelf(ui.Start).Clicked() {
+									a.later(func() { a.repoSettingsUI, a.settingsUI, a.settingsTab = false, true, settingsAI })
+								}
+							})
+							return
+						}
+						// The language it writes in here, when not the one set
+						// for every repository: the two most teams write in.
+						setting(c, locales.AiLanguage(), func() {
+							options, chosen := []string{locales.RepoAiLanguageApp()}, locales.RepoAiLanguageApp()
+							var tags []string
+							for _, l := range aiLanguages {
+								if l.tag == "en" || l.tag == "zh-Hant" {
+									options, tags = append(options, l.name), append(tags, l.tag)
+									if l.tag == set.AILanguage {
+										chosen = l.name
+									}
+								}
+							}
+							if ui.Select(c.Key("language"), &chosen, options).Label(locales.AiLanguage()).Width(fs(300)).Changed() {
+								set.AILanguage = ""
+								if i := slices.Index(options, chosen); i > 0 {
+									set.AILanguage = tags[i-1]
+								}
+								a.setRepo(set)
+							}
+							ui.Text(c, locales.RepoAiLanguageHint()).FontSize(fs(11)).TextColor(t.TextMuted)
+						})
+						// What leaves the computer, said where it is set.
+						sends := locales.AiSends(aiName(v))
+						if v.Local {
+							sends = locales.AiSendsNothing()
+						}
+						setting(c, "", func() { ui.Text(c, sends).FontSize(fs(12)) })
 					}
 				})
-				sends := locales.AiSends(aiName(v))
-				if v.Local {
-					sends = locales.AiSendsNothing()
-				}
-				if set.NoAI {
-					sends = locales.RepoAiNotHere()
-				}
-				ui.Text(c, sends).FontSize(fs(11)).TextColor(t.TextMuted)
 			})
-			setting(c, locales.RepoCommitFormat(), func() {
-				format := set.CommitFormat
-				if ui.TextArea(c, &format).Label(locales.RepoCommitFormat()).Placeholder(locales.RepoCommitFormatPlaceholder()).
-					Font(mono()).FontSize(fs(12)).Height(fs(120)).FillWidth().Changed() {
-					set.CommitFormat = format
-					a.setRepo(set)
-				}
-				ui.Text(c, locales.RepoCommitFormatHint()).FontSize(fs(11)).TextColor(t.TextMuted)
-			})
-			setting(c, locales.RepoPullTemplate(a.pullKind()), func() {
-				template := set.PullTemplate
-				if ui.TextArea(c.Key("pull"), &template).Label(locales.RepoPullTemplate(a.pullKind())).Placeholder(locales.RepoPullTemplatePlaceholder()).
-					Font(mono()).FontSize(fs(12)).Height(fs(120)).FillWidth().Changed() {
-					set.PullTemplate = template
-					a.setRepo(set)
-				}
-				ui.Text(c, locales.RepoPullTemplateHint(a.pullKind())).FontSize(fs(11)).TextColor(t.TextMuted)
-			})
-			setting(c, locales.RepoReviewRules(), func() {
-				rules := set.ReviewRules
-				if ui.TextArea(c.Key("review"), &rules).Label(locales.RepoReviewRules()).Placeholder(locales.RepoReviewRulesPlaceholder()).
-					Font(mono()).FontSize(fs(12)).Height(fs(120)).FillWidth().Changed() {
-					set.ReviewRules = rules
-					a.setRepo(set)
-				}
-				ui.Text(c, locales.RepoReviewRulesHint(a.pullKind())).FontSize(fs(11)).TextColor(t.TextMuted)
-			})
-			ui.Divider(c)
+			ui.Divider(c).Margin(0, 0, 10, 0)
 			ui.Row(c).Justify(ui.End).FillWidth().Children(func() {
 				if ui.PrimaryButton(c, locales.SettingsDone()).Clicked() {
 					a.repoSettingsUI = false
