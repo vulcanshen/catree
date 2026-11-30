@@ -9703,3 +9703,143 @@ func AiConflictLines() string { return In(i18n.Locale()).AiConflictLines() }
 func (msgs Messages) AiConflictLines() string {
 	return Catalog.Format(msgs.locale, "aiConflictLines", nil)
 }
+
+// AiName says "Suggest a name"
+// in the language the app shows.
+//
+// Button in the dialog that creates a branch: asks AI for a branch name
+// from the uncommitted changes.
+func AiName() string { return In(i18n.Locale()).AiName() }
+
+// AiName says "Suggest a name"
+// in the language of msgs.
+//
+// Button in the dialog that creates a branch: asks AI for a branch name
+// from the uncommitted changes.
+func (msgs Messages) AiName() string {
+	return Catalog.Format(msgs.locale, "aiName", nil)
+}
+
+// AiNameTooltip says "Suggests a name from your uncommitted changes, written the way the other branches are named. You can change it. The c…"
+// in the language the app shows.
+//
+// Tooltip of the Suggest a name button. {name} is the service, such as
+// Gemini.
+func AiNameTooltip(name string) string { return In(i18n.Locale()).AiNameTooltip(name) }
+
+// AiNameTooltip says "Suggests a name from your uncommitted changes, written the way the other branches are named. You can change it. The c…"
+// in the language of msgs.
+//
+// Tooltip of the Suggest a name button. {name} is the service, such as
+// Gemini.
+func (msgs Messages) AiNameTooltip(name string) string {
+	return Catalog.Format(msgs.locale, "aiNameTooltip", map[string]any{"name": name})
+}
+
+// AiNameTooltipLocal says "Suggests a name from your uncommitted changes, written the way the other branches are named. You can change it. Nothi…"
+// in the language the app shows.
+//
+// Tooltip of the Suggest a name button when the model runs on the user's
+// computer.
+func AiNameTooltipLocal() string { return In(i18n.Locale()).AiNameTooltipLocal() }
+
+// AiNameTooltipLocal says "Suggests a name from your uncommitted changes, written the way the other branches are named. You can change it. Nothi…"
+// in the language of msgs.
+//
+// Tooltip of the Suggest a name button when the model runs on the user's
+// computer.
+func (msgs Messages) AiNameTooltipLocal() string {
+	return Catalog.Format(msgs.locale, "aiNameTooltipLocal", nil)
+}
+
+// AiNaming says "Thinking of a name…"
+// in the language the app shows.
+//
+// Shown in the dialog that creates a branch while AI is asked for a name.
+func AiNaming() string { return In(i18n.Locale()).AiNaming() }
+
+// AiNaming says "Thinking of a name…"
+// in the language of msgs.
+//
+// Shown in the dialog that creates a branch while AI is asked for a name.
+func (msgs Messages) AiNaming() string {
+	return Catalog.Format(msgs.locale, "aiNaming", nil)
+}
+
+// AiNameUnusable says "The answer cannot be used as a branch name. Try again, or type one."
+// in the language the app shows.
+//
+// Error shown when what AI answered is not a valid branch name.
+func AiNameUnusable() string { return In(i18n.Locale()).AiNameUnusable() }
+
+// AiNameUnusable says "The answer cannot be used as a branch name. Try again, or type one."
+// in the language of msgs.
+//
+// Error shown when what AI answered is not a valid branch name.
+func (msgs Messages) AiNameUnusable() string {
+	return Catalog.Format(msgs.locale, "aiNameUnusable", nil)
+}
+
+// OffNothingToName says "There are no uncommitted changes here to name the branch after"
+// in the language the app shows.
+//
+// Why the Suggest a name button is off: the branch is not created where
+// uncommitted changes are, or there are none.
+func OffNothingToName() string { return In(i18n.Locale()).OffNothingToName() }
+
+// OffNothingToName says "There are no uncommitted changes here to name the branch after"
+// in the language of msgs.
+//
+// Why the Suggest a name button is off: the branch is not created where
+// uncommitted changes are, or there are none.
+func (msgs Messages) OffNothingToName() string {
+	return Catalog.Format(msgs.locale, "offNothingToName", nil)
+}
+
+// AiJoined says "Write one message with AI"
+// in the language the app shows.
+//
+// Button under a commit, in the dialog that reworks commits, that other
+// commits are joined to: asks AI for one message for them all.
+func AiJoined() string { return In(i18n.Locale()).AiJoined() }
+
+// AiJoined says "Write one message with AI"
+// in the language of msgs.
+//
+// Button under a commit, in the dialog that reworks commits, that other
+// commits are joined to: asks AI for one message for them all.
+func (msgs Messages) AiJoined() string {
+	return Catalog.Format(msgs.locale, "aiJoined", nil)
+}
+
+// AiJoinedTooltip says "Writes one message for this commit and those joined to it, which you can change. The others are then joined without t…"
+// in the language the app shows.
+//
+// Tooltip of the Write one message with AI button. {name} is the service,
+// such as Gemini.
+func AiJoinedTooltip(name string) string { return In(i18n.Locale()).AiJoinedTooltip(name) }
+
+// AiJoinedTooltip says "Writes one message for this commit and those joined to it, which you can change. The others are then joined without t…"
+// in the language of msgs.
+//
+// Tooltip of the Write one message with AI button. {name} is the service,
+// such as Gemini.
+func (msgs Messages) AiJoinedTooltip(name string) string {
+	return Catalog.Format(msgs.locale, "aiJoinedTooltip", map[string]any{"name": name})
+}
+
+// AiJoinedTooltipLocal says "Writes one message for this commit and those joined to it, which you can change. The others are then joined without t…"
+// in the language the app shows.
+//
+// Tooltip of the Write one message with AI button when the model runs on
+// the user's computer.
+func AiJoinedTooltipLocal() string { return In(i18n.Locale()).AiJoinedTooltipLocal() }
+
+// AiJoinedTooltipLocal says "Writes one message for this commit and those joined to it, which you can change. The others are then joined without t…"
+// in the language of msgs.
+//
+// Tooltip of the Write one message with AI button when the model runs on
+// the user's computer.
+func (msgs Messages) AiJoinedTooltipLocal() string {
+	return Catalog.Format(msgs.locale, "aiJoinedTooltipLocal", nil)
+}

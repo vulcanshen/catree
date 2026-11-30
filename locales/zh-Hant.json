@@ -641,5 +641,14 @@
   "aiConflictNothing": "AI 建議兩邊都不留，這幾行整段拿掉。",
   "aiConflictUnreadable": "AI 回的內容讀不出解法。再試一次，或換一個模型。",
   "aiConflictTooLong": "這處衝突太長，沒辦法送出。",
-  "aiConflictLines": "會放進衝突位置的內容"
+  "aiConflictLines": "會放進衝突位置的內容",
+  "aiName": "建議名稱",
+  "aiNameTooltip": "依還沒 commit 的修改建議名稱，寫法會照其他分支的命名方式，你可以再改。修改內容和分支名稱會送給 {name}。",
+  "aiNameTooltipLocal": "依還沒 commit 的修改建議名稱，寫法會照其他分支的命名方式，你可以再改。不會有任何東西離開這台電腦。",
+  "aiNaming": "正在想名稱…",
+  "aiNameUnusable": "AI 回的內容不能當分支名稱。再試一次，或自己輸入。",
+  "offNothingToName": "這裡沒有還沒 commit 的修改可以用來取名",
+  "aiJoined": "用 AI 合成一則訊息",
+  "aiJoinedTooltip": "替這個 commit 和併進來的那幾個寫成一則訊息，你可以再改。寫好後，其他幾個會改成併入時不留自己的訊息。這幾個 commit 的訊息會送給 {name}。",
+  "aiJoinedTooltipLocal": "替這個 commit 和併進來的那幾個寫成一則訊息，你可以再改。寫好後，其他幾個會改成併入時不留自己的訊息。不會有任何東西離開這台電腦。"
 }

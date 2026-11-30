@@ -30,6 +30,11 @@ type rework struct {
 	heights map[string]float32
 	// How far into a row the first line of its message starts.
 	inset float32
+	// The row a model is asked the message of, with those joined to it,
+	// by its commit; the way to stop it, and why nothing came.
+	aiRow  string
+	aiStop func()
+	aiErr  string
 }
 
 // A reworkRow is a commit of a rework, the newest first as in the graph.
@@ -187,6 +192,9 @@ func (a *App) reworkView(c *ui.Context) {
 			if problem != "" {
 				ui.Text(c, problem).FontSize(fs(12)).TextColor(t.Danger)
 			}
+			if d.aiErr != "" {
+				ui.Text(c, d.aiErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(3)
+			}
 			ui.Row(c).Gap(8).Justify(ui.End).FillWidth().Children(func() {
 				if ui.Button(c, locales.DialogCancel()).Clicked() {
 					d.open = false
@@ -251,6 +259,7 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 				})
 			}
 		}
+		a.joinedFromAI(rc, d, i)
 	})
 	first.Children(func() {
 		// The grip: dragged up or down, the row changes places with the

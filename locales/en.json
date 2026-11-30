@@ -2873,5 +2873,41 @@
   "aiConflictLines": "What would replace the conflict",
   "@aiConflictLines": {
     "description": "Small heading, in the AI suggestion box under a conflict, over the suggested lines."
+  },
+  "aiName": "Suggest a name",
+  "@aiName": {
+    "description": "Button in the dialog that creates a branch: asks AI for a branch name from the uncommitted changes."
+  },
+  "aiNameTooltip": "Suggests a name from your uncommitted changes, written the way the other branches are named. You can change it. The changes and the names of the branches are sent to {name}.",
+  "@aiNameTooltip": {
+    "description": "Tooltip of the Suggest a name button. {name} is the service, such as Gemini."
+  },
+  "aiNameTooltipLocal": "Suggests a name from your uncommitted changes, written the way the other branches are named. You can change it. Nothing leaves this computer.",
+  "@aiNameTooltipLocal": {
+    "description": "Tooltip of the Suggest a name button when the model runs on the user's computer."
+  },
+  "aiNaming": "Thinking of a name…",
+  "@aiNaming": {
+    "description": "Shown in the dialog that creates a branch while AI is asked for a name."
+  },
+  "aiNameUnusable": "The answer cannot be used as a branch name. Try again, or type one.",
+  "@aiNameUnusable": {
+    "description": "Error shown when what AI answered is not a valid branch name."
+  },
+  "offNothingToName": "There are no uncommitted changes here to name the branch after",
+  "@offNothingToName": {
+    "description": "Why the Suggest a name button is off: the branch is not created where uncommitted changes are, or there are none."
+  },
+  "aiJoined": "Write one message with AI",
+  "@aiJoined": {
+    "description": "Button under a commit, in the dialog that reworks commits, that other commits are joined to: asks AI for one message for them all."
+  },
+  "aiJoinedTooltip": "Writes one message for this commit and those joined to it, which you can change. The others are then joined without their own messages. The messages of these commits are sent to {name}.",
+  "@aiJoinedTooltip": {
+    "description": "Tooltip of the Write one message with AI button. {name} is the service, such as Gemini."
+  },
+  "aiJoinedTooltipLocal": "Writes one message for this commit and those joined to it, which you can change. The others are then joined without their own messages. Nothing leaves this computer.",
+  "@aiJoinedTooltipLocal": {
+    "description": "Tooltip of the Write one message with AI button when the model runs on the user's computer."
   }
 }

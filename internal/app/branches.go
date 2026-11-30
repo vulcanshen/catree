@@ -169,6 +169,9 @@ type branchDialog struct {
 	message  string // of a tag: with one, it is annotated
 	checkout bool
 	err      string
+	// A model being asked for the name, and the way to stop it.
+	aiAsking bool
+	aiStop   func()
 }
 
 func (a *App) askNewTag(at string) {
@@ -248,7 +251,11 @@ func (a *App) branchDialogView(c *ui.Context) {
 			case d.tag:
 				ui.TextArea(c, &d.message).Placeholder(locales.TagMessage()).Label(locales.TagMessage()).Height(72).FillWidth()
 			case d.rename == "":
-				ui.Checkbox(c, &d.checkout, locales.BranchCreateCheckout())
+				ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+					ui.Checkbox(c, &d.checkout, locales.BranchCreateCheckout())
+					ui.Spacer(c)
+					a.nameFromAI(c)
+				})
 			}
 			if d.err != "" {
 				ui.Text(c, d.err).FontSize(fs(12)).TextColor(c.Theme().Danger)
