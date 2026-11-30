@@ -9411,3 +9411,23 @@ func ReviewKeptOn(count string) string { return In(i18n.Locale()).ReviewKeptOn(c
 func (msgs Messages) ReviewKeptOn(count string) string {
 	return Catalog.Format(msgs.locale, "reviewKeptOn", map[string]any{"count": count})
 }
+
+// SyncNameClash says "There is already a branch named {other}, so there cannot be one named {branch}: git does not allow a branch name to c…"
+// in the language the app shows.
+//
+// Error when a branch cannot be created or pushed because another branch's
+// name is its prefix up to a slash. {other} is the existing branch,
+// {branch} the one refused.
+func SyncNameClash(other string, branch string) string {
+	return In(i18n.Locale()).SyncNameClash(other, branch)
+}
+
+// SyncNameClash says "There is already a branch named {other}, so there cannot be one named {branch}: git does not allow a branch name to c…"
+// in the language of msgs.
+//
+// Error when a branch cannot be created or pushed because another branch's
+// name is its prefix up to a slash. {other} is the existing branch,
+// {branch} the one refused.
+func (msgs Messages) SyncNameClash(other string, branch string) string {
+	return Catalog.Format(msgs.locale, "syncNameClash", map[string]any{"other": other, "branch": branch})
+}

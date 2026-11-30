@@ -2797,5 +2797,9 @@
   "reviewKeptOn": "{count} pending comments",
   "@reviewKeptOn": {
     "description": "Accessible label of the count, beside a file of a PR or MR, of pending comments on it. {count} is the number."
+  },
+  "syncNameClash": "There is already a branch named {other}, so there cannot be one named {branch}: git does not allow a branch name to continue another with a slash. Rename one of them.",
+  "@syncNameClash": {
+    "description": "Error when a branch cannot be created or pushed because another branch's name is its prefix up to a slash. {other} is the existing branch, {branch} the one refused."
   }
 }

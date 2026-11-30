@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"regexp"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -210,5 +211,12 @@ func (a *App) explain(err error) string {
 		}
 		return locales.LocalChangesInTheWay(strings.Join(files, ", "))
 	}
+	// A name that is the start of another, up to a slash: git keeps
+	// branches as files, and one cannot be a file and a folder.
+	if m := nameClash.FindStringSubmatch(err.Error()); m != nil {
+		return locales.SyncNameClash(m[2], m[1])
+	}
 	return err.Error()
 }
+
+var nameClash = regexp.MustCompile(`cannot lock ref 'refs/heads/([^']+)': 'refs/heads/([^']+)' exists`)

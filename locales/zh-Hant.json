@@ -622,5 +622,6 @@
   "aiCutReview": "修改太長，沒辦法整份送出：AI 只看了前面一部分。",
   "aiDraft": "AI",
   "reviewDraftEdit": "編輯",
-  "reviewKeptOn": "{count} 則待送出的留言"
+  "reviewKeptOn": "{count} 則待送出的留言",
+  "syncNameClash": "已經有一個叫 {other} 的分支，所以不能再有 {branch}：git 不允許分支名稱是另一個分支名稱後面接斜線。請把其中一個改名。"
 }
