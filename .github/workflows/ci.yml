@@ -1,0 +1,62 @@
+name: ci
+
+# The tests of the app and its packages, on each system Catree is for.
+on:
+  push:
+    branches: [main, ci]
+    paths-ignore: ["**.md", "spikes/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, platform: darwin/arm64 }
+          - { os: ubuntu-22.04, platform: linux/amd64 }
+          - { os: ubuntu-24.04-arm, platform: linux/arm64 }
+          - { os: windows-latest, platform: windows/amd64 }
+          - { os: windows-11-arm, platform: windows/arm64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -count=1 -timeout 20m ./...
+
+      # Not signed, not notarized: a package to try by hand, not to release.
+      - name: Package
+        if: always()
+        run: go tool mygo build -platform ${{ matrix.platform }}
+
+      - name: The name of the package
+        if: always()
+        id: name
+        run: echo "name=catree-$(echo ${{ matrix.platform }} | tr / -)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ steps.name.outputs.name }}
+          path: |
+            build/**/*.dmg
+            build/**/*.tar.gz
+            build/**/*.deb
+            build/**/*.rpm
+            build/**/*-setup-*.exe
+          if-no-files-found: warn
