@@ -45,7 +45,7 @@ func conflictQuestion(path, before, after string, b conflict.Block, language str
 	var w strings.Builder
 	w.WriteString("Resolve the conflict below, in the file " + path + ".\n\n")
 	w.WriteString("Keep what each side meant to do when both can be kept together. When they cannot, keep the side that fits the lines around the conflict, and say in <why> what is lost. Write no line that neither side has, beyond what joining them takes. Keep the indentation and the style of the file. Leave out the conflict markers, and change nothing outside the conflict: the lines around it are shown only to tell what it is in. When both sides are to go, leave <result> empty.\n\n")
-	w.WriteString("Write what is in <why> in " + language + ", for the person who will decide: plainly, without \"we\". Call the sides the current branch and " + theirsOf(b) + ", never ours or theirs. Leave as they are the names of things in the code, each between backticks.\n\n")
+	w.WriteString("Write what is in <why> in " + language + ", for the person who will decide: plainly, without \"we\". Call the sides the current branch, in the words of that language, and " + theirsOf(b) + ", never ours or theirs. Leave as they are the names of things in the code, each between backticks.\n\n")
 	last := func(text string) string {
 		lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
 		return strings.Join(lines[max(len(lines)-aiMostAround, 0):], "\n")
@@ -242,8 +242,8 @@ func (a *App) conflictFromAI(c *ui.Context, r *resolving, n int) {
 				return
 			}
 			ui.Text(c, locales.AiConflictLines()).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
-			ui.Column(c).FillWidth().Padding(8, 10).Radius(6).Border(1, t.Border).Background(t.Background).Children(func() {
-				code(c, got.lines).Selectable()
+			ui.Column(c).FillWidth().Padding(4, 2).Radius(6).Border(1, t.Border).Background(t.Background).Children(func() {
+				a.codeOf(c.Key("lines"), r.path, got.lines)
 			})
 		})
 	}
