@@ -36,12 +36,15 @@ func (a *App) lfsMark(c *ui.Context, path string, selected bool) {
 		return
 	}
 	t := c.Theme()
-	color, back := t.TextMuted, theme.Mix(t.Background, t.Text, 0.10)
+	// In the color of what is chosen, outlined: a file that is not what
+	// it looks to be in the repository is to be seen at a glance.
+	accent := a.look.ui.Accent // the lists tone theirs down
+	color, back, edge := accent, theme.Mix(t.Background, accent, 0.20), theme.Mix(t.Background, accent, 0.60)
 	if selected {
-		color, back = t.AccentText, theme.Mix(t.Accent, t.AccentText, 0.22)
+		color, back, edge = t.AccentText, theme.Mix(t.Accent, t.AccentText, 0.25), t.AccentText
 	}
-	ui.Row(c).Padding(0, 5).Radius(4).Shrink(0).Background(back).Tooltip(locales.LfsTooltip()).Children(func() {
-		ui.Text(c, "LFS").FontSize(fs(10)).Bold().TextColor(color).SingleLine()
+	ui.Row(c).Padding(1, 6).Radius(4).Shrink(0).Background(back).Border(1, edge).Tooltip(locales.LfsTooltip()).Children(func() {
+		ui.Text(c, "LFS").FontSize(fs(11)).Bold().TextColor(color).SingleLine()
 	})
 }
 
