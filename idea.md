@@ -155,7 +155,7 @@
   - 兩邊寫分支名稱或 commit 訊息，不寫 ours／theirs（rebase 時意思相反）
   - 打開時左右兩側面板自動收起、佔滿整個視窗，換檔案用上方的切換選單（「1/3 檔案 ▾」），關掉時面板回來
 - [ ] 二進位檔只能整個選一邊；一邊刪、一邊改的檔案選保留或刪除
-- [ ] 可以照 git 的 `mergetool` 設定改用外部工具
+- 照 git 的 `mergetool` 設定改用外部工具：先不做（2026-11-30 使用者定）
 - [ ] 事先預警：每次 fetch 完，用 `git merge-tree --write-tree` 試合目前分支和預設分支、以及它的上游；會衝突就在分支標籤上標警告，點開列出會衝突的檔案
 
 ### GitHub、GitLab
@@ -173,7 +173,7 @@
 ### 其他
 
 - [ ] Command palette（Cmd／Ctrl+P）：所有操作，跳到分支、commit、檔案、分頁
-- [ ] 多個 profile：一組 git 名字和 email 加平台帳號，依 repo 的 remote 或路徑自動切換
+- 多個 profile（一組 git 名字和 email 加平台帳號，依 repo 切換）：不做（2026-11-30 使用者定：超出 app 該管的範圍，git 的身分是使用者自己的 git 設定）
 - [ ] Hooks：用 git 指令操作，hooks 自然會跑；把 hook 的輸出（例如 pre-commit 失敗訊息）顯示出來
 - [ ] LFS：在檔案上標出 LFS 檔
 - [ ] 搜尋 commit：訊息、作者、SHA，以及「哪個 commit 加入或刪掉某段程式碼」（`git log -S`）
