@@ -91,7 +91,10 @@ type App struct {
 	progress    string   // how far git says what is under way is
 	viewing     *viewing // the request shown in the right panel, nil for none
 	markdown    markdown.Options
-	drafting    drafting // the dialog that opens one
+	// codeMarkdown is how lines of code are shown in their colors where
+	// no diff shows them.
+	codeMarkdown markdown.Options
+	drafting     drafting // the dialog that opens one
 	// SetLocale shows the app in a language, the system's for "".
 	SetLocale        func(tag string)
 	fonts, codeFonts []string // the families of the system, once asked

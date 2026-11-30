@@ -4,6 +4,8 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
+	"github.com/egoist/mygo/ui/markdown"
 
 	"github.com/vulcanshen/catree/internal/conflict"
 	"github.com/vulcanshen/catree/internal/git"
@@ -21,6 +23,8 @@ type resolving struct {
 	// set for it.
 	typed  []string
 	typing []bool
+	// What a model was asked of each conflict, in order.
+	ai []conflictAI
 }
 
 func (r *resolving) picked() int {
@@ -80,7 +84,7 @@ func (a *App) openConflict(e git.StatusEntry) {
 					n++
 				}
 			}
-			a.resolve = &resolving{path: e.Path, blocks: blocks, picks: make([]conflict.Pick, n), typed: make([]string, n), typing: make([]bool, n)}
+			a.resolve = &resolving{path: e.Path, blocks: blocks, picks: make([]conflict.Pick, n), typed: make([]string, n), typing: make([]bool, n), ai: make([]conflictAI, n)}
 		})
 	})
 }
@@ -155,6 +159,24 @@ func code(c *ui.Context, text string) ui.Element {
 	return ui.Text(c, text).Font(mono()).FontSize(fs(12)).FillWidth()
 }
 
+// codeOf shows lines of a file in the colors of its language, as the
+// diff of the file has them: the view that shows Markdown colors what is
+// between fences, and is given the lines so, without the box and the
+// button it puts around them.
+func (a *App) codeOf(c *ui.Context, path, text string) ui.Element {
+	lang := ""
+	if l := editor.LanguageFor(path); l != nil {
+		lang = strings.ToLower(l.Name)
+	}
+	fence := "```"
+	for strings.Contains(text, fence) {
+		fence += "`"
+	}
+	a.codeMarkdown.WrapCode = true
+	a.codeMarkdown.CodeBlock = func(c *ui.Context, b *markdown.CodeBlockView) { b.Body(c) }
+	return markdown.View(c, fence+lang+"\n"+text+"\n"+fence, &a.codeMarkdown).FillWidth()
+}
+
 // conflictBlock shows a conflict's two sides next to each other, each
 // with the button that picks it, one that keeps both, and one to type
 // what the conflict becomes, starting from both.
@@ -177,7 +199,7 @@ func (a *App) conflictBlock(c *ui.Context, b conflict.Block, r *resolving, n int
 			if text == "" {
 				ui.Text(c, locales.ConflictNothing()).FontSize(fs(12)).Italic().TextColor(t.TextMuted)
 			} else {
-				code(c, strings.TrimSuffix(text, "\n"))
+				a.codeOf(c, r.path, strings.TrimSuffix(text, "\n"))
 			}
 		})
 	}
@@ -200,8 +222,10 @@ func (a *App) conflictBlock(c *ui.Context, b conflict.Block, r *resolving, n int
 				r.typed[n] = strings.TrimSuffix(conflict.Resolve([]conflict.Block{b}, []conflict.Pick{from}), "\n")
 				r.typing[n] = true
 			}
+			a.conflictFromAIButton(c, r, n)
 			ui.Spacer(c)
 		})
+		a.conflictFromAI(c, r, n)
 		if typing {
 			ui.Text(c, locales.ConflictTyped()).FontSize(fs(11)).Bold().TextColor(t.Warning)
 			lines := strings.Count(r.typed[n], "\n") + 1

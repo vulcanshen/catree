@@ -81,6 +81,12 @@ func (r *Repo) Rework(base string, todos []Todo) error {
 	return r.rebaseStopped(err)
 }
 
+// Patch returns what a commit changes, as a diff, without its message.
+func (r *Repo) Patch(hash string) string {
+	out, _ := r.run("show", "--no-color", "--no-ext-diff", "--format=", hash)
+	return string(out)
+}
+
 // Body returns the message of a commit after its first line.
 func (r *Repo) Body(hash string) string {
 	out, _ := r.Git("log", "-1", "--format=%b", hash)

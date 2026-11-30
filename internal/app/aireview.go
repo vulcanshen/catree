@@ -232,7 +232,7 @@ func (a *App) reviewFromAIButton(c *ui.Context, v *viewing) {
 	if v.aiReading {
 		ui.Row(c.Key("ai reading")).Gap(6).AlignItems(ui.Center).Children(func() {
 			turning(c, a.aiColor())
-			ui.Text(c, locales.AiReviewing()).FontSize(fs(12)).TextColor(a.aiColor()).Grow(1).Shrink(1).SingleLine()
+			ui.Text(c, locales.AiWorking()).FontSize(fs(12)).TextColor(a.aiColor()).Grow(1).Shrink(1).SingleLine()
 			if ui.Button(c, locales.AiStop()).Clicked() && v.aiStop != nil {
 				v.aiStop()
 			}

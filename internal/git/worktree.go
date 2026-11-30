@@ -179,6 +179,14 @@ func (r *Repo) Since(base, branch string) (messages []string, diff string, err e
 	return messages, string(out), err
 }
 
+// Uncommitted returns what is not committed, staged or not, as a diff
+// from the commit checked out. Files git does not track yet are not in
+// it.
+func (r *Repo) Uncommitted() (string, error) {
+	out, err := r.run("diff", "--no-color", "--no-ext-diff", "HEAD")
+	return string(out), err
+}
+
 // Changes returns what makes one commit of another, as a diff.
 func (r *Repo) Changes(from, to string) (string, error) {
 	out, err := r.run("diff", "--no-color", "--no-ext-diff", "-M", from, to)

@@ -28,8 +28,13 @@ type rework struct {
 	// How high the rows were, by their commits: one whose message is
 	// changed is higher than the others.
 	heights map[string]float32
-	// How far into a row the first line of its message starts.
-	inset float32
+	// A model being asked the messages of the commits others are joined
+	// to, the way to stop it, and why nothing came.
+	aiBusy bool
+	aiStop func()
+	aiErr  string
+	// What it wrote, shown under the commits to be taken or left.
+	aiGot []joinedGot
 }
 
 // A reworkRow is a commit of a rework, the newest first as in the graph.
@@ -167,14 +172,29 @@ func reworkLabels() []string {
 
 func (a *App) reworkView(c *ui.Context) {
 	d := &a.reworking
-	ui.Modal(c, &d.open, func() {
+	// As high as its commits, and higher by the rest of each message
+	// being changed. A dialog is in the middle of the window, and one
+	// that grew would move up under the pointer: it is put lower by half
+	// of what it grew, so that its top stays and it grows downwards.
+	more := float32(0)
+	for _, row := range d.rows {
+		if row.action == git.Reword {
+			more += fs(58) // what says it is the new message, and its title
+			if row.known {
+				more += fs(72)
+			}
+		}
+	}
+	base := min(float32(len(d.rows))*fs(40), fs(360))
+	high := min(base+more, fs(480))
+	dialog := ui.Modal(c, &d.open, func() {
 		t := c.Theme()
 		labels := reworkLabels()
 		problem := d.problem()
 		ui.Column(c).Gap(10).Width(fs(680)).Children(func() {
 			ui.Text(c, locales.ReworkTitle(len(d.rows))).FontSize(fs(15)).Bold()
 			ui.Text(c, locales.ReworkAbout()).FontSize(fs(12)).TextColor(t.TextMuted)
-			ui.Scroll(c).MaxHeight(fs(360)).FillWidth().Children(func() {
+			ui.Scroll(c).Height(high).FillWidth().Children(func() {
 				ui.Column(c).Gap(2).FillWidth().Children(func() {
 					for i := range d.rows {
 						a.reworkRow(c, d, i, labels)
@@ -184,19 +204,32 @@ func (a *App) reworkView(c *ui.Context) {
 			if d.pushed > 0 {
 				ui.Text(c, locales.ReworkPushed(d.pushed)).FontSize(fs(12)).TextColor(t.Warning)
 			}
-			if problem != "" {
-				ui.Text(c, problem).FontSize(fs(12)).TextColor(t.Danger)
-			}
-			ui.Row(c).Gap(8).Justify(ui.End).FillWidth().Children(func() {
+			// Room for a line whether there is one to say or not: what
+			// is chosen for a commit must not move the dialog.
+			ui.Column(c).MinHeight(fs(18)).FillWidth().Children(func() {
+				if problem != "" {
+					ui.Text(c, problem).FontSize(fs(12)).TextColor(t.Danger)
+				}
+				if d.aiErr != "" {
+					ui.Text(c, d.aiErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(3)
+				}
+			})
+			// Under the commits, apart from them: what is done with them.
+			ui.Divider(c)
+			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+				a.joinedFromAI(c, d)
+				ui.Spacer(c)
 				if ui.Button(c, locales.DialogCancel()).Clicked() {
 					d.open = false
 				}
-				if unless(c, ui.PrimaryButton(c, locales.ReworkStart()), problem).Clicked() {
+				if unless(c, ui.PrimaryButton(c, locales.ReworkStart()), either(problem, why(d.aiBusy, locales.OffBusy()))).Clicked() {
 					a.later(a.submitRework)
 				}
 			})
 		})
 	})
+	dialog.Translate(0, (high-base)/2)
+	a.joinedGotView(c, d)
 }
 
 // askBody reads what comes after the first line of a row's message, once,
@@ -243,13 +276,19 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 		first = ui.Row(rc.Key("first")).Gap(8).AlignItems(ui.Center).FillWidth()
 		if row.action == git.Reword {
 			a.askBody(row)
-			if row.known {
-				// Under the first line, as wide: from where it starts.
-				ui.Row(rc.Key("rest")).FillWidth().Padding(0, 0, 3, max(0, d.inset)).Children(func() {
+			// The message it gets, whole and in one place under the one
+			// it has, which stays in the row: its first line over the
+			// rest, under the words that say what the two are.
+			// Its title and the rest, each where it is written, together
+			// under the words that say what they take the place of.
+			ui.Column(rc.Key("rest")).Gap(4).FillWidth().Padding(2, 0, 3, 0).Children(func() {
+				ui.Text(rc, locales.ReworkNewMessage()).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
+				ui.TextInput(rc, &row.subject).Label(locales.ReworkFirstLine()).Placeholder(locales.ReworkFirstLine()).FillWidth()
+				if row.known {
 					ui.TextArea(rc.Key("body"), &row.body).Label(locales.ReworkBody()).Placeholder(locales.ReworkBody()).
-						Height(fs(66)).Grow(1).Shrink(1).Basis(0)
-				})
-			}
+						Height(fs(66)).FillWidth()
+				}
+			})
 		}
 	})
 	first.Children(func() {
@@ -299,8 +338,8 @@ func (a *App) reworkRow(c *ui.Context, d *rework, i int, labels []string) {
 		}
 		switch row.action {
 		case git.Reword:
-			subject := ui.TextInput(rc, &row.subject).Label(locales.CommitMessage()).Grow(1).Shrink(1)
-			d.inset = subject.Bounds().X - first.Bounds().X
+			// Struck out, as what goes: what takes its place is under it.
+			ui.Text(rc, row.Subject).Grow(1).Shrink(1).MaxLines(1).TextColor(t.TextMuted).Strikethrough()
 		case git.Drop:
 			ui.Text(rc, row.Subject).Grow(1).Shrink(1).MaxLines(1).TextColor(t.TextMuted).Strikethrough()
 		default:

@@ -4040,20 +4040,18 @@ func (msgs Messages) PullAskRebase() string {
 	return Catalog.Format(msgs.locale, "pullAskRebase", nil)
 }
 
-// ReworkBody says "The rest of the message (optional)"
+// ReworkBody says "Body (optional)"
 // in the language the app shows.
 //
-// Placeholder and label of the field under the first line of a commit's
-// message, in the dialog that reworks commits, when the commit's message is
-// being changed.
+// Label and placeholder of the field for the rest of a commit's new
+// message, after its first line.
 func ReworkBody() string { return In(i18n.Locale()).ReworkBody() }
 
-// ReworkBody says "The rest of the message (optional)"
+// ReworkBody says "Body (optional)"
 // in the language of msgs.
 //
-// Placeholder and label of the field under the first line of a commit's
-// message, in the dialog that reworks commits, when the commit's message is
-// being changed.
+// Label and placeholder of the field for the rest of a commit's new
+// message, after its first line.
 func (msgs Messages) ReworkBody() string {
 	return Catalog.Format(msgs.locale, "reworkBody", nil)
 }
@@ -9026,22 +9024,6 @@ func (msgs Messages) AiErrBusy() string {
 	return Catalog.Format(msgs.locale, "aiErrBusy", nil)
 }
 
-// AiWriting says "Writing…"
-// in the language the app shows.
-//
-// Shown beside the Stop button while the AI service is writing the commit
-// message.
-func AiWriting() string { return In(i18n.Locale()).AiWriting() }
-
-// AiWriting says "Writing…"
-// in the language of msgs.
-//
-// Shown beside the Stop button while the AI service is writing the commit
-// message.
-func (msgs Messages) AiWriting() string {
-	return Catalog.Format(msgs.locale, "aiWriting", nil)
-}
-
 // AiLanguage says "Writes in"
 // in the language the app shows.
 //
@@ -9296,20 +9278,6 @@ func (msgs Messages) AiReviewTooltipLocal(kind string) string {
 	return Catalog.Format(msgs.locale, "aiReviewTooltipLocal", map[string]any{"kind": kind})
 }
 
-// AiReviewing says "Reviewing…"
-// in the language the app shows.
-//
-// Shown while AI reads the changes of a PR or MR.
-func AiReviewing() string { return In(i18n.Locale()).AiReviewing() }
-
-// AiReviewing says "Reviewing…"
-// in the language of msgs.
-//
-// Shown while AI reads the changes of a PR or MR.
-func (msgs Messages) AiReviewing() string {
-	return Catalog.Format(msgs.locale, "aiReviewing", nil)
-}
-
 // AiReviewKept says "AI left {count} pending comments. Open the files marked in yellow to read them: edit or remove each one, then submit …"
 // in the language the app shows.
 //
@@ -9524,4 +9492,414 @@ func ReviewSuggestsRemoving() string { return In(i18n.Locale()).ReviewSuggestsRe
 // current lines cannot be shown.
 func (msgs Messages) ReviewSuggestsRemoving() string {
 	return Catalog.Format(msgs.locale, "reviewSuggestsRemoving", nil)
+}
+
+// AiConflict says "Suggest with AI"
+// in the language the app shows.
+//
+// Button under a merge conflict: asks AI for lines that resolve it.
+func AiConflict() string { return In(i18n.Locale()).AiConflict() }
+
+// AiConflict says "Suggest with AI"
+// in the language of msgs.
+//
+// Button under a merge conflict: asks AI for lines that resolve it.
+func (msgs Messages) AiConflict() string {
+	return Catalog.Format(msgs.locale, "aiConflict", nil)
+}
+
+// AiConflictTooltip says "Asks for a way to combine the two sides, which you can use or dismiss. The two sides of this conflict and the lines a…"
+// in the language the app shows.
+//
+// Tooltip of the Suggest with AI button under a conflict. {name} is the
+// service, such as Gemini.
+func AiConflictTooltip(name string) string { return In(i18n.Locale()).AiConflictTooltip(name) }
+
+// AiConflictTooltip says "Asks for a way to combine the two sides, which you can use or dismiss. The two sides of this conflict and the lines a…"
+// in the language of msgs.
+//
+// Tooltip of the Suggest with AI button under a conflict. {name} is the
+// service, such as Gemini.
+func (msgs Messages) AiConflictTooltip(name string) string {
+	return Catalog.Format(msgs.locale, "aiConflictTooltip", map[string]any{"name": name})
+}
+
+// AiConflictTooltipLocal says "Asks for a way to combine the two sides, which you can use or dismiss. Nothing leaves this computer."
+// in the language the app shows.
+//
+// Tooltip of the Suggest with AI button under a conflict when the model
+// runs on the user's computer.
+func AiConflictTooltipLocal() string { return In(i18n.Locale()).AiConflictTooltipLocal() }
+
+// AiConflictTooltipLocal says "Asks for a way to combine the two sides, which you can use or dismiss. Nothing leaves this computer."
+// in the language of msgs.
+//
+// Tooltip of the Suggest with AI button under a conflict when the model
+// runs on the user's computer.
+func (msgs Messages) AiConflictTooltipLocal() string {
+	return Catalog.Format(msgs.locale, "aiConflictTooltipLocal", nil)
+}
+
+// AiConflictGot says "Suggested by AI"
+// in the language the app shows.
+//
+// Title of the box under a conflict that shows the resolution AI suggests.
+func AiConflictGot() string { return In(i18n.Locale()).AiConflictGot() }
+
+// AiConflictGot says "Suggested by AI"
+// in the language of msgs.
+//
+// Title of the box under a conflict that shows the resolution AI suggests.
+func (msgs Messages) AiConflictGot() string {
+	return Catalog.Format(msgs.locale, "aiConflictGot", nil)
+}
+
+// AiConflictTake says "Use this"
+// in the language the app shows.
+//
+// Button in the AI suggestion box under a conflict: takes the suggested
+// lines as the resolution, still editable.
+func AiConflictTake() string { return In(i18n.Locale()).AiConflictTake() }
+
+// AiConflictTake says "Use this"
+// in the language of msgs.
+//
+// Button in the AI suggestion box under a conflict: takes the suggested
+// lines as the resolution, still editable.
+func (msgs Messages) AiConflictTake() string {
+	return Catalog.Format(msgs.locale, "aiConflictTake", nil)
+}
+
+// AiConflictTakeTooltip says "Puts these lines in place of the conflict, where you can still edit them. The file is not written until you save."
+// in the language the app shows.
+//
+// Tooltip of the Use this button of an AI suggestion for a conflict.
+func AiConflictTakeTooltip() string { return In(i18n.Locale()).AiConflictTakeTooltip() }
+
+// AiConflictTakeTooltip says "Puts these lines in place of the conflict, where you can still edit them. The file is not written until you save."
+// in the language of msgs.
+//
+// Tooltip of the Use this button of an AI suggestion for a conflict.
+func (msgs Messages) AiConflictTakeTooltip() string {
+	return Catalog.Format(msgs.locale, "aiConflictTakeTooltip", nil)
+}
+
+// AiConflictLeave says "Dismiss"
+// in the language the app shows.
+//
+// Button in the AI suggestion box under a conflict: discards the
+// suggestion.
+func AiConflictLeave() string { return In(i18n.Locale()).AiConflictLeave() }
+
+// AiConflictLeave says "Dismiss"
+// in the language of msgs.
+//
+// Button in the AI suggestion box under a conflict: discards the
+// suggestion.
+func (msgs Messages) AiConflictLeave() string {
+	return Catalog.Format(msgs.locale, "aiConflictLeave", nil)
+}
+
+// AiConflictNothing says "AI suggests keeping neither side: these lines would be removed."
+// in the language the app shows.
+//
+// Shown in the AI suggestion box when the suggested resolution is empty.
+func AiConflictNothing() string { return In(i18n.Locale()).AiConflictNothing() }
+
+// AiConflictNothing says "AI suggests keeping neither side: these lines would be removed."
+// in the language of msgs.
+//
+// Shown in the AI suggestion box when the suggested resolution is empty.
+func (msgs Messages) AiConflictNothing() string {
+	return Catalog.Format(msgs.locale, "aiConflictNothing", nil)
+}
+
+// AiConflictUnreadable says "The answer could not be read as a resolution. Try again, or choose another model."
+// in the language the app shows.
+//
+// Error shown when AI's answer for a conflict was not in the expected form.
+func AiConflictUnreadable() string { return In(i18n.Locale()).AiConflictUnreadable() }
+
+// AiConflictUnreadable says "The answer could not be read as a resolution. Try again, or choose another model."
+// in the language of msgs.
+//
+// Error shown when AI's answer for a conflict was not in the expected form.
+func (msgs Messages) AiConflictUnreadable() string {
+	return Catalog.Format(msgs.locale, "aiConflictUnreadable", nil)
+}
+
+// AiConflictTooLong says "This conflict is too long to send."
+// in the language the app shows.
+//
+// Error shown when a conflict is too large to ask AI about.
+func AiConflictTooLong() string { return In(i18n.Locale()).AiConflictTooLong() }
+
+// AiConflictTooLong says "This conflict is too long to send."
+// in the language of msgs.
+//
+// Error shown when a conflict is too large to ask AI about.
+func (msgs Messages) AiConflictTooLong() string {
+	return Catalog.Format(msgs.locale, "aiConflictTooLong", nil)
+}
+
+// AiConflictLines says "What would replace the conflict"
+// in the language the app shows.
+//
+// Small heading, in the AI suggestion box under a conflict, over the
+// suggested lines.
+func AiConflictLines() string { return In(i18n.Locale()).AiConflictLines() }
+
+// AiConflictLines says "What would replace the conflict"
+// in the language of msgs.
+//
+// Small heading, in the AI suggestion box under a conflict, over the
+// suggested lines.
+func (msgs Messages) AiConflictLines() string {
+	return Catalog.Format(msgs.locale, "aiConflictLines", nil)
+}
+
+// AiName says "Suggest a name"
+// in the language the app shows.
+//
+// Button in the dialog that creates a branch: asks AI for a branch name
+// from the uncommitted changes.
+func AiName() string { return In(i18n.Locale()).AiName() }
+
+// AiName says "Suggest a name"
+// in the language of msgs.
+//
+// Button in the dialog that creates a branch: asks AI for a branch name
+// from the uncommitted changes.
+func (msgs Messages) AiName() string {
+	return Catalog.Format(msgs.locale, "aiName", nil)
+}
+
+// AiNameTooltip says "Suggests a name from your uncommitted changes, written the way the other branches are named. You can change it. The c…"
+// in the language the app shows.
+//
+// Tooltip of the Suggest a name button. {name} is the service, such as
+// Gemini.
+func AiNameTooltip(name string) string { return In(i18n.Locale()).AiNameTooltip(name) }
+
+// AiNameTooltip says "Suggests a name from your uncommitted changes, written the way the other branches are named. You can change it. The c…"
+// in the language of msgs.
+//
+// Tooltip of the Suggest a name button. {name} is the service, such as
+// Gemini.
+func (msgs Messages) AiNameTooltip(name string) string {
+	return Catalog.Format(msgs.locale, "aiNameTooltip", map[string]any{"name": name})
+}
+
+// AiNameTooltipLocal says "Suggests a name from your uncommitted changes, written the way the other branches are named. You can change it. Nothi…"
+// in the language the app shows.
+//
+// Tooltip of the Suggest a name button when the model runs on the user's
+// computer.
+func AiNameTooltipLocal() string { return In(i18n.Locale()).AiNameTooltipLocal() }
+
+// AiNameTooltipLocal says "Suggests a name from your uncommitted changes, written the way the other branches are named. You can change it. Nothi…"
+// in the language of msgs.
+//
+// Tooltip of the Suggest a name button when the model runs on the user's
+// computer.
+func (msgs Messages) AiNameTooltipLocal() string {
+	return Catalog.Format(msgs.locale, "aiNameTooltipLocal", nil)
+}
+
+// AiNameUnusable says "The answer cannot be used as a branch name. Try again, or type one."
+// in the language the app shows.
+//
+// Error shown when what AI answered is not a valid branch name.
+func AiNameUnusable() string { return In(i18n.Locale()).AiNameUnusable() }
+
+// AiNameUnusable says "The answer cannot be used as a branch name. Try again, or type one."
+// in the language of msgs.
+//
+// Error shown when what AI answered is not a valid branch name.
+func (msgs Messages) AiNameUnusable() string {
+	return Catalog.Format(msgs.locale, "aiNameUnusable", nil)
+}
+
+// OffNothingToName says "There are no uncommitted changes here to name the branch after"
+// in the language the app shows.
+//
+// Why the Suggest a name button is off: the branch is not created where
+// uncommitted changes are, or there are none.
+func OffNothingToName() string { return In(i18n.Locale()).OffNothingToName() }
+
+// OffNothingToName says "There are no uncommitted changes here to name the branch after"
+// in the language of msgs.
+//
+// Why the Suggest a name button is off: the branch is not created where
+// uncommitted changes are, or there are none.
+func (msgs Messages) OffNothingToName() string {
+	return Catalog.Format(msgs.locale, "offNothingToName", nil)
+}
+
+// AiJoined says "Write joined messages with AI"
+// in the language the app shows.
+//
+// Button at the foot of the dialog that reworks commits: asks AI for one
+// message for each group of commits joined together.
+func AiJoined() string { return In(i18n.Locale()).AiJoined() }
+
+// AiJoined says "Write joined messages with AI"
+// in the language of msgs.
+//
+// Button at the foot of the dialog that reworks commits: asks AI for one
+// message for each group of commits joined together.
+func (msgs Messages) AiJoined() string {
+	return Catalog.Format(msgs.locale, "aiJoined", nil)
+}
+
+// AiJoinedTooltip says "For each commit that others are joined to with their messages, writes one message for them all, shown below for you t…"
+// in the language the app shows.
+//
+// Tooltip of the Write one message with AI button. {name} is the service,
+// such as Gemini.
+func AiJoinedTooltip(name string) string { return In(i18n.Locale()).AiJoinedTooltip(name) }
+
+// AiJoinedTooltip says "For each commit that others are joined to with their messages, writes one message for them all, shown below for you t…"
+// in the language of msgs.
+//
+// Tooltip of the Write one message with AI button. {name} is the service,
+// such as Gemini.
+func (msgs Messages) AiJoinedTooltip(name string) string {
+	return Catalog.Format(msgs.locale, "aiJoinedTooltip", map[string]any{"name": name})
+}
+
+// AiJoinedTooltipLocal says "For each commit that others are joined to with their messages, writes one message for them all, shown below for you t…"
+// in the language the app shows.
+//
+// Tooltip of the Write one message with AI button when the model runs on
+// the user's computer.
+func AiJoinedTooltipLocal() string { return In(i18n.Locale()).AiJoinedTooltipLocal() }
+
+// AiJoinedTooltipLocal says "For each commit that others are joined to with their messages, writes one message for them all, shown below for you t…"
+// in the language of msgs.
+//
+// Tooltip of the Write one message with AI button when the model runs on
+// the user's computer.
+func (msgs Messages) AiJoinedTooltipLocal() string {
+	return Catalog.Format(msgs.locale, "aiJoinedTooltipLocal", nil)
+}
+
+// OffNothingJoined says "No commit is joined to the one below with its message yet"
+// in the language the app shows.
+//
+// Why the Write joined messages with AI button is off: no commit of the
+// rework is set to be joined (squashed) into the one below.
+func OffNothingJoined() string { return In(i18n.Locale()).OffNothingJoined() }
+
+// OffNothingJoined says "No commit is joined to the one below with its message yet"
+// in the language of msgs.
+//
+// Why the Write joined messages with AI button is off: no commit of the
+// rework is set to be joined (squashed) into the one below.
+func (msgs Messages) OffNothingJoined() string {
+	return Catalog.Format(msgs.locale, "offNothingJoined", nil)
+}
+
+// AiJoinedGot says "Written by AI"
+// in the language the app shows.
+//
+// Title of the box, in the dialog that reworks commits, that shows the
+// messages AI wrote for joined commits.
+func AiJoinedGot() string { return In(i18n.Locale()).AiJoinedGot() }
+
+// AiJoinedGot says "Written by AI"
+// in the language of msgs.
+//
+// Title of the box, in the dialog that reworks commits, that shows the
+// messages AI wrote for joined commits.
+func (msgs Messages) AiJoinedGot() string {
+	return Catalog.Format(msgs.locale, "aiJoinedGot", nil)
+}
+
+// AiJoinedFor says "{count, plural, one {For “{subject}” and the # commit joined to it} other {For “{subject}” and the # commits …"
+// in the language the app shows.
+//
+// Line over a message AI wrote: which commits it is for. {subject} is the
+// first line of the commit the others are joined to, {count} how many are
+// joined.
+func AiJoinedFor(count int, subject string) string {
+	return In(i18n.Locale()).AiJoinedFor(count, subject)
+}
+
+// AiJoinedFor says "{count, plural, one {For “{subject}” and the # commit joined to it} other {For “{subject}” and the # commits …"
+// in the language of msgs.
+//
+// Line over a message AI wrote: which commits it is for. {subject} is the
+// first line of the commit the others are joined to, {count} how many are
+// joined.
+func (msgs Messages) AiJoinedFor(count int, subject string) string {
+	return Catalog.Format(msgs.locale, "aiJoinedFor", map[string]any{"count": count, "subject": subject})
+}
+
+// AiJoinedTakeTooltip says "Makes this the message of the commit, where you can still edit it, and joins the others without their own messages. N…"
+// in the language the app shows.
+//
+// Tooltip of the Use this button of the messages AI wrote for joined
+// commits.
+func AiJoinedTakeTooltip() string { return In(i18n.Locale()).AiJoinedTakeTooltip() }
+
+// AiJoinedTakeTooltip says "Makes this the message of the commit, where you can still edit it, and joins the others without their own messages. N…"
+// in the language of msgs.
+//
+// Tooltip of the Use this button of the messages AI wrote for joined
+// commits.
+func (msgs Messages) AiJoinedTakeTooltip() string {
+	return Catalog.Format(msgs.locale, "aiJoinedTakeTooltip", nil)
+}
+
+// ReworkNewMessage says "New message, in place of the one struck out"
+// in the language the app shows.
+//
+// Heading over the field where the new message of a commit is written, in
+// the dialog that reworks commits. The commit's current message is shown
+// struck out just above.
+func ReworkNewMessage() string { return In(i18n.Locale()).ReworkNewMessage() }
+
+// ReworkNewMessage says "New message, in place of the one struck out"
+// in the language of msgs.
+//
+// Heading over the field where the new message of a commit is written, in
+// the dialog that reworks commits. The commit's current message is shown
+// struck out just above.
+func (msgs Messages) ReworkNewMessage() string {
+	return Catalog.Format(msgs.locale, "reworkNewMessage", nil)
+}
+
+// ReworkFirstLine says "Title (the first line)"
+// in the language the app shows.
+//
+// Label and placeholder of the field for the first line of a commit's new
+// message.
+func ReworkFirstLine() string { return In(i18n.Locale()).ReworkFirstLine() }
+
+// ReworkFirstLine says "Title (the first line)"
+// in the language of msgs.
+//
+// Label and placeholder of the field for the first line of a commit's new
+// message.
+func (msgs Messages) ReworkFirstLine() string {
+	return Catalog.Format(msgs.locale, "reworkFirstLine", nil)
+}
+
+// AiWorking says "Generating…"
+// in the language the app shows.
+//
+// Shown beside a turning mark wherever AI is asked for something and has
+// not answered yet: a commit message, a description, a review, a conflict
+// resolution, a branch name. The same word everywhere.
+func AiWorking() string { return In(i18n.Locale()).AiWorking() }
+
+// AiWorking says "Generating…"
+// in the language of msgs.
+//
+// Shown beside a turning mark wherever AI is asked for something and has
+// not answered yet: a commit message, a description, a review, a conflict
+// resolution, a branch name. The same word everywhere.
+func (msgs Messages) AiWorking() string {
+	return Catalog.Format(msgs.locale, "aiWorking", nil)
 }

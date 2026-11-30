@@ -1382,9 +1382,9 @@
   "@pullAskRebase": {
     "description": "Button of the dialog shown when Pull finds commits on both sides: rebase the branch onto the remote one. Verb, short."
   },
-  "reworkBody": "The rest of the message (optional)",
+  "reworkBody": "Body (optional)",
   "@reworkBody": {
-    "description": "Placeholder and label of the field under the first line of a commit's message, in the dialog that reworks commits, when the commit's message is being changed."
+    "description": "Label and placeholder of the field for the rest of a commit's new message, after its first line."
   },
   "undoStashed": "The branch is back where it was. The changes the reset threw away could not be put back over the ones you made since, so they are kept as a stash: pop it when you are ready.",
   "@undoStashed": {
@@ -2698,10 +2698,6 @@
   "@aiErrBusy": {
     "description": "Shown when the AI service says the model is overloaded or temporarily unavailable."
   },
-  "aiWriting": "Writing…",
-  "@aiWriting": {
-    "description": "Shown beside the Stop button while the AI service is writing the commit message."
-  },
   "aiLanguage": "Writes in",
   "@aiLanguage": {
     "description": "Name of the setting, on the AI page of the preferences, that chooses the language the AI service writes in."
@@ -2766,10 +2762,6 @@
   "@aiReviewTooltipLocal": {
     "description": "Tooltip of the Review with AI button when the model runs on the user's computer. {kind} is PR or MR."
   },
-  "aiReviewing": "Reviewing…",
-  "@aiReviewing": {
-    "description": "Shown while AI reads the changes of a PR or MR."
-  },
   "aiReviewKept": "AI left {count} pending comments. Open the files marked in yellow to read them: edit or remove each one, then submit the review.",
   "@aiReviewKept": {
     "description": "Shown under a PR or MR after AI reviewed it. {count} is how many comments it left."
@@ -2825,5 +2817,109 @@
   "reviewSuggestsRemoving": "Suggests removing these lines.",
   "@reviewSuggestsRemoving": {
     "description": "Shown in a suggested change box when the suggestion is empty and the current lines cannot be shown."
+  },
+  "aiConflict": "Suggest with AI",
+  "@aiConflict": {
+    "description": "Button under a merge conflict: asks AI for lines that resolve it."
+  },
+  "aiConflictTooltip": "Asks for a way to combine the two sides, which you can use or dismiss. The two sides of this conflict and the lines around it are sent to {name}.",
+  "@aiConflictTooltip": {
+    "description": "Tooltip of the Suggest with AI button under a conflict. {name} is the service, such as Gemini."
+  },
+  "aiConflictTooltipLocal": "Asks for a way to combine the two sides, which you can use or dismiss. Nothing leaves this computer.",
+  "@aiConflictTooltipLocal": {
+    "description": "Tooltip of the Suggest with AI button under a conflict when the model runs on the user's computer."
+  },
+  "aiConflictGot": "Suggested by AI",
+  "@aiConflictGot": {
+    "description": "Title of the box under a conflict that shows the resolution AI suggests."
+  },
+  "aiConflictTake": "Use this",
+  "@aiConflictTake": {
+    "description": "Button in the AI suggestion box under a conflict: takes the suggested lines as the resolution, still editable."
+  },
+  "aiConflictTakeTooltip": "Puts these lines in place of the conflict, where you can still edit them. The file is not written until you save.",
+  "@aiConflictTakeTooltip": {
+    "description": "Tooltip of the Use this button of an AI suggestion for a conflict."
+  },
+  "aiConflictLeave": "Dismiss",
+  "@aiConflictLeave": {
+    "description": "Button in the AI suggestion box under a conflict: discards the suggestion."
+  },
+  "aiConflictNothing": "AI suggests keeping neither side: these lines would be removed.",
+  "@aiConflictNothing": {
+    "description": "Shown in the AI suggestion box when the suggested resolution is empty."
+  },
+  "aiConflictUnreadable": "The answer could not be read as a resolution. Try again, or choose another model.",
+  "@aiConflictUnreadable": {
+    "description": "Error shown when AI's answer for a conflict was not in the expected form."
+  },
+  "aiConflictTooLong": "This conflict is too long to send.",
+  "@aiConflictTooLong": {
+    "description": "Error shown when a conflict is too large to ask AI about."
+  },
+  "aiConflictLines": "What would replace the conflict",
+  "@aiConflictLines": {
+    "description": "Small heading, in the AI suggestion box under a conflict, over the suggested lines."
+  },
+  "aiName": "Suggest a name",
+  "@aiName": {
+    "description": "Button in the dialog that creates a branch: asks AI for a branch name from the uncommitted changes."
+  },
+  "aiNameTooltip": "Suggests a name from your uncommitted changes, written the way the other branches are named. You can change it. The changes and the names of the branches are sent to {name}.",
+  "@aiNameTooltip": {
+    "description": "Tooltip of the Suggest a name button. {name} is the service, such as Gemini."
+  },
+  "aiNameTooltipLocal": "Suggests a name from your uncommitted changes, written the way the other branches are named. You can change it. Nothing leaves this computer.",
+  "@aiNameTooltipLocal": {
+    "description": "Tooltip of the Suggest a name button when the model runs on the user's computer."
+  },
+  "aiNameUnusable": "The answer cannot be used as a branch name. Try again, or type one.",
+  "@aiNameUnusable": {
+    "description": "Error shown when what AI answered is not a valid branch name."
+  },
+  "offNothingToName": "There are no uncommitted changes here to name the branch after",
+  "@offNothingToName": {
+    "description": "Why the Suggest a name button is off: the branch is not created where uncommitted changes are, or there are none."
+  },
+  "aiJoined": "Write joined messages with AI",
+  "@aiJoined": {
+    "description": "Button at the foot of the dialog that reworks commits: asks AI for one message for each group of commits joined together."
+  },
+  "aiJoinedTooltip": "For each commit that others are joined to with their messages, writes one message for them all, shown below for you to use or dismiss. The messages and the changes of those commits are sent to {name}.",
+  "@aiJoinedTooltip": {
+    "description": "Tooltip of the Write one message with AI button. {name} is the service, such as Gemini."
+  },
+  "aiJoinedTooltipLocal": "For each commit that others are joined to with their messages, writes one message for them all, shown below for you to use or dismiss. Nothing leaves this computer.",
+  "@aiJoinedTooltipLocal": {
+    "description": "Tooltip of the Write one message with AI button when the model runs on the user's computer."
+  },
+  "offNothingJoined": "No commit is joined to the one below with its message yet",
+  "@offNothingJoined": {
+    "description": "Why the Write joined messages with AI button is off: no commit of the rework is set to be joined (squashed) into the one below."
+  },
+  "aiJoinedGot": "Written by AI",
+  "@aiJoinedGot": {
+    "description": "Title of the box, in the dialog that reworks commits, that shows the messages AI wrote for joined commits."
+  },
+  "aiJoinedFor": "{count, plural, one {For “{subject}” and the # commit joined to it} other {For “{subject}” and the # commits joined to it}}",
+  "@aiJoinedFor": {
+    "description": "Line over a message AI wrote: which commits it is for. {subject} is the first line of the commit the others are joined to, {count} how many are joined."
+  },
+  "aiJoinedTakeTooltip": "Makes this the message of the commit, where you can still edit it, and joins the others without their own messages. Nothing is rewritten until you start.",
+  "@aiJoinedTakeTooltip": {
+    "description": "Tooltip of the Use this button of the messages AI wrote for joined commits."
+  },
+  "reworkNewMessage": "New message, in place of the one struck out",
+  "@reworkNewMessage": {
+    "description": "Heading over the field where the new message of a commit is written, in the dialog that reworks commits. The commit's current message is shown struck out just above."
+  },
+  "reworkFirstLine": "Title (the first line)",
+  "@reworkFirstLine": {
+    "description": "Label and placeholder of the field for the first line of a commit's new message."
+  },
+  "aiWorking": "Generating…",
+  "@aiWorking": {
+    "description": "Shown beside a turning mark wherever AI is asked for something and has not answered yet: a commit message, a description, a review, a conflict resolution, a branch name. The same word everywhere."
   }
 }
