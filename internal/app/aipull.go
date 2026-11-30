@@ -22,7 +22,7 @@ func pullQuestion(diff, branch, base, language string, messages []string, templa
 	if template = strings.TrimSpace(template); template != "" {
 		b.WriteString("The team set this template for descriptions. Follow it exactly, and fill in every part of it from the changes:\n<template>\n" + template + "\n</template>\n\n")
 	} else {
-		b.WriteString("In the description, say what the request changes and why, as far as the commits and the changes tell; keep it short, and use a list when there are several things.\n\n")
+		b.WriteString("In the description, say what the request changes and why, as far as the commits and the changes tell; keep it short, and use a list when there are several things. Do not open by saying which branch is merged into which: that is known. Say what the code does now, read from the changes themselves, rather than repeat the commit messages.\n\n")
 	}
 	b.WriteString("The title is one line, short, with no period at its end.\n\n")
 	b.WriteString("State only what the changes, the branch name and the commit messages show. Never invent a ticket or issue number, a name, a reason or a test that was run: take it from the branch name, the commits or the changes when it is there, and leave that part of the template out when it is not.\n\n")
