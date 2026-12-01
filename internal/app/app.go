@@ -1535,7 +1535,18 @@ func (a *App) centerPane(c *ui.Context) {
 // rightPane is the right panel: the request looked at, the uncommitted
 // changes, what differs between two commits chosen, or a commit.
 func (a *App) rightPane(c *ui.Context) {
+	nothing := func(what string) {
+		ui.Column(c).Fill().Center().Padding(24).Children(func() {
+			ui.Text(c, what).TextColor(c.Theme().TextMuted).TextAlign(ui.Center)
+		})
+	}
 	switch many := a.severalChosen(); {
+	// The screens that list something show here the one chosen in them,
+	// and say so until one is: not what the graph has chosen.
+	case a.screen == screenPulls && a.viewing == nil:
+		nothing(locales.RightPull(a.pullKind()))
+	case a.screen == screenReflog && a.peek == "":
+		nothing(locales.RightReflog())
 	case a.viewing != nil:
 		a.pullView(c)
 	case a.peek == "" && a.onWIP():

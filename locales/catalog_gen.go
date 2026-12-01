@@ -11451,3 +11451,35 @@ func SeveralCompare(count int) string { return In(i18n.Locale()).SeveralCompare(
 func (msgs Messages) SeveralCompare(count int) string {
 	return Catalog.Format(msgs.locale, "severalCompare", map[string]any{"count": count})
 }
+
+// RightPull says "Select a {kind} to see it here"
+// in the language the app shows.
+//
+// In the right panel on the screen that lists the pull or merge requests,
+// when none of them is selected yet. {kind} is PR or MR.
+func RightPull(kind string) string { return In(i18n.Locale()).RightPull(kind) }
+
+// RightPull says "Select a {kind} to see it here"
+// in the language of msgs.
+//
+// In the right panel on the screen that lists the pull or merge requests,
+// when none of them is selected yet. {kind} is PR or MR.
+func (msgs Messages) RightPull(kind string) string {
+	return Catalog.Format(msgs.locale, "rightPull", map[string]any{"kind": kind})
+}
+
+// RightReflog says "Select an entry to see the commit it points to"
+// in the language the app shows.
+//
+// In the right panel on the Reflog screen, when no entry of the reflog is
+// selected yet.
+func RightReflog() string { return In(i18n.Locale()).RightReflog() }
+
+// RightReflog says "Select an entry to see the commit it points to"
+// in the language of msgs.
+//
+// In the right panel on the Reflog screen, when no entry of the reflog is
+// selected yet.
+func (msgs Messages) RightReflog() string {
+	return Catalog.Format(msgs.locale, "rightReflog", nil)
+}

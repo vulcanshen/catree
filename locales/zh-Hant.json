@@ -757,5 +757,7 @@
   "betweenSame": "這兩個 commit 的內容完全一樣。",
   "severalChosen": "已選取 {count} 個 commit",
   "severalHint": "這個面板一次只比較兩個 commit。要比較更多個，請把它們加入比較，在比較畫面並排檢視。",
-  "severalCompare": "比較這 {count} 個"
+  "severalCompare": "比較這 {count} 個",
+  "rightPull": "點一個 {kind}，在這裡查看內容",
+  "rightReflog": "點一筆紀錄，在這裡查看它指向的 commit"
 }

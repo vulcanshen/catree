@@ -61,6 +61,36 @@ func TestTheRightPanelLeavesTheComparison(t *testing.T) {
 		t.Errorf("back, it is %v wide, after %v", a.widths["right"], width)
 	}
 
+	// It is of the screen that shows: the reflog says to choose an entry,
+	// whatever the graph has chosen, and shows the commit of the one
+	// chosen; the requests say to choose one, and not that commit; and
+	// the graph shows again the commit chosen in it.
+	a.show(screenReflog)
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, locales.RightReflog())
+	if tt.HasText(locales.DetailDate()) {
+		t.Error("the reflog shows the commit chosen in the graph")
+	}
+	a.lookAt(s.Git("rev-parse", "HEAD~1"))
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, locales.DetailDate(), "Rename the notes")
+	a.show(screenPulls)
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, locales.RightPull(a.pullKind()))
+	if tt.HasText(locales.DetailDate()) {
+		t.Error("the requests show the commit chosen in the reflog")
+	}
+	a.show(screenPulls)
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, locales.DetailDate())
+	if tt.HasText(locales.RightPull(a.pullKind())) {
+		t.Error("the graph says to choose a request")
+	}
+
 	// Asked for less motion, it is gone at once.
 	quiet := ui.NewTesterWith(a.View, 1400, 860, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true, TextScale: 1}})
 	quiet.Frame()
