@@ -41,30 +41,32 @@ func TestTheFileChosenShowsUnderEachCommit(t *testing.T) {
 	if !a.compareColumnsShow() || len(cmp.columns) != 3 {
 		t.Fatalf("the columns: %q, %d of them", cmp.columnsOf, len(cmp.columns))
 	}
-	// Start has no parser yet; the two after it add it.
-	if col := cmp.columns[start]; !col.none || col.diff != nil {
+	// The newest is the base, and shows all of the file; the one before
+	// it has it the same, and Start, which has none yet, is without it.
+	if col := cmp.columns[merge]; cmp.base != merge || col.diff == nil || !col.diff.ExpandUnchanged {
 		t.Errorf("under the base: %+v", col)
 	}
-	for _, h := range []string{parser, merge} {
-		if col := cmp.columns[h]; col.diff == nil || col.same || col.none {
-			t.Errorf("under %s: %+v", short(h), col)
-		}
+	if col := cmp.columns[parser]; !col.same {
+		t.Errorf("under one that has it the same: %+v", col)
 	}
-	wantTexts(t, tt, locales.CompareNoFile())
+	if col := cmp.columns[start]; col.diff == nil || col.same || col.none {
+		t.Errorf("under one without it: %+v", col)
+	}
+	wantTexts(t, tt, locales.CompareSameHere())
 
-	// With the commit that has it as the base, the one after it has it
-	// the same, and the base shows all of it.
-	a.compareBase(parser)
+	// With Start as the base, which has no such file, its column says so.
+	a.compareBase(start)
 	tt.Frame()
 	tt.Frame()
 	click(t, tt, "parser.go")
 	tt.Frame()
 	tt.Frame()
 	tt.Frame()
-	if col := cmp.columns[parser]; col == nil || col.diff == nil || !col.diff.ExpandUnchanged {
-		t.Errorf("under the new base: %+v", col)
+	if col := cmp.columns[start]; col == nil || !col.none {
+		t.Errorf("under a base without it: %+v", col)
 	}
-	if col := cmp.columns[merge]; col == nil || !col.same {
-		t.Errorf("under one that has it the same: %+v", col)
+	if col := cmp.columns[merge]; col == nil || col.diff == nil {
+		t.Errorf("under one that adds it: %+v", col)
 	}
+	wantTexts(t, tt, locales.CompareNoFile())
 }

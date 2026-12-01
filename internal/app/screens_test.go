@@ -373,9 +373,13 @@ func TestCommitsCompared(t *testing.T) {
 	if len(cmp.picked) != 5 || cmp.busy || cmp.err != "" {
 		t.Fatalf("the five picked: %+v", cmp)
 	}
-	if cmp.base != start || !slices.IsSortedFunc(cmp.picked, func(x, y string) int { return a.rowOf[y] - a.rowOf[x] }) {
+	// The newest is the base, until the user makes another it.
+	if cmp.base != merge || cmp.chosen || cmp.picked[4] != merge || !slices.IsSortedFunc(cmp.picked, func(x, y string) int { return a.rowOf[y] - a.rowOf[x] }) {
 		t.Fatalf("not from the oldest to the newest: %q, of base %q", cmp.picked, cmp.base)
 	}
+	a.compareBase(start)
+	tt.Frame()
+	tt.Frame()
 	said := func() []string {
 		var said []string
 		for _, r := range a.compareRows() {
@@ -462,10 +466,10 @@ func TestCommitsCompared(t *testing.T) {
 	}
 	wantTexts(t, tt, locales.CompareTitle())
 
-	// The base taken out, the first of those left is it.
+	// The base taken out, the newest of those left is it.
 	a.compareAdd(parser)
 	tt.Frame()
-	if cmp.base != start || len(cmp.picked) != 4 {
+	if cmp.base != merge || cmp.chosen || len(cmp.picked) != 4 {
 		t.Errorf("without its base: %q of %q", cmp.base, cmp.picked)
 	}
 	click(t, tt, locales.CompareClear())
@@ -495,7 +499,7 @@ func TestCommitsCompared(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if len(cmp.picked) != 3 || cmp.picked[0] != start || !slices.IsSortedFunc(cmp.picked, func(x, y string) int { return a.rowOf[y] - a.rowOf[x] }) || cmp.base != notes {
+	if len(cmp.picked) != 3 || cmp.picked[0] != start || !slices.IsSortedFunc(cmp.picked, func(x, y string) int { return a.rowOf[y] - a.rowOf[x] }) || cmp.base != merge {
 		t.Errorf("picked together: %q of base %q", cmp.picked, cmp.base)
 	}
 	tt.RightClick("Start")
@@ -545,7 +549,7 @@ func TestTheComparisonIsKept(t *testing.T) {
 	gone := strings.Repeat("0", 40)
 	os.WriteFile(filepath.Join(s.Dir, ".catree", "view.json"), []byte(strings.ReplaceAll(string(data), parser, gone)), 0o644)
 	again = New(a.repo)
-	if cmp := &again.compare; !slices.Equal(cmp.picked, []string{start, notes}) || cmp.base != start {
+	if cmp := &again.compare; !slices.Equal(cmp.picked, []string{start, notes}) || cmp.base != notes {
 		t.Errorf("without the one gone: %q of base %q", cmp.picked, cmp.base)
 	}
 	// Cleared, nothing is picked the next time.

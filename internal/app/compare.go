@@ -43,7 +43,10 @@ type column struct {
 // with, and what was found of them.
 type comparison struct {
 	picked []string // their hashes, each in its column, the oldest first
-	base   string   // the one the others are compared with, where it is
+	// base is the one the others are compared with, where it is: the
+	// newest, until the user makes another it, which chosen tells.
+	base   string
+	chosen bool
 	// differs are, by commit, the files in which it differs from the
 	// base they were read for; of is that base with the commits.
 	differs map[string][]git.FileChange
@@ -71,7 +74,6 @@ type comparison struct {
 func (a *App) comparing(hash string) bool { return slices.Contains(a.compare.picked, hash) }
 
 // compareAdd picks a commit to compare, or takes it back when it is one.
-// The first picked is the base, until another is made it.
 func (a *App) compareAdd(hash string) {
 	cmp := &a.compare
 	if i := slices.Index(cmp.picked, hash); i >= 0 {
@@ -105,10 +107,15 @@ func (a *App) compareSort() bool {
 func (a *App) comparePicked() {
 	cmp := &a.compare
 	a.compareSort()
+	// The newest is the base: picked in any order, no other can be said
+	// to be meant. One the user made the base stays it while it is there.
 	if !slices.Contains(cmp.picked, cmp.base) {
+		cmp.chosen = false
+	}
+	if !cmp.chosen {
 		cmp.base = ""
-		if len(cmp.picked) > 0 {
-			cmp.base = cmp.picked[0]
+		if n := len(cmp.picked); n > 0 {
+			cmp.base = cmp.picked[n-1]
 		}
 	}
 	a.keep()
@@ -152,7 +159,7 @@ func (a *App) compareMany(hashes []string, add bool) {
 // compared with, where it is: the columns keep their places.
 func (a *App) compareBase(hash string) {
 	if cmp := &a.compare; slices.Contains(cmp.picked, hash) && cmp.base != hash {
-		cmp.base = hash
+		cmp.base, cmp.chosen = hash, true
 		a.keep()
 		a.loadCompare()
 	}
@@ -426,7 +433,7 @@ func (a *App) compareView(c *ui.Context) {
 		a.screenBar(c, locales.CompareTitle(), locales.CompareAbout(), func() {
 			if len(cmp.picked) > 0 && ui.Button(c, locales.CompareClear()).Shrink(0).Clicked() {
 				a.later(func() {
-					cmp.picked, cmp.base = nil, ""
+					cmp.picked, cmp.base, cmp.chosen = nil, "", false
 					a.keep()
 					a.loadCompare()
 				})
@@ -449,7 +456,9 @@ func (a *App) compareView(c *ui.Context) {
 		// The wheel goes through time as it does in the graph, where down
 		// is toward the old: here the old are to the left.
 		over := ui.ScrollHorizontal(c.Key("compared-over")).FillWidth().TrackScroll(&cmp.scroll).HandleInput(func(ev ui.InputEvent) bool {
-			if ev.Kind != ui.InputScroll || ev.DX != 0 || ev.DY == 0 || ev.Mods&ui.Shift != 0 || cmp.scroll.MaxX <= 0 || cmp.filesTake {
+			// A touchpad's fingers never go quite straight: it is the wheel
+			// turned up or down when it goes that way more than sideways.
+			if ev.Kind != ui.InputScroll || abs(ev.DY) <= abs(ev.DX) || ev.Mods&ui.Shift != 0 || cmp.scroll.MaxX <= 0 || cmp.filesTake {
 				return false
 			}
 			cmp.scroll.X = min(max(cmp.scroll.X-ev.DY, 0), cmp.scroll.MaxX)
@@ -658,4 +667,11 @@ func (a *App) compareCard(c *ui.Context, hash string, base bool) {
 			}
 		}
 	})
+}
+
+func abs(v float32) float32 {
+	if v < 0 {
+		return -v
+	}
+	return v
 }
