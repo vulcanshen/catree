@@ -115,6 +115,15 @@ reports from Windows and Linux help the most.
 A question, an idea, or a theme you made to show? That goes in
 [Discussions](https://github.com/vulcanshen/catree/discussions).
 
+## Thanks
+
+To the people who tried Catree where I could not, and said what they saw:
+
+- [yanyi-nita-lin](https://github.com/yanyi-nita-lin), the first to run
+  Catree on Windows. Asked for the portable build, found the console
+  windows that flashed on every git command and the window buttons that
+  vanished in a dark theme, and confirmed each fix.
+
 ## Support Catree
 
 Catree is free, with no ads. If it saves you time, you can
