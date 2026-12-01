@@ -101,3 +101,30 @@ func TestMix(t *testing.T) {
 		t.Errorf("mix: %v %v %v", Mix(a, b, 0), Mix(a, b, 1), Mix(a, b, 0.5))
 	}
 }
+
+// Following the system, the theme named for its appearance shows when it
+// is of that appearance; one of the other, or that is none, gives way to
+// the one that comes with the app.
+func TestFollowing(t *testing.T) {
+	themes := Builtin()
+	for _, c := range []struct {
+		light, dark string
+		system      bool
+		want        string
+	}{
+		{"", "", false, Light},
+		{"", "", true, Dark},
+		{"", "Frappé", true, "Frappé"},
+		{"", "Frappé", false, Light},
+		{"Mocha", "Latte", false, Light}, // each of the other kind
+		{"Mocha", "Latte", true, Dark},
+		{"Gone", "Gone", true, Dark},
+	} {
+		if got := Following(themes, c.light, c.dark, c.system).Name; got != c.want {
+			t.Errorf("Following(%q, %q, dark %v) is %s, want %s", c.light, c.dark, c.system, got, c.want)
+		}
+	}
+	if Named(themes, "Frappé") == nil || Named(themes, "") != nil {
+		t.Error("Named finds what is not, or not what is")
+	}
+}

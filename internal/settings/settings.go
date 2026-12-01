@@ -39,6 +39,11 @@ type Settings struct {
 	// Theme names the theme: when empty, or the name of none, the light
 	// or the dark one that comes with the app, as the system is.
 	Theme string `json:"theme,omitempty"`
+	// ThemeLight and ThemeDark name the themes that show when the theme
+	// follows the system, while it is light and while it is dark: when
+	// empty, or not a theme of that kind, the one that comes with the app.
+	ThemeLight string `json:"themeLight,omitempty"`
+	ThemeDark  string `json:"themeDark,omitempty"`
 	// Language is the language the app shows, as "en" or "zh-Hant": the
 	// system's when empty.
 	Language string `json:"language,omitempty"`
