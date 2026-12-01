@@ -528,30 +528,80 @@ func (a *App) graphView(c *ui.Context) {
 		return
 	}
 	graphW := float32(min(a.graph.Lanes(), maxLanes))*laneW() + laneW()
+	// While the search leaves out what it did not find, the rows of the
+	// list are the commits found, each still the row of the graph it is:
+	// their lines, which join commits that do not show, are not drawn.
+	// Asked to look in what the commits change, and not yet told to: it
+	// has found nothing to show alone, and says what it waits for.
+	if s := &a.search; s.filter && s.inside && strings.TrimSpace(s.query) != "" && !a.searching() {
+		if s.insideBusy {
+			waiting(c, locales.SearchInsideBusy())
+		} else {
+			message(c, locales.SearchInsideEnter(), t.TextMuted)
+		}
+		return
+	}
+	filtering := a.filtering()
+	var hits []int
+	if filtering {
+		if hits = a.found(); len(hits) == 0 {
+			message(c, locales.FindNone(), t.TextMuted)
+			return
+		}
+		rows, graphW = len(hits), fs(4)
+	}
+	real := func(i int) int {
+		if filtering {
+			return hits[i] + a.offset()
+		}
+		return i
+	}
 	a.list.Key = func(i int) any {
-		if cm := a.commitAt(i); cm != nil {
+		if cm := a.commitAt(real(i)); cm != nil {
 			return cm.Hash
 		}
 		return wipKey
 	}
 	a.list.Label = func(i int) string {
-		if cm := a.commitAt(i); cm != nil {
+		if cm := a.commitAt(real(i)); cm != nil {
 			return cm.Subject
 		}
 		return locales.WipTitle()
 	}
 	a.list.Selected = &a.chosen
+	// The list chooses among its own rows: what it chose since it was
+	// last drawn, or chooses as it is drawn, is the row of the graph that
+	// row is.
+	moved := false // the list chose another of its rows
+	took := func() {
+		if a.shownAt != a.shownSet && a.shownAt >= 0 && a.shownAt < len(hits) {
+			a.chosen, moved = real(a.shownAt), true
+		}
+		a.shownSet = a.shownAt
+	}
+	if filtering {
+		if a.shownOn {
+			took()
+		}
+		a.shownAt = a.listRow(a.chosen)
+		a.shownSet = a.shownAt
+		a.list.Selected = &a.shownAt
+	}
+	a.shownOn = filtering
 	// Several can be chosen: a right-click on one of them is of them all,
 	// and on another row of that row alone, the choice left as it is.
 	a.list.Selection, a.list.MenuKeepsSelection = &a.picks, true
 	list := ui.List(c.Key("graph"), &a.list, rows).Fill().Padding(2, listInset).Label(locales.GraphLabel())
+	if filtering {
+		took()
+	}
 	// A row is as wide as the list, whatever it holds: what ends the rows
 	// is one under the other, and what has no room is cut short.
 	listW := a.widthOf(c, list, "graph")
 	rowW := listW - 2*listInset
 	author, date, tight := columns(listW - graphW)
 	list.Rows(func(row ui.ListRow) {
-		rc, i := row.Context, row.Index
+		rc, i := row.Context, real(row.Index)
 		cm := a.commitAt(i)
 		muted := t.TextMuted
 		if row.Selected() {
@@ -570,11 +620,14 @@ func (a *App) graphView(c *ui.Context) {
 		if rowW > 0 {
 			line.Width(rowW)
 		}
-		if a.searching() && !a.isFound(i) {
+		if !filtering && a.searching() && !a.isFound(i) {
 			line.Opacity(0.35) // what the search did not find stands back
 		}
 		line.Children(func() {
 			ui.Box(rc).Size(graphW, rowH()).Draw(func(p *ui.Painter, r ui.Rect) {
+				if filtering {
+					return
+				}
 				lk := rowLook{dots: a.Settings.DotNodes(), lines: a.Settings.PlainLines(), hollow: cm == nil}
 				if cm != nil {
 					lk.merge, lk.seed = len(cm.Parents) > 1, cm.Hash
@@ -617,7 +670,7 @@ func (a *App) graphView(c *ui.Context) {
 			found(rc, cm.Hash[:7], query, true, swell).Font(mono()).FontSize(fs(12)).Width(fs(64)).Shrink(0).MaxLines(1).TextColor(muted)
 		})
 	})
-	if list.Changed() {
+	if list.Changed() || moved {
 		a.sideFocus = false         // the user is in the graph now
 		a.viewing, a.peek = nil, "" // a commit the user chose is what shows now
 		if a.picks.Len() <= 1 {

@@ -2234,9 +2234,9 @@
   "@newRepository": {
     "description": "Menu item and command: asks for a folder and makes a git repository of it (git init), then opens it."
   },
-  "searchInside": "Search in changes",
+  "searchInside": "In changes",
   "@searchInside": {
-    "description": "Toggle beside the search field of the graph: when on, the search looks in what the commits change instead of their message, author, branch, tag or hash."
+    "description": "Button that stays down, beside the two choices Search and Filter of the graph's search field: when on, either looks in what the commits change instead of their message, author, branch, tag or hash. Read after them: Search in changes, Filter in changes."
   },
   "searchInsideTooltip": "Find the commits that added or removed this text",
   "@searchInsideTooltip": {
@@ -3433,5 +3433,25 @@
   "severalKey": "Shift+D",
   "@severalKey": {
     "description": "The keys that do what the button beside it does, shown next to that button: Shift and the letter D."
+  },
+  "searchFilterTooltip": "Leave out the commits the search did not find, instead of dimming them",
+  "@searchFilterTooltip": {
+    "description": "Tooltip of the toggle that makes the search of the graph leave out what it did not find."
+  },
+  "searchModeFind": "Search",
+  "searchModeFilter": "Filter",
+  "searchMode": "What becomes of the commits not found",
+  "@searchModeFind": {
+    "description": "First of two choices beside the search field of the graph: the commits not found stay, shown faint."
+  },
+  "@searchModeFilter": {
+    "description": "Second of two choices beside the search field of the graph: the commits not found are left out."
+  },
+  "@searchMode": {
+    "description": "Accessible label of the two choices beside the search field of the graph, Search and Filter."
+  },
+  "searchInsideEnter": "Press Enter to look in the changes",
+  "@searchInsideEnter": {
+    "description": "Shown in place of the graph while the search is set to leave out the commits not found and to look in what the commits change, before the user asked for it with Enter."
   }
 }

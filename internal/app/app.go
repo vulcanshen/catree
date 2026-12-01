@@ -173,9 +173,14 @@ type App struct {
 	trees []git.Worktree
 	subs  []git.Submodule
 	// clash is, by branch, the files pulling it would leave in conflict.
-	clash   map[string][]string
-	sideUI  ui.ListState
-	sideRow int
+	clash  map[string][]string
+	sideUI ui.ListState
+	// shownAt is the row chosen as the list has it, while the search
+	// leaves out of it what it did not find.
+	shownAt  int
+	shownSet int  // what the app last told the list it was
+	shownOn  bool // the list had the commits found alone when last drawn
+	sideRow  int
 	// sideFold is, by its key, whether a title or a folder of the sidebar
 	// is shut, where the user said; sideFind what is looked for there,
 	// while sideFinding, and sideFocus whether the user is in it.
@@ -767,7 +772,7 @@ func (a *App) setStatus(status []git.StatusEntry) {
 // it: the list otherwise keeps the choice on the item it chose last.
 func (a *App) choose(row int) {
 	a.chosen = row
-	a.list.Choose(row)
+	a.list.Choose(a.listRow(row))
 }
 
 // reveal selects a commit and scrolls the graph to it, if it is loaded.
@@ -779,7 +784,7 @@ func (a *App) reveal(hash string) {
 	a.closeDiff()
 	a.peek = ""
 	a.choose(i + a.offset())
-	a.list.ScrollTo(a.chosen, ui.Center)
+	a.scrollTo(a.chosen, ui.Center)
 	a.showDetail()
 }
 
@@ -1420,6 +1425,9 @@ func (a *App) body(c *ui.Context) {
 		a.show(a.screen) // the graph again
 	} else if len(a.severalChosen()) > 1 && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
 		a.chooseFirst()
+	} else if a.search.query != "" && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
+		// The search is left from anywhere, as from its field.
+		a.search.query = ""
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.toolbar(c)

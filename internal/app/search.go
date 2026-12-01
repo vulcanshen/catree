@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -34,7 +35,10 @@ type search struct {
 	// every change. insideOf are the words git was last asked for, and
 	// insideHas the commits it found, each with the files in which it
 	// changes them; insideBusy while it looks.
-	inside     bool
+	inside bool
+	// filter leaves out of the graph what the search did not find, where
+	// it otherwise stands back among what it found.
+	filter     bool
 	insideOf   string
 	insideHas  map[string][]string
 	insideBusy bool
@@ -95,6 +99,29 @@ func (a *App) searching() bool {
 	s := &a.search
 	words := strings.TrimSpace(s.query)
 	return words != "" && (!s.inside || s.insideOf == words)
+}
+
+// filtering reports whether the graph shows the commits found alone.
+func (a *App) filtering() bool { return a.search.filter && a.searching() }
+
+// listRow is the row of the list that a row of the graph is: itself, but
+// its place among the commits found while they show alone, and -1 for one
+// left out.
+func (a *App) listRow(row int) int {
+	if !a.filtering() {
+		return row
+	}
+	if k, on := slices.BinarySearch(a.found(), row-a.offset()); on {
+		return k
+	}
+	return -1
+}
+
+// scrollTo brings a row of the graph into view, when the list has it.
+func (a *App) scrollTo(row int, align ui.Align) {
+	if r := a.listRow(row); r >= 0 {
+		a.list.ScrollTo(r, align)
+	}
 }
 
 // findInside asks git for the commits that changed how often the words
@@ -238,13 +265,36 @@ func (a *App) searchField(c *ui.Context) {
 			a.later(func() { a.findFrom(true, false) })
 		}
 	}
+	// What becomes of what it did not find: it stands back, or is left
+	// out. Two ways, side by side, as the graph's own two are.
+	mode := 0
+	if s.filter {
+		mode = 1
+	}
+	if ui.Segmented(c, &mode, locales.SearchModeFind(), locales.SearchModeFilter()).Label(locales.SearchMode()).Tooltip(locales.SearchFilterTooltip()).Shrink(0).Changed() {
+		s.filter = mode == 1
+		s.focus = true // the field keeps the keys: Escape is its own
+		// The commit chosen stays in view, where the list has it.
+		a.later(func() {
+			a.list.Choose(a.listRow(a.chosen))
+			a.scrollTo(a.chosen, ui.Center)
+		})
+	}
 	// Where it looks: in what is said of the commits, or in what they
-	// change, which git is asked for with Enter.
-	// A box to tick: on or off is plain to see.
+	// change, which git is asked for with Enter. A button that stays
+	// down: on or off is plain to see.
 	was := s.inside
-	ui.Checkbox(c, &s.inside, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
+	in := ui.Toggle(c, &s.inside, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
+	if s.inside {
+		// Filled and outlined as a button of the toolbar whose screen shows.
+		in.Background(theme.Mix(t.Background, t.Accent, 0.28)).BorderColor(t.Accent)
+	}
 	if s.inside != was {
 		s.focus = true
+		// Turned on with words typed, it looks for them: the user asked.
+		if s.inside && strings.TrimSpace(s.query) != "" && s.insideOf != strings.TrimSpace(s.query) {
+			a.later(a.findInside)
+		}
 	}
 	hint, label := locales.SearchPlaceholder(), locales.SearchLabel()
 	if s.inside {

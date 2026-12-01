@@ -488,7 +488,7 @@
   "offNoFolder": "先選資料夾",
   "reviewLinesHint": "要留在好幾行上，再按另一行的 +",
   "newRepository": "新增 repo…",
-  "searchInside": "搜尋修改內容",
+  "searchInside": "在修改內容裡",
   "searchInsideTooltip": "找出新增或刪掉這段文字的 commit",
   "searchInsidePlaceholder": "輸入被新增或刪掉的文字，按 Enter",
   "searchInsideBusy": "正在搜尋修改內容…",
@@ -778,5 +778,10 @@
   "sidebarFold": "顯示或隱藏 {name} 底下的項目",
   "compareNoFile": "這個 commit 沒有這個檔案",
   "compareSameHere": "跟基準相同",
-  "severalKey": "Shift+D"
+  "severalKey": "Shift+D",
+  "searchFilterTooltip": "沒找到的 commit 直接不顯示，而不是變淡",
+  "searchModeFind": "搜尋",
+  "searchModeFilter": "過濾",
+  "searchMode": "沒找到的 commit 怎麼顯示",
+  "searchInsideEnter": "按 Enter 開始在修改內容裡找"
 }

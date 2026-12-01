@@ -7340,20 +7340,22 @@ func (msgs Messages) NewRepository() string {
 	return Catalog.Format(msgs.locale, "newRepository", nil)
 }
 
-// SearchInside says "Search in changes"
+// SearchInside says "In changes"
 // in the language the app shows.
 //
-// Toggle beside the search field of the graph: when on, the search looks in
-// what the commits change instead of their message, author, branch, tag or
-// hash.
+// Button that stays down, beside the two choices Search and Filter of the
+// graph's search field: when on, either looks in what the commits change
+// instead of their message, author, branch, tag or hash. Read after them:
+// Search in changes, Filter in changes.
 func SearchInside() string { return In(i18n.Locale()).SearchInside() }
 
-// SearchInside says "Search in changes"
+// SearchInside says "In changes"
 // in the language of msgs.
 //
-// Toggle beside the search field of the graph: when on, the search looks in
-// what the commits change instead of their message, author, branch, tag or
-// hash.
+// Button that stays down, beside the two choices Search and Filter of the
+// graph's search field: when on, either looks in what the commits change
+// instead of their message, author, branch, tag or hash. Read after them:
+// Search in changes, Filter in changes.
 func (msgs Messages) SearchInside() string {
 	return Catalog.Format(msgs.locale, "searchInside", nil)
 }
@@ -11782,4 +11784,86 @@ func SeveralKey() string { return In(i18n.Locale()).SeveralKey() }
 // button: Shift and the letter D.
 func (msgs Messages) SeveralKey() string {
 	return Catalog.Format(msgs.locale, "severalKey", nil)
+}
+
+// SearchFilterTooltip says "Leave out the commits the search did not find, instead of dimming them"
+// in the language the app shows.
+//
+// Tooltip of the toggle that makes the search of the graph leave out what
+// it did not find.
+func SearchFilterTooltip() string { return In(i18n.Locale()).SearchFilterTooltip() }
+
+// SearchFilterTooltip says "Leave out the commits the search did not find, instead of dimming them"
+// in the language of msgs.
+//
+// Tooltip of the toggle that makes the search of the graph leave out what
+// it did not find.
+func (msgs Messages) SearchFilterTooltip() string {
+	return Catalog.Format(msgs.locale, "searchFilterTooltip", nil)
+}
+
+// SearchModeFind says "Search"
+// in the language the app shows.
+//
+// First of two choices beside the search field of the graph: the commits
+// not found stay, shown faint.
+func SearchModeFind() string { return In(i18n.Locale()).SearchModeFind() }
+
+// SearchModeFind says "Search"
+// in the language of msgs.
+//
+// First of two choices beside the search field of the graph: the commits
+// not found stay, shown faint.
+func (msgs Messages) SearchModeFind() string {
+	return Catalog.Format(msgs.locale, "searchModeFind", nil)
+}
+
+// SearchModeFilter says "Filter"
+// in the language the app shows.
+//
+// Second of two choices beside the search field of the graph: the commits
+// not found are left out.
+func SearchModeFilter() string { return In(i18n.Locale()).SearchModeFilter() }
+
+// SearchModeFilter says "Filter"
+// in the language of msgs.
+//
+// Second of two choices beside the search field of the graph: the commits
+// not found are left out.
+func (msgs Messages) SearchModeFilter() string {
+	return Catalog.Format(msgs.locale, "searchModeFilter", nil)
+}
+
+// SearchMode says "What becomes of the commits not found"
+// in the language the app shows.
+//
+// Accessible label of the two choices beside the search field of the graph,
+// Search and Filter.
+func SearchMode() string { return In(i18n.Locale()).SearchMode() }
+
+// SearchMode says "What becomes of the commits not found"
+// in the language of msgs.
+//
+// Accessible label of the two choices beside the search field of the graph,
+// Search and Filter.
+func (msgs Messages) SearchMode() string {
+	return Catalog.Format(msgs.locale, "searchMode", nil)
+}
+
+// SearchInsideEnter says "Press Enter to look in the changes"
+// in the language the app shows.
+//
+// Shown in place of the graph while the search is set to leave out the
+// commits not found and to look in what the commits change, before the user
+// asked for it with Enter.
+func SearchInsideEnter() string { return In(i18n.Locale()).SearchInsideEnter() }
+
+// SearchInsideEnter says "Press Enter to look in the changes"
+// in the language of msgs.
+//
+// Shown in place of the graph while the search is set to leave out the
+// commits not found and to look in what the commits change, before the user
+// asked for it with Enter.
+func (msgs Messages) SearchInsideEnter() string {
+	return Catalog.Format(msgs.locale, "searchInsideEnter", nil)
 }
