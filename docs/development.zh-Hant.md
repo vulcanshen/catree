@@ -28,8 +28,10 @@ Catree 用 [MyGo](https://github.com/egoist/mygo) 開發，這是 Go 的原生�
 `build/`。需要在 `.local/dev.mk` 設 `RELEASE_SIGN`，以及 `mygo.json` 指定的公證
 設定檔，兩者怎麼準備寫在 Makefile 裡。Windows 和 Linux 的安裝檔由 CI 產生，沒有簽章。
 
-上傳前用 `python3 scripts/release-names.py <來源> <目的>` 把每個安裝檔改成先寫平台的檔名，
-例如 `catree-<版本>-macos-arm64.dmg`，並產生 checksum 檔。
+上傳前用 `python3 scripts/release-names.py <來源> <目的>` 把每個安裝檔改成只寫平台、不帶版本的檔名，
+例如 `catree-macos-arm64.dmg`，並產生 checksum 檔。檔名每一版都一樣，
+所以 `releases/latest/download/catree-macos-arm64.dmg` 永遠連到最新版：
+發布時要設成 latest，不要標成 pre-release。
 
 ## README 的截圖
 
