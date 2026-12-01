@@ -94,7 +94,27 @@ func main() {
 				}
 				return avatars.LookupAt(ctx, repo, key, address)
 			}
+			// The system is told whether the theme chosen is a light or a
+			// dark one, so that what it draws itself is drawn for it: the
+			// buttons of the window on Windows, the menus, the dialogs.
+			// With no theme chosen, the app follows the system instead.
+			appearance := func(set settings.Settings) {
+				source := mygo.ThemeSystem
+				for _, th := range s.Themes {
+					if th.Name == set.Theme {
+						source = mygo.ThemeLight
+						if th.Dark {
+							source = mygo.ThemeDark
+						}
+					}
+				}
+				if mygo.Theme.Source() != source {
+					mygo.Theme.SetSource(source)
+				}
+			}
+			appearance(s.Settings)
 			s.OnSettings = func(set settings.Settings) {
+				appearance(set)
 				if err := settings.Save(file, set); err != nil {
 					log.Print(err)
 				}
