@@ -49,13 +49,19 @@ def main():
 
     # The icon, the name, and what it is.
     icon = Image.open(os.path.join(ROOT, "resources/icon.png")).convert("RGBA").resize((150, 150), Image.LANCZOS)
-    sheet.paste(icon, (62, 150), icon)
+    sheet.paste(icon, (62, 112), icon)
     d = ImageDraw.Draw(sheet)
-    d.text((80, 310), "Catree", font=font(92, bold=True), fill=TEXT)
-    d.text((82, 424), "A git GUI with paw prints", font=font(32), fill=SUBTEXT)
-    d.text((82, 466), "in its graph.", font=font(32), fill=SUBTEXT)
-    d.text((82, 522), "AI that suggests. You decide.", font=font(21), fill=TEXT)
-    d.text((82, 560), "Open source  ·  macOS  ·  Windows  ·  Linux", font=font(21), fill=MAUVE)
+    d.text((80, 268), "Catree", font=font(92, bold=True), fill=TEXT)
+    d.text((82, 380), "A git GUI with paw prints", font=font(32), fill=SUBTEXT)
+    d.text((82, 422), "in its graph.", font=font(32), fill=SUBTEXT)
+    # What AI does, its name on a label of the accent so that it is seen.
+    ai = font(30, bold=True)
+    x, y, pad = 82, 494, 14
+    w = d.textlength("AI", font=ai)
+    d.rounded_rectangle((x, y - 6, x + w + 2 * pad, y + 40), 10, fill=MAUVE)
+    d.text((x + pad, y), "AI", font=ai, fill=CRUST)
+    d.text((x + w + 2 * pad + 14, y), "suggests. You decide.", font=ai, fill=TEXT)
+    d.text((82, 568), "Open source  ·  macOS  ·  Windows  ·  Linux", font=font(21), fill=MAUVE)
 
     sheet.save(os.path.join(ROOT, "docs/social-preview.png"))
 
