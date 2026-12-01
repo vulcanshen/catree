@@ -11733,3 +11733,37 @@ func SidebarFold(name string) string { return In(i18n.Locale()).SidebarFold(name
 func (msgs Messages) SidebarFold(name string) string {
 	return Catalog.Format(msgs.locale, "sidebarFold", map[string]any{"name": name})
 }
+
+// CompareNoFile says "Not in this commit"
+// in the language the app shows.
+//
+// Shown in the column of a commit, on the screen that compares commits,
+// when the file chosen does not exist in that commit.
+func CompareNoFile() string { return In(i18n.Locale()).CompareNoFile() }
+
+// CompareNoFile says "Not in this commit"
+// in the language of msgs.
+//
+// Shown in the column of a commit, on the screen that compares commits,
+// when the file chosen does not exist in that commit.
+func (msgs Messages) CompareNoFile() string {
+	return Catalog.Format(msgs.locale, "compareNoFile", nil)
+}
+
+// CompareSameHere says "The same as in the base"
+// in the language the app shows.
+//
+// Shown in the column of a commit, on the screen that compares commits,
+// when the file chosen is the same there as in the commit the others are
+// compared with.
+func CompareSameHere() string { return In(i18n.Locale()).CompareSameHere() }
+
+// CompareSameHere says "The same as in the base"
+// in the language of msgs.
+//
+// Shown in the column of a commit, on the screen that compares commits,
+// when the file chosen is the same there as in the commit the others are
+// compared with.
+func (msgs Messages) CompareSameHere() string {
+	return Catalog.Format(msgs.locale, "compareSameHere", nil)
+}

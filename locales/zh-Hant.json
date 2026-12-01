@@ -775,5 +775,7 @@
   "updatePill": "有新版本",
   "updatePillTooltip": "有新版本 {version}：查看怎麼取得",
   "sidebarFind": "尋找分支或 tag",
-  "sidebarFold": "顯示或隱藏 {name} 底下的項目"
+  "sidebarFold": "顯示或隱藏 {name} 底下的項目",
+  "compareNoFile": "這個 commit 沒有這個檔案",
+  "compareSameHere": "跟基準相同"
 }

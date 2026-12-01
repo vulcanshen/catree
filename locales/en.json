@@ -3421,5 +3421,13 @@
   "sidebarFold": "Show or hide what is under {name}",
   "@sidebarFold": {
     "description": "Label of a title or a folder of the sidebar that a click opens or shuts. {name} is the title, as Branches, or the folder, as feature."
+  },
+  "compareNoFile": "Not in this commit",
+  "@compareNoFile": {
+    "description": "Shown in the column of a commit, on the screen that compares commits, when the file chosen does not exist in that commit."
+  },
+  "compareSameHere": "The same as in the base",
+  "@compareSameHere": {
+    "description": "Shown in the column of a commit, on the screen that compares commits, when the file chosen is the same there as in the commit the others are compared with."
   }
 }

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/theme"
@@ -21,7 +22,21 @@ const screenCompare = "compare"
 
 // compareColumn is the least width of the column of a commit compared:
 // in less room, the commits and their files scroll sideways together.
-const compareColumn = 156
+// compareWide is that width while each column shows how the file chosen
+// differs there, which wants room to be read.
+const (
+	compareColumn = 156
+	compareWide   = 380
+)
+
+// A column is the file chosen as it is in one commit compared: how it
+// differs there from the base, or, in the base, all of it. none where
+// the commit has no such file, and same where it is as in the base.
+type column struct {
+	diff               *editor.DiffState
+	none, same, binary bool
+	err                string
+}
 
 // A comparison is the commits picked in the graph, from the oldest to
 // the newest as the graph has them, one of which the others are compared
@@ -42,6 +57,10 @@ type comparison struct {
 	// theirs.
 	scroll    ui.ScrollState
 	filesTake bool
+	// columns are, by commit, the file chosen as it is there, read for
+	// columnsOf: the comparison and the path.
+	columns   map[string]*column
+	columnsOf string
 	// The file shown under the others, as it differs in one commit:
 	// large, it has the screen to itself.
 	shownIn, shown string
@@ -249,6 +268,124 @@ func (a *App) openCompared(other string, fc git.FileChange) {
 	cmp.shownIn, cmp.shown = other, fc.Path
 }
 
+// compareColumns reads the file chosen among those that differ as it is
+// in each commit, when it is not the one last read: under each column,
+// how it differs there from the base, with no mark to press.
+func (a *App) compareColumns(rows []compared) {
+	cmp := &a.compare
+	if cmp.at < 0 || cmp.at >= len(rows) {
+		cmp.columns, cmp.columnsOf = nil, ""
+		return
+	}
+	r := rows[cmp.at]
+	of := cmp.of + "|" + r.path
+	if of == cmp.columnsOf {
+		return
+	}
+	cmp.columns, cmp.columnsOf = nil, of
+	picked, base := slices.Clone(cmp.picked), cmp.base
+	in := make([]*git.FileChange, len(r.in))
+	for k, fc := range r.in {
+		if fc != nil {
+			copied := *fc
+			in[k] = &copied
+		}
+	}
+	lang := editor.LanguageFor(r.path)
+	buffer := func(text string) *editor.Buffer {
+		b := editor.NewBuffer(text)
+		b.SetLanguage(lang)
+		return b
+	}
+	a.Go(func() {
+		columns := map[string]*column{}
+		for k, other := range picked {
+			col := &column{}
+			columns[other] = col
+			fc := in[k]
+			var before, after string
+			var binBefore, binAfter bool
+			var err error
+			switch {
+			case other == base:
+				// All of it, as the others are compared with it.
+				if before, binBefore, err = a.repo.File(base, r.path); err != nil {
+					col.none, err = true, nil
+				}
+				after, binAfter = before, binBefore
+			case fc == nil:
+				col.same = true
+			default:
+				if fc.Status != 'A' {
+					path := fc.Path
+					if fc.OldPath != "" {
+						path = fc.OldPath
+					}
+					before, binBefore, err = a.repo.File(base, path)
+				}
+				if err == nil && fc.Status != 'D' {
+					after, binAfter, err = a.repo.File(other, fc.Path)
+				}
+			}
+			switch {
+			case col.none || col.same:
+			case err != nil:
+				col.err = err.Error()
+			case binBefore || binAfter:
+				col.binary = true
+			default:
+				col.diff = &editor.DiffState{Old: buffer(before), New: buffer(after), Layout: editor.DiffUnified, ExpandUnchanged: other == base}
+			}
+		}
+		a.Post(func() {
+			if cmp.columnsOf == of {
+				cmp.columns = columns
+			}
+		})
+	})
+}
+
+// compareColumnsShow reports whether each column shows the file chosen:
+// one is, and no file has the room under them to itself.
+func (a *App) compareColumnsShow() bool {
+	cmp := &a.compare
+	return cmp.columnsOf != "" && !a.compareShows()
+}
+
+// compareUnder is the file chosen, under each commit as it is there.
+func (a *App) compareUnder(c *ui.Context) {
+	t := c.Theme()
+	cmp := &a.compare
+	ui.Row(c).Gap(10).Padding(4, 12, 8, 12).FillWidth().Grow(1).Basis(0).AlignItems(ui.Stretch).Children(func() {
+		for _, hash := range cmp.picked {
+			cc := c.Key("under-" + hash)
+			box := ui.Column(cc).Grow(1).Basis(0).MinWidth(0).Border(1, t.Border).Radius(6).Clip()
+			col := cmp.columns[hash]
+			said := ""
+			switch {
+			case col == nil:
+				box.Center().Children(func() { turning(cc, t.TextMuted) })
+				continue
+			case col.diff != nil:
+				a.styleOf(col.diff)
+				box.Children(func() { editor.DiffView(cc, col.diff).Grow(1).FillWidth() })
+				continue
+			case col.none:
+				said = locales.CompareNoFile()
+			case col.same:
+				said = locales.CompareSameHere()
+			case col.binary:
+				said = locales.DiffBinary()
+			default:
+				said = col.err
+			}
+			box.Center().Padding(8).Children(func() {
+				ui.Text(cc, said).FontSize(fs(12)).TextColor(t.TextMuted).TextAlign(ui.Center)
+			})
+		}
+	})
+}
+
 // compareShows reports whether the screen shows a file of its own under
 // its files, or in their place.
 func (a *App) compareShows() bool {
@@ -304,7 +441,11 @@ func (a *App) compareView(c *ui.Context) {
 		// scroll sideways together, each column still under its card.
 		cols := len(cmp.picked)
 		shows := a.compareShows()
-		wide := float32(cols)*fs(compareColumn) + float32(cols-1)*10 + 24
+		column := fs(compareColumn)
+		if a.compareColumnsShow() {
+			column = fs(compareWide)
+		}
+		wide := float32(cols)*column + float32(cols-1)*10 + 24
 		// The wheel goes through time as it does in the graph, where down
 		// is toward the old: here the old are to the left.
 		over := ui.ScrollHorizontal(c.Key("compared-over")).FillWidth().TrackScroll(&cmp.scroll).HandleInput(func(ev ui.InputEvent) bool {
@@ -369,8 +510,10 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	cmp.list.Selected = &cmp.at
 	cmp.list.Key = func(i int) any { return rows[i].path }
 	cmp.list.Label = func(i int) string { return rows[i].path }
+	a.later(func() { a.compareColumns(rows) })
+	under := a.compareColumnsShow()
 	files := a.inList(c).FillWidth()
-	if shows {
+	if shows || under {
 		// The file looked at has the room: the files keep a few rows.
 		files.Height(min(float32(len(rows))*fs(26)+fs(8), fs(190))).Shrink(0)
 	} else {
@@ -398,6 +541,10 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 				})
 			})
 	})
+	if under {
+		ui.Divider(c)
+		a.compareUnder(c)
+	}
 }
 
 // compareShown is the file looked at: what it is and between which
