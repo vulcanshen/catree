@@ -1449,52 +1449,103 @@ func (a *App) body(c *ui.Context) {
 	a.runPending()
 }
 
-// panels are the sidebar, the graph or a diff, and the right panel.
+// panels are the sidebar, the graph or a diff, and the right panel, which
+// goes away, as a drawer is shut, where the screen has nothing to show in
+// it, and comes back as one is drawn.
 func (a *App) panels(c *ui.Context) ui.Element {
 	return ui.Split(c, &a.sidebarW,
 		func() { a.inList(c).Fill().Background(a.look.sidebar).Children(func() { a.sidebar(c) }) },
 		func() {
-			ui.SplitPercent(c, &a.centerPct,
-				func() {
-					switch {
-					case a.resolve != nil:
-						a.conflictView(c)
-					case a.history != nil:
-						a.historyView(c)
-					case a.blame != nil:
-						a.blameView(c)
-					case a.compareShows():
-						a.compareView(c) // the file it shows is under its own files
-					case a.open != nil:
-						a.diffView(c)
-					case a.screen == screenPulls:
-						a.pullsView(c)
-					case a.screen == screenReflog:
-						a.reflogView(c)
-					case a.screen == screenCompare:
-						a.compareView(c)
-					default:
-						ui.Column(c).Fill().Children(func() {
-							a.graphBar(c)
-							a.inList(c).Grow(1).FillWidth().Children(func() { a.graphView(c) })
-						})
-					}
-				},
-				func() {
-					if a.viewing != nil {
-						a.pullView(c)
-					} else if a.peek == "" && a.onWIP() {
-						a.stagingView(c)
-					} else if many := a.severalChosen(); len(many) == 2 {
-						a.betweenView(c, many)
-					} else if len(many) > 2 {
-						a.severalView(c, many)
-					} else {
-						a.betweenDrop()
-						a.detailView(c)
-					}
-				},
-			).SplitReset(defaultCenterPct).Fill()
+			box := ui.Row(c.Key("center-right")).Fill().AlignItems(ui.Stretch)
+			target := float32(0)
+			if a.rightHidden() {
+				target = 1
+			}
+			gone := box.Animate("right", target, 200*time.Millisecond)
+			box.Children(func() {
+				width := a.widths["right"]
+				switch {
+				case gone <= 0:
+					ui.SplitPercent(c, &a.centerPct,
+						func() { a.centerPane(c) },
+						func() {
+							// How wide it is, for when it goes: it keeps
+							// that width then, and is not laid out anew at
+							// every one it passes.
+							right := ui.Column(c.Key("right")).Fill()
+							a.widthOf(c, right, "right")
+							right.Children(func() { a.rightPane(c) })
+						},
+					).SplitReset(defaultCenterPct).Fill()
+				case gone >= 1 || width <= 0:
+					ui.Column(c.Key("center")).Fill().Children(func() { a.centerPane(c) })
+				default:
+					// On its way: as wide as it was, and cut by the edge
+					// of the window it slides under.
+					ui.Column(c.Key("center")).Grow(1).Shrink(1).Basis(0).Children(func() { a.centerPane(c) })
+					ui.Box(c).Width(1).Shrink(0).Background(c.Theme().Border)
+					ui.Row(c.Key("drawer")).Width(width * (1 - gone)).Shrink(0).AlignItems(ui.Stretch).Clip().Children(func() {
+						ui.Column(c.Key("right")).Width(width).Shrink(0).Children(func() { a.rightPane(c) })
+					})
+				}
+			})
 		},
 	).SplitReset(defaultSidebarW)
+}
+
+// rightHidden tells whether the screen has nothing to show in the right
+// panel: the commits compared, with the file of them that is looked at.
+// The other screens show there what is chosen in them, and a diff, a
+// history, a blame and a conflict the files to go to next.
+func (a *App) rightHidden() bool {
+	if a.screen != screenCompare || a.resolve != nil || a.history != nil || a.blame != nil {
+		return false
+	}
+	return a.open == nil || a.compareShows()
+}
+
+// centerPane is what shows between the sidebar and the right panel: the
+// graph, a screen in its place, or a file.
+func (a *App) centerPane(c *ui.Context) {
+	switch {
+	case a.resolve != nil:
+		a.conflictView(c)
+	case a.history != nil:
+		a.historyView(c)
+	case a.blame != nil:
+		a.blameView(c)
+	case a.compareShows():
+		a.compareView(c) // the file it shows is under its own files
+	case a.open != nil:
+		a.diffView(c)
+	case a.screen == screenPulls:
+		a.pullsView(c)
+	case a.screen == screenReflog:
+		a.reflogView(c)
+	case a.screen == screenCompare:
+		a.compareView(c)
+	default:
+		ui.Column(c).Fill().Children(func() {
+			a.graphBar(c)
+			a.inList(c).Grow(1).FillWidth().Children(func() { a.graphView(c) })
+		})
+	}
+}
+
+// rightPane is the right panel: the request looked at, the uncommitted
+// changes, what differs between two commits chosen, or a commit.
+func (a *App) rightPane(c *ui.Context) {
+	switch many := a.severalChosen(); {
+	case a.viewing != nil:
+		a.pullView(c)
+	case a.peek == "" && a.onWIP():
+		a.stagingView(c)
+	case len(many) == 2:
+		a.betweenView(c, many)
+	case len(many) > 2:
+		a.severalView(c, many)
+	default:
+		a.betweenDrop()
+		a.detailView(c)
+	}
 }
