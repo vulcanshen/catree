@@ -3365,5 +3365,53 @@
   "settingsThemeDark": "When the system is dark",
   "@settingsThemeDark": {
     "description": "Name of the setting, shown when the theme follows the system and there are several dark themes, that chooses which of them shows while the system's appearance is dark."
+  },
+  "updateCheck": "Check for updates",
+  "@updateCheck": {
+    "description": "Button in the About tab of the preferences: asks which version is the latest."
+  },
+  "updateChecking": "Asking which version is the latest…",
+  "@updateChecking": {
+    "description": "In the About tab, while the app asks which version is the latest."
+  },
+  "updateCurrent": "Catree is up to date.",
+  "@updateCurrent": {
+    "description": "In the About tab, when the version running is the latest."
+  },
+  "updateNewer": "Version {version} is available.",
+  "@updateNewer": {
+    "description": "In the About tab, when a newer version is published. {version} is as 0.1.0-beta.5."
+  },
+  "updateNotes": "What is new",
+  "@updateNotes": {
+    "description": "Link in the About tab, after updateNewer: opens the page of the new version, with its notes."
+  },
+  "updateDownload": "Download",
+  "@updateDownload": {
+    "description": "Button in the About tab, after updateNewer: opens the page the new version is downloaded from. The app does not install it."
+  },
+  "updateHow": "Installed with Homebrew or Scoop? Run brew upgrade --cask catree, or scoop update catree.",
+  "@updateHow": {
+    "description": "Under the Download button in the About tab. The commands are typed in a terminal and are not translated."
+  },
+  "updateFailed": "Could not find out which version is the latest. Check your connection and try again.",
+  "@updateFailed": {
+    "description": "In the About tab, when asking for the latest version failed."
+  },
+  "updateAuto": "Check automatically, once a day",
+  "@updateAuto": {
+    "description": "Checkbox in the About tab: whether the app asks by itself which version is the latest."
+  },
+  "updateAutoHint": "Catree asks GitHub which version is the latest, and tells you when there is a newer one. It downloads and installs nothing, and sends nothing about you or your repositories.",
+  "@updateAutoHint": {
+    "description": "Under the updateAuto checkbox."
+  },
+  "updatePill": "Update available",
+  "@updatePill": {
+    "description": "Small button at the end of the tab bar, shown when a newer version is published: opens the About tab."
+  },
+  "updatePillTooltip": "Version {version} is available: see how to get it",
+  "@updatePillTooltip": {
+    "description": "Tooltip of updatePill. {version} is as 0.1.0-beta.5."
   }
 }

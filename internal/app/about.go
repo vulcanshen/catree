@@ -57,6 +57,7 @@ func (a *App) aboutSettings(c *ui.Context) {
 			version = locales.AboutFromSource(a.Version)
 		}
 		ui.Text(c, version).FontSize(fs(12)).TextColor(t.TextMuted).Selectable()
+		a.aboutUpdates(c)
 		ui.Text(c, locales.AboutTagline()).Margin(8, 0, 0, 0)
 		ui.Column(c).AlignItems(ui.Center).Gap(8).Margin(14, 0, 0, 0).Children(func() {
 			a.aboutLink(c, locales.AboutSource(), aboutRepo)

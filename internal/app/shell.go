@@ -54,6 +54,8 @@ type Shell struct {
 	// from its sources, not packaged.
 	Version    string
 	FromSource bool
+	// Updates is what is known of the versions published.
+	Updates Updates
 	// OnTitle is called with the name of the repository shown, "" for none.
 	OnTitle func(name string)
 
@@ -84,6 +86,7 @@ type Shell struct {
 func NewShell() *Shell {
 	s := &Shell{Themes: theme.Builtin(), Go: func(f func()) { f() }, Post: func(f func()) { f() }, Now: time.Now}
 	s.home = &App{}
+	s.Updates.Check = func() { s.checkUpdates(true) }
 	return s
 }
 
@@ -112,7 +115,7 @@ func (s *Shell) Open(dir string) error {
 	a.Settings = s.Settings
 	a.OnSettings = s.set
 	a.Pictures, a.Accounts, a.AI = &s.Pictures, &s.Accounts, &s.AI
-	a.Version, a.FromSource = s.Version, s.FromSource
+	a.Version, a.FromSource, a.Updates = s.Version, s.FromSource, &s.Updates
 	a.OpenURL = func(address string) {
 		if s.OpenURL != nil {
 			s.OpenURL(address)
@@ -275,6 +278,7 @@ func (s *Shell) Restore() {
 // of changes not committed.
 func (s *Shell) Tick() {
 	s.ticks++
+	s.updatesDue()
 	now, every := s.Now(), s.Settings.FetchEvery()
 	for i, tab := range s.tabs {
 		if every > 0 && now.Sub(tab.fetched) >= every {
@@ -387,6 +391,7 @@ func (s *Shell) View(c *ui.Context) {
 		themed = tab
 	}
 	themed.Themes, themed.Settings = s.Themes, s.Settings
+	themed.Version, themed.FromSource, themed.Updates = s.Version, s.FromSource, &s.Updates
 	themed.useTheme(c)
 
 	ui.Column(c).Fill().Children(func() {
@@ -399,6 +404,7 @@ func (s *Shell) View(c *ui.Context) {
 			// The settings are there without a repository too.
 			s.home.OnSettings, s.home.SetLocale, s.home.Accounts, s.home.AI = s.set, s.SetLocale, &s.Accounts, &s.AI
 			s.home.Version, s.home.FromSource, s.home.OpenURL = s.Version, s.FromSource, s.OpenURL
+			s.home.Updates = &s.Updates
 			s.home.settingsView(c)
 			return
 		}
@@ -691,8 +697,10 @@ func (s *Shell) tabBar(c *ui.Context, themed *App) {
 				plus.PopoverMenuButton(s.openMenu)
 			})
 		}
-		// The settings are the window's: at the end of its bar.
+		// The settings are the window's: at the end of its bar, after the
+		// mark of a newer version when one is published.
 		ui.Spacer(c)
+		s.updatePill(c, themed, bar)
 		ui.Row(c).AlignItems(ui.Center).Padding(4, 0, 5, 4).Children(func() {
 			size := fs(24)
 			btn := ui.Row(c).Role(ui.RoleButton).Label(locales.SettingsButton()).Tooltip(locales.SettingsTooltip()).

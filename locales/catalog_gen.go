@@ -11519,3 +11519,185 @@ func SettingsThemeDark() string { return In(i18n.Locale()).SettingsThemeDark() }
 func (msgs Messages) SettingsThemeDark() string {
 	return Catalog.Format(msgs.locale, "settingsThemeDark", nil)
 }
+
+// UpdateCheck says "Check for updates"
+// in the language the app shows.
+//
+// Button in the About tab of the preferences: asks which version is the
+// latest.
+func UpdateCheck() string { return In(i18n.Locale()).UpdateCheck() }
+
+// UpdateCheck says "Check for updates"
+// in the language of msgs.
+//
+// Button in the About tab of the preferences: asks which version is the
+// latest.
+func (msgs Messages) UpdateCheck() string {
+	return Catalog.Format(msgs.locale, "updateCheck", nil)
+}
+
+// UpdateChecking says "Asking which version is the latest…"
+// in the language the app shows.
+//
+// In the About tab, while the app asks which version is the latest.
+func UpdateChecking() string { return In(i18n.Locale()).UpdateChecking() }
+
+// UpdateChecking says "Asking which version is the latest…"
+// in the language of msgs.
+//
+// In the About tab, while the app asks which version is the latest.
+func (msgs Messages) UpdateChecking() string {
+	return Catalog.Format(msgs.locale, "updateChecking", nil)
+}
+
+// UpdateCurrent says "Catree is up to date."
+// in the language the app shows.
+//
+// In the About tab, when the version running is the latest.
+func UpdateCurrent() string { return In(i18n.Locale()).UpdateCurrent() }
+
+// UpdateCurrent says "Catree is up to date."
+// in the language of msgs.
+//
+// In the About tab, when the version running is the latest.
+func (msgs Messages) UpdateCurrent() string {
+	return Catalog.Format(msgs.locale, "updateCurrent", nil)
+}
+
+// UpdateNewer says "Version {version} is available."
+// in the language the app shows.
+//
+// In the About tab, when a newer version is published. {version} is as
+// 0.1.0-beta.5.
+func UpdateNewer(version string) string { return In(i18n.Locale()).UpdateNewer(version) }
+
+// UpdateNewer says "Version {version} is available."
+// in the language of msgs.
+//
+// In the About tab, when a newer version is published. {version} is as
+// 0.1.0-beta.5.
+func (msgs Messages) UpdateNewer(version string) string {
+	return Catalog.Format(msgs.locale, "updateNewer", map[string]any{"version": version})
+}
+
+// UpdateNotes says "What is new"
+// in the language the app shows.
+//
+// Link in the About tab, after updateNewer: opens the page of the new
+// version, with its notes.
+func UpdateNotes() string { return In(i18n.Locale()).UpdateNotes() }
+
+// UpdateNotes says "What is new"
+// in the language of msgs.
+//
+// Link in the About tab, after updateNewer: opens the page of the new
+// version, with its notes.
+func (msgs Messages) UpdateNotes() string {
+	return Catalog.Format(msgs.locale, "updateNotes", nil)
+}
+
+// UpdateDownload says "Download"
+// in the language the app shows.
+//
+// Button in the About tab, after updateNewer: opens the page the new
+// version is downloaded from. The app does not install it.
+func UpdateDownload() string { return In(i18n.Locale()).UpdateDownload() }
+
+// UpdateDownload says "Download"
+// in the language of msgs.
+//
+// Button in the About tab, after updateNewer: opens the page the new
+// version is downloaded from. The app does not install it.
+func (msgs Messages) UpdateDownload() string {
+	return Catalog.Format(msgs.locale, "updateDownload", nil)
+}
+
+// UpdateHow says "Installed with Homebrew or Scoop? Run brew upgrade --cask catree, or scoop update catree."
+// in the language the app shows.
+//
+// Under the Download button in the About tab. The commands are typed in a
+// terminal and are not translated.
+func UpdateHow() string { return In(i18n.Locale()).UpdateHow() }
+
+// UpdateHow says "Installed with Homebrew or Scoop? Run brew upgrade --cask catree, or scoop update catree."
+// in the language of msgs.
+//
+// Under the Download button in the About tab. The commands are typed in a
+// terminal and are not translated.
+func (msgs Messages) UpdateHow() string {
+	return Catalog.Format(msgs.locale, "updateHow", nil)
+}
+
+// UpdateFailed says "Could not find out which version is the latest. Check your connection and try again."
+// in the language the app shows.
+//
+// In the About tab, when asking for the latest version failed.
+func UpdateFailed() string { return In(i18n.Locale()).UpdateFailed() }
+
+// UpdateFailed says "Could not find out which version is the latest. Check your connection and try again."
+// in the language of msgs.
+//
+// In the About tab, when asking for the latest version failed.
+func (msgs Messages) UpdateFailed() string {
+	return Catalog.Format(msgs.locale, "updateFailed", nil)
+}
+
+// UpdateAuto says "Check automatically, once a day"
+// in the language the app shows.
+//
+// Checkbox in the About tab: whether the app asks by itself which version
+// is the latest.
+func UpdateAuto() string { return In(i18n.Locale()).UpdateAuto() }
+
+// UpdateAuto says "Check automatically, once a day"
+// in the language of msgs.
+//
+// Checkbox in the About tab: whether the app asks by itself which version
+// is the latest.
+func (msgs Messages) UpdateAuto() string {
+	return Catalog.Format(msgs.locale, "updateAuto", nil)
+}
+
+// UpdateAutoHint says "Catree asks GitHub which version is the latest, and tells you when there is a newer one. It downloads and installs no…"
+// in the language the app shows.
+//
+// Under the updateAuto checkbox.
+func UpdateAutoHint() string { return In(i18n.Locale()).UpdateAutoHint() }
+
+// UpdateAutoHint says "Catree asks GitHub which version is the latest, and tells you when there is a newer one. It downloads and installs no…"
+// in the language of msgs.
+//
+// Under the updateAuto checkbox.
+func (msgs Messages) UpdateAutoHint() string {
+	return Catalog.Format(msgs.locale, "updateAutoHint", nil)
+}
+
+// UpdatePill says "Update available"
+// in the language the app shows.
+//
+// Small button at the end of the tab bar, shown when a newer version is
+// published: opens the About tab.
+func UpdatePill() string { return In(i18n.Locale()).UpdatePill() }
+
+// UpdatePill says "Update available"
+// in the language of msgs.
+//
+// Small button at the end of the tab bar, shown when a newer version is
+// published: opens the About tab.
+func (msgs Messages) UpdatePill() string {
+	return Catalog.Format(msgs.locale, "updatePill", nil)
+}
+
+// UpdatePillTooltip says "Version {version} is available: see how to get it"
+// in the language the app shows.
+//
+// Tooltip of updatePill. {version} is as 0.1.0-beta.5.
+func UpdatePillTooltip(version string) string { return In(i18n.Locale()).UpdatePillTooltip(version) }
+
+// UpdatePillTooltip says "Version {version} is available: see how to get it"
+// in the language of msgs.
+//
+// Tooltip of updatePill. {version} is as 0.1.0-beta.5.
+func (msgs Messages) UpdatePillTooltip(version string) string {
+	return Catalog.Format(msgs.locale, "updatePillTooltip", map[string]any{"version": version})
+}

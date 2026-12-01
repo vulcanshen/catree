@@ -761,5 +761,17 @@
   "rightPull": "點一個 {kind}，在這裡查看內容",
   "rightReflog": "點一筆紀錄，在這裡查看它指向的 commit",
   "settingsThemeLight": "系統是淺色時",
-  "settingsThemeDark": "系統是深色時"
+  "settingsThemeDark": "系統是深色時",
+  "updateCheck": "檢查更新",
+  "updateChecking": "正在查詢最新版本…",
+  "updateCurrent": "Catree 已經是最新版。",
+  "updateNewer": "有新版本：{version}。",
+  "updateNotes": "更新內容",
+  "updateDownload": "下載",
+  "updateHow": "用 Homebrew 或 Scoop 安裝的話，請執行 brew upgrade --cask catree 或 scoop update catree。",
+  "updateFailed": "查不到最新版本。請確認網路連線後再試一次。",
+  "updateAuto": "每天自動檢查一次",
+  "updateAutoHint": "Catree 會向 GitHub 查詢最新版本，有新版時通知你。它不會下載或安裝任何東西，也不會送出任何關於你或你的 repo 的資料。",
+  "updatePill": "有新版本",
+  "updatePillTooltip": "有新版本 {version}：查看怎麼取得"
 }

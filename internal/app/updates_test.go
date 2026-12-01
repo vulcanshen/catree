@@ -1,0 +1,109 @@
+package app
+
+import (
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/internal/settings"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// The app asks by itself which version is the latest, once a day and not
+// when told not to, and marks the tab bar when that one is newer: the
+// mark opens the page that says how to get it. Asked by hand, it says
+// what it was told whatever that is, and why when it could not ask. It
+// opens pages, and installs nothing.
+func TestTheAppTellsOfANewerVersion(t *testing.T) {
+	s, tt := shell(t)
+	if err := s.Open(gittest.Sample(t).Dir); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	s.Version = "0.1.0-beta.4"
+	latest, fails, asked := "0.1.0-beta.4", error(nil), 0
+	s.Updates.Latest = func() (string, string, error) {
+		asked++
+		return latest, "https://example.com/releases/tag/v" + latest, fails
+	}
+	var opened []string
+	s.OpenURL = func(address string) { opened = append(opened, address) }
+	var saved settings.Settings
+	s.OnSettings = func(set settings.Settings) { saved = set }
+
+	// The first tick asks; the next do not, until a day has gone.
+	s.Tick()
+	s.Tick()
+	tt.Frame()
+	if asked != 1 || saved.UpdateLatest != "0.1.0-beta.4" || saved.UpdateAt != now.Unix() {
+		t.Fatalf("asked %d times, kept %q at %d", asked, saved.UpdateLatest, saved.UpdateAt)
+	}
+	if tt.HasText(locales.UpdatePill()) {
+		t.Error("the bar marks a version that is not newer")
+	}
+	now = now.Add(23 * time.Hour)
+	s.Tick()
+	if asked != 1 {
+		t.Fatalf("asked again within the day: %d", asked)
+	}
+
+	// A day on, a newer one is published: the bar says so.
+	now = now.Add(2 * time.Hour)
+	latest = "0.1.0-beta.5"
+	s.Tick()
+	tt.Frame()
+	if asked != 2 {
+		t.Fatalf("a day on, asked %d times", asked)
+	}
+	wantTexts(t, tt, locales.UpdatePill())
+	click(t, tt, locales.UpdatePill())
+	tt.Frame()
+	wantTexts(t, tt, locales.UpdateNewer("0.1.0-beta.5"), locales.UpdateNotes(), locales.UpdateDownload(), locales.UpdateHow(), locales.UpdateAuto())
+	click(t, tt, locales.UpdateNotes())
+	click(t, tt, locales.UpdateDownload())
+	tt.Frame()
+	if len(opened) != 2 || opened[0] != "https://example.com/releases/tag/v0.1.0-beta.5" || opened[1] != "https://github.com/vulcanshen/catree/releases/latest" {
+		t.Errorf("opened %q", opened)
+	}
+
+	// By hand, it asks at once, and says when it cannot.
+	fails = errors.New("no network")
+	click(t, tt, locales.UpdateCheck())
+	tt.Frame()
+	tt.Frame()
+	if asked != 3 {
+		t.Fatalf("by hand, asked %d times", asked)
+	}
+	wantTexts(t, tt, locales.UpdateNewer("0.1.0-beta.5")) // what it knew stays
+	s.Settings.UpdateLatest = ""
+	tt.Frame()
+	wantTexts(t, tt, locales.UpdateFailed())
+	fails, latest = nil, "0.1.0-beta.4"
+	click(t, tt, locales.UpdateCheck())
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, locales.UpdateCurrent())
+	if tt.HasText(locales.UpdateFailed()) {
+		t.Error("it says still that it could not ask")
+	}
+
+	// Told not to, it asks no more by itself, and still does by hand.
+	click(t, tt, locales.UpdateAuto())
+	tt.Frame()
+	if s.Settings.Updates != settings.UpdatesOff {
+		t.Fatalf("the setting is %q", s.Settings.Updates)
+	}
+	now = now.Add(72 * time.Hour)
+	before := asked
+	s.Tick()
+	if asked != before {
+		t.Errorf("told not to, it asked: %d times after %d", asked, before)
+	}
+	click(t, tt, locales.UpdateCheck())
+	tt.Frame()
+	if asked != before+1 {
+		t.Errorf("by hand, asked %d times after %d", asked, before)
+	}
+}

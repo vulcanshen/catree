@@ -44,6 +44,14 @@ type Settings struct {
 	// empty, or not a theme of that kind, the one that comes with the app.
 	ThemeLight string `json:"themeLight,omitempty"`
 	ThemeDark  string `json:"themeDark,omitempty"`
+	// Updates is whether the app asks by itself, once a day, which version
+	// is the latest: it does when empty, and never for UpdatesOff. UpdateAt
+	// is when it last asked, in seconds since 1970, and UpdateLatest and
+	// UpdatePage what it was told: the version, and the page of it.
+	Updates      string `json:"updates,omitempty"`
+	UpdateAt     int64  `json:"updateAt,omitempty"`
+	UpdateLatest string `json:"updateLatest,omitempty"`
+	UpdatePage   string `json:"updatePage,omitempty"`
 	// Language is the language the app shows, as "en" or "zh-Hant": the
 	// system's when empty.
 	Language string `json:"language,omitempty"`
@@ -130,7 +138,10 @@ type Repo struct {
 // of the repository, then Gravatar.
 const (
 	AvatarsHost = "host"
-	AvatarsOff  = "off"
+	// UpdatesOff is the Updates of an app that never asks by itself which
+	// version is the latest.
+	UpdatesOff = "off"
+	AvatarsOff = "off"
 )
 
 // FetchEvery is the time between two fetches in the background, 0 for
