@@ -34,17 +34,38 @@ func (a *App) layoutSide() {
 	}
 	// Where else the repository is checked out, when it is anywhere but
 	// here, and the repositories it keeps in directories of its own.
-	if len(a.trees) > 1 {
-		a.side = append(a.side, sideRow{place: placeTrees})
-		for i := range a.trees {
-			a.side = append(a.side, sideRow{place: placeTrees, tree: &a.trees[i]})
+	// They shut and are looked for as the refs are: a directory by its
+	// name and the branch it is on, a repository by its path.
+	places := func(place string, n int, row func(i int) (sideRow, []string)) {
+		rows, any := make([]sideRow, n), false
+		for i := range rows {
+			r, texts := row(i)
+			r.place, r.hit = place, find != "" && has(find, texts...)
+			rows[i], any = r, any || r.hit
+		}
+		key := "p:" + place
+		shut := a.sideFold[key] && !any
+		a.side = append(a.side, sideRow{place: place, fold: key, count: n, shut: shut, hit: any})
+		for _, r := range rows {
+			if shut {
+				break
+			}
+			if r.hit {
+				a.sideHits = append(a.sideHits, len(a.side))
+			}
+			a.side = append(a.side, r)
 		}
 	}
+	if len(a.trees) > 1 {
+		places(placeTrees, len(a.trees), func(i int) (sideRow, []string) {
+			w := &a.trees[i]
+			return sideRow{tree: w}, []string{treeName(w), w.Branch}
+		})
+	}
 	if len(a.subs) > 0 {
-		a.side = append(a.side, sideRow{place: placeSubs})
-		for i := range a.subs {
-			a.side = append(a.side, sideRow{place: placeSubs, sub: &a.subs[i]})
-		}
+		places(placeSubs, len(a.subs), func(i int) (sideRow, []string) {
+			return sideRow{sub: &a.subs[i]}, []string{a.subs[i].Path}
+		})
 	}
 }
 

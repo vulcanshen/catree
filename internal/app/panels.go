@@ -185,7 +185,7 @@ func (a *App) sideRows(c *ui.Context, t *ui.Theme) {
 					// button that looks for a name.
 					ui.Text(rc, strconv.Itoa(r.count)).FontSize(fs(10)).TextColor(t.TextMuted).Shrink(0).SingleLine()
 					foldMark(rc, r.shut, t.TextMuted)
-					if r.kind == git.Branch {
+					if r.kind == git.Branch && r.place == "" {
 						ui.Spacer(rc)
 						if paneButton(rc, iconFind, locales.SidebarFind(), t.TextMuted) {
 							finds = true
@@ -345,14 +345,16 @@ func (a *App) placeRow(row ui.ListRow, r sideRow) {
 				drawPaw(p, b.X+b.W/2, b.Y+b.H/2, b.W, 0, color)
 			}
 		})
-		shown := ui.Text(rc, name).MaxLines(1).Shrink(1)
+		words, swell := a.sideFinder.words(), a.sideFinder.swell(rc, row.Selected())
+		shown := found(rc, name, words, false, swell).MaxLines(1).Shrink(1)
 		if here {
 			shown.Bold()
 		}
 		if note != "" {
-			ui.Text(rc, note).FontSize(fs(11)).MaxLines(1).Grow(1).Shrink(1).TextColor(t.TextMuted)
+			found(rc, note, words, false, swell).FontSize(fs(11)).MaxLines(1).Grow(1).Shrink(1).TextColor(t.TextMuted)
 		}
 	})
+	a.sideAway(line, r)
 	open := func() {
 		if a.OpenDir != nil {
 			a.OpenDir(dir)

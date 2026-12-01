@@ -73,8 +73,8 @@ var (
 	// A window with a prompt.
 	// An arrow head, to the right over what is shut and down over what
 	// shows.
-	iconRight = icon(`<path d="m9 18 6-6-6-6"/>`)
-	iconDown  = icon(`<path d="m6 9 6 6 6-6"/>`)
+	iconRight = icon(`<path stroke-width="3" d="m9 18 6-6-6-6"/>`)
+	iconDown  = icon(`<path stroke-width="3" d="m6 9 6 6 6-6"/>`)
 	// A glass to look through: what looks for a name.
 	iconFind = icon(`<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>`)
 	// A ring with an i in it: what the app is.

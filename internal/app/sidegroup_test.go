@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -112,6 +113,34 @@ func TestTheSidebarKeepsRefsInFolders(t *testing.T) {
 	}
 	if a.sideFinding || len(sideNames(a)) != 3 {
 		t.Fatalf("after Escape: finding %v, %q", a.sideFinding, sideNames(a))
+	}
+}
+
+// The directories the repository is checked out in are looked for as the
+// refs are, by their names and the branches they are on, and their
+// section shuts as the others do.
+func TestTheSidebarLooksForWorktrees(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("worktree", "add", "-q", filepath.Join(t.TempDir(), "elsewhere"), "-b", "aside")
+	a, tt := open(t, s)
+	click(t, tt, "v1")
+	tt.Key(ui.Cmd, ui.KeyF)
+	tt.Frame()
+	tt.Type("elsew")
+	tt.Frame()
+	tt.Frame()
+	if len(a.sideHits) != 1 || a.side[a.sideRow].tree == nil || treeName(a.side[a.sideRow].tree) != "elsewhere" {
+		t.Fatalf("found %v, at %+v", a.sideHits, a.side[a.sideRow])
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	click(t, tt, locales.SidebarFold(locales.SidebarWorktrees()))
+	tt.Frame()
+	for _, r := range a.side {
+		if r.tree != nil {
+			t.Fatal("the directories show under a title that is shut")
+		}
 	}
 }
 
