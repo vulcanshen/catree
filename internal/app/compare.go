@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/theme"
@@ -21,14 +22,32 @@ const screenCompare = "compare"
 
 // compareColumn is the least width of the column of a commit compared:
 // in less room, the commits and their files scroll sideways together.
-const compareColumn = 156
+// compareWide is that width while each column shows how the file chosen
+// differs there, which wants room to be read.
+const (
+	compareColumn = 156
+	compareWide   = 380
+)
 
-// A comparison is the commits picked in the graph, in the order they
-// were, one of which the others are compared with, and what was found
-// of them.
+// A column is the file chosen as it is in one commit compared: how it
+// differs there from the base, or, in the base, all of it. none where
+// the commit has no such file, and same where it is as in the base.
+type column struct {
+	diff               *editor.DiffState
+	none, same, binary bool
+	err                string
+	over               bool // the pointer was over it when last drawn
+}
+
+// A comparison is the commits picked in the graph, from the oldest to
+// the newest as the graph has them, one of which the others are compared
+// with, and what was found of them.
 type comparison struct {
-	picked []string // their hashes, each in its column
-	base   string   // the one the others are compared with, where it is
+	picked []string // their hashes, each in its column, the oldest first
+	// base is the one the others are compared with, where it is: the
+	// newest, until the user makes another it, which chosen tells.
+	base   string
+	chosen bool
 	// differs are, by commit, the files in which it differs from the
 	// base they were read for; of is that base with the commits.
 	differs map[string][]git.FileChange
@@ -37,6 +56,15 @@ type comparison struct {
 	err     string
 	list    ui.ListState
 	at      int
+	// How far the commits are scrolled sideways.
+	scroll ui.ScrollState
+	// columns are, by commit, the file chosen as it is there, read for
+	// columnsOf: the comparison and the path.
+	columns   map[string]*column
+	columnsOf string
+	// underY is how far down the columns are scrolled: together, as the
+	// one under the pointer is.
+	underY float64
 	// The file shown under the others, as it differs in one commit:
 	// large, it has the screen to itself.
 	shownIn, shown string
@@ -47,7 +75,6 @@ type comparison struct {
 func (a *App) comparing(hash string) bool { return slices.Contains(a.compare.picked, hash) }
 
 // compareAdd picks a commit to compare, or takes it back when it is one.
-// The first picked is the base, until another is made it.
 func (a *App) compareAdd(hash string) {
 	cmp := &a.compare
 	if i := slices.Index(cmp.picked, hash); i >= 0 {
@@ -58,14 +85,38 @@ func (a *App) compareAdd(hash string) {
 	a.comparePicked()
 }
 
-// comparePicked keeps the comparison right once its commits changed: one
-// of them is the base, and the screen, when it shows, reads them again.
+// compareSort puts the commits picked from the oldest to the newest, as
+// the graph has them from its end to its top: time reads from left to
+// right. One the graph has not read is older than all it has. It reports
+// whether any moved.
+func (a *App) compareSort() bool {
+	cmp := &a.compare
+	row := func(hash string) int {
+		if i, ok := a.rowOf[hash]; ok {
+			return i
+		}
+		return len(a.commits)
+	}
+	was := slices.Clone(cmp.picked)
+	slices.SortStableFunc(cmp.picked, func(x, y string) int { return row(y) - row(x) })
+	return !slices.Equal(was, cmp.picked)
+}
+
+// comparePicked keeps the comparison right once its commits changed:
+// they are in their order, one of them is the base, and the screen, when
+// it shows, reads them again.
 func (a *App) comparePicked() {
 	cmp := &a.compare
+	a.compareSort()
+	// The newest is the base: picked in any order, no other can be said
+	// to be meant. One the user made the base stays it while it is there.
 	if !slices.Contains(cmp.picked, cmp.base) {
+		cmp.chosen = false
+	}
+	if !cmp.chosen {
 		cmp.base = ""
-		if len(cmp.picked) > 0 {
-			cmp.base = cmp.picked[0]
+		if n := len(cmp.picked); n > 0 {
+			cmp.base = cmp.picked[n-1]
 		}
 	}
 	a.keep()
@@ -109,7 +160,7 @@ func (a *App) compareMany(hashes []string, add bool) {
 // compared with, where it is: the columns keep their places.
 func (a *App) compareBase(hash string) {
 	if cmp := &a.compare; slices.Contains(cmp.picked, hash) && cmp.base != hash {
-		cmp.base = hash
+		cmp.base, cmp.chosen = hash, true
 		a.keep()
 		a.loadCompare()
 	}
@@ -225,6 +276,134 @@ func (a *App) openCompared(other string, fc git.FileChange) {
 	cmp.shownIn, cmp.shown = other, fc.Path
 }
 
+// compareColumns reads the file chosen among those that differ as it is
+// in each commit, when it is not the one last read: under each column,
+// how it differs there from the base, with no mark to press.
+func (a *App) compareColumns(rows []compared) {
+	cmp := &a.compare
+	if cmp.at < 0 || cmp.at >= len(rows) {
+		cmp.columns, cmp.columnsOf = nil, ""
+		return
+	}
+	r := rows[cmp.at]
+	of := cmp.of + "|" + r.path
+	if of == cmp.columnsOf {
+		return
+	}
+	cmp.columns, cmp.columnsOf, cmp.underY = nil, of, 0
+	picked, base := slices.Clone(cmp.picked), cmp.base
+	in := make([]*git.FileChange, len(r.in))
+	for k, fc := range r.in {
+		if fc != nil {
+			copied := *fc
+			in[k] = &copied
+		}
+	}
+	lang := editor.LanguageFor(r.path)
+	buffer := func(text string) *editor.Buffer {
+		b := editor.NewBuffer(text)
+		b.SetLanguage(lang)
+		return b
+	}
+	a.Go(func() {
+		columns := map[string]*column{}
+		for k, other := range picked {
+			col := &column{}
+			columns[other] = col
+			fc := in[k]
+			var before, after string
+			var binBefore, binAfter bool
+			var err error
+			switch {
+			case other == base:
+				// All of it, as the others are compared with it.
+				if before, binBefore, err = a.repo.File(base, r.path); err != nil {
+					col.none, err = true, nil
+				}
+				after, binAfter = before, binBefore
+			case fc == nil:
+				col.same = true
+			default:
+				if fc.Status != 'A' {
+					path := fc.Path
+					if fc.OldPath != "" {
+						path = fc.OldPath
+					}
+					before, binBefore, err = a.repo.File(base, path)
+				}
+				if err == nil && fc.Status != 'D' {
+					after, binAfter, err = a.repo.File(other, fc.Path)
+				}
+			}
+			switch {
+			case col.none || col.same:
+			case err != nil:
+				col.err = err.Error()
+			case binBefore || binAfter:
+				col.binary = true
+			default:
+				col.diff = &editor.DiffState{Old: buffer(before), New: buffer(after), Layout: editor.DiffUnified, ExpandUnchanged: other == base}
+			}
+		}
+		a.Post(func() {
+			if cmp.columnsOf == of {
+				cmp.columns = columns
+			}
+		})
+	})
+}
+
+// compareColumnsShow reports whether each column shows the file chosen:
+// one is, and no file has the room under them to itself.
+func (a *App) compareColumnsShow() bool {
+	cmp := &a.compare
+	return cmp.columnsOf != "" && cmp.at >= 0 && !a.compareShows()
+}
+
+// compareUnder is the file chosen, under each commit as it is there.
+func (a *App) compareUnder(c *ui.Context) {
+	t := c.Theme()
+	cmp := &a.compare
+	ui.Row(c).Gap(10).Padding(4, 12, 8, 12).FillWidth().Grow(1).Basis(0).AlignItems(ui.Stretch).Children(func() {
+		// They scroll together: the one under the pointer leads, and the
+		// others go as far down as it is, each as far as it goes.
+		for _, hash := range cmp.picked {
+			if col := cmp.columns[hash]; col != nil && col.diff != nil && col.over {
+				cmp.underY = col.diff.ScrollY()
+			}
+		}
+		for _, hash := range cmp.picked {
+			cc := c.Key("under-" + hash)
+			box := ui.Column(cc).Grow(1).Basis(0).MinWidth(0).Border(1, t.Border).Radius(6).Clip()
+			col := cmp.columns[hash]
+			said := ""
+			switch {
+			case col == nil:
+				box.Center().Children(func() { turning(cc, t.TextMuted) })
+				continue
+			case col.diff != nil:
+				a.styleOf(col.diff)
+				if col.over = box.Hovered(); !col.over && col.diff.ScrollY() != cmp.underY {
+					col.diff.SetScrollY(cmp.underY)
+				}
+				box.Children(func() { editor.DiffView(cc, col.diff).Grow(1).FillWidth() })
+				continue
+			case col.none:
+				said = locales.CompareNoFile()
+			case col.same:
+				said = locales.CompareSameHere()
+			case col.binary:
+				said = locales.DiffBinary()
+			default:
+				said = col.err
+			}
+			box.Center().Padding(8).Children(func() {
+				ui.Text(cc, said).FontSize(fs(12)).TextColor(t.TextMuted).TextAlign(ui.Center)
+			})
+		}
+	})
+}
+
 // compareShows reports whether the screen shows a file of its own under
 // its files, or in their place.
 func (a *App) compareShows() bool {
@@ -265,7 +444,7 @@ func (a *App) compareView(c *ui.Context) {
 		a.screenBar(c, locales.CompareTitle(), locales.CompareAbout(), func() {
 			if len(cmp.picked) > 0 && ui.Button(c, locales.CompareClear()).Shrink(0).Clicked() {
 				a.later(func() {
-					cmp.picked, cmp.base = nil, ""
+					cmp.picked, cmp.base, cmp.chosen = nil, "", false
 					a.keep()
 					a.loadCompare()
 				})
@@ -275,13 +454,17 @@ func (a *App) compareView(c *ui.Context) {
 			message(c, locales.CompareEmpty(), t.TextMuted)
 			return
 		}
-		// The commits, side by side, in the order they were picked, and
+		// The commits, side by side, from the oldest to the newest, and
 		// under them their files: in a window too narrow for them, they
 		// scroll sideways together, each column still under its card.
 		cols := len(cmp.picked)
 		shows := a.compareShows()
-		wide := float32(cols)*fs(compareColumn) + float32(cols-1)*10 + 24
-		over := ui.ScrollHorizontal(c.Key("compared-over")).FillWidth()
+		column := fs(compareColumn)
+		if a.compareColumnsShow() {
+			column = fs(compareWide)
+		}
+		wide := float32(cols)*column + float32(cols-1)*10 + 24
+		over := ui.ScrollHorizontal(c.Key("compared-over")).FillWidth().TrackScroll(&cmp.scroll)
 		if shows {
 			over.Shrink(0) // the file looked at has the room left
 		} else {
@@ -302,7 +485,19 @@ func (a *App) compareView(c *ui.Context) {
 func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	t := c.Theme()
 	cmp := &a.compare
-	ui.Grid(c).Columns(cols).Gap(10).Padding(10, 12).FillWidth().Children(func() {
+	// Over the commits, the wheel goes through time as it does in the
+	// graph, where down is toward the old: here the old are to the left.
+	// Under them it scrolls what it is over, as anywhere: where the
+	// pointer is tells which, and nothing else does.
+	ui.Grid(c).Columns(cols).Gap(10).Padding(10, 12).FillWidth().HandleInput(func(ev ui.InputEvent) bool {
+		// A touchpad's fingers never go quite straight: it is the wheel
+		// turned up or down when it goes that way more than sideways.
+		if ev.Kind != ui.InputScroll || abs(ev.DY) <= abs(ev.DX) || ev.Mods&ui.Shift != 0 {
+			return false
+		}
+		cmp.scroll.X = min(max(cmp.scroll.X-ev.DY, 0), max(cmp.scroll.MaxX, 0))
+		return true
+	}).Children(func() {
 		for _, hash := range cmp.picked {
 			a.compareCard(c.Key(hash), hash, hash == cmp.base)
 		}
@@ -337,8 +532,10 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	cmp.list.Selected = &cmp.at
 	cmp.list.Key = func(i int) any { return rows[i].path }
 	cmp.list.Label = func(i int) string { return rows[i].path }
+	a.later(func() { a.compareColumns(rows) })
+	under := a.compareColumnsShow() && cmp.at < len(rows)
 	files := a.inList(c).FillWidth()
-	if shows {
+	if shows || under {
 		// The file looked at has the room: the files keep a few rows.
 		files.Height(min(float32(len(rows))*fs(26)+fs(8), fs(190))).Shrink(0)
 	} else {
@@ -365,6 +562,17 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 				})
 			})
 	})
+	if under {
+		ui.Divider(c)
+		// Which file it is, and which of how many: it stays where the
+		// window is while the commits scroll sideways under it, the base
+		// and the path under it gone with them.
+		ui.Row(c).Padding(6, 12, 2, 12+cmp.scroll.X).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+			ui.Text(c, rows[cmp.at].path).Font(mono()).FontSize(fs(12)).Bold().SingleLine().Shrink(0)
+			ui.Text(c, locales.SearchCount(strconv.Itoa(cmp.at+1), strconv.Itoa(len(rows)))).FontSize(fs(11)).TextColor(t.TextMuted).SingleLine().Shrink(0)
+		})
+		a.compareUnder(c)
+	}
 }
 
 // compareShown is the file looked at: what it is and between which
@@ -478,4 +686,11 @@ func (a *App) compareCard(c *ui.Context, hash string, base bool) {
 			}
 		}
 	})
+}
+
+func abs(v float32) float32 {
+	if v < 0 {
+		return -v
+	}
+	return v
 }

@@ -47,7 +47,7 @@ scoop install catree
 - **GitHub 和 GitLab**（自架的主機也可以）：在 app 裡登入；列出、開啟、review、
   合併 PR 和 MR；在程式碼的某幾行留言、提出修改建議、套用別人的建議。
 - **檔案歷史與 blame**：blame 可以忽略只改空白的修改，也可以追蹤被搬移的程式碼。
-- **比較**：任意幾個 commit 並排比較。
+- **Diff**：任意幾個 commit 由舊到新並排，還能看同一個檔案在每個 commit 裡的樣子。
 - **worktree 和 submodule**、內建終端機、指令面板、主題，介面有英文和繁體中文。
 - **Git LFS**：LFS 的檔案會有標示，diff 顯示的是檔案大小的變化。
 

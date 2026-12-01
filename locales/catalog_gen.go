@@ -7406,14 +7406,14 @@ func (msgs Messages) SearchInsideBusy() string {
 	return Catalog.Format(msgs.locale, "searchInsideBusy", nil)
 }
 
-// CompareButton says "Compare"
+// CompareButton says "Diff"
 // in the language the app shows.
 //
 // Toolbar button: shows the commits picked to be compared, in place of the
 // graph.
 func CompareButton() string { return In(i18n.Locale()).CompareButton() }
 
-// CompareButton says "Compare"
+// CompareButton says "Diff"
 // in the language of msgs.
 //
 // Toolbar button: shows the commits picked to be compared, in place of the
@@ -7422,13 +7422,13 @@ func (msgs Messages) CompareButton() string {
 	return Catalog.Format(msgs.locale, "compareButton", nil)
 }
 
-// CompareButtonCount says "Compare ({count})"
+// CompareButtonCount says "Diff ({count})"
 // in the language the app shows.
 //
 // The Compare toolbar button when commits are picked. {count} is how many.
 func CompareButtonCount(count string) string { return In(i18n.Locale()).CompareButtonCount(count) }
 
-// CompareButtonCount says "Compare ({count})"
+// CompareButtonCount says "Diff ({count})"
 // in the language of msgs.
 //
 // The Compare toolbar button when commits are picked. {count} is how many.
@@ -7436,13 +7436,13 @@ func (msgs Messages) CompareButtonCount(count string) string {
 	return Catalog.Format(msgs.locale, "compareButtonCount", map[string]any{"count": count})
 }
 
-// CompareTooltip says "The commits picked to be compared, in place of the graph. Click again for the graph."
+// CompareTooltip says "The commits picked for the diff, side by side, in place of the graph. Click again for the graph."
 // in the language the app shows.
 //
 // Tooltip of the Compare toolbar button.
 func CompareTooltip() string { return In(i18n.Locale()).CompareTooltip() }
 
-// CompareTooltip says "The commits picked to be compared, in place of the graph. Click again for the graph."
+// CompareTooltip says "The commits picked for the diff, side by side, in place of the graph. Click again for the graph."
 // in the language of msgs.
 //
 // Tooltip of the Compare toolbar button.
@@ -7450,13 +7450,13 @@ func (msgs Messages) CompareTooltip() string {
 	return Catalog.Format(msgs.locale, "compareTooltip", nil)
 }
 
-// CompareTitle says "Compare commits"
+// CompareTitle says "Diff of commits"
 // in the language the app shows.
 //
 // Title of the screen that compares commits.
 func CompareTitle() string { return In(i18n.Locale()).CompareTitle() }
 
-// CompareTitle says "Compare commits"
+// CompareTitle says "Diff of commits"
 // in the language of msgs.
 //
 // Title of the screen that compares commits.
@@ -7478,14 +7478,14 @@ func (msgs Messages) CompareAbout() string {
 	return Catalog.Format(msgs.locale, "compareAbout", nil)
 }
 
-// CompareEmpty says "Nothing to compare yet. In the graph, right-click a commit and choose Add to compare."
+// CompareEmpty says "Nothing in the diff yet. In the graph, right-click a commit and choose Add to diff."
 // in the language the app shows.
 //
 // Shown on the compare screen while no commit is picked. Add to compare is
 // the menu item, as translated.
 func CompareEmpty() string { return In(i18n.Locale()).CompareEmpty() }
 
-// CompareEmpty says "Nothing to compare yet. In the graph, right-click a commit and choose Add to compare."
+// CompareEmpty says "Nothing in the diff yet. In the graph, right-click a commit and choose Add to diff."
 // in the language of msgs.
 //
 // Shown on the compare screen while no commit is picked. Add to compare is
@@ -7494,13 +7494,13 @@ func (msgs Messages) CompareEmpty() string {
 	return Catalog.Format(msgs.locale, "compareEmpty", nil)
 }
 
-// CompareOne says "Add one more commit to compare with this one."
+// CompareOne says "Add one more commit to see how it differs from this one."
 // in the language the app shows.
 //
 // Shown on the compare screen while a single commit is picked.
 func CompareOne() string { return In(i18n.Locale()).CompareOne() }
 
-// CompareOne says "Add one more commit to compare with this one."
+// CompareOne says "Add one more commit to see how it differs from this one."
 // in the language of msgs.
 //
 // Shown on the compare screen while a single commit is picked.
@@ -7582,14 +7582,14 @@ func (msgs Messages) CompareUseBaseTooltip() string {
 	return Catalog.Format(msgs.locale, "compareUseBaseTooltip", nil)
 }
 
-// CompareRemove says "Remove {hash} from the comparison"
+// CompareRemove says "Remove {hash} from the diff"
 // in the language the app shows.
 //
 // Label of the close button on the card of a compared commit. {hash} is its
 // short hash.
 func CompareRemove(hash string) string { return In(i18n.Locale()).CompareRemove(hash) }
 
-// CompareRemove says "Remove {hash} from the comparison"
+// CompareRemove says "Remove {hash} from the diff"
 // in the language of msgs.
 //
 // Label of the close button on the card of a compared commit. {hash} is its
@@ -7724,14 +7724,14 @@ func (msgs Messages) CompareSameFile(hash string) string {
 	return Catalog.Format(msgs.locale, "compareSameFile", map[string]any{"hash": hash})
 }
 
-// MenuCompareAdd says "Add to compare"
+// MenuCompareAdd says "Add to diff"
 // in the language the app shows.
 //
 // Menu item of a commit in the graph: picks it to be compared with others
 // on the compare screen.
 func MenuCompareAdd() string { return In(i18n.Locale()).MenuCompareAdd() }
 
-// MenuCompareAdd says "Add to compare"
+// MenuCompareAdd says "Add to diff"
 // in the language of msgs.
 //
 // Menu item of a commit in the graph: picks it to be compared with others
@@ -7740,14 +7740,14 @@ func (msgs Messages) MenuCompareAdd() string {
 	return Catalog.Format(msgs.locale, "menuCompareAdd", nil)
 }
 
-// MenuCompareRemove says "Remove from compare"
+// MenuCompareRemove says "Remove from diff"
 // in the language the app shows.
 //
 // Menu item of a commit in the graph that is picked to be compared: takes
 // it out.
 func MenuCompareRemove() string { return In(i18n.Locale()).MenuCompareRemove() }
 
-// MenuCompareRemove says "Remove from compare"
+// MenuCompareRemove says "Remove from diff"
 // in the language of msgs.
 //
 // Menu item of a commit in the graph that is picked to be compared: takes
@@ -7990,14 +7990,14 @@ func (msgs Messages) CompareEnlargeTooltip() string {
 	return Catalog.Format(msgs.locale, "compareEnlargeTooltip", nil)
 }
 
-// CompareBack says "Back to compare"
+// CompareBack says "Back to the diff"
 // in the language the app shows.
 //
 // Button over a diff enlarged from the compare screen: shows the compared
 // commits and files again.
 func CompareBack() string { return In(i18n.Locale()).CompareBack() }
 
-// CompareBack says "Back to compare"
+// CompareBack says "Back to the diff"
 // in the language of msgs.
 //
 // Button over a diff enlarged from the compare screen: shows the compared
@@ -8266,14 +8266,14 @@ func (msgs Messages) MenuUnsoloTag() string {
 	return Catalog.Format(msgs.locale, "menuUnsoloTag", nil)
 }
 
-// MenuCompareAddMany says "{count, plural, one {Add # commit to compare} other {Add # commits to compare}}"
+// MenuCompareAddMany says "{count, plural, one {Add # commit to diff} other {Add # commits to diff}}"
 // in the language the app shows.
 //
 // Item of the menu of several commits chosen in the graph: picks those of
 // them not yet picked to be compared.
 func MenuCompareAddMany(count int) string { return In(i18n.Locale()).MenuCompareAddMany(count) }
 
-// MenuCompareAddMany says "{count, plural, one {Add # commit to compare} other {Add # commits to compare}}"
+// MenuCompareAddMany says "{count, plural, one {Add # commit to diff} other {Add # commits to diff}}"
 // in the language of msgs.
 //
 // Item of the menu of several commits chosen in the graph: picks those of
@@ -8282,14 +8282,14 @@ func (msgs Messages) MenuCompareAddMany(count int) string {
 	return Catalog.Format(msgs.locale, "menuCompareAddMany", map[string]any{"count": count})
 }
 
-// MenuCompareRemoveMany says "{count, plural, one {Remove # commit from compare} other {Remove # commits from compare}}"
+// MenuCompareRemoveMany says "{count, plural, one {Remove # commit from diff} other {Remove # commits from diff}}"
 // in the language the app shows.
 //
 // Item of the menu of several commits chosen in the graph: takes those of
 // them that are picked out of the comparison.
 func MenuCompareRemoveMany(count int) string { return In(i18n.Locale()).MenuCompareRemoveMany(count) }
 
-// MenuCompareRemoveMany says "{count, plural, one {Remove # commit from compare} other {Remove # commits from compare}}"
+// MenuCompareRemoveMany says "{count, plural, one {Remove # commit from diff} other {Remove # commits from diff}}"
 // in the language of msgs.
 //
 // Item of the menu of several commits chosen in the graph: takes those of
@@ -11420,14 +11420,14 @@ func (msgs Messages) SeveralChosen(count int) string {
 	return Catalog.Format(msgs.locale, "severalChosen", map[string]any{"count": count})
 }
 
-// SeveralHint says "This panel compares two commits. To compare more, add them to the comparison and see them side by side."
+// SeveralHint says "This panel shows how two commits differ. For more, open them in Diff and see them side by side."
 // in the language the app shows.
 //
 // Under severalChosen. The comparison is the Compare screen of the toolbar
 // (compareButton).
 func SeveralHint() string { return In(i18n.Locale()).SeveralHint() }
 
-// SeveralHint says "This panel compares two commits. To compare more, add them to the comparison and see them side by side."
+// SeveralHint says "This panel shows how two commits differ. For more, open them in Diff and see them side by side."
 // in the language of msgs.
 //
 // Under severalChosen. The comparison is the Compare screen of the toolbar
@@ -11436,14 +11436,14 @@ func (msgs Messages) SeveralHint() string {
 	return Catalog.Format(msgs.locale, "severalHint", nil)
 }
 
-// SeveralCompare says "{count, plural, one {Compare this #} other {Compare these #}}"
+// SeveralCompare says "{count, plural, one {Diff this #} other {Diff these #}}"
 // in the language the app shows.
 //
 // Button under severalHint: adds the commits chosen to the comparison and
 // shows the Compare screen.
 func SeveralCompare(count int) string { return In(i18n.Locale()).SeveralCompare(count) }
 
-// SeveralCompare says "{count, plural, one {Compare this #} other {Compare these #}}"
+// SeveralCompare says "{count, plural, one {Diff this #} other {Diff these #}}"
 // in the language of msgs.
 //
 // Button under severalHint: adds the commits chosen to the comparison and
@@ -11732,4 +11732,54 @@ func SidebarFold(name string) string { return In(i18n.Locale()).SidebarFold(name
 // {name} is the title, as Branches, or the folder, as feature.
 func (msgs Messages) SidebarFold(name string) string {
 	return Catalog.Format(msgs.locale, "sidebarFold", map[string]any{"name": name})
+}
+
+// CompareNoFile says "Not in this commit"
+// in the language the app shows.
+//
+// Shown in the column of a commit, on the screen that compares commits,
+// when the file chosen does not exist in that commit.
+func CompareNoFile() string { return In(i18n.Locale()).CompareNoFile() }
+
+// CompareNoFile says "Not in this commit"
+// in the language of msgs.
+//
+// Shown in the column of a commit, on the screen that compares commits,
+// when the file chosen does not exist in that commit.
+func (msgs Messages) CompareNoFile() string {
+	return Catalog.Format(msgs.locale, "compareNoFile", nil)
+}
+
+// CompareSameHere says "The same as in the base"
+// in the language the app shows.
+//
+// Shown in the column of a commit, on the screen that compares commits,
+// when the file chosen is the same there as in the commit the others are
+// compared with.
+func CompareSameHere() string { return In(i18n.Locale()).CompareSameHere() }
+
+// CompareSameHere says "The same as in the base"
+// in the language of msgs.
+//
+// Shown in the column of a commit, on the screen that compares commits,
+// when the file chosen is the same there as in the commit the others are
+// compared with.
+func (msgs Messages) CompareSameHere() string {
+	return Catalog.Format(msgs.locale, "compareSameHere", nil)
+}
+
+// SeveralKey says "Shift+D"
+// in the language the app shows.
+//
+// The keys that do what the button beside it does, shown next to that
+// button: Shift and the letter D.
+func SeveralKey() string { return In(i18n.Locale()).SeveralKey() }
+
+// SeveralKey says "Shift+D"
+// in the language of msgs.
+//
+// The keys that do what the button beside it does, shown next to that
+// button: Shift and the letter D.
+func (msgs Messages) SeveralKey() string {
+	return Catalog.Format(msgs.locale, "severalKey", nil)
 }

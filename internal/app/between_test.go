@@ -102,7 +102,20 @@ func TestTwoCommitsChosenAreCompared(t *testing.T) {
 	if a.screen != "" || a.picks.Len() != 3 {
 		t.Fatalf("the screen is %q, with %d chosen", a.screen, a.picks.Len())
 	}
-	wantTexts(t, tt, locales.SeveralChosen(3))
+	wantTexts(t, tt, locales.SeveralChosen(3), locales.SeveralKey())
+	// A capital D does what the button does, and Escape goes back.
+	tt.Key(ui.Shift, ui.KeyD)
+	tt.Frame()
+	tt.Frame()
+	if a.screen != screenCompare {
+		t.Fatalf("after a capital D, the screen is %q", a.screen)
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	tt.Frame()
+	if a.screen != "" || a.picks.Len() != 3 {
+		t.Fatalf("back from it, the screen is %q, with %d chosen", a.screen, a.picks.Len())
+	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
 	tt.Frame()

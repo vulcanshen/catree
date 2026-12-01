@@ -17,6 +17,9 @@ type kept struct {
 	// were picked, and Base the one the others are compared with.
 	Compare []string `json:"compare,omitempty"`
 	Base    string   `json:"base,omitempty"`
+	// BaseChosen tells that the user made Base the base: otherwise it is
+	// the newest of them.
+	BaseChosen bool `json:"baseChosen,omitempty"`
 	// Hidden are the refs whose lines the graph leaves out, and Solo
 	// those it shows alone: by the names git knows them by.
 	Hidden []string `json:"hidden,omitempty"`
@@ -56,7 +59,7 @@ func (a *App) recall() {
 			cmp.picked = append(cmp.picked, hash)
 		}
 	}
-	cmp.base = k.Base
+	cmp.base, cmp.chosen = k.Base, k.BaseChosen
 	// The refs gone since are forgotten once the refs are read.
 	a.hidden, a.solo = map[string]bool{}, map[string]bool{}
 	for _, ref := range k.Hidden {
@@ -98,7 +101,7 @@ func (a *App) keep() {
 	if path == "" {
 		return
 	}
-	k := kept{Compare: a.compare.picked, Base: a.compare.base, Hidden: keys(a.hidden), Solo: keys(a.solo), Folds: a.sideFold}
+	k := kept{Compare: a.compare.picked, Base: a.compare.base, BaseChosen: a.compare.chosen, Hidden: keys(a.hidden), Solo: keys(a.solo), Folds: a.sideFold}
 	data, err := json.MarshalIndent(k, "", "\t")
 	if err != nil || string(data) == a.keptAs {
 		return

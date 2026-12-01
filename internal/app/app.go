@@ -393,6 +393,11 @@ func (a *App) Load(then ...func()) {
 			if err != nil {
 				a.err = err
 			}
+			// The commits picked to be compared are in the order of the
+			// graph, which is known now.
+			if a.compareSort() {
+				a.comparePicked()
+			}
 			for _, fn := range then {
 				fn()
 			}
@@ -1370,10 +1375,15 @@ func (a *App) styleDiff() {
 	if a.diff == nil {
 		return
 	}
-	a.diff.Theme = a.look.editor
-	a.diff.Font = ui.Font{}
+	a.styleOf(a.diff)
+}
+
+// styleOf gives a diff the colors and the font of the settings.
+func (a *App) styleOf(d *editor.DiffState) {
+	d.Theme = a.look.editor
+	d.Font = ui.Font{}
 	if a.Settings.CodeFont != "" || a.Settings.FontSize > 0 {
-		a.diff.Font = ui.Font{Family: mono(), Size: a.Settings.FontSize}
+		d.Font = ui.Font{Family: mono(), Size: a.Settings.FontSize}
 	}
 }
 

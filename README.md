@@ -54,7 +54,7 @@ scoop install catree
   suggest changes and apply the suggestions of others.
 - **History of a file and blame**, which can look past whitespace changes
   and past code that was moved.
-- **Compare** any number of commits side by side.
+- **Diff** any number of commits side by side, oldest to newest, and see one file as it is in each.
 - **Worktrees and submodules**, a built-in terminal, a command palette,
   themes, and an interface in English and Traditional Chinese.
 - **Git LFS** files are marked, and their diff shows how their size changed.

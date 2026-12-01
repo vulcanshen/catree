@@ -322,8 +322,9 @@ func TestANewWorktree(t *testing.T) {
 
 // Commits are picked in the graph to be compared, one at a time or
 // several chosen together, and
-// shown side by side on a screen of their own, each in the column it
-// was picked in: one is the base, where it is, and the files in which
+// shown side by side on a screen of their own, from the oldest to the
+// newest whatever the order they were picked in: one is the base, where
+// it is, and the files in which
 // each other differs from it are listed under their cards. A file shows
 // under them when asked, and has the screen to itself when made large,
 // with the way back to the commits compared.
@@ -362,7 +363,9 @@ func TestCommitsCompared(t *testing.T) {
 	click(t, tt, locales.CompareButtonCount("1"))
 	tt.Frame()
 	wantTexts(t, tt, locales.CompareTitle(), locales.CompareBase(), locales.CompareOne(), "Start")
-	for _, h := range []string{parser, notes, merge, hash("Describe the project")} {
+	// Picked from the newest back, they still stand from the oldest on:
+	// time reads from left to right.
+	for _, h := range []string{merge, notes, hash("Describe the project"), parser} {
 		a.compareAdd(h)
 	}
 	tt.Frame()
@@ -370,6 +373,13 @@ func TestCommitsCompared(t *testing.T) {
 	if len(cmp.picked) != 5 || cmp.busy || cmp.err != "" {
 		t.Fatalf("the five picked: %+v", cmp)
 	}
+	// The newest is the base, until the user makes another it.
+	if cmp.base != merge || cmp.chosen || cmp.picked[4] != merge || !slices.IsSortedFunc(cmp.picked, func(x, y string) int { return a.rowOf[y] - a.rowOf[x] }) {
+		t.Fatalf("not from the oldest to the newest: %q, of base %q", cmp.picked, cmp.base)
+	}
+	a.compareBase(start)
+	tt.Frame()
+	tt.Frame()
 	said := func() []string {
 		var said []string
 		for _, r := range a.compareRows() {
@@ -386,20 +396,45 @@ func TestCommitsCompared(t *testing.T) {
 		return said
 	}
 	// Each in the column of its commit; nothing in that of the base.
-	if got := said(); !slices.Contains(got, "parser.go - A - A -") {
+	if got := said(); !slices.Contains(got, "parser.go - - - A A") {
 		t.Fatalf("the files that differ: %q", got)
 	}
 	wantTexts(t, tt, locales.CompareButtonCount("5"), "parser.go", short(parser), locales.CompareAdded(), locales.CompareUseBase())
+	// The wheel goes through time as in the graph: up is toward the new,
+	// which are to the right, and down toward the old, to the left.
+	if cmp.scroll.MaxX <= 0 {
+		t.Fatalf("the five fit the window: nothing to scroll (%v)", cmp.scroll.MaxX)
+	}
+	at, _ := tt.Find(locales.CompareBase())
+	tt.Wheel(at.X, at.Y, 0, -60)
+	tt.Frame()
+	if cmp.scroll.X != min(60, cmp.scroll.MaxX) {
+		t.Errorf("the wheel up: at %v", cmp.scroll.X)
+	}
+	tt.Wheel(at.X, at.Y, 0, 200)
+	tt.Frame()
+	if cmp.scroll.X != 0 {
+		t.Errorf("the wheel down: at %v", cmp.scroll.X)
+	}
+	// Under the commits it is not time the wheel goes through: over the
+	// files it leaves the commits where they are.
+	file, _ := tt.Find("parser.go")
+	tt.Wheel(file.X, file.Y, 0, -60)
+	tt.Frame()
+	if cmp.scroll.X != 0 {
+		t.Errorf("the wheel over the files: at %v", cmp.scroll.X)
+	}
 
 	// Another is made the base, where it is: the columns keep their
 	// places, and the others are compared with it.
+	was := slices.Clone(cmp.picked)
 	a.compareBase(parser)
 	tt.Frame()
 	tt.Frame()
-	if cmp.base != parser || cmp.picked[0] != start || cmp.picked[1] != parser {
+	if cmp.base != parser || !slices.Equal(cmp.picked, was) {
 		t.Fatalf("the base, in its place: %q of %q", cmp.base, cmp.picked)
 	}
-	if got := said(); !slices.Contains(got, "parser.go D - D - D") {
+	if got := said(); !slices.Contains(got, "parser.go D D D - -") {
 		t.Errorf("from the commit that has it: %q", got)
 	}
 
@@ -439,10 +474,10 @@ func TestCommitsCompared(t *testing.T) {
 	}
 	wantTexts(t, tt, locales.CompareTitle())
 
-	// The base taken out, the first of those left is it.
+	// The base taken out, the newest of those left is it.
 	a.compareAdd(parser)
 	tt.Frame()
-	if cmp.base != start || len(cmp.picked) != 4 {
+	if cmp.base != merge || cmp.chosen || len(cmp.picked) != 4 {
 		t.Errorf("without its base: %q of %q", cmp.base, cmp.picked)
 	}
 	click(t, tt, locales.CompareClear())
@@ -450,7 +485,7 @@ func TestCommitsCompared(t *testing.T) {
 	wantTexts(t, tt, locales.CompareEmpty(), locales.CompareButton())
 
 	// Several chosen in the graph, the menu of one of them is of them
-	// all: it picks those not yet picked, in the order of the graph, and
+	// all: it picks those not yet picked, and
 	// takes out those that are. The menu of another row is its own.
 	a.show(screenCompare) // the graph again
 	a.compareAdd(notes)
@@ -472,7 +507,7 @@ func TestCommitsCompared(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !slices.Equal(cmp.picked, []string{notes, merge, start}) || cmp.base != notes {
+	if len(cmp.picked) != 3 || cmp.picked[0] != start || !slices.IsSortedFunc(cmp.picked, func(x, y string) int { return a.rowOf[y] - a.rowOf[x] }) || cmp.base != merge {
 		t.Errorf("picked together: %q of base %q", cmp.picked, cmp.base)
 	}
 	tt.RightClick("Start")
@@ -511,7 +546,7 @@ func TestTheComparisonIsKept(t *testing.T) {
 	tt.Frame()
 
 	again := New(a.repo)
-	if cmp := &again.compare; !slices.Equal(cmp.picked, []string{start, parser, notes}) || cmp.base != parser {
+	if cmp := &again.compare; !slices.Equal(cmp.picked, a.compare.picked) || len(cmp.picked) != 3 || cmp.picked[0] != start || cmp.base != parser {
 		t.Fatalf("opened again: %q of base %q", cmp.picked, cmp.base)
 	}
 	if out := s.Git("status", "--porcelain"); out != "" {
@@ -522,7 +557,7 @@ func TestTheComparisonIsKept(t *testing.T) {
 	gone := strings.Repeat("0", 40)
 	os.WriteFile(filepath.Join(s.Dir, ".catree", "view.json"), []byte(strings.ReplaceAll(string(data), parser, gone)), 0o644)
 	again = New(a.repo)
-	if cmp := &again.compare; !slices.Equal(cmp.picked, []string{start, notes}) || cmp.base != start {
+	if cmp := &again.compare; !slices.Equal(cmp.picked, []string{start, notes}) || cmp.base != notes {
 		t.Errorf("without the one gone: %q of base %q", cmp.picked, cmp.base)
 	}
 	// Cleared, nothing is picked the next time.
