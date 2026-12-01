@@ -23,11 +23,11 @@ const screenCompare = "compare"
 // in less room, the commits and their files scroll sideways together.
 const compareColumn = 156
 
-// A comparison is the commits picked in the graph, in the order they
-// were, one of which the others are compared with, and what was found
-// of them.
+// A comparison is the commits picked in the graph, from the oldest to
+// the newest as the graph has them, one of which the others are compared
+// with, and what was found of them.
 type comparison struct {
-	picked []string // their hashes, each in its column
+	picked []string // their hashes, each in its column, the oldest first
 	base   string   // the one the others are compared with, where it is
 	// differs are, by commit, the files in which it differs from the
 	// base they were read for; of is that base with the commits.
@@ -58,10 +58,29 @@ func (a *App) compareAdd(hash string) {
 	a.comparePicked()
 }
 
-// comparePicked keeps the comparison right once its commits changed: one
-// of them is the base, and the screen, when it shows, reads them again.
+// compareSort puts the commits picked from the oldest to the newest, as
+// the graph has them from its end to its top: time reads from left to
+// right. One the graph has not read is older than all it has. It reports
+// whether any moved.
+func (a *App) compareSort() bool {
+	cmp := &a.compare
+	row := func(hash string) int {
+		if i, ok := a.rowOf[hash]; ok {
+			return i
+		}
+		return len(a.commits)
+	}
+	was := slices.Clone(cmp.picked)
+	slices.SortStableFunc(cmp.picked, func(x, y string) int { return row(y) - row(x) })
+	return !slices.Equal(was, cmp.picked)
+}
+
+// comparePicked keeps the comparison right once its commits changed:
+// they are in their order, one of them is the base, and the screen, when
+// it shows, reads them again.
 func (a *App) comparePicked() {
 	cmp := &a.compare
+	a.compareSort()
 	if !slices.Contains(cmp.picked, cmp.base) {
 		cmp.base = ""
 		if len(cmp.picked) > 0 {
@@ -275,7 +294,7 @@ func (a *App) compareView(c *ui.Context) {
 			message(c, locales.CompareEmpty(), t.TextMuted)
 			return
 		}
-		// The commits, side by side, in the order they were picked, and
+		// The commits, side by side, from the oldest to the newest, and
 		// under them their files: in a window too narrow for them, they
 		// scroll sideways together, each column still under its card.
 		cols := len(cmp.picked)

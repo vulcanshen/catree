@@ -393,6 +393,11 @@ func (a *App) Load(then ...func()) {
 			if err != nil {
 				a.err = err
 			}
+			// The commits picked to be compared are in the order of the
+			// graph, which is known now.
+			if a.compareSort() {
+				a.comparePicked()
+			}
 			for _, fn := range then {
 				fn()
 			}
