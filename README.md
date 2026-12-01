@@ -96,6 +96,9 @@ Something broken, or missing?
 [Open an issue](https://github.com/vulcanshen/catree/issues). For a beta,
 reports from Windows and Linux help the most.
 
+A question, an idea, or a theme you made to show? That goes in
+[Discussions](https://github.com/vulcanshen/catree/discussions).
+
 ## Support Catree
 
 Catree is free, with no ads. If it saves you time, you can
