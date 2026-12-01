@@ -357,7 +357,7 @@ func (a *App) compareColumns(rows []compared) {
 // one is, and no file has the room under them to itself.
 func (a *App) compareColumnsShow() bool {
 	cmp := &a.compare
-	return cmp.columnsOf != "" && !a.compareShows()
+	return cmp.columnsOf != "" && cmp.at >= 0 && !a.compareShows()
 }
 
 // compareUnder is the file chosen, under each commit as it is there.
@@ -533,7 +533,7 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	cmp.list.Key = func(i int) any { return rows[i].path }
 	cmp.list.Label = func(i int) string { return rows[i].path }
 	a.later(func() { a.compareColumns(rows) })
-	under := a.compareColumnsShow()
+	under := a.compareColumnsShow() && cmp.at < len(rows)
 	files := a.inList(c).FillWidth()
 	if shows || under {
 		// The file looked at has the room: the files keep a few rows.
@@ -564,6 +564,13 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	})
 	if under {
 		ui.Divider(c)
+		// Which file it is, and which of how many: it stays where the
+		// window is while the commits scroll sideways under it, the base
+		// and the path under it gone with them.
+		ui.Row(c).Padding(6, 12, 2, 12+cmp.scroll.X).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+			ui.Text(c, rows[cmp.at].path).Font(mono()).FontSize(fs(12)).Bold().SingleLine().Shrink(0)
+			ui.Text(c, locales.SearchCount(strconv.Itoa(cmp.at+1), strconv.Itoa(len(rows)))).FontSize(fs(11)).TextColor(t.TextMuted).SingleLine().Shrink(0)
+		})
 		a.compareUnder(c)
 	}
 }
