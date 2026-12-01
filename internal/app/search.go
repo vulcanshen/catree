@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -283,7 +284,11 @@ func (a *App) searchField(c *ui.Context) {
 	// change, which git is asked for with Enter. A button that stays
 	// down: on or off is plain to see.
 	was := s.inside
-	ui.Toggle(c, &s.inside, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
+	in := ui.Toggle(c, &s.inside, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
+	if s.inside {
+		// Filled and outlined as a button of the toolbar whose screen shows.
+		in.Background(theme.Mix(t.Background, t.Accent, 0.28)).BorderColor(t.Accent)
+	}
 	if s.inside != was {
 		s.focus = true
 		// Turned on with words typed, it looks for them: the user asked.
