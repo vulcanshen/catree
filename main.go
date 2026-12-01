@@ -30,6 +30,7 @@ func main() {
 		mygo.App.SetPath(mygo.PathUserData, dir)
 	}
 	s := app.NewShell()
+	s.Version = mygo.App.Version()
 	mygo.App.WhenReady(func() {
 		// The git that ships with the app is the one it runs; its terminal
 		// is the user's shell, with the git that finds. From the sources

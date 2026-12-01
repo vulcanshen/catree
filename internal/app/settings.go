@@ -18,6 +18,7 @@ const (
 	settingsAccounts
 	settingsIdentity
 	settingsAI
+	settingsAbout
 )
 
 // How high a page of the settings is, before the size of the text.
@@ -31,7 +32,7 @@ func (a *App) settingsView(c *ui.Context) {
 		a.settingsUI = true
 	}
 	ui.Modal(c, &a.settingsUI, func() {
-		ui.Column(c).Width(fs(560)).Label(locales.SettingsTitle()).Children(func() {
+		ui.Column(c).Width(fs(620)).Label(locales.SettingsTitle()).Children(func() {
 			var tabs []pageTab
 			for i, tab := range []pageTab{
 				{icon: iconPreferences, name: locales.SettingsGeneral()},
@@ -40,6 +41,7 @@ func (a *App) settingsView(c *ui.Context) {
 				{icon: iconAccount, name: locales.SettingsAccounts()},
 				{icon: iconIdentity, name: locales.SettingsIdentity()},
 				{icon: iconAI, name: locales.SettingsAi(), ofAI: true},
+				{icon: iconAbout, name: locales.SettingsAbout()},
 			} {
 				tab.at = i
 				if i == settingsAccounts && a.Accounts == nil || i == settingsAI && a.AI == nil {
@@ -65,6 +67,8 @@ func (a *App) settingsView(c *ui.Context) {
 						a.identitySettings(c)
 					case settingsAI:
 						a.aiSettings(c)
+					case settingsAbout:
+						a.aboutSettings(c)
 					default:
 						a.generalSettings(c)
 					}

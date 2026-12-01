@@ -3273,5 +3273,45 @@
   "diffLfsHint": "Git LFS stores this file outside the repository, so there are no lines to compare: only its size.",
   "@diffLfsHint": {
     "description": "Under the line shown in place of a diff for a file kept by Git LFS."
+  },
+  "settingsAbout": "About",
+  "@settingsAbout": {
+    "description": "Name of the last tab of the preferences: what the app is, its version, and where to find it."
+  },
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "description": "Under the name of the app, in the About tab. {version} is as 0.1.0-beta.1."
+  },
+  "aboutFromSource": "Built from source",
+  "@aboutFromSource": {
+    "description": "In place of the version, in the About tab, when the app was not packaged and so has no version."
+  },
+  "aboutTagline": "A git GUI with paw prints in its graph.",
+  "@aboutTagline": {
+    "description": "One line that says what the app is, in the About tab."
+  },
+  "aboutSource": "Source code on GitHub",
+  "@aboutSource": {
+    "description": "Link in the About tab, to the repository of the app."
+  },
+  "aboutReport": "Report a problem",
+  "@aboutReport": {
+    "description": "Link in the About tab, to the page where a new issue is opened."
+  },
+  "aboutDiscuss": "Questions and ideas",
+  "@aboutDiscuss": {
+    "description": "Link in the About tab, to the discussions of the project."
+  },
+  "aboutFree": "Catree is free, with no ads. If it saves you time:",
+  "@aboutFree": {
+    "description": "In the About tab, before the link aboutSupport. Giving is optional and unlocks nothing."
+  },
+  "aboutSupport": "Buy me a coffee on Ko-fi",
+  "@aboutSupport": {
+    "description": "Link in the About tab, after aboutFree, to the developer's page on Ko-fi."
+  },
+  "aboutLicense": "Free software, under the GNU General Public License, version 3.",
+  "@aboutLicense": {
+    "description": "Last line of the About tab."
   }
 }

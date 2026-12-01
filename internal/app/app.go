@@ -68,6 +68,8 @@ type App struct {
 	aiCut        bool
 	// OpenURL opens a page in the user's browser.
 	OpenURL func(address string)
+	// Version is the version of the app, "" for one built from the sources.
+	Version string
 	// OpenDir opens the repository of a directory in a tab of its own.
 	OpenDir func(dir string)
 	// PickFolder asks the user for a directory, \"\" when none is chosen.
