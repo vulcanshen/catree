@@ -95,11 +95,16 @@ func (a *App) sidebar(c *ui.Context) {
 		}
 		return a.side[i].title()
 	}
-	// Cmd+F looks for a name here when this is where the user is: the
-	// pointer over it, or the last thing pressed in it. Elsewhere it
-	// looks for a commit.
+	// Cmd+F looks for a name here when this is where the user is: where
+	// the pointer was last pressed. Elsewhere it looks for a commit.
 	all := ui.Column(c.Key("side")).Fill()
-	if (a.sideFocus || all.Hovered()) && !a.settingsUI && c.Shortcut(ui.Cmd, ui.KeyF) {
+	switch {
+	case all.PressedInside():
+		a.sideFocus = true
+	case all.PressedOutside():
+		a.sideFocus = false
+	}
+	if a.sideFocus && !a.settingsUI && c.Shortcut(ui.Cmd, ui.KeyF) {
 		a.sideFindOpen()
 	}
 	all.Children(func() { a.sideRows(c, t) })

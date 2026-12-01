@@ -102,6 +102,14 @@ func TestTheSidebarKeepsRefsInFolders(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
+	// Pressed elsewhere, the user is no longer in the sidebar: Cmd+F
+	// looks for a commit again.
+	click(t, tt, "Add the parser")
+	tt.Key(ui.Cmd, ui.KeyF)
+	tt.Frame()
+	if a.sideFocus || a.sideFinding {
+		t.Fatalf("after a press in the graph: in the sidebar %v, finding %v", a.sideFocus, a.sideFinding)
+	}
 	if a.sideFinding || len(sideNames(a)) != 3 {
 		t.Fatalf("after Escape: finding %v, %q", a.sideFinding, sideNames(a))
 	}

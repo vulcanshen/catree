@@ -211,7 +211,7 @@ func found(c *ui.Context, text, query string, start bool, swell float32) ui.Elem
 func (a *App) searchField(c *ui.Context) {
 	t := c.Theme()
 	s := &a.search
-	if !a.sideFinding && c.Shortcut(ui.Cmd, ui.KeyF) {
+	if !a.sideFocus && c.Shortcut(ui.Cmd, ui.KeyF) {
 		s.focus = true
 	}
 	hits := a.found()
