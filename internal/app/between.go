@@ -29,14 +29,40 @@ func (a *App) severalChosen() []string {
 }
 
 // betweenOf tells, of two commits chosen, which is the base: the one
-// chosen first, which is not the one the choice is on now. Where that
-// cannot be told, the older of them.
+// chosen first. Where that is not known, as of a choice the app made, it
+// is the one the choice is not on now, and failing that the older.
 func (a *App) betweenOf(many []string) (base, other string) {
 	base, other = many[1], many[0]
-	if cm := a.commitAt(a.chosen); cm != nil && cm.Hash == base {
+	switch cm := a.commitAt(a.chosen); {
+	case a.first == other:
+		base, other = other, base
+	case a.first == base:
+	case cm != nil && cm.Hash == base:
 		base, other = other, base
 	}
 	return base, other
+}
+
+// chooseFirst leaves chosen, of the commits chosen together, the one
+// chosen first alone: where that is not known, the one the choice is on.
+func (a *App) chooseFirst() {
+	hash := a.first
+	if !a.picks.Has(hash) {
+		cm := a.commitAt(a.chosen)
+		if cm == nil {
+			return
+		}
+		hash = cm.Hash
+	}
+	i, ok := a.rowOf[hash]
+	if !ok {
+		return
+	}
+	a.picks.Clear()
+	a.picks.Add(hash)
+	a.first = hash
+	a.choose(i + a.offset())
+	a.showDetail()
 }
 
 // betweenLoad reads what differs between two commits, unless it is what

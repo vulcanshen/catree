@@ -543,6 +543,13 @@ func (a *App) graphView(c *ui.Context) {
 	})
 	if list.Changed() {
 		a.viewing, a.peek = nil, "" // a commit the user chose is what shows now
+		if a.picks.Len() <= 1 {
+			// Alone, it is the first of those chosen with it after.
+			a.first = ""
+			if cm := a.commitAt(a.chosen); cm != nil {
+				a.first = cm.Hash
+			}
+		}
 		a.showDetail()
 	}
 }

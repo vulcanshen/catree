@@ -141,6 +141,9 @@ type App struct {
 	// picks are the rows chosen when several are, with Cmd or Shift, by
 	// their commits: what their menu acts on together.
 	picks ui.Selection[string]
+	// first is the commit chosen first of those chosen together: the
+	// base of what differs between two, and the one Escape goes back to.
+	first string
 	// keptAs is what was last written of what the window remembers of
 	// the repository, so that it is written only when it changed.
 	keptAs string
@@ -1414,7 +1417,9 @@ func (a *App) body(c *ui.Context) {
 	if (a.open != nil || a.history != nil || a.blame != nil) && !a.terminal.focused && c.Shortcut(0, ui.KeyEscape) {
 		a.closeDiff()
 	} else if a.screen != "" && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
-		a.screen = ""
+		a.show(a.screen) // the graph again
+	} else if len(a.severalChosen()) > 1 && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
+		a.chooseFirst()
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.toolbar(c)

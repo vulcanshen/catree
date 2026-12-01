@@ -93,4 +93,25 @@ func TestTwoCommitsChosenAreCompared(t *testing.T) {
 	if a.screen != screenCompare || len(a.compare.picked) != 3 {
 		t.Errorf("the screen is %q, with %q", a.screen, a.compare.picked)
 	}
+
+	// The graph again, by Escape, the three are chosen still; Escape once
+	// more leaves the one chosen first alone, and the panel is of it.
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	tt.Frame()
+	if a.screen != "" || a.picks.Len() != 3 {
+		t.Fatalf("the screen is %q, with %d chosen", a.screen, a.picks.Len())
+	}
+	wantTexts(t, tt, locales.SeveralChosen(3))
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	tt.Frame()
+	tt.Frame()
+	if cm := a.commitAt(a.chosen); a.picks.Len() != 1 || cm == nil || cm.Hash != merge {
+		t.Fatalf("after Escape, %d chosen, the choice on %+v", a.picks.Len(), cm)
+	}
+	wantTexts(t, tt, locales.DetailDate(), "Merge feature")
+	if tt.HasText(locales.SeveralChosen(3)) {
+		t.Error("after Escape, the panel is of several still")
+	}
 }
