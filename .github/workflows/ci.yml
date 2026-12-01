@@ -53,6 +53,19 @@ jobs:
         if: always()
         run: go tool mygo build -skip-notarize -platform ${{ matrix.platform }}
 
+      # For Windows, the app as it is too, in a folder to unpack and run
+      # from: all that the build made but the installer.
+      - name: The app for Windows without an installer
+        if: always() && runner.os == 'Windows'
+        run: |
+          version=$(sed -n 's/.*"version": *"\(.*\)".*/\1/p' mygo.json)
+          cd build/${{ steps.name.outputs.name }}
+          mkdir -p ../portable/Catree
+          tar -cf - --exclude='catree-setup-*.exe' . | tar -xf - -C ../portable/Catree
+          cd ../portable
+          7z a -tzip "../${{ steps.name.outputs.name }}/catree-$version-windows-x64-portable.zip" Catree
+          ls -l "../${{ steps.name.outputs.name }}"
+
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -63,4 +76,5 @@ jobs:
             build/**/*.deb
             build/**/*.rpm
             build/**/*-setup-*.exe
+            build/**/*-portable.zip
           if-no-files-found: warn

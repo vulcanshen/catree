@@ -20,7 +20,7 @@ Catree 目前是 **beta 版**：在 macOS 上每天都在用，功能正常；Wi
 | 系統 | 檔案 | 說明 |
 | --- | --- | --- |
 | macOS 13 以上，Apple Silicon | `.dmg` | 已簽章並通過 Apple 公證。不支援 Intel 的 Mac。 |
-| Windows，x64 | `setup.exe` | 沒有簽章，第一次執行時 Windows 會跳出警告：按「其他資訊」，再按「仍要執行」。 |
+| Windows，x64 | `setup.exe` 或 `portable.zip` | 沒有簽章，第一次執行時 Windows 會跳出警告：按「其他資訊」，再按「仍要執行」。`portable.zip` 是免安裝版：解壓縮後直接開 `Catree.exe`。 |
 | Linux，x64 或 ARM64 | `.deb`、`.rpm` 或 `.tar.gz` | `.tar.gz` 用裡面的 `install.sh` 安裝，只裝給你自己這個使用者。 |
 
 ## 功能
