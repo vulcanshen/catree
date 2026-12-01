@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/forge"
@@ -161,6 +162,7 @@ func TestSnapshotRepo(t *testing.T) {
 	if out == "" || dir == "" {
 		t.Skip("set CATREE_SNAPSHOT to a png path and CATREE_SNAPSHOT_REPO to a repository")
 	}
+	snapshotLocale(t)
 	repo, err := git.Open(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -358,5 +360,15 @@ func TestThePictureOfTheAuthor(t *testing.T) {
 	tt.Frame()
 	if len(asked) != 2 || a.picture("ada@example.com", "") != nil {
 		t.Errorf("turned off: asked %q", asked)
+	}
+}
+
+// snapshotLocale shows a picture in the language CATREE_SNAPSHOT_LOCALE
+// names, as zh-Hant, for the pictures of a page in that language: what a
+// test clicks by its words is then to be named in it.
+func snapshotLocale(t *testing.T) {
+	if tag := os.Getenv("CATREE_SNAPSHOT_LOCALE"); tag != "" {
+		i18n.SetLocaleFunc(func() string { return tag })
+		t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
 	}
 }

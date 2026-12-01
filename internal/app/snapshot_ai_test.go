@@ -22,6 +22,7 @@ func TestSnapshotAISplit(t *testing.T) {
 	if out == "" || dir == "" {
 		t.Skip("set CATREE_SNAPSHOT to a png path and CATREE_SNAPSHOT_REPO to the repository of scripts/demo.py --changes")
 	}
+	snapshotLocale(t)
 	repo, err := git.Open(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -44,7 +45,7 @@ func TestSnapshotAISplit(t *testing.T) {
 	tt := ui.NewTester(a.View, 1200, 700)
 	tt.SetScale(2)
 	tt.Frame()
-	click(t, tt, "Uncommitted changes")
+	click(t, tt, locales.WipTitle())
 	tt.Frame()
 	click(t, tt, locales.AiSplit())
 	tt.Frame()
