@@ -72,6 +72,8 @@ type App struct {
 	// from its sources, not packaged.
 	Version    string
 	FromSource bool
+	// Updates is what is known of the versions published, the window's.
+	Updates *Updates
 	// OpenDir opens the repository of a directory in a tab of its own.
 	OpenDir func(dir string)
 	// PickFolder asks the user for a directory, \"\" when none is chosen.
