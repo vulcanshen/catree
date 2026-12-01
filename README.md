@@ -26,6 +26,17 @@ much less use on Windows and Linux. Get it from the
 | Windows, x64 | `setup.exe`, or `portable.zip` | Not signed: Windows shows a warning the first time. Choose **More info**, then **Run anyway**. The `portable.zip` needs no installing: unpack it and open `Catree.exe`. |
 | Linux, x64 or ARM64 | `.deb`, `.rpm` or `.tar.gz` | The `.tar.gz` installs for your user alone, with the `install.sh` inside. |
 
+Or with a package manager:
+
+```sh
+# macOS, with Homebrew
+brew install --cask vulcanshen/tap/catree
+
+# Windows, with Scoop
+scoop bucket add vulcanshen https://github.com/vulcanshen/scoop-bucket
+scoop install catree
+```
+
 ## What it does
 
 - **The graph.** Commits as paw prints or dots, a color for each branch,

@@ -23,6 +23,17 @@ Catree 目前是 **beta 版**：在 macOS 上每天都在用，功能正常；Wi
 | Windows，x64 | `setup.exe` 或 `portable.zip` | 沒有簽章，第一次執行時 Windows 會跳出警告：按「其他資訊」，再按「仍要執行」。`portable.zip` 是免安裝版：解壓縮後直接開 `Catree.exe`。 |
 | Linux，x64 或 ARM64 | `.deb`、`.rpm` 或 `.tar.gz` | `.tar.gz` 用裡面的 `install.sh` 安裝，只裝給你自己這個使用者。 |
 
+也可以用套件管理工具安裝：
+
+```sh
+# macOS，用 Homebrew
+brew install --cask vulcanshen/tap/catree
+
+# Windows，用 Scoop
+scoop bucket add vulcanshen https://github.com/vulcanshen/scoop-bucket
+scoop install catree
+```
+
 ## 功能
 
 - **線圖**：commit 可以畫成貓腳印或圓點，每條分支有自己的顏色；可以只看目前的分支或
