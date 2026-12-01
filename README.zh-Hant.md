@@ -83,6 +83,8 @@ commit 上的名字和 email 是 git 自己的設定。Catree 會顯示出來，
 Catree 免費、沒有廣告。如果它幫你省了時間，可以
 [到 Ko-fi 請我喝杯咖啡](https://ko-fi.com/vulcanshen)。
 
+<a href="https://ko-fi.com/vulcanshen"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/kofi-beige.png"><img src="docs/images/kofi-dark.png" alt="到 Ko-fi 支持我" width="200"></picture></a>
+
 ## 開發
 
 想從原始碼編譯 Catree，請看 [docs/development.zh-Hant.md](docs/development.zh-Hant.md)。

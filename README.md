@@ -99,6 +99,8 @@ reports from Windows and Linux help the most.
 Catree is free, with no ads. If it saves you time, you can
 [buy me a coffee on Ko-fi](https://ko-fi.com/vulcanshen).
 
+<a href="https://ko-fi.com/vulcanshen"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/kofi-beige.png"><img src="docs/images/kofi-dark.png" alt="Support me on Ko-fi" width="200"></picture></a>
+
 ## Development
 
 To build Catree from source, see [docs/development.md](docs/development.md).
