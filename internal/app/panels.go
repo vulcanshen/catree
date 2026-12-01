@@ -33,6 +33,17 @@ type sideRow struct {
 	place string
 	tree  *git.Worktree
 	sub   *git.Submodule
+	// A title, a remote and a folder shut with what is under them: fold
+	// is the key that is kept by, shut whether it is, and count how many
+	// refs are under it. dir is the name of a folder, depth how far in
+	// a row is, and leaf the name a ref has in its folder.
+	fold  string
+	shut  bool
+	hit   bool // the search found it, or one under it
+	count int
+	dir   string
+	depth int
+	leaf  string
 }
 
 // The sections of the sidebar that are not of refs.
@@ -46,6 +57,9 @@ func (r sideRow) header() bool { return r.ref == nil && r.tree == nil && r.sub =
 
 // title is that of a section, in the language shown, or the remote's.
 func (r sideRow) title() string {
+	if r.dir != "" {
+		return r.dir
+	}
 	if r.remote != "" {
 		return r.remote
 	}
@@ -81,22 +95,54 @@ func (a *App) sidebar(c *ui.Context) {
 		}
 		return a.side[i].title()
 	}
-	ui.List(c.Key("sidebar"), &a.sideUI, len(a.side)).Fill().Padding(0, listInset).Label(locales.SidebarLabel()).Background(a.look.sidebar).
+	// Cmd+F looks for a name here when this is where the user is: where
+	// the pointer was last pressed. Elsewhere it looks for a commit.
+	all := ui.Column(c.Key("side")).Fill()
+	switch {
+	case all.PressedInside():
+		a.sideFocus = true
+	case all.PressedOutside():
+		a.sideFocus = false
+	}
+	if a.sideFocus && !a.settingsUI && c.Shortcut(ui.Cmd, ui.KeyF) {
+		a.sideFindOpen()
+	}
+	all.Children(func() { a.sideRows(c, t) })
+}
+
+// sideRows are the field that looks for a name, when it shows, and the
+// rows of the sidebar.
+func (a *App) sideRows(c *ui.Context, t *ui.Theme) {
+	a.sideFindField(c)
+	ui.List(c.Key("sidebar"), &a.sideUI, len(a.side)).Grow(1).FillWidth().Padding(0, listInset).Label(locales.SidebarLabel()).Background(a.look.sidebar).
 		Rows(func(row ui.ListRow) {
 			rc, r := row.Context, a.side[row.Index]
 			if r.tree != nil || r.sub != nil {
 				a.placeRow(row, r)
 				return
 			}
+			if r.dir != "" {
+				a.dirRow(rc, r)
+				return
+			}
 			if r.ref == nil && r.remote != "" {
 				// A remote, over its branches, and where it is: the name
-				// of its host, each in a color of its own.
-				ui.Row(rc).Padding(5, 12, 3, 6).Gap(6).AlignItems(ui.Center).FillWidth().Background(a.look.sidebar).Children(func() {
-					ui.Box(rc).Size(fs(13), fs(13))
+				// of its host, each in a color of its own. A click shuts it.
+				head := ui.Row(rc).Padding(5, 12, 3, 6).Gap(6).AlignItems(ui.Center).FillWidth().Background(a.look.sidebar).
+					Role(ui.RoleButton).Label(locales.SidebarFold(r.remote)).Cursor(ui.CursorPointer)
+				a.sideAway(head, r)
+				if head.Clicked() {
+					key, shut := r.fold, !r.shut
+					a.later(func() { a.sideSet(key, shut) })
+				}
+				head.Children(func() {
+					ui.Box(rc).Size(fs(13), fs(13)).Shrink(0)
+					foldMark(rc, r.shut, t.TextMuted)
 					ui.Text(rc, r.remote).FontSize(fs(12)).Bold().TextColor(t.TextMuted).Shrink(1).SingleLine()
 					if r.host != "" {
 						ui.Text(rc, r.host).FontSize(fs(10)).Bold().TextColor(a.hostColor(t, r.host)).Shrink(0).SingleLine()
 					}
+					ui.Text(rc, strconv.Itoa(r.count)).FontSize(fs(10)).TextColor(t.TextMuted).Shrink(0).SingleLine()
 				})
 				return
 			}
@@ -107,8 +153,12 @@ func (a *App) sidebar(c *ui.Context) {
 				// button for stashes. All in the blue of the theme: they
 				// are the kinds, not things of the repository.
 				color := a.kindColor(t)
-				ui.Row(rc).Padding(10, 12, 4, 10).Gap(5).AlignItems(ui.Center).FillWidth().
-					Background(a.look.sidebar).Children(func() {
+				finds := false // the button that looks for a name was pressed, not the title
+				head := ui.Row(rc).Padding(10, 12, 4, 10).Gap(5).AlignItems(ui.Center).FillWidth().Background(a.look.sidebar)
+				if r.fold != "" {
+					head.Role(ui.RoleButton).Label(locales.SidebarFold(r.title())).Cursor(ui.CursorPointer)
+				}
+				head.Children(func() {
 					switch {
 					case r.place == placeTrees:
 						ui.Icon(rc, iconTree).FontSize(fs(14)).TextColor(color)
@@ -128,7 +178,25 @@ func (a *App) sidebar(c *ui.Context) {
 						ui.Icon(rc, iconStash).FontSize(fs(14)).TextColor(color)
 					}
 					ui.Text(rc, r.title()).FontSize(fs(11)).Bold().TextColor(color)
+					if r.fold == "" {
+						return
+					}
+					// How many, whether they show, and over the branches the
+					// button that looks for a name.
+					ui.Text(rc, strconv.Itoa(r.count)).FontSize(fs(10)).TextColor(t.TextMuted).Shrink(0).SingleLine()
+					foldMark(rc, r.shut, t.TextMuted)
+					if r.kind == git.Branch && r.place == "" {
+						ui.Spacer(rc)
+						if paneButton(rc, iconFind, locales.SidebarFind(), t.TextMuted) {
+							finds = true
+							a.later(a.sideFindOpen)
+						}
+					}
 				})
+				if r.fold != "" && !finds && head.Clicked() {
+					key, shut := r.fold, !r.shut
+					a.later(func() { a.sideSet(key, shut) })
+				}
 				return
 			}
 			line := ui.Row(rc).Padding(4, 12, 4, 6).Gap(4).AlignItems(ui.Center).FillWidth().Children(func() {
@@ -144,12 +212,16 @@ func (a *App) sidebar(c *ui.Context) {
 				})
 				// A branch of a remote is under its remote, and need not
 				// say it again.
-				shown := r.ref.Name
-				if r.remote != "" {
-					shown = strings.TrimPrefix(shown, r.remote+"/")
-					ui.Box(rc).Size(fs(8), fs(13)).Shrink(0)
+				// A ref in a folder is under it, and need not say it again:
+				// its whole name is told when the pointer rests on it.
+				shown := r.leaf
+				if r.depth > 0 {
+					ui.Box(rc).Size(fs(10)*float32(r.depth), fs(13)).Shrink(0)
 				}
-				name := ui.Text(rc, shown).MaxLines(1).Shrink(1)
+				name := found(rc, shown, a.sideFinder.words(), false, a.sideFinder.swell(rc, row.Selected())).MaxLines(1).Shrink(1)
+				if shown != r.ref.Name {
+					name.Tooltip(r.ref.Name)
+				}
 				if r.ref.Head {
 					name.Bold()
 				}
@@ -197,8 +269,10 @@ func (a *App) sidebar(c *ui.Context) {
 					ui.Text(rc, stashNote(r.ref.Note)).MaxLines(1).Grow(1).Shrink(1).TextColor(t.TextMuted).Tooltip(r.ref.Note)
 				}
 			})
+			a.sideAway(line, r)
 			if line.RowClicked() {
 				ref := *r.ref
+				a.sideFocus = true
 				a.later(func() {
 					a.showLine(ref)
 					a.reveal(ref.Hash)
@@ -271,14 +345,16 @@ func (a *App) placeRow(row ui.ListRow, r sideRow) {
 				drawPaw(p, b.X+b.W/2, b.Y+b.H/2, b.W, 0, color)
 			}
 		})
-		shown := ui.Text(rc, name).MaxLines(1).Shrink(1)
+		words, swell := a.sideFinder.words(), a.sideFinder.swell(rc, row.Selected())
+		shown := found(rc, name, words, false, swell).MaxLines(1).Shrink(1)
 		if here {
 			shown.Bold()
 		}
 		if note != "" {
-			ui.Text(rc, note).FontSize(fs(11)).MaxLines(1).Grow(1).Shrink(1).TextColor(t.TextMuted)
+			found(rc, note, words, false, swell).FontSize(fs(11)).MaxLines(1).Grow(1).Shrink(1).TextColor(t.TextMuted)
 		}
 	})
+	a.sideAway(line, r)
 	open := func() {
 		if a.OpenDir != nil {
 			a.OpenDir(dir)
@@ -542,6 +618,7 @@ func (a *App) graphView(c *ui.Context) {
 		})
 	})
 	if list.Changed() {
+		a.sideFocus = false         // the user is in the graph now
 		a.viewing, a.peek = nil, "" // a commit the user chose is what shows now
 		if a.picks.Len() <= 1 {
 			// Alone, it is the first of those chosen with it after.

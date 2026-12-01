@@ -176,6 +176,16 @@ type App struct {
 	clash   map[string][]string
 	sideUI  ui.ListState
 	sideRow int
+	// sideFold is, by its key, whether a title or a folder of the sidebar
+	// is shut, where the user said; sideFind what is looked for there,
+	// while sideFinding, and sideFocus whether the user is in it.
+	sideFold     map[string]bool
+	sideFinder   finder
+	sideFound    string // what the rows were last laid for
+	sideHits     []int  // the rows of the refs found, in their order
+	sideFinding  bool
+	sideFindHeld bool // the field had the focus when last drawn
+	sideFocus    bool
 
 	detail    *git.Detail
 	detailFor string // the commit the right panel shows, or is reading
@@ -633,40 +643,13 @@ func (a *App) onWIP() bool { return a.wip && a.chosen == 0 }
 func (a *App) setRefs(refs []git.Ref) {
 	a.refs = refs
 	clear(a.refsAt)
-	a.side = a.side[:0]
-	last, remote := git.RefKind(255), ""
 	for i := range refs {
 		ref := &refs[i]
 		if ref.Kind != git.Stash && a.inGraph(*ref) {
 			a.refsAt[ref.Hash] = append(a.refsAt[ref.Hash], *ref)
 		}
-		if ref.Kind != last {
-			last, remote = ref.Kind, ""
-			a.side = append(a.side, sideRow{kind: ref.Kind})
-		}
-		if ref.Kind == git.Remote {
-			// Under the remote they are of, which is named once.
-			if of := a.remoteOf(ref.Name); of != remote {
-				remote = of
-				a.side = append(a.side, sideRow{kind: git.Remote, remote: of, host: a.hostOf(of)})
-			}
-		}
-		a.side = append(a.side, sideRow{ref: ref, remote: remote})
 	}
-	// Where else the repository is checked out, when it is anywhere but
-	// here, and the repositories it keeps in directories of its own.
-	if len(a.trees) > 1 {
-		a.side = append(a.side, sideRow{place: placeTrees})
-		for i := range a.trees {
-			a.side = append(a.side, sideRow{place: placeTrees, tree: &a.trees[i]})
-		}
-	}
-	if len(a.subs) > 0 {
-		a.side = append(a.side, sideRow{place: placeSubs})
-		for i := range a.subs {
-			a.side = append(a.side, sideRow{place: placeSubs, sub: &a.subs[i]})
-		}
-	}
+	a.layoutSide()
 }
 
 // remoteOf is the remote a branch of a remote is of, by its name: the
@@ -1419,7 +1402,9 @@ func (a *App) body(c *ui.Context) {
 		return
 	}
 	// Escape in the terminal is its program's.
-	if (a.open != nil || a.history != nil || a.blame != nil) && !a.terminal.focused && c.Shortcut(0, ui.KeyEscape) {
+	if a.sideFinding && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
+		a.sideFindClose()
+	} else if (a.open != nil || a.history != nil || a.blame != nil) && !a.terminal.focused && c.Shortcut(0, ui.KeyEscape) {
 		a.closeDiff()
 	} else if a.screen != "" && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
 		a.show(a.screen) // the graph again

@@ -773,5 +773,7 @@
   "updateAuto": "每天自動檢查一次",
   "updateAutoHint": "Catree 會向 GitHub 查詢最新版本，有新版時通知你。它不會下載或安裝任何東西，也不會送出任何關於你或你的 repo 的資料。",
   "updatePill": "有新版本",
-  "updatePillTooltip": "有新版本 {version}：查看怎麼取得"
+  "updatePillTooltip": "有新版本 {version}：查看怎麼取得",
+  "sidebarFind": "尋找分支或 tag",
+  "sidebarFold": "顯示或隱藏 {name} 底下的項目"
 }

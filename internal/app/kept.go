@@ -21,6 +21,9 @@ type kept struct {
 	// those it shows alone: by the names git knows them by.
 	Hidden []string `json:"hidden,omitempty"`
 	Solo   []string `json:"solo,omitempty"`
+	// Folds is, by its key, whether a title or a folder of the sidebar is
+	// shut, where the user said.
+	Folds map[string]bool `json:"folds,omitempty"`
 }
 
 // keptPath is the file it is kept in, "" for a repository that has no
@@ -62,6 +65,8 @@ func (a *App) recall() {
 	for _, ref := range k.Solo {
 		a.solo[ref] = true
 	}
+	a.sideFold = k.Folds
+	a.layoutSide()
 	a.comparePicked() // the base is one of those left
 }
 
@@ -93,12 +98,12 @@ func (a *App) keep() {
 	if path == "" {
 		return
 	}
-	k := kept{Compare: a.compare.picked, Base: a.compare.base, Hidden: keys(a.hidden), Solo: keys(a.solo)}
+	k := kept{Compare: a.compare.picked, Base: a.compare.base, Hidden: keys(a.hidden), Solo: keys(a.solo), Folds: a.sideFold}
 	data, err := json.MarshalIndent(k, "", "\t")
 	if err != nil || string(data) == a.keptAs {
 		return
 	}
-	if len(k.Compare)+len(k.Hidden)+len(k.Solo) == 0 && !exists(path) {
+	if len(k.Compare)+len(k.Hidden)+len(k.Solo)+len(k.Folds) == 0 && !exists(path) {
 		return // nothing kept, and nothing to keep
 	}
 	dir := filepath.Dir(path)
