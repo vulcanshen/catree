@@ -266,6 +266,28 @@ func (a *App) appearanceSettings(c *ui.Context) {
 		themes = append(themes, th.Name)
 	}
 	a.among(c, locales.SettingsTheme(), locales.SettingsThemeSystem(), themes, &a.Settings.Theme, false)
+	if theme.Named(a.Themes, a.Settings.Theme) == nil {
+		// Following the system: which light theme while it is light, and
+		// which dark one while it is dark, where there are several to
+		// choose among. The one that comes with the app is no choice.
+		kind := func(name, first string, dark bool, value *string) {
+			var others []string
+			for _, th := range a.Themes {
+				if th.Dark == dark && th.Name != first {
+					others = append(others, th.Name)
+				}
+			}
+			if len(others) == 0 {
+				return
+			}
+			if th := theme.Named(a.Themes, *value); th == nil || th.Dark != dark {
+				*value = "" // a theme taken away since, or of the other kind
+			}
+			a.among(c, name, first, others, value, false)
+		}
+		kind(locales.SettingsThemeLight(), theme.Light, false, &a.Settings.ThemeLight)
+		kind(locales.SettingsThemeDark(), theme.Dark, true, &a.Settings.ThemeDark)
+	}
 	group(c)
 	all, code := a.families()
 	a.among(c, locales.SettingsFont(), locales.SettingsFontSystem(), all, &a.Settings.Font, true)

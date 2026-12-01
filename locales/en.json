@@ -3357,5 +3357,13 @@
   "rightReflog": "Select an entry to see the commit it points to",
   "@rightReflog": {
     "description": "In the right panel on the Reflog screen, when no entry of the reflog is selected yet."
+  },
+  "settingsThemeLight": "When the system is light",
+  "@settingsThemeLight": {
+    "description": "Name of the setting, shown when the theme follows the system and there are several light themes, that chooses which of them shows while the system's appearance is light."
+  },
+  "settingsThemeDark": "When the system is dark",
+  "@settingsThemeDark": {
+    "description": "Name of the setting, shown when the theme follows the system and there are several dark themes, that chooses which of them shows while the system's appearance is dark."
   }
 }

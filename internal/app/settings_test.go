@@ -122,6 +122,37 @@ func TestThemeFollowsTheSystemOrTheSetting(t *testing.T) {
 	if a.Settings.Theme != "" || a.look.name != "Latte" {
 		t.Errorf("setting %q, theme %q", a.Settings.Theme, a.look.name)
 	}
+
+	// Following it, which dark theme shows while it is dark is chosen
+	// among the dark ones: there is one light theme, and nothing to choose
+	// of it. A light system keeps its own.
+	tt.Frame()
+	wantTexts(t, tt, locales.SettingsThemeDark(), "Mocha")
+	if tt.HasText(locales.SettingsThemeLight()) {
+		t.Error("a choice is offered among one light theme")
+	}
+	click(t, tt, "Mocha")
+	click(t, tt, "Macchiato")
+	if a.Settings.ThemeDark != "Macchiato" || a.Settings.Theme != "" || a.look.name != "Latte" {
+		t.Fatalf("for a dark system %q, the theme %q, shown %q", a.Settings.ThemeDark, a.Settings.Theme, a.look.name)
+	}
+	tt.SetDark(true)
+	tt.Frame()
+	if a.look.name != "Macchiato" {
+		t.Errorf("the system dark, the theme is %q", a.look.name)
+	}
+	tt.SetDark(false)
+	tt.Frame()
+	if a.look.name != "Latte" {
+		t.Errorf("the system light again, the theme is %q", a.look.name)
+	}
+	// A theme chosen, there is nothing to follow, and nothing to say of it.
+	click(t, tt, locales.SettingsThemeSystem())
+	click(t, tt, "Frappé")
+	tt.Frame()
+	if tt.HasText(locales.SettingsThemeDark()) {
+		t.Error("a theme chosen, the one of a dark system is asked for")
+	}
 }
 
 func TestADiffTakesTheTheme(t *testing.T) {

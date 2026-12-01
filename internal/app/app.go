@@ -1341,7 +1341,10 @@ type look struct {
 // one that follows the system's appearance, which the frame's own theme
 // tells until it is replaced.
 func (a *App) useTheme(c *ui.Context) {
-	th := theme.Find(a.Themes, a.Settings.Theme, c.Theme().Dark)
+	th := theme.Named(a.Themes, a.Settings.Theme)
+	if th == nil {
+		th = theme.Following(a.Themes, a.Settings.ThemeLight, a.Settings.ThemeDark, c.Theme().Dark)
+	}
 	if th == nil {
 		return
 	}

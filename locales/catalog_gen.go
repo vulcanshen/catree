@@ -11483,3 +11483,39 @@ func RightReflog() string { return In(i18n.Locale()).RightReflog() }
 func (msgs Messages) RightReflog() string {
 	return Catalog.Format(msgs.locale, "rightReflog", nil)
 }
+
+// SettingsThemeLight says "When the system is light"
+// in the language the app shows.
+//
+// Name of the setting, shown when the theme follows the system and there
+// are several light themes, that chooses which of them shows while the
+// system's appearance is light.
+func SettingsThemeLight() string { return In(i18n.Locale()).SettingsThemeLight() }
+
+// SettingsThemeLight says "When the system is light"
+// in the language of msgs.
+//
+// Name of the setting, shown when the theme follows the system and there
+// are several light themes, that chooses which of them shows while the
+// system's appearance is light.
+func (msgs Messages) SettingsThemeLight() string {
+	return Catalog.Format(msgs.locale, "settingsThemeLight", nil)
+}
+
+// SettingsThemeDark says "When the system is dark"
+// in the language the app shows.
+//
+// Name of the setting, shown when the theme follows the system and there
+// are several dark themes, that chooses which of them shows while the
+// system's appearance is dark.
+func SettingsThemeDark() string { return In(i18n.Locale()).SettingsThemeDark() }
+
+// SettingsThemeDark says "When the system is dark"
+// in the language of msgs.
+//
+// Name of the setting, shown when the theme follows the system and there
+// are several dark themes, that chooses which of them shows while the
+// system's appearance is dark.
+func (msgs Messages) SettingsThemeDark() string {
+	return Catalog.Format(msgs.locale, "settingsThemeDark", nil)
+}

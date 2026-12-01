@@ -144,6 +144,31 @@ func Find(themes []Theme, name string, systemDark bool) *Theme {
 	return found
 }
 
+// Named returns the theme of a name among themes, nil when it is none of
+// them.
+func Named(themes []Theme, name string) *Theme {
+	for i := range themes {
+		if themes[i].Name == name {
+			return &themes[i]
+		}
+	}
+	return nil
+}
+
+// Following returns the theme that follows the system's appearance: the
+// one named for that appearance when it is of it, a light one for a light
+// system and a dark one for a dark, else the one that comes with the app.
+func Following(themes []Theme, light, dark string, systemDark bool) *Theme {
+	name := light
+	if systemDark {
+		name = dark
+	}
+	if th := Named(themes, name); th != nil && th.Dark == systemDark {
+		return th
+	}
+	return Find(themes, "", systemDark)
+}
+
 // Color returns a color of the theme, and the text's for a name it has
 // not: a theme may have fewer colors than Catppuccin's.
 func (t *Theme) Color(name string) ui.Color {
