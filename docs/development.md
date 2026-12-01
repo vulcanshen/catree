@@ -1,0 +1,49 @@
+# Building Catree from source
+
+You need Go 1.27 or newer.
+
+```sh
+git clone https://github.com/vulcanshen/catree.git
+cd catree
+make git     # fetch the git that ships with the app
+make run REPO=/path/to/a/git/repository
+```
+
+Without `make git`, Catree runs the git on your `PATH`, which has to be
+2.38 or newer.
+
+Other commands:
+
+```sh
+make test    # run the tests
+make build   # package the app into build/
+make help    # list everything
+```
+
+Catree is built with [MyGo](https://github.com/egoist/mygo), a native UI
+toolkit for Go.
+
+
+## Publishing
+
+On a Mac, `make release` signs the app with a Developer ID certificate, has
+Apple notarize it, and leaves the disk image in `build/`. It needs
+`RELEASE_SIGN` in `.local/dev.mk`, and the notary profile `mygo.json` names;
+the Makefile says how to make both. The installers for Windows and Linux
+come from the CI, unsigned.
+
+## The pictures of the README
+
+They are taken without a window, of a repository made for them:
+
+```sh
+python3 scripts/demo.py /tmp/tide
+CATREE_SNAPSHOT=$PWD/docs/images/graph-dark.png CATREE_SNAPSHOT_REPO=/tmp/tide \
+  CATREE_SNAPSHOT_WINDOW=1200,700 CATREE_SNAPSHOT_THEME=Mocha \
+  CATREE_SNAPSHOT_SELECT="All|Show the tides in the time of the harbor" \
+  go test -count=1 -run TestSnapshotRepo ./internal/app
+CATREE_SNAPSHOT=$PWD/docs/images/diff-light.png CATREE_SNAPSHOT_REPO=/tmp/tide \
+  CATREE_SNAPSHOT_WINDOW=1200,700 CATREE_SNAPSHOT_THEME=Latte \
+  CATREE_SNAPSHOT_SELECT="All|Print the range beside the next tide|main.go" \
+  go test -count=1 -run TestSnapshotRepo ./internal/app
+```
