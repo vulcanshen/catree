@@ -114,3 +114,24 @@ func TestAskAVendor(t *testing.T) {
 		t.Error("there is a vendor nobody named")
 	}
 }
+
+// The models of Claude are asked for as Anthropic wants: the key under its
+// own name, with the version of the API, and all of them at once. All else
+// is asked for with the key as a bearer.
+func TestTheModelsOfClaudeAreAskedForAsAnthropicWants(t *testing.T) {
+	req, _ := http.NewRequest(http.MethodGet, "https://api.anthropic.com/v1/models", nil)
+	authorize(req, "k")
+	if req.Header.Get("x-api-key") != "k" || req.Header.Get("anthropic-version") == "" || req.Header.Get("Authorization") != "" {
+		t.Errorf("the models of Claude are asked for with %v", req.Header)
+	}
+	if req.URL.Query().Get("limit") != "1000" {
+		t.Errorf("asked for %s", req.URL)
+	}
+	for _, address := range []string{"https://api.anthropic.com/v1/chat/completions", "https://api.openai.com/v1/models"} {
+		req, _ := http.NewRequest(http.MethodPost, address, nil)
+		authorize(req, "k")
+		if req.Header.Get("Authorization") != "Bearer k" || req.Header.Get("x-api-key") != "" || req.URL.RawQuery != "" {
+			t.Errorf("%s is asked with %v", address, req.Header)
+		}
+	}
+}
