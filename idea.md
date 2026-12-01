@@ -238,7 +238,7 @@
   - 每個 repo 的 undo 紀錄和 discard 備份：repo 根目錄的 `.catree/`。
   - app 設定、頭像快取：系統放 app 資料的地方（MyGo 的資料目錄）。
   - token、API key：系統鑰匙圈（macOS Keychain、Windows 認證管理員、Linux Secret Service）。
-- **部署**：MyGo 在 Mac 上一次編出三個平台（純 Go、沒有 cgo）：macOS 的 `.app`、dmg（簽名、公證）；Windows 10 以上的 exe 和安裝程式（amd64／arm64）；Linux 的 `.deb`、`.rpm`、PKGBUILD、安裝腳本（amd64／arm64，需要 GTK 3）。不支援 32 位元。
+- **部署**：MyGo 在 Mac 上一次編出三個平台（純 Go、沒有 cgo）：macOS 的 `.app`、dmg（簽名、公證）；Windows 10 以上的 exe 和安裝程式（只發 amd64；arm64 在 2026-12-01 決定先不支援，有人開 issue 再處理）；Linux 的 `.deb`、`.rpm`、PKGBUILD、安裝腳本（amd64／arm64，需要 GTK 3）。不支援 32 位元。
 - **MyGo 現成能用的**：`ui.List`（只畫看得到的列，號稱幾百萬列）、`Painter`（路徑、曲線，畫線圖）、`editor`（程式碼編輯器、語法上色、LSP）、`editor.DiffView`（左右或上下、行內差異、收起沒改的行、可編輯、大檔案背景比對、行號旁留言、行間放留言串）、拖拉、分欄、樹、表格、分頁、terminal plugin（Ghostty 的 libghostty-vt，GoRex 就是用它）。
 - **終端機**：MyGo 的 terminal plugin；內建終端機就是使用者自己的 shell，用它找到的 git，Catree 不改它的環境（2026-11-30 定：原本想把自帶的 git 放到 PATH 最前面，但 shell 的設定檔會重排 PATH，硬改等於插手使用者的 shell）。`~/.gitconfig` 共用。
 - **AI**：兩種格式的轉接（Anthropic、OpenAI 相容）。

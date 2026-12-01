@@ -23,7 +23,7 @@ much less use on Windows and Linux. Get it from the
 | System | File | Notes |
 | --- | --- | --- |
 | macOS 13 or newer, Apple Silicon | `.dmg` | Signed and notarized. Intel Macs are not supported. |
-| Windows, x64 or ARM64 | `setup.exe` | Not signed: Windows shows a warning the first time. Choose **More info**, then **Run anyway**. |
+| Windows, x64 | `setup.exe` | Not signed: Windows shows a warning the first time. Choose **More info**, then **Run anyway**. |
 | Linux, x64 or ARM64 | `.deb`, `.rpm` or `.tar.gz` | The `.tar.gz` installs for your user alone, with the `install.sh` inside. |
 
 ## What it does

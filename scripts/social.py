@@ -54,7 +54,8 @@ def main():
     d.text((80, 310), "Catree", font=font(92, bold=True), fill=TEXT)
     d.text((82, 424), "A git GUI with paw prints", font=font(32), fill=SUBTEXT)
     d.text((82, 466), "in its graph.", font=font(32), fill=SUBTEXT)
-    d.text((82, 540), "Open source  ·  macOS  ·  Windows  ·  Linux", font=font(21), fill=MAUVE)
+    d.text((82, 522), "AI that suggests. You decide.", font=font(21), fill=TEXT)
+    d.text((82, 560), "Open source  ·  macOS  ·  Windows  ·  Linux", font=font(21), fill=MAUVE)
 
     sheet.save(os.path.join(ROOT, "docs/social-preview.png"))
 
