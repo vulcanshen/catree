@@ -103,6 +103,11 @@ same `~/.gitconfig`, so your settings apply.
 The terminal in the app is your own shell, as it is anywhere else: it runs
 the git your shell finds, signed in the way you set it up.
 
+Once a day Catree asks GitHub which version is the latest, and tells you
+when there is a newer one. It sends nothing about you or your repositories,
+and downloads and installs nothing: you do. Preferences, About turns the
+daily check off.
+
 Your name and email for commits are git's own settings. Catree shows them
 and writes them only where you say: for one repository, or as your default.
 
