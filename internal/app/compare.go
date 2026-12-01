@@ -36,6 +36,7 @@ type column struct {
 	diff               *editor.DiffState
 	none, same, binary bool
 	err                string
+	over               bool // the pointer was over it when last drawn
 }
 
 // A comparison is the commits picked in the graph, from the oldest to
@@ -61,6 +62,9 @@ type comparison struct {
 	// columnsOf: the comparison and the path.
 	columns   map[string]*column
 	columnsOf string
+	// underY is how far down the columns are scrolled: together, as the
+	// one under the pointer is.
+	underY float64
 	// The file shown under the others, as it differs in one commit:
 	// large, it has the screen to itself.
 	shownIn, shown string
@@ -286,7 +290,7 @@ func (a *App) compareColumns(rows []compared) {
 	if of == cmp.columnsOf {
 		return
 	}
-	cmp.columns, cmp.columnsOf = nil, of
+	cmp.columns, cmp.columnsOf, cmp.underY = nil, of, 0
 	picked, base := slices.Clone(cmp.picked), cmp.base
 	in := make([]*git.FileChange, len(r.in))
 	for k, fc := range r.in {
@@ -361,6 +365,13 @@ func (a *App) compareUnder(c *ui.Context) {
 	t := c.Theme()
 	cmp := &a.compare
 	ui.Row(c).Gap(10).Padding(4, 12, 8, 12).FillWidth().Grow(1).Basis(0).AlignItems(ui.Stretch).Children(func() {
+		// They scroll together: the one under the pointer leads, and the
+		// others go as far down as it is, each as far as it goes.
+		for _, hash := range cmp.picked {
+			if col := cmp.columns[hash]; col != nil && col.diff != nil && col.over {
+				cmp.underY = col.diff.ScrollY()
+			}
+		}
 		for _, hash := range cmp.picked {
 			cc := c.Key("under-" + hash)
 			box := ui.Column(cc).Grow(1).Basis(0).MinWidth(0).Border(1, t.Border).Radius(6).Clip()
@@ -372,6 +383,9 @@ func (a *App) compareUnder(c *ui.Context) {
 				continue
 			case col.diff != nil:
 				a.styleOf(col.diff)
+				if col.over = box.Hovered(); !col.over && col.diff.ScrollY() != cmp.underY {
+					col.diff.SetScrollY(cmp.underY)
+				}
 				box.Children(func() { editor.DiffView(cc, col.diff).Grow(1).FillWidth() })
 				continue
 			case col.none:
