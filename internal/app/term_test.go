@@ -139,7 +139,10 @@ func TestTheTerminalOfTheSettings(t *testing.T) {
 	// Its own program, with arguments.
 	a.Settings.TerminalShell = "/bin/sh -c 'echo from-the-settings; sleep 5'"
 	if runtime.GOOS == "windows" {
-		a.Settings.TerminalShell = `cmd /c "echo from-the-settings & ping -n 6 127.0.0.1 > nul"`
+		// Two seconds of it, and no more: the ping outlives the cmd that
+		// started it, and keeps the directory until it ends, which the
+		// wait of ended must outlast.
+		a.Settings.TerminalShell = `cmd /c "echo from-the-settings & ping -n 3 127.0.0.1 > nul"`
 	}
 	click(t, tt, locales.TerminalButton())
 	defer shut(a)

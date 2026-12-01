@@ -73,6 +73,7 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 	}
 	cmd := exec.CommandContext(ctx, bundled.Git(), "clone", "--progress", "--", address, dir)
 	cmd.Env = withCreds(bundled.Environ(), creds)
+	bundled.Quiet(cmd)
 	all, err := follow(cmd, progress)
 	if err == nil {
 		return nil

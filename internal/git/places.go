@@ -146,6 +146,7 @@ func Init(dir string) error {
 	}
 	cmd := exec.Command(bundled.Git(), "init", "--quiet")
 	cmd.Dir, cmd.Env = dir, bundled.Environ()
+	bundled.Quiet(cmd)
 	_, err := output(cmd, "init")
 	return err
 }
