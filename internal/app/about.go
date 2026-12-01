@@ -1,6 +1,9 @@
 package app
 
 import (
+	_ "embed"
+	"sync"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/locales"
@@ -13,6 +16,32 @@ const (
 	aboutTalk    = aboutRepo + "/discussions"
 	aboutSupport = "https://ko-fi.com/vulcanshen"
 )
+
+// The buttons Ko-fi gives those it pays to show where they are thanked:
+// the beige one for a dark ground, the dark one for a light one. They are
+// Ko-fi's, and the only mark of another in the app: TRADEMARKS.md says why.
+var (
+	//go:embed kofi/kofi-beige.png
+	kofiBeige []byte
+	//go:embed kofi/kofi-dark.png
+	kofiDark []byte
+
+	kofi       sync.Once
+	kofiOnDark *ui.Bitmap
+	kofiOnPale *ui.Bitmap
+)
+
+// kofiButton is the button of Ko-fi for a theme, nil if it cannot be read.
+func kofiButton(dark bool) *ui.Bitmap {
+	kofi.Do(func() {
+		kofiOnDark, _ = ui.DecodeBitmap(kofiBeige)
+		kofiOnPale, _ = ui.DecodeBitmap(kofiDark)
+	})
+	if dark {
+		return kofiOnDark
+	}
+	return kofiOnPale
+}
 
 // aboutSettings is the page that says what the app is: its paw print, its
 // name and version, a line of what it does, and where it is found.
@@ -36,7 +65,21 @@ func (a *App) aboutSettings(c *ui.Context) {
 		})
 		ui.Divider(c).Margin(14, 0, 8, 0)
 		ui.Text(c, locales.AboutFree()).TextColor(t.TextMuted)
-		a.aboutLink(c, locales.AboutSupport(), aboutSupport)
+		// The button of Ko-fi, as wide as it reads well: 980 by 198 as drawn.
+		// Without it, the words alone.
+		if bmp := kofiButton(t.Dark); bmp != nil {
+			w := fs(170)
+			b := ui.Box(c.Key(aboutSupport)).Size(w, w*198/980).Margin(4, 0, 0, 0).Role(ui.RoleLink).Label(locales.AboutSupport()).Cursor(ui.CursorPointer)
+			if !b.Hovered() {
+				b.Opacity(0.88)
+			}
+			b.Children(func() { ui.Image(c, bmp).Size(w, w*198/980) })
+			if b.Clicked() {
+				a.browse(aboutSupport)
+			}
+		} else {
+			a.aboutLink(c, locales.AboutSupport(), aboutSupport)
+		}
 		ui.Text(c, locales.AboutLicense()).FontSize(fs(11)).TextColor(t.TextMuted).Margin(14, 0, 0, 0)
 	})
 }
