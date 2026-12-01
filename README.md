@@ -1,12 +1,30 @@
-# Catree
+<p align="center"><img src="docs/images/icon.png" alt="" width="128"></p>
 
-An open-source git GUI for macOS, Linux and Windows, written in Go.
+<h1 align="center">Catree</h1>
 
-[繁體中文](README.zh-Hant.md)
+<p align="center">A git GUI with paw prints in its graph.<br>Open source, for macOS, Windows and Linux.</p>
 
-> **Status: before the first release.** Catree has been built and used on
-> macOS only. Linux and Windows builds are not tested yet, and there are no
-> installers to download. To try it, build it from source.
+<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>Download the beta</b></a> · <a href="README.zh-Hant.md">繁體中文</a></p>
+
+<p align="center"><img src="docs/images/graph-dark.png" alt="The commit graph of Catree, drawn with paw prints, with one commit selected" width="820"></p>
+
+Catree shows the history of a repository as a graph you can read at a
+glance, and lets you do the everyday work of git from there: stage and
+commit, branch and merge, resolve conflicts, and review pull requests on
+GitHub and GitLab. It brings its own git, so there is nothing else to
+install.
+
+## Download
+
+Catree is in **beta**: it works and is used every day on macOS, and has seen
+much less use on Windows and Linux. Get it from the
+[releases page](https://github.com/vulcanshen/catree/releases).
+
+| System | File | Notes |
+| --- | --- | --- |
+| macOS 13 or newer, Apple Silicon | `.dmg` | Signed and notarized. Intel Macs are not supported. |
+| Windows, x64 or ARM64 | `setup.exe` | Not signed: Windows shows a warning the first time. Choose **More info**, then **Run anyway**. |
+| Linux, x64 or ARM64 | `.deb`, `.rpm` or `.tar.gz` | The `.tar.gz` installs for your user alone, with the `install.sh` inside. |
 
 ## What it does
 
@@ -29,6 +47,8 @@ An open-source git GUI for macOS, Linux and Windows, written in Go.
 - **Worktrees and submodules**, a built-in terminal, a command palette,
   themes, and an interface in English and Traditional Chinese.
 - **Git LFS** files are marked, and their diff shows how their size changed.
+
+<p align="center"><img src="docs/images/diff-light.png" alt="A change of a commit, side by side, in a light theme" width="820"></p>
 
 ### AI, if you want it
 
@@ -68,30 +88,15 @@ the git your shell finds, signed in the way you set it up.
 Your name and email for commits are git's own settings. Catree shows them
 and writes them only where you say: for one repository, or as your default.
 
-## Build from source
+## Feedback
 
-You need Go 1.27 or newer.
+Something broken, or missing?
+[Open an issue](https://github.com/vulcanshen/catree/issues). For a beta,
+reports from Windows and Linux help the most.
 
-```sh
-git clone https://github.com/vulcanshen/catree.git
-cd catree
-make git     # fetch the git that ships with the app
-make run REPO=/path/to/a/git/repository
-```
+## Development
 
-Without `make git`, Catree runs the git on your `PATH`, which has to be
-2.38 or newer.
-
-Other commands:
-
-```sh
-make test    # run the tests
-make build   # package the app into build/
-make help    # list everything
-```
-
-Catree is built with [MyGo](https://github.com/egoist/mygo), a native UI
-toolkit for Go.
+To build Catree from source, see [docs/development.md](docs/development.md).
 
 ## License
 

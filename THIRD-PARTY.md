@@ -19,6 +19,23 @@ The full text of each license is in the project it names.
 All of these licenses allow the software to be part of a program released
 under the GNU General Public License, version 3, as Catree is.
 
+## Drawings and colors
+
+| Work | License | What Catree takes from it |
+|---|---|---|
+| [Lucide](https://lucide.dev) | ISC, with parts from Feather under MIT | Several icons of the toolbar and the panels are Lucide's, or are drawn after them. |
+| [Catppuccin](https://catppuccin.com) | MIT | The four themes that come with the app are its palettes: Latte, Frappé, Macchiato and Mocha. The icon of the app uses the colors of Mocha. |
+
+The paw print, the trail of paw prints, the tag with the head of a cat and
+the icon of the app are drawn for Catree, and are part of it.
+
+## The terminal
+
+The terminal in the app is drawn by MyGo with
+[libghostty-vt](https://github.com/ghostty-org/ghostty), the part of Ghostty
+that reads what a terminal is sent (MIT, © 2024 Mitchell Hashimoto, Ghostty
+contributors). It ships with the app as a library of its own.
+
 ## Shipped with the app, and run by it
 
 Catree runs **git** as a separate program for everything it does to a
@@ -36,8 +53,8 @@ checks it against the checksum dugite-native publishes.
 The Windows build also carries the programs git needs there, from
 [Git for Windows](https://gitforwindows.org), each under its own license.
 
-The texts of these licenses are in [licenses](licenses), and ship with the
-app beside this file. Git stays a program of its own: Catree starts it and
+The texts of these licenses, and of those of Lucide, Catppuccin and
+Ghostty, are in [licenses](licenses), and ship with the app beside this file. Git stays a program of its own: Catree starts it and
 reads what it prints, and is not linked with it.
 
 An app built from the sources without `make git` runs the git already

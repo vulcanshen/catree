@@ -1,0 +1,34 @@
+# 從原始碼編譯 Catree
+
+需要 Go 1.27 以上。
+
+```sh
+git clone https://github.com/vulcanshen/catree.git
+cd catree
+make git     # 下載 app 自帶的 git
+make run REPO=/某個/git/repo/的路徑
+```
+
+沒跑 `make git` 的話，Catree 會用 `PATH` 裡的 git，版本要 2.38 以上。
+
+其他指令：
+
+```sh
+make test    # 跑測試
+make build   # 打包成 app，輸出到 build/
+make help    # 列出所有指令
+```
+
+Catree 用 [MyGo](https://github.com/egoist/mygo) 開發，這是 Go 的原生介面工具包。
+
+
+## 發布
+
+在 Mac 上跑 `make release`：用 Developer ID 憑證簽章、送 Apple 公證，dmg 會放在
+`build/`。需要在 `.local/dev.mk` 設 `RELEASE_SIGN`，以及 `mygo.json` 指定的公證
+設定檔，兩者怎麼準備寫在 Makefile 裡。Windows 和 Linux 的安裝檔由 CI 產生，沒有簽章。
+
+## README 的截圖
+
+截圖不開視窗，拍的是專門做出來的示範 repo。指令見
+[development.md](development.md#the-pictures-of-the-readme)。

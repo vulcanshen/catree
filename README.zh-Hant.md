@@ -1,11 +1,27 @@
-# Catree
+<p align="center"><img src="docs/images/icon.png" alt="" width="128"></p>
 
-開源的 git 圖形介面，支援 macOS、Linux 和 Windows，用 Go 寫成。
+<h1 align="center">Catree</h1>
 
-[English](README.md)
+<p align="center">線圖上有貓腳印的 git 圖形介面。<br>開源，支援 macOS、Windows 和 Linux。</p>
 
-> **目前狀態：還沒有正式發布。** Catree 只在 macOS 上編譯和使用過，Linux 和
-> Windows 的版本還沒測試，也還沒有安裝檔可以下載。想試用的話，請從原始碼編譯。
+<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>下載 beta 版</b></a> · <a href="README.md">English</a></p>
+
+<p align="center"><img src="docs/images/graph-dark.png" alt="Catree 的線圖，commit 畫成貓腳印，其中一個 commit 被選取" width="820"></p>
+
+Catree 把 repo 的歷史畫成一眼就看得懂的線圖，日常的 git 工作都可以直接在上面做：
+stage 和 commit、開分支和合併、解衝突，還有在 GitHub 和 GitLab 上 review PR。
+它自帶 git，不用另外安裝任何東西。
+
+## 下載
+
+Catree 目前是 **beta 版**：在 macOS 上每天都在用，功能正常；Windows 和 Linux 上
+用得還很少。安裝檔在 [releases 頁面](https://github.com/vulcanshen/catree/releases)。
+
+| 系統 | 檔案 | 說明 |
+| --- | --- | --- |
+| macOS 13 以上，Apple Silicon | `.dmg` | 已簽章並通過 Apple 公證。不支援 Intel 的 Mac。 |
+| Windows，x64 或 ARM64 | `setup.exe` | 沒有簽章，第一次執行時 Windows 會跳出警告：按「其他資訊」，再按「仍要執行」。 |
+| Linux，x64 或 ARM64 | `.deb`、`.rpm` 或 `.tar.gz` | `.tar.gz` 用裡面的 `install.sh` 安裝，只裝給你自己這個使用者。 |
 
 ## 功能
 
@@ -23,6 +39,8 @@
 - **比較**：任意幾個 commit 並排比較。
 - **worktree 和 submodule**、內建終端機、指令面板、主題，介面有英文和繁體中文。
 - **Git LFS**：LFS 的檔案會有標示，diff 顯示的是檔案大小的變化。
+
+<p align="center"><img src="docs/images/diff-light.png" alt="一個 commit 的修改，左右並排，淺色主題" width="820"></p>
 
 ### AI（想用再開）
 
@@ -55,28 +73,14 @@ git、裝的是哪一版都能用。它讀的還是同一份 `~/.gitconfig`，�
 commit 上的名字和 email 是 git 自己的設定。Catree 會顯示出來，並且只在你指定的地方
 寫入：單一個 repo，或是這台電腦的預設值。
 
-## 從原始碼編譯
+## 回報問題
 
-需要 Go 1.27 以上。
+哪裡壞了，或少了什麼功能，歡迎[開 issue](https://github.com/vulcanshen/catree/issues)。
+現在是 beta 階段，Windows 和 Linux 上的回報最有幫助。
 
-```sh
-git clone https://github.com/vulcanshen/catree.git
-cd catree
-make git     # 下載 app 自帶的 git
-make run REPO=/某個/git/repo/的路徑
-```
+## 開發
 
-沒跑 `make git` 的話，Catree 會用 `PATH` 裡的 git，版本要 2.38 以上。
-
-其他指令：
-
-```sh
-make test    # 跑測試
-make build   # 打包成 app，輸出到 build/
-make help    # 列出所有指令
-```
-
-Catree 用 [MyGo](https://github.com/egoist/mygo) 開發，這是 Go 的原生介面工具包。
+想從原始碼編譯 Catree，請看 [docs/development.zh-Hant.md](docs/development.zh-Hant.md)。
 
 ## 授權
 

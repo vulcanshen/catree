@@ -173,7 +173,10 @@ func TestSnapshotRepo(t *testing.T) {
 	fmt.Sscan(os.Getenv("CATREE_SNAPSHOT_SIZE"), &a.Settings.FontSize)
 	a.ops = nil // leave no log in the repository
 	a.Load()
-	tt := ui.NewTester(a.View, 1000, 560)
+	// CATREE_SNAPSHOT_WINDOW is the size of the window, as "1400,860".
+	w, h := 1000, 560
+	fmt.Sscanf(os.Getenv("CATREE_SNAPSHOT_WINDOW"), "%d,%d", &w, &h)
+	tt := ui.NewTester(a.View, w, h)
 	tt.SetScale(2)
 	tt.Frame()
 	// CATREE_SNAPSHOT_SELECT is a text to click first, as the subject of

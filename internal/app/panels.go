@@ -397,7 +397,7 @@ func laneW() float32 { return fs(30) }
 
 // The dot of a commit, when commits are dots: a disc in a ring. That of
 // a merge is larger, by as much as its print is larger than a commit's.
-func dotCore() float32 { return fs(2.6) }
+func dotCore() float32 { return fs(3.6) }
 func dotRing() float32 { return fs(5.4) }
 
 // dotScale is how much larger the dot of a merge is than a commit's.
