@@ -528,30 +528,56 @@ func (a *App) graphView(c *ui.Context) {
 		return
 	}
 	graphW := float32(min(a.graph.Lanes(), maxLanes))*laneW() + laneW()
+	// While the search leaves out what it did not find, the rows of the
+	// list are the commits found, each still the row of the graph it is:
+	// their lines, which join commits that do not show, are not drawn.
+	filtering := a.filtering()
+	var hits []int
+	if filtering {
+		if hits = a.found(); len(hits) == 0 {
+			message(c, locales.FindNone(), t.TextMuted)
+			return
+		}
+		rows, graphW = len(hits), fs(4)
+	}
+	real := func(i int) int {
+		if filtering {
+			return hits[i] + a.offset()
+		}
+		return i
+	}
 	a.list.Key = func(i int) any {
-		if cm := a.commitAt(i); cm != nil {
+		if cm := a.commitAt(real(i)); cm != nil {
 			return cm.Hash
 		}
 		return wipKey
 	}
 	a.list.Label = func(i int) string {
-		if cm := a.commitAt(i); cm != nil {
+		if cm := a.commitAt(real(i)); cm != nil {
 			return cm.Subject
 		}
 		return locales.WipTitle()
 	}
 	a.list.Selected = &a.chosen
+	if filtering {
+		a.shownAt = a.listRow(a.chosen)
+		a.list.Selected = &a.shownAt
+	}
+	was := a.shownAt
 	// Several can be chosen: a right-click on one of them is of them all,
 	// and on another row of that row alone, the choice left as it is.
 	a.list.Selection, a.list.MenuKeepsSelection = &a.picks, true
 	list := ui.List(c.Key("graph"), &a.list, rows).Fill().Padding(2, listInset).Label(locales.GraphLabel())
+	if filtering && a.shownAt != was && a.shownAt >= 0 && a.shownAt < len(hits) {
+		a.chosen = real(a.shownAt)
+	}
 	// A row is as wide as the list, whatever it holds: what ends the rows
 	// is one under the other, and what has no room is cut short.
 	listW := a.widthOf(c, list, "graph")
 	rowW := listW - 2*listInset
 	author, date, tight := columns(listW - graphW)
 	list.Rows(func(row ui.ListRow) {
-		rc, i := row.Context, row.Index
+		rc, i := row.Context, real(row.Index)
 		cm := a.commitAt(i)
 		muted := t.TextMuted
 		if row.Selected() {
@@ -570,11 +596,14 @@ func (a *App) graphView(c *ui.Context) {
 		if rowW > 0 {
 			line.Width(rowW)
 		}
-		if a.searching() && !a.isFound(i) {
+		if !filtering && a.searching() && !a.isFound(i) {
 			line.Opacity(0.35) // what the search did not find stands back
 		}
 		line.Children(func() {
 			ui.Box(rc).Size(graphW, rowH()).Draw(func(p *ui.Painter, r ui.Rect) {
+				if filtering {
+					return
+				}
 				lk := rowLook{dots: a.Settings.DotNodes(), lines: a.Settings.PlainLines(), hollow: cm == nil}
 				if cm != nil {
 					lk.merge, lk.seed = len(cm.Parents) > 1, cm.Hash

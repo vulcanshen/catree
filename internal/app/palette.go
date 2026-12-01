@@ -74,7 +74,7 @@ func (a *App) commandsIn(m locales.Messages) []Command {
 		add(m.CmdShowChanges(), "", func() {
 			a.closeDiff()
 			a.choose(0)
-			a.list.ScrollTo(0, ui.Start)
+			a.scrollTo(0, ui.Start)
 			a.showDetail()
 		})
 		if free {

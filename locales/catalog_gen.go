@@ -11783,3 +11783,37 @@ func SeveralKey() string { return In(i18n.Locale()).SeveralKey() }
 func (msgs Messages) SeveralKey() string {
 	return Catalog.Format(msgs.locale, "severalKey", nil)
 }
+
+// SearchFilter says "Only what is found"
+// in the language the app shows.
+//
+// Toggle beside the search field of the graph: when on, the commits the
+// search did not find are left out, instead of shown faint among those it
+// found.
+func SearchFilter() string { return In(i18n.Locale()).SearchFilter() }
+
+// SearchFilter says "Only what is found"
+// in the language of msgs.
+//
+// Toggle beside the search field of the graph: when on, the commits the
+// search did not find are left out, instead of shown faint among those it
+// found.
+func (msgs Messages) SearchFilter() string {
+	return Catalog.Format(msgs.locale, "searchFilter", nil)
+}
+
+// SearchFilterTooltip says "Leave out the commits the search did not find, instead of dimming them"
+// in the language the app shows.
+//
+// Tooltip of the toggle that makes the search of the graph leave out what
+// it did not find.
+func SearchFilterTooltip() string { return In(i18n.Locale()).SearchFilterTooltip() }
+
+// SearchFilterTooltip says "Leave out the commits the search did not find, instead of dimming them"
+// in the language of msgs.
+//
+// Tooltip of the toggle that makes the search of the graph leave out what
+// it did not find.
+func (msgs Messages) SearchFilterTooltip() string {
+	return Catalog.Format(msgs.locale, "searchFilterTooltip", nil)
+}

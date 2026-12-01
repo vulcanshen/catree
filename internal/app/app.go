@@ -173,8 +173,11 @@ type App struct {
 	trees []git.Worktree
 	subs  []git.Submodule
 	// clash is, by branch, the files pulling it would leave in conflict.
-	clash   map[string][]string
-	sideUI  ui.ListState
+	clash  map[string][]string
+	sideUI ui.ListState
+	// shownAt is the row chosen as the list has it, while the search
+	// leaves out of it what it did not find.
+	shownAt int
 	sideRow int
 	// sideFold is, by its key, whether a title or a folder of the sidebar
 	// is shut, where the user said; sideFind what is looked for there,
@@ -767,7 +770,7 @@ func (a *App) setStatus(status []git.StatusEntry) {
 // it: the list otherwise keeps the choice on the item it chose last.
 func (a *App) choose(row int) {
 	a.chosen = row
-	a.list.Choose(row)
+	a.list.Choose(a.listRow(row))
 }
 
 // reveal selects a commit and scrolls the graph to it, if it is loaded.
@@ -779,7 +782,7 @@ func (a *App) reveal(hash string) {
 	a.closeDiff()
 	a.peek = ""
 	a.choose(i + a.offset())
-	a.list.ScrollTo(a.chosen, ui.Center)
+	a.scrollTo(a.chosen, ui.Center)
 	a.showDetail()
 }
 

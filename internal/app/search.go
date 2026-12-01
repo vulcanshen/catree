@@ -34,7 +34,10 @@ type search struct {
 	// every change. insideOf are the words git was last asked for, and
 	// insideHas the commits it found, each with the files in which it
 	// changes them; insideBusy while it looks.
-	inside     bool
+	inside bool
+	// filter leaves out of the graph what the search did not find, where
+	// it otherwise stands back among what it found.
+	filter     bool
 	insideOf   string
 	insideHas  map[string][]string
 	insideBusy bool
@@ -95,6 +98,29 @@ func (a *App) searching() bool {
 	s := &a.search
 	words := strings.TrimSpace(s.query)
 	return words != "" && (!s.inside || s.insideOf == words)
+}
+
+// filtering reports whether the graph shows the commits found alone.
+func (a *App) filtering() bool { return a.search.filter && a.searching() }
+
+// listRow is the row of the list that a row of the graph is: itself, but
+// its place among the commits found while they show alone, and -1 for one
+// left out.
+func (a *App) listRow(row int) int {
+	if !a.filtering() {
+		return row
+	}
+	if k, on := slices.BinarySearch(a.found(), row-a.offset()); on {
+		return k
+	}
+	return -1
+}
+
+// scrollTo brings a row of the graph into view, when the list has it.
+func (a *App) scrollTo(row int, align ui.Align) {
+	if r := a.listRow(row); r >= 0 {
+		a.list.ScrollTo(r, align)
+	}
 }
 
 // findInside asks git for the commits that changed how often the words
@@ -241,6 +267,16 @@ func (a *App) searchField(c *ui.Context) {
 	// Where it looks: in what is said of the commits, or in what they
 	// change, which git is asked for with Enter.
 	// A box to tick: on or off is plain to see.
+	// Another: whether what it did not find is left out, or stands back.
+	only := s.filter
+	ui.Checkbox(c, &s.filter, locales.SearchFilter()).Tooltip(locales.SearchFilterTooltip()).Shrink(0)
+	if s.filter != only {
+		// The commit chosen stays in view, where the list has it.
+		a.later(func() {
+			a.list.Choose(a.listRow(a.chosen))
+			a.scrollTo(a.chosen, ui.Center)
+		})
+	}
 	was := s.inside
 	ui.Checkbox(c, &s.inside, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
 	if s.inside != was {

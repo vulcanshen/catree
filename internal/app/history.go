@@ -148,7 +148,7 @@ func (a *App) openRev(i int) {
 func (a *App) pick(hash string) {
 	if i, ok := a.rowOf[hash]; ok {
 		a.choose(i + a.offset())
-		a.list.ScrollTo(a.chosen, ui.Center)
+		a.scrollTo(a.chosen, ui.Center)
 		a.showDetail()
 	}
 }
