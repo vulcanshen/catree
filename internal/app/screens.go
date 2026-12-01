@@ -20,6 +20,11 @@ const (
 // the screen shows already.
 func (a *App) show(screen string) {
 	a.closeDiff()
+	// The right panel is of the screen that shows: what was looked at in
+	// the one left is not carried to the next, which starts with nothing
+	// chosen, and the graph shows again what is chosen in it.
+	a.viewing, a.peek = nil, ""
+	defer a.showDetail()
 	if a.screen == screen {
 		a.screen = ""
 		return

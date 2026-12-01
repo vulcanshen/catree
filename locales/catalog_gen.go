@@ -11355,3 +11355,131 @@ func AboutLicense() string { return In(i18n.Locale()).AboutLicense() }
 func (msgs Messages) AboutLicense() string {
 	return Catalog.Format(msgs.locale, "aboutLicense", nil)
 }
+
+// BetweenTitle says "Between two commits"
+// in the language the app shows.
+//
+// Title of the right panel when two commits are chosen in the graph: it
+// lists what differs between them.
+func BetweenTitle() string { return In(i18n.Locale()).BetweenTitle() }
+
+// BetweenTitle says "Between two commits"
+// in the language of msgs.
+//
+// Title of the right panel when two commits are chosen in the graph: it
+// lists what differs between them.
+func (msgs Messages) BetweenTitle() string {
+	return Catalog.Format(msgs.locale, "betweenTitle", nil)
+}
+
+// BetweenOther says "Compared"
+// in the language the app shows.
+//
+// In the right panel when two commits are chosen: the label of the one
+// chosen second, which is compared with the base (compareBase).
+func BetweenOther() string { return In(i18n.Locale()).BetweenOther() }
+
+// BetweenOther says "Compared"
+// in the language of msgs.
+//
+// In the right panel when two commits are chosen: the label of the one
+// chosen second, which is compared with the base (compareBase).
+func (msgs Messages) BetweenOther() string {
+	return Catalog.Format(msgs.locale, "betweenOther", nil)
+}
+
+// BetweenSame says "Nothing differs between these two commits."
+// in the language the app shows.
+//
+// In the right panel when two commits are chosen and they hold the same
+// files.
+func BetweenSame() string { return In(i18n.Locale()).BetweenSame() }
+
+// BetweenSame says "Nothing differs between these two commits."
+// in the language of msgs.
+//
+// In the right panel when two commits are chosen and they hold the same
+// files.
+func (msgs Messages) BetweenSame() string {
+	return Catalog.Format(msgs.locale, "betweenSame", nil)
+}
+
+// SeveralChosen says "{count, plural, one {# commit selected} other {# commits selected}}"
+// in the language the app shows.
+//
+// Title of the right panel when three commits or more are chosen in the
+// graph.
+func SeveralChosen(count int) string { return In(i18n.Locale()).SeveralChosen(count) }
+
+// SeveralChosen says "{count, plural, one {# commit selected} other {# commits selected}}"
+// in the language of msgs.
+//
+// Title of the right panel when three commits or more are chosen in the
+// graph.
+func (msgs Messages) SeveralChosen(count int) string {
+	return Catalog.Format(msgs.locale, "severalChosen", map[string]any{"count": count})
+}
+
+// SeveralHint says "This panel compares two commits. To compare more, add them to the comparison and see them side by side."
+// in the language the app shows.
+//
+// Under severalChosen. The comparison is the Compare screen of the toolbar
+// (compareButton).
+func SeveralHint() string { return In(i18n.Locale()).SeveralHint() }
+
+// SeveralHint says "This panel compares two commits. To compare more, add them to the comparison and see them side by side."
+// in the language of msgs.
+//
+// Under severalChosen. The comparison is the Compare screen of the toolbar
+// (compareButton).
+func (msgs Messages) SeveralHint() string {
+	return Catalog.Format(msgs.locale, "severalHint", nil)
+}
+
+// SeveralCompare says "{count, plural, one {Compare this #} other {Compare these #}}"
+// in the language the app shows.
+//
+// Button under severalHint: adds the commits chosen to the comparison and
+// shows the Compare screen.
+func SeveralCompare(count int) string { return In(i18n.Locale()).SeveralCompare(count) }
+
+// SeveralCompare says "{count, plural, one {Compare this #} other {Compare these #}}"
+// in the language of msgs.
+//
+// Button under severalHint: adds the commits chosen to the comparison and
+// shows the Compare screen.
+func (msgs Messages) SeveralCompare(count int) string {
+	return Catalog.Format(msgs.locale, "severalCompare", map[string]any{"count": count})
+}
+
+// RightPull says "Select a {kind} to see it here"
+// in the language the app shows.
+//
+// In the right panel on the screen that lists the pull or merge requests,
+// when none of them is selected yet. {kind} is PR or MR.
+func RightPull(kind string) string { return In(i18n.Locale()).RightPull(kind) }
+
+// RightPull says "Select a {kind} to see it here"
+// in the language of msgs.
+//
+// In the right panel on the screen that lists the pull or merge requests,
+// when none of them is selected yet. {kind} is PR or MR.
+func (msgs Messages) RightPull(kind string) string {
+	return Catalog.Format(msgs.locale, "rightPull", map[string]any{"kind": kind})
+}
+
+// RightReflog says "Select an entry to see the commit it points to"
+// in the language the app shows.
+//
+// In the right panel on the Reflog screen, when no entry of the reflog is
+// selected yet.
+func RightReflog() string { return In(i18n.Locale()).RightReflog() }
+
+// RightReflog says "Select an entry to see the commit it points to"
+// in the language of msgs.
+//
+// In the right panel on the Reflog screen, when no entry of the reflog is
+// selected yet.
+func (msgs Messages) RightReflog() string {
+	return Catalog.Format(msgs.locale, "rightReflog", nil)
+}

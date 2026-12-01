@@ -3313,5 +3313,49 @@
   "aboutLicense": "Free software, under the GNU General Public License, version 3.",
   "@aboutLicense": {
     "description": "Last line of the About tab."
+  },
+  "betweenTitle": "Between two commits",
+  "@betweenTitle": {
+    "description": "Title of the right panel when two commits are chosen in the graph: it lists what differs between them."
+  },
+  "betweenOther": "Compared",
+  "@betweenOther": {
+    "description": "In the right panel when two commits are chosen: the label of the one chosen second, which is compared with the base (compareBase)."
+  },
+  "betweenSame": "Nothing differs between these two commits.",
+  "@betweenSame": {
+    "description": "In the right panel when two commits are chosen and they hold the same files."
+  },
+  "severalChosen": "{count, plural, one {# commit selected} other {# commits selected}}",
+  "@severalChosen": {
+    "description": "Title of the right panel when three commits or more are chosen in the graph.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "severalHint": "This panel compares two commits. To compare more, add them to the comparison and see them side by side.",
+  "@severalHint": {
+    "description": "Under severalChosen. The comparison is the Compare screen of the toolbar (compareButton)."
+  },
+  "severalCompare": "{count, plural, one {Compare this #} other {Compare these #}}",
+  "@severalCompare": {
+    "description": "Button under severalHint: adds the commits chosen to the comparison and shows the Compare screen.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "rightPull": "Select a {kind} to see it here",
+  "@rightPull": {
+    "description": "In the right panel on the screen that lists the pull or merge requests, when none of them is selected yet. {kind} is PR or MR."
+  },
+  "rightReflog": "Select an entry to see the commit it points to",
+  "@rightReflog": {
+    "description": "In the right panel on the Reflog screen, when no entry of the reflog is selected yet."
   }
 }
