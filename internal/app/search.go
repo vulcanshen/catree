@@ -272,6 +272,7 @@ func (a *App) searchField(c *ui.Context) {
 	}
 	if ui.Segmented(c, &mode, locales.SearchModeFind(), locales.SearchModeFilter()).Label(locales.SearchMode()).Tooltip(locales.SearchFilterTooltip()).Shrink(0).Changed() {
 		s.filter = mode == 1
+		s.focus = true // the field keeps the keys: Escape is its own
 		// The commit chosen stays in view, where the list has it.
 		a.later(func() {
 			a.list.Choose(a.listRow(a.chosen))
@@ -285,6 +286,10 @@ func (a *App) searchField(c *ui.Context) {
 	ui.Toggle(c, &s.inside, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
 	if s.inside != was {
 		s.focus = true
+		// Turned on with words typed, it looks for them: the user asked.
+		if s.inside && strings.TrimSpace(s.query) != "" && s.insideOf != strings.TrimSpace(s.query) {
+			a.later(a.findInside)
+		}
 	}
 	hint, label := locales.SearchPlaceholder(), locales.SearchLabel()
 	if s.inside {

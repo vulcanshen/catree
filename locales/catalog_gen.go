@@ -7340,20 +7340,22 @@ func (msgs Messages) NewRepository() string {
 	return Catalog.Format(msgs.locale, "newRepository", nil)
 }
 
-// SearchInside says "Search in changes"
+// SearchInside says "In changes"
 // in the language the app shows.
 //
-// Toggle beside the search field of the graph: when on, the search looks in
-// what the commits change instead of their message, author, branch, tag or
-// hash.
+// Button that stays down, beside the two choices Search and Filter of the
+// graph's search field: when on, either looks in what the commits change
+// instead of their message, author, branch, tag or hash. Read after them:
+// Search in changes, Filter in changes.
 func SearchInside() string { return In(i18n.Locale()).SearchInside() }
 
-// SearchInside says "Search in changes"
+// SearchInside says "In changes"
 // in the language of msgs.
 //
-// Toggle beside the search field of the graph: when on, the search looks in
-// what the commits change instead of their message, author, branch, tag or
-// hash.
+// Button that stays down, beside the two choices Search and Filter of the
+// graph's search field: when on, either looks in what the commits change
+// instead of their message, author, branch, tag or hash. Read after them:
+// Search in changes, Filter in changes.
 func (msgs Messages) SearchInside() string {
 	return Catalog.Format(msgs.locale, "searchInside", nil)
 }
@@ -11846,4 +11848,22 @@ func SearchMode() string { return In(i18n.Locale()).SearchMode() }
 // Search and Filter.
 func (msgs Messages) SearchMode() string {
 	return Catalog.Format(msgs.locale, "searchMode", nil)
+}
+
+// SearchInsideEnter says "Press Enter to look in the changes"
+// in the language the app shows.
+//
+// Shown in place of the graph while the search is set to leave out the
+// commits not found and to look in what the commits change, before the user
+// asked for it with Enter.
+func SearchInsideEnter() string { return In(i18n.Locale()).SearchInsideEnter() }
+
+// SearchInsideEnter says "Press Enter to look in the changes"
+// in the language of msgs.
+//
+// Shown in place of the graph while the search is set to leave out the
+// commits not found and to look in what the commits change, before the user
+// asked for it with Enter.
+func (msgs Messages) SearchInsideEnter() string {
+	return Catalog.Format(msgs.locale, "searchInsideEnter", nil)
 }

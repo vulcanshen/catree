@@ -59,6 +59,24 @@ func TestTheSearchLeavesOutWhatItDidNotFind(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	wantTexts(t, tt, locales.FindNone())
+	// In what the commits change, it waits to be asked, and then shows
+	// the commits found there alone.
+	a.search.query = "package parser"
+	click(t, tt, locales.SearchInside())
+	tt.Frame()
+	tt.Frame()
+	tt.Frame()
+	if !a.search.inside || !a.filtering() || len(a.found()) != 1 || tt.HasText("Start") {
+		t.Fatalf("in changes: inside %v, filtering %v, found %v", a.search.inside, a.filtering(), a.found())
+	}
+	wantTexts(t, tt, "Add the parser")
+	a.search.query = "func"
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, locales.SearchInsideEnter())
+	click(t, tt, locales.SearchInside())
+	tt.Frame()
+	want = *a.commitAt(a.chosen) // where the search in the changes went
 	// Back to the search that leaves nothing out, the graph is whole, with the commit chosen still.
 	a.search.query = "the"
 	tt.Frame()
@@ -71,5 +89,15 @@ func TestTheSearchLeavesOutWhatItDidNotFind(t *testing.T) {
 	wantTexts(t, tt, "Start", "Add the parser")
 	if cm := a.commitAt(a.chosen); cm == nil || cm.Hash != want.Hash {
 		t.Errorf("chosen after: %+v", cm)
+	}
+	// Escape leaves the search, from wherever the keys are.
+	click(t, tt, locales.SearchModeFilter())
+	tt.Frame()
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.search.query != "" || a.searching() {
+		t.Errorf("after Escape, it looks for %q still", a.search.query)
 	}
 }

@@ -531,6 +531,16 @@ func (a *App) graphView(c *ui.Context) {
 	// While the search leaves out what it did not find, the rows of the
 	// list are the commits found, each still the row of the graph it is:
 	// their lines, which join commits that do not show, are not drawn.
+	// Asked to look in what the commits change, and not yet told to: it
+	// has found nothing to show alone, and says what it waits for.
+	if s := &a.search; s.filter && s.inside && strings.TrimSpace(s.query) != "" && !a.searching() {
+		if s.insideBusy {
+			waiting(c, locales.SearchInsideBusy())
+		} else {
+			message(c, locales.SearchInsideEnter(), t.TextMuted)
+		}
+		return
+	}
 	filtering := a.filtering()
 	var hits []int
 	if filtering {

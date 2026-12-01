@@ -1425,6 +1425,9 @@ func (a *App) body(c *ui.Context) {
 		a.show(a.screen) // the graph again
 	} else if len(a.severalChosen()) > 1 && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
 		a.chooseFirst()
+	} else if a.search.query != "" && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
+		// The search is left from anywhere, as from its field.
+		a.search.query = ""
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.toolbar(c)
