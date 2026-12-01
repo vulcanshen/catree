@@ -73,8 +73,20 @@ git: ## 下載 app 自帶的 git（dugite-native）到 resources/<平台>/git：
 	sh scripts/git.sh $(PLATFORM)
 
 .PHONY: build
-build: ## 打包成 app（輸出到 build/）
-	go tool mygo build
+build: ## 打包成 app（輸出到 build/），不簽章也不公證：只能在這台電腦開
+	go tool mygo build -skip-notarize
+
+# RELEASE_SIGN is the identity that signs what is published, on macOS: the
+# SHA-1 of a Developer ID Application certificate, in .local/dev.mk. The
+# notary is asked with the profile mygo.json names, which is made once:
+#   xcrun notarytool store-credentials catree-notary --apple-id <Apple ID> --team-id <team>
+RELEASE_SIGN ?=
+
+.PHONY: release
+release: ## 打包要發布的 macOS app：Developer ID 簽章、送 Apple 公證（要在 .local/dev.mk 設 RELEASE_SIGN）
+	@test -n "$(RELEASE_SIGN)" || { echo "要在 .local/dev.mk 設 RELEASE_SIGN=<Developer ID Application 憑證的 SHA-1>" >&2; exit 1; }
+	@test -n "$(GIT_DIR)" || { echo "沒有自帶的 git：先跑 make git" >&2; exit 1; }
+	go tool mygo build -platform darwin/arm64 -sign "$(RELEASE_SIGN)"
 
 .PHONY: test
 test: ## 跑 app 的測試（有下載自帶的 git 就用它跑）

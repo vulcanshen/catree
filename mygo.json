@@ -8,7 +8,10 @@
     "source": "en"
   },
   "macos": {
-    "minimumSystemVersion": "13.0"
+    "minimumSystemVersion": "13.0",
+    "notarize": {
+      "keychainProfile": "catree-notary"
+    }
   },
   "resources": [
     "LICENSE",

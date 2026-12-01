@@ -52,7 +52,7 @@ jobs:
       # Not signed, not notarized: a package to try by hand, not to release.
       - name: Package
         if: always()
-        run: go tool mygo build -platform ${{ matrix.platform }}
+        run: go tool mygo build -skip-notarize -platform ${{ matrix.platform }}
 
       - uses: actions/upload-artifact@v6
         if: always()
