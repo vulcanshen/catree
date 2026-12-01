@@ -13,6 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 1280, 640
 # Catppuccin Mocha, as the icon.
 BASE, CRUST, TEXT, SUBTEXT, MAUVE = (30, 30, 46), (17, 17, 27), (205, 214, 244), (166, 173, 200), (203, 166, 247)
+SAPPHIRE = (116, 199, 236)  # the color of what AI does, in the app
 FONT = "/System/Library/Fonts/HelveticaNeue.ttc"
 
 
@@ -54,12 +55,16 @@ def main():
     d.text((80, 268), "Catree", font=font(92, bold=True), fill=TEXT)
     d.text((82, 380), "A git GUI with paw prints", font=font(32), fill=SUBTEXT)
     d.text((82, 422), "in its graph.", font=font(32), fill=SUBTEXT)
-    # What AI does, its name on a label of the accent so that it is seen.
+    # What AI does, its name on a label of the color AI has in the app.
     ai = font(30, bold=True)
     x, y, pad = 82, 494, 14
     w = d.textlength("AI", font=ai)
-    d.rounded_rectangle((x, y - 6, x + w + 2 * pad, y + 40), 10, fill=MAUVE)
-    d.text((x + pad, y), "AI", font=ai, fill=CRUST)
+    # The label is as far above the letters as below them, by their ink and
+    # not by the line of the font, which leaves room under them for letters
+    # with tails; they stand on the line of the words after them.
+    left, top, right, bottom = d.textbbox((0, 0), "AI", font=ai)
+    d.rounded_rectangle((x, y + top - 12, x + w + 2 * pad, y + bottom + 12), 10, fill=SAPPHIRE)
+    d.text((x + pad + w / 2 - (left + right) / 2, y), "AI", font=ai, fill=CRUST)
     d.text((x + w + 2 * pad + 14, y), "suggests. You decide.", font=ai, fill=TEXT)
     d.text((82, 568), "Open source  ·  macOS  ·  Windows  ·  Linux", font=font(21), fill=MAUVE)
 
