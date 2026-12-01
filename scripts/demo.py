@@ -2,7 +2,10 @@
 """Makes the repository the pictures of the README are taken of: a small
 project of invented people, with branches merged and open, tags and a remote.
 
-    python3 scripts/demo.py <directory>
+    python3 scripts/demo.py <directory> [--changes]
+
+With --changes it is left with work not committed: a flag, two harbors and a
+note, for the picture of what AI does with them.
 
 The directory must not exist. The same history comes of it each time.
 """
@@ -105,7 +108,8 @@ func Range(a, b Tide) float64 {
 
 
 def main():
-    if len(sys.argv) != 2 or os.path.exists(sys.argv[1]):
+    changes = sys.argv[2:] == ["--changes"]
+    if len(sys.argv) < 2 or (sys.argv[2:] and not changes) or os.path.exists(sys.argv[1]):
         sys.exit(__doc__)
     repo = os.path.abspath(sys.argv[1])
     remote = repo + ".remote"
@@ -180,6 +184,17 @@ def main():
     git(repo, "push", "-q", "origin", "main~1:refs/heads/main", "moon", "--tags")
     git(repo, "fetch", "-q", "origin")
     git(repo, "branch", "-q", "--set-upstream-to=origin/main", "main")
+    if changes:
+        with open(os.path.join(repo, "main.go")) as f:
+            text = f.read()
+        write(repo, "main.go", text.replace(
+            '\tfmt.Println("range: not known yet")\n',
+            '\tif len(os.Args) > 2 && os.Args[2] == "--moon" {\n\t\tfmt.Println("moon: waxing")\n\t}\n\tfmt.Println("range: not known yet")\n'))
+        with open(os.path.join(repo, "harbor/harbors.csv"), "a") as f:
+            f.write("Kaohsiung,22.61,120.28\nSaint-Malo,48.64,-2.02\n")
+        with open(os.path.join(repo, "README.md"), "a") as f:
+            f.write("\n## The moon\n\n`tide <harbor> --moon` says the phase of the moon too.\n")
+        write(repo, "todo.txt", "ask Lucas about the datum of Brest\n")
     print(repo)
 
 

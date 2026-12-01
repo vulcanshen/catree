@@ -4,7 +4,7 @@
 
 <p align="center">線圖上有貓腳印的 git 圖形介面。<br>開源，支援 macOS、Windows 和 Linux。</p>
 
-<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>下載 beta 版</b></a> · <a href="README.md">English</a></p>
+<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>下載 beta 版</b></a> · <a href="#ai-只提建議決定權在你">AI</a> · <a href="README.md">English</a></p>
 
 <p align="center"><img src="docs/images/graph-dark.png" alt="Catree 的線圖，commit 畫成貓腳印，其中一個 commit 被選取" width="820"></p>
 
@@ -20,7 +20,7 @@ Catree 目前是 **beta 版**：在 macOS 上每天都在用，功能正常；Wi
 | 系統 | 檔案 | 說明 |
 | --- | --- | --- |
 | macOS 13 以上，Apple Silicon | `.dmg` | 已簽章並通過 Apple 公證。不支援 Intel 的 Mac。 |
-| Windows，x64 或 ARM64 | `setup.exe` | 沒有簽章，第一次執行時 Windows 會跳出警告：按「其他資訊」，再按「仍要執行」。 |
+| Windows，x64 | `setup.exe` | 沒有簽章，第一次執行時 Windows 會跳出警告：按「其他資訊」，再按「仍要執行」。 |
 | Linux，x64 或 ARM64 | `.deb`、`.rpm` 或 `.tar.gz` | `.tar.gz` 用裡面的 `install.sh` 安裝，只裝給你自己這個使用者。 |
 
 ## 功能
@@ -42,7 +42,9 @@ Catree 目前是 **beta 版**：在 macOS 上每天都在用，功能正常；Wi
 
 <p align="center"><img src="docs/images/diff-light.png" alt="一個 commit 的修改，左右並排，淺色主題" width="820"></p>
 
-### AI（想用再開）
+## AI 只提建議，決定權在你
+
+<p align="center"><img src="docs/images/ai-split-dark.png" alt="AI 把還沒 commit 的修改拆成兩個 commit 的對話框，每個都有可以修改的訊息，另有一個檔案沒被放進任何一個" width="820"></p>
 
 預設是關的。到偏好設定選一家服務、貼上你自己的 API key 才會啟用。只要是相容 OpenAI
 格式的服務都能用，包含跑在你自己電腦上的模型。

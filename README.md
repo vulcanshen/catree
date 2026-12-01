@@ -4,7 +4,7 @@
 
 <p align="center">A git GUI with paw prints in its graph.<br>Open source, for macOS, Windows and Linux.</p>
 
-<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>Download the beta</b></a> · <a href="README.zh-Hant.md">繁體中文</a></p>
+<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>Download the beta</b></a> · <a href="#ai-that-suggests-and-leaves-the-deciding-to-you">AI</a> · <a href="README.zh-Hant.md">繁體中文</a></p>
 
 <p align="center"><img src="docs/images/graph-dark.png" alt="The commit graph of Catree, drawn with paw prints, with one commit selected" width="820"></p>
 
@@ -23,7 +23,7 @@ much less use on Windows and Linux. Get it from the
 | System | File | Notes |
 | --- | --- | --- |
 | macOS 13 or newer, Apple Silicon | `.dmg` | Signed and notarized. Intel Macs are not supported. |
-| Windows, x64 or ARM64 | `setup.exe` | Not signed: Windows shows a warning the first time. Choose **More info**, then **Run anyway**. |
+| Windows, x64 | `setup.exe` | Not signed: Windows shows a warning the first time. Choose **More info**, then **Run anyway**. |
 | Linux, x64 or ARM64 | `.deb`, `.rpm` or `.tar.gz` | The `.tar.gz` installs for your user alone, with the `install.sh` inside. |
 
 ## What it does
@@ -50,7 +50,9 @@ much less use on Windows and Linux. Get it from the
 
 <p align="center"><img src="docs/images/diff-light.png" alt="A change of a commit, side by side, in a light theme" width="820"></p>
 
-### AI, if you want it
+## AI that suggests, and leaves the deciding to you
+
+<p align="center"><img src="docs/images/ai-split-dark.png" alt="A dialog where AI proposes two commits for the changes not yet committed, each with a message that can be edited, and one file left out of both" width="820"></p>
 
 Off until you choose a provider in Preferences and paste your own API key.
 Any provider that speaks the OpenAI-compatible API works, a model running

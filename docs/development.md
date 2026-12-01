@@ -47,3 +47,13 @@ CATREE_SNAPSHOT=$PWD/docs/images/diff-light.png CATREE_SNAPSHOT_REPO=/tmp/tide \
   CATREE_SNAPSHOT_SELECT="All|Print the range beside the next tide|main.go" \
   go test -count=1 -run TestSnapshotRepo ./internal/app
 ```
+
+The picture of AI is of the same repository with work not committed, and
+of an answer written for it: no model is asked.
+
+```sh
+python3 scripts/demo.py /tmp/tide-changes --changes
+CATREE_SNAPSHOT=$PWD/docs/images/ai-split-dark.png CATREE_SNAPSHOT_REPO=/tmp/tide-changes \
+  CATREE_SNAPSHOT_THEME=Mocha \
+  go test -count=1 -run TestSnapshotAISplit ./internal/app
+```
