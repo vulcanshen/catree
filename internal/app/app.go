@@ -174,6 +174,11 @@ type App struct {
 
 	detail    *git.Detail
 	detailFor string // the commit the right panel shows, or is reading
+	// between is what differs between the two commits chosen, when two
+	// are: the right panel shows it in place of a commit.
+	between      *between
+	betweenFiles ui.ListState
+	betweenRow   int
 	// peek is a commit the right panel shows that is not the one chosen
 	// in the graph: one of the reflog, which the graph may not have.
 	peek string
@@ -1480,7 +1485,12 @@ func (a *App) panels(c *ui.Context) ui.Element {
 						a.pullView(c)
 					} else if a.peek == "" && a.onWIP() {
 						a.stagingView(c)
+					} else if many := a.severalChosen(); len(many) == 2 {
+						a.betweenView(c, many)
+					} else if len(many) > 2 {
+						a.severalView(c, many)
 					} else {
+						a.betweenDrop()
 						a.detailView(c)
 					}
 				},

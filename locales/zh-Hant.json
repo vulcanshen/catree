@@ -751,5 +751,11 @@
   "aboutDiscuss": "提問與想法",
   "aboutFree": "Catree 免費、沒有廣告。如果它幫你省了時間：",
   "aboutSupport": "到 Ko-fi 請我喝杯咖啡",
-  "aboutLicense": "自由軟體，以 GNU General Public License 第 3 版釋出。"
+  "aboutLicense": "自由軟體，以 GNU General Public License 第 3 版釋出。",
+  "betweenTitle": "兩個 commit 之間的差異",
+  "betweenOther": "比較對象",
+  "betweenSame": "這兩個 commit 的內容完全一樣。",
+  "severalChosen": "已選取 {count} 個 commit",
+  "severalHint": "這個面板一次只比較兩個 commit。要比較更多個，請把它們加入比較，在比較畫面並排檢視。",
+  "severalCompare": "比較這 {count} 個"
 }
