@@ -81,6 +81,7 @@ next:
 func (r *Repo) command(args ...string) *exec.Cmd {
 	cmd := exec.Command(r.Bin, append([]string{"-C", r.Dir, "--no-optional-locks", "-c", "core.quotepath=false"}, args...)...)
 	cmd.Env = bundled.Environ()
+	bundled.Quiet(cmd)
 	return cmd
 }
 
