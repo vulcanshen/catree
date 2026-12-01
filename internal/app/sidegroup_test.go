@@ -32,7 +32,8 @@ func sideNames(a *App) []string {
 // Branches named with slashes are in folders, by what comes before each
 // slash, and a folder shuts with a click, as a title does with all under
 // it: what is shut is kept with the repository. Cmd+F in the sidebar
-// looks for a name, and shows the refs that have it whatever is shut.
+// looks for a name, as the other searches do: no row goes, what holds
+// one found opens, and the search goes to it.
 func TestTheSidebarKeepsRefsInFolders(t *testing.T) {
 	s := gittest.Sample(t)
 	for _, name := range []string{"topic/login", "topic/cart/total", "fix/typo"} {
@@ -71,8 +72,7 @@ func TestTheSidebarKeepsRefsInFolders(t *testing.T) {
 		t.Fatalf("with the branches shut: %q", got)
 	}
 
-	// Looked for, a name shows whatever is shut, with the folders it is
-	// in, and the sections that have none of it do not.
+	// Looked for, a name shows whatever is shut, and the rest stays.
 	click(t, tt, "v1") // the user is in the sidebar
 	tt.Key(ui.Cmd, ui.KeyF)
 	tt.Frame()
@@ -82,15 +82,23 @@ func TestTheSidebarKeepsRefsInFolders(t *testing.T) {
 	tt.Type("TOT")
 	tt.Frame()
 	tt.Frame()
-	if got := sideNames(a); !slices.Equal(got, []string{locales.SidebarBranches() + " 1", "[topic 1]", " [cart 1]", "  total"}) {
+	if got := sideNames(a); !slices.Equal(got, want) {
 		t.Fatalf("looking for a name: %q", got)
+	}
+	if len(a.sideHits) != 1 || a.side[a.sideRow].leaf != "total" || !a.side[a.sideRow].hit {
+		t.Fatalf("found %v, at %+v", a.sideHits, a.side[a.sideRow])
+	}
+	for _, r := range a.side {
+		if wants := r.leaf == "total" || r.dir == "topic" || r.dir == "cart" || r.fold == "s:0"; r.fold+r.leaf != "" && r.hit != wants {
+			t.Errorf("%q %q found: %v", r.fold, r.leaf, r.hit)
+		}
 	}
 	// Escape takes away what was typed, as in any field that looks for
 	// something, and the rows are as they were; again, and the field goes.
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if !a.sideFinding || a.sideFind != "" || len(sideNames(a)) != 3 {
-		t.Fatalf("after one Escape: finding %v, %q, %q", a.sideFinding, a.sideFind, sideNames(a))
+	if !a.sideFinding || a.sideFinder.query != "" || len(sideNames(a)) != 3 {
+		t.Fatalf("after one Escape: finding %v, %q, %q", a.sideFinding, a.sideFinder.query, sideNames(a))
 	}
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()

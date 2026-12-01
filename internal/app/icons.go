@@ -71,6 +71,10 @@ var (
 	iconIdentity = icon(`<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/>` +
 		`<path d="M6 16a3 3 0 0 1 6 0"/><path d="M15 10h3"/><path d="M15 14h3"/>`)
 	// A window with a prompt.
+	// An arrow head, to the right over what is shut and down over what
+	// shows.
+	iconRight = icon(`<path d="m9 18 6-6-6-6"/>`)
+	iconDown  = icon(`<path d="m6 9 6 6 6-6"/>`)
 	// A glass to look through: what looks for a name.
 	iconFind = icon(`<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>`)
 	// A ring with an i in it: what the app is.

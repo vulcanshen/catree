@@ -179,13 +179,13 @@ type App struct {
 	// sideFold is, by its key, whether a title or a folder of the sidebar
 	// is shut, where the user said; sideFind what is looked for there,
 	// while sideFinding, and sideFocus whether the user is in it.
-	sideFold      map[string]bool
-	sideFind      string
-	sideFound     string
-	sideFinding   bool
-	sideFindFocus bool
-	sideFindHeld  bool // the field had the focus when last drawn
-	sideFocus     bool
+	sideFold     map[string]bool
+	sideFinder   finder
+	sideFound    string // what the rows were last laid for
+	sideHits     []int  // the rows of the refs found, in their order
+	sideFinding  bool
+	sideFindHeld bool // the field had the focus when last drawn
+	sideFocus    bool
 
 	detail    *git.Detail
 	detailFor string // the commit the right panel shows, or is reading

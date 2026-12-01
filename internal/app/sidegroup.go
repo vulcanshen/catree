@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -17,11 +18,12 @@ const sideMany = 30
 // layoutSide lays the rows of the sidebar: a title for each kind of ref,
 // which a click shuts with all under it, then its refs, those named with
 // slashes in folders by what comes before each, as feature/login in
-// feature, each of which shuts too. While names are looked for, only the
-// refs that have what is typed show, whatever is shut.
+// feature, each of which shuts too. While a name is looked for, what holds
+// a ref that has it shows whatever is shut, and sideHits are the rows of
+// those refs.
 func (a *App) layoutSide() {
-	a.side = a.side[:0]
-	find := strings.ToLower(strings.TrimSpace(a.sideFind))
+	a.side, a.sideHits = a.side[:0], a.sideHits[:0]
+	find := strings.ToLower(strings.TrimSpace(a.sideFinder.query))
 	for i := 0; i < len(a.refs); {
 		j := i
 		for j < len(a.refs) && a.refs[j].Kind == a.refs[i].Kind {
@@ -32,9 +34,6 @@ func (a *App) layoutSide() {
 	}
 	// Where else the repository is checked out, when it is anywhere but
 	// here, and the repositories it keeps in directories of its own.
-	if find != "" {
-		return
-	}
 	if len(a.trees) > 1 {
 		a.side = append(a.side, sideRow{place: placeTrees})
 		for i := range a.trees {
@@ -98,16 +97,18 @@ func (a *App) sideSection(refs []git.Ref, find string) {
 		return keys, names, remote, leaf
 	}
 	var shown []*git.Ref
-	count, holdsHead := map[string]int{}, map[string]bool{}
+	count, holdsHead, hits, any := map[string]int{}, map[string]bool{}, map[string]bool{}, false
+	hit := func(ref *git.Ref) bool { return find != "" && has(find, ref.Name, ref.Note) }
 	for i := range refs {
 		ref := &refs[i]
-		if find != "" && !strings.Contains(strings.ToLower(ref.Name+" "+ref.Note), find) {
-			continue
-		}
 		shown = append(shown, ref)
 		keys, _, _, _ := chain(ref)
+		any = any || hit(ref)
 		for _, key := range keys {
 			count[key]++
+			if hit(ref) {
+				hits[key] = true
+			}
 			if ref.Head {
 				holdsHead[key] = true
 			}
@@ -116,17 +117,18 @@ func (a *App) sideSection(refs []git.Ref, find string) {
 	if len(shown) == 0 {
 		return
 	}
+	section := "s:" + strconv.Itoa(int(kind))
+	hits[section] = any
 	shut := func(key string, otherwise bool) bool {
-		if find != "" {
-			return false
+		if hits[key] {
+			return false // what is looked for is in it
 		}
 		if v, ok := a.sideFold[key]; ok {
 			return v
 		}
 		return otherwise
 	}
-	section := "s:" + strconv.Itoa(int(kind))
-	a.side = append(a.side, sideRow{kind: kind, fold: section, count: len(shown), shut: shut(section, false)})
+	a.side = append(a.side, sideRow{kind: kind, fold: section, count: len(shown), shut: shut(section, false), hit: any})
 	if shut(section, false) {
 		return
 	}
@@ -148,7 +150,7 @@ func (a *App) sideSection(refs []git.Ref, find string) {
 			// Shut when there are many, but for the one the branch
 			// checked out is in.
 			isShut := shut(key, many && !holdsHead[key])
-			row := sideRow{kind: kind, remote: remote, dir: names[d], fold: key, depth: d, count: count[key], shut: isShut}
+			row := sideRow{kind: kind, remote: remote, dir: names[d], fold: key, depth: d, count: count[key], shut: isShut, hit: hits[key]}
 			if kind == git.Remote && d == 0 {
 				row.dir, row.host = "", a.hostOf(remote)
 			}
@@ -162,7 +164,10 @@ func (a *App) sideSection(refs []git.Ref, find string) {
 		if hidden >= 0 {
 			continue
 		}
-		a.side = append(a.side, sideRow{ref: ref, remote: remote, depth: len(keys), leaf: leaf})
+		if hit(ref) {
+			a.sideHits = append(a.sideHits, len(a.side))
+		}
+		a.side = append(a.side, sideRow{ref: ref, remote: remote, depth: len(keys), leaf: leaf, hit: hit(ref)})
 	}
 }
 
@@ -180,47 +185,107 @@ func (a *App) sideSet(key string, shut bool) {
 
 // sideFindOpen shows the field that looks for a name in the sidebar, and
 // sideFindClose takes it away with what was typed.
-func (a *App) sideFindOpen() { a.sideFinding, a.sideFindFocus, a.sideFocus = true, true, true }
+func (a *App) sideFindOpen() { a.sideFinding, a.sideFinder.focus, a.sideFocus = true, true, true }
 
 func (a *App) sideFindClose() {
-	a.sideFinding, a.sideFindHeld, a.sideFind, a.sideFound = false, false, "", ""
+	a.sideFinding, a.sideFindHeld, a.sideFinder.query, a.sideFound = false, false, "", ""
 	a.layoutSide()
 }
 
-// sideFindField is that field, over the rows, while names are looked for.
+// sideFindStep goes to the ref found next after the row chosen, or before
+// it, around the ends: the chosen one itself if it is found and stay is set.
+func (a *App) sideFindStep(forward, stay bool) {
+	hits := a.sideHits
+	if len(hits) == 0 {
+		return
+	}
+	k, on := slices.BinarySearch(hits, a.sideRow)
+	switch {
+	case on && stay:
+	case forward && on:
+		k++
+	case !forward:
+		k--
+	}
+	row := hits[(k+len(hits))%len(hits)]
+	a.sideRow = row
+	a.sideUI.Choose(row)
+	a.sideUI.ScrollTo(row, ui.Center)
+	a.sideFinder.pop = true
+}
+
+// sideFindField is that field, over the rows, while a name is looked for:
+// as the other searches, it marks what it finds and goes from one to the
+// next, and leaves the rows where they are.
 func (a *App) sideFindField(c *ui.Context) {
 	if !a.sideFinding {
 		return
 	}
-	row := ui.Row(c.Key("side-find")).Padding(8, 8, 2, 8).FillWidth().Background(a.look.sidebar)
-	row.Children(func() {
-		field := ui.SearchField(c.Key("field"), &a.sideFind).Placeholder(locales.SidebarFind()).Label(locales.SidebarFind()).Grow(1).Shrink(1).MinWidth(fs(60))
-		if a.sideFindFocus {
-			a.sideFindFocus = false
+	t := c.Theme()
+	f := &a.sideFinder
+	if f.query != a.sideFound {
+		a.sideFound = f.query
+		a.layoutSide()
+		a.sideFindStep(true, true)
+	}
+	box := ui.Column(c.Key("side-find")).Padding(8, 8, 2, 8).Gap(4).FillWidth().Background(a.look.sidebar)
+	box.Children(func() {
+		field := ui.SearchField(c.Key("field"), &f.query).Placeholder(locales.SidebarFind()).Label(locales.SidebarFind()).FillWidth()
+		if f.focus {
+			f.focus = false
 			field.Focus()
 		}
+		if field.Submitted() {
+			// Shift+Enter submits as Enter does: Shift, held, goes back.
+			forward := c.Modifiers()&ui.Shift == 0
+			a.later(func() { a.sideFindStep(forward, false) })
+		}
+		if f.words() == "" {
+			return
+		}
+		hits := a.sideHits
+		count := locales.FindNone()
+		if k, on := slices.BinarySearch(hits, a.sideRow); on {
+			count = locales.SearchCount(strconv.Itoa(k+1), strconv.Itoa(len(hits)))
+		} else if len(hits) > 0 {
+			count = locales.SearchFound(len(hits))
+		}
+		ui.Row(c).Gap(4).AlignItems(ui.Center).FillWidth().Children(func() {
+			ui.Text(c, count).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine().Shrink(1)
+			ui.Spacer(c)
+			if unlessTip(c, ui.Button(c, "↑").Label(locales.SearchPrevious()), locales.SearchPrevious(), why(len(hits) == 0, locales.OffNoMatch())).Shrink(0).Clicked() {
+				a.later(func() { a.sideFindStep(false, false) })
+			}
+			if unlessTip(c, ui.Button(c, "↓").Label(locales.SearchNext()), locales.SearchNext(), why(len(hits) == 0, locales.OffNoMatch())).Shrink(0).Clicked() {
+				a.later(func() { a.sideFindStep(true, false) })
+			}
+		})
 	})
 	// Left empty for something else, the field goes.
-	held := row.FocusWithin()
-	if a.sideFind == "" && a.sideFindHeld && !held {
+	held := box.FocusWithin()
+	if f.query == "" && a.sideFindHeld && !held {
 		a.sideFindClose()
 		return
 	}
 	a.sideFindHeld = held
-	if a.sideFind != a.sideFound {
-		a.sideFound = a.sideFind
-		a.layoutSide()
+}
+
+// sideAway makes a row the search did not find stand back, as the graph
+// does its commits.
+func (a *App) sideAway(line ui.Element, r sideRow) {
+	if a.sideFinding && a.sideFinder.words() != "" && !r.hit {
+		line.Opacity(0.35)
 	}
 }
 
 // foldMark is the mark before a title or a folder that tells whether what
 // is under it shows.
 func foldMark(c *ui.Context, shut bool, color ui.Color) {
-	mark := "▾"
+	mark := iconDown
 	if shut {
-		mark = "▸"
+		mark = iconRight
 	}
-	ui.Text(c, mark).FontSize(fs(10)).Width(fs(11)).Shrink(0).TextColor(color).SingleLine()
+	ui.Icon(c, mark).FontSize(fs(12)).Shrink(0).TextColor(color)
 }
 
 // dirRow is a folder of the sidebar: its mark, its name, and how many
@@ -235,6 +300,7 @@ func (a *App) dirRow(c *ui.Context, r sideRow) {
 		ui.Text(c, r.dir).MaxLines(1).Shrink(1).TextColor(t.TextMuted)
 		ui.Text(c, strconv.Itoa(r.count)).FontSize(fs(10)).TextColor(t.TextMuted).Shrink(0).SingleLine()
 	})
+	a.sideAway(line, r)
 	if line.Clicked() {
 		key, shut := r.fold, !r.shut
 		a.later(func() { a.sideSet(key, shut) })

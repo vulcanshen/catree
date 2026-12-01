@@ -39,6 +39,7 @@ type sideRow struct {
 	// a row is, and leaf the name a ref has in its folder.
 	fold  string
 	shut  bool
+	hit   bool // the search found it, or one under it
 	count int
 	dir   string
 	depth int
@@ -124,6 +125,7 @@ func (a *App) sideRows(c *ui.Context, t *ui.Theme) {
 				// of its host, each in a color of its own. A click shuts it.
 				head := ui.Row(rc).Padding(5, 12, 3, 6).Gap(6).AlignItems(ui.Center).FillWidth().Background(a.look.sidebar).
 					Role(ui.RoleButton).Label(locales.SidebarFold(r.remote)).Cursor(ui.CursorPointer)
+				a.sideAway(head, r)
 				if head.Clicked() {
 					key, shut := r.fold, !r.shut
 					a.later(func() { a.sideSet(key, shut) })
@@ -211,7 +213,7 @@ func (a *App) sideRows(c *ui.Context, t *ui.Theme) {
 				if r.depth > 0 {
 					ui.Box(rc).Size(fs(10)*float32(r.depth), fs(13)).Shrink(0)
 				}
-				name := ui.Text(rc, shown).MaxLines(1).Shrink(1)
+				name := found(rc, shown, a.sideFinder.words(), false, a.sideFinder.swell(rc, row.Selected())).MaxLines(1).Shrink(1)
 				if shown != r.ref.Name {
 					name.Tooltip(r.ref.Name)
 				}
@@ -262,6 +264,7 @@ func (a *App) sideRows(c *ui.Context, t *ui.Theme) {
 					ui.Text(rc, stashNote(r.ref.Note)).MaxLines(1).Grow(1).Shrink(1).TextColor(t.TextMuted).Tooltip(r.ref.Note)
 				}
 			})
+			a.sideAway(line, r)
 			if line.RowClicked() {
 				ref := *r.ref
 				a.sideFocus = true
