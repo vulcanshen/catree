@@ -98,6 +98,14 @@ commit 上的名字和 email 是 git 自己的設定。Catree 會顯示出來，
 想問問題、提想法，或分享你做的主題，請到
 [Discussions](https://github.com/vulcanshen/catree/discussions)。
 
+## 致謝
+
+感謝這些人在我測不到的地方試用 Catree，並把看到的狀況告訴我：
+
+- [yanyi-nita-lin](https://github.com/yanyi-nita-lin)：第一位在 Windows 上執行 Catree 的人。
+  免安裝版是他提出的需求；每次執行 git 就閃出命令列視窗、深色主題下視窗按鈕看不見，
+  這兩個問題都是他發現的，修好之後也是他一一確認。
+
 ## 支持 Catree
 
 Catree 免費、沒有廣告。如果它幫你省了時間，可以
