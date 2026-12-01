@@ -24,6 +24,11 @@ import (
 )
 
 func main() {
+	// Run from the sources, the app keeps its settings apart from those of
+	// the app installed: where CATREE_DATA says.
+	if dir := os.Getenv("CATREE_DATA"); dir != "" {
+		mygo.App.SetPath(mygo.PathUserData, dir)
+	}
 	s := app.NewShell()
 	mygo.App.WhenReady(func() {
 		// The git that ships with the app is the one it runs; its terminal

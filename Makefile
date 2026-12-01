@@ -26,6 +26,9 @@ SPIKES := $(GRAPH) $(MERGE) $(DUGITE)
 SIGN    ?=
 DEV_BIN := .local/bin/catree
 DEV_ID  := io.github.vulcanshen.catree.dev
+# The app run here keeps its settings here, apart from those of the app
+# installed on this computer.
+DEV_DATA := $(abspath .local/data)
 
 # REPO is one of the repositories of .local/repos, by its name, or a path.
 REPOS    := .local/repos
@@ -48,7 +51,7 @@ run: generate ## 開 Catree：make run [REPO=<測試用 repo 的名字，或任�
 	@mkdir -p $(dir $(DEV_BIN))
 	go build -o $(DEV_BIN) .
 	@test -z "$(SIGN)" || codesign --force --sign "$(SIGN)" --identifier $(DEV_ID) $(DEV_BIN)
-	CATREE_GIT="$(GIT_DIR)" $(DEV_BIN) "$(REPO_DIR)"
+	CATREE_GIT="$(GIT_DIR)" CATREE_DATA="$(DEV_DATA)" $(DEV_BIN) "$(REPO_DIR)"
 
 .PHONY: dev
 dev: ## 開 Catree，改程式碼或語言檔會自動重新載入（開的是 catree 自己這個 repo，別在上面測會改 repo 的功能）
