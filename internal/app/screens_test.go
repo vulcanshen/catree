@@ -141,17 +141,19 @@ func TestTheRemotesOfTheSidebar(t *testing.T) {
 	var rows []string
 	for _, r := range a.side {
 		switch {
+		case r.dir != "":
+			rows = append(rows, "<"+r.dir+" in "+r.remote+">")
 		case r.ref == nil && r.remote != "":
 			rows = append(rows, "["+r.remote+" "+r.host+"]")
 		case r.ref != nil && r.ref.Kind == git.Remote:
 			rows = append(rows, r.ref.Name+" of "+r.remote)
 		}
 	}
-	want := []string{"[disk ]", "disk/main of disk", "[mirror GitLab]", "mirror/main of mirror", "[origin GitHub]", "origin/main of origin", "origin/topic/one of origin"}
+	want := []string{"[disk ]", "disk/main of disk", "[mirror GitLab]", "mirror/main of mirror", "[origin GitHub]", "origin/main of origin", "<topic in origin>", "origin/topic/one of origin"}
 	if !slices.Equal(rows, want) {
 		t.Errorf("%q", rows)
 	}
-	wantTexts(t, tt, "origin", "GitHub", "mirror", "GitLab", "topic/one", "origin/topic/one")
+	wantTexts(t, tt, "origin", "GitHub", "mirror", "GitLab", "topic", "one", "origin/topic/one")
 	if tt.HasText("Bitbucket") {
 		t.Error("a host nobody named shows")
 	}

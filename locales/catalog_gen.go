@@ -11701,3 +11701,35 @@ func UpdatePillTooltip(version string) string { return In(i18n.Locale()).UpdateP
 func (msgs Messages) UpdatePillTooltip(version string) string {
 	return Catalog.Format(msgs.locale, "updatePillTooltip", map[string]any{"version": version})
 }
+
+// SidebarFind says "Find a branch or a tag"
+// in the language the app shows.
+//
+// Placeholder and label of the field that filters the sidebar by name, and
+// tooltip of the button that opens it.
+func SidebarFind() string { return In(i18n.Locale()).SidebarFind() }
+
+// SidebarFind says "Find a branch or a tag"
+// in the language of msgs.
+//
+// Placeholder and label of the field that filters the sidebar by name, and
+// tooltip of the button that opens it.
+func (msgs Messages) SidebarFind() string {
+	return Catalog.Format(msgs.locale, "sidebarFind", nil)
+}
+
+// SidebarFold says "Show or hide what is under {name}"
+// in the language the app shows.
+//
+// Label of a title or a folder of the sidebar that a click opens or shuts.
+// {name} is the title, as Branches, or the folder, as feature.
+func SidebarFold(name string) string { return In(i18n.Locale()).SidebarFold(name) }
+
+// SidebarFold says "Show or hide what is under {name}"
+// in the language of msgs.
+//
+// Label of a title or a folder of the sidebar that a click opens or shuts.
+// {name} is the title, as Branches, or the folder, as feature.
+func (msgs Messages) SidebarFold(name string) string {
+	return Catalog.Format(msgs.locale, "sidebarFold", map[string]any{"name": name})
+}

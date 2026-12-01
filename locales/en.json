@@ -3413,5 +3413,13 @@
   "updatePillTooltip": "Version {version} is available: see how to get it",
   "@updatePillTooltip": {
     "description": "Tooltip of updatePill. {version} is as 0.1.0-beta.5."
+  },
+  "sidebarFind": "Find a branch or a tag",
+  "@sidebarFind": {
+    "description": "Placeholder and label of the field that filters the sidebar by name, and tooltip of the button that opens it."
+  },
+  "sidebarFold": "Show or hide what is under {name}",
+  "@sidebarFold": {
+    "description": "Label of a title or a folder of the sidebar that a click opens or shuts. {name} is the title, as Branches, or the folder, as feature."
   }
 }
