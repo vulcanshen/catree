@@ -134,9 +134,7 @@ func ask(ctx context.Context, client *http.Client, method, address, key string, 
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	if key != "" {
-		req.Header.Set("Authorization", "Bearer "+key)
-	}
+	authorize(req, key)
 	if client == nil {
 		client = http.DefaultClient
 	}
@@ -150,6 +148,27 @@ func ask(ctx context.Context, client *http.Client, method, address, key string, 
 		return nil, refused(res.StatusCode, data)
 	}
 	return res, nil
+}
+
+// authorize says who asks, as the one asked wants it said: with the key
+// as a bearer, as all do for what they answer in the manner of OpenAI. The
+// list of the models of Claude is not of that manner: it is Anthropic's
+// own, which takes the key under its own name, and the version of its API.
+func authorize(req *http.Request, key string) {
+	if req.URL.Host == "api.anthropic.com" && strings.HasSuffix(req.URL.Path, "/models") {
+		req.Header.Set("anthropic-version", "2023-06-01")
+		if key != "" {
+			req.Header.Set("x-api-key", key)
+		}
+		// All of them at once: it lists twenty when it is not told.
+		query := req.URL.Query()
+		query.Set("limit", "1000")
+		req.URL.RawQuery = query.Encode()
+		return
+	}
+	if key != "" {
+		req.Header.Set("Authorization", "Bearer "+key)
+	}
 }
 
 // Models returns the models a vendor has for the key, as it names them:
