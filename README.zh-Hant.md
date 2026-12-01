@@ -78,6 +78,11 @@ commit 上的名字和 email 是 git 自己的設定。Catree 會顯示出來，
 哪裡壞了，或少了什麼功能，歡迎[開 issue](https://github.com/vulcanshen/catree/issues)。
 現在是 beta 階段，Windows 和 Linux 上的回報最有幫助。
 
+## 支持 Catree
+
+Catree 免費、沒有廣告。如果它幫你省了時間，可以
+[到 Ko-fi 請我喝杯咖啡](https://ko-fi.com/vulcanshen)。
+
 ## 開發
 
 想從原始碼編譯 Catree，請看 [docs/development.zh-Hant.md](docs/development.zh-Hant.md)。

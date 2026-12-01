@@ -94,6 +94,11 @@ Something broken, or missing?
 [Open an issue](https://github.com/vulcanshen/catree/issues). For a beta,
 reports from Windows and Linux help the most.
 
+## Support Catree
+
+Catree is free, with no ads. If it saves you time, you can
+[buy me a coffee on Ko-fi](https://ko-fi.com/vulcanshen).
+
 ## Development
 
 To build Catree from source, see [docs/development.md](docs/development.md).
