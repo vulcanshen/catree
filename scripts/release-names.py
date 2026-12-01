@@ -1,31 +1,32 @@
 #!/usr/bin/env python3
-"""Names the installers of a release so that each says its system first:
-the names the tools give them differ by format, and some say no system at
-all. Copies the files of a directory into another under these names, and
-writes SHA256SUMS.txt beside them.
+"""Names the installers of a release by their system, and without their
+version: the names the tools give them differ by format, some say no
+system at all, and a name that does not change from a release to the next
+is one a page can link for good, as
+https://github.com/vulcanshen/catree/releases/latest/download/catree-macos-arm64.dmg.
+The version is in the tag of the release. Copies the files of a directory
+into another under these names, and writes SHA256SUMS.txt beside them.
 
     python3 scripts/release-names.py <from> <to>
 
-    catree-<version>-macos-arm64.dmg
-    catree-<version>-windows-x64-setup.exe
-    catree-<version>-windows-x64-portable.zip
-    catree-<version>-linux-x64.deb   .rpm   .tar.gz
-    catree-<version>-linux-arm64.deb .rpm   .tar.gz
+    catree-macos-arm64.dmg
+    catree-windows-x64-setup.exe
+    catree-windows-x64-portable.zip
+    catree-linux-x64.deb   .rpm   .tar.gz
+    catree-linux-arm64.deb .rpm   .tar.gz
 """
 import hashlib
-import json
 import os
 import re
 import shutil
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARCH = {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}
 
 
-def name(old, version):
+def name(old):
     """The name of an installer, or None for a file that is not one."""
-    pre = "catree-" + version
+    pre = "catree"
     if m := re.fullmatch(r"catree-.*-(arm64|amd64)\.dmg", old):
         return f"{pre}-macos-{ARCH[m[1]]}.dmg"
     if m := re.fullmatch(r"catree-setup-.*-(arm64|amd64)\.exe", old):
@@ -45,12 +46,10 @@ def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     src, dst = sys.argv[1], sys.argv[2]
-    with open(os.path.join(ROOT, "mygo.json")) as f:
-        version = json.load(f)["version"]
     os.makedirs(dst, exist_ok=True)
     sums = []
     for old in sorted(os.listdir(src)):
-        new = name(old, version)
+        new = name(old)
         if not new:
             continue
         shutil.copyfile(os.path.join(src, old), os.path.join(dst, new))

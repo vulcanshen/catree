@@ -33,8 +33,11 @@ the Makefile says how to make both. The installers for Windows and Linux
 come from the CI, unsigned.
 
 Before they are uploaded, `python3 scripts/release-names.py <from> <to>`
-gives every installer a name that says its system first, as
-`catree-<version>-macos-arm64.dmg`, and writes their checksums.
+gives every installer a name that says its system and no version, as
+`catree-macos-arm64.dmg`, and writes their checksums. The names do not
+change from a release to the next, so that
+`releases/latest/download/catree-macos-arm64.dmg` always leads to the
+newest: a release is published as the latest one, not as a pre-release.
 
 ## The pictures of the README
 
