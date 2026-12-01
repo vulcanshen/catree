@@ -416,6 +416,14 @@ func TestCommitsCompared(t *testing.T) {
 	if cmp.scroll.X != 0 {
 		t.Errorf("the wheel down: at %v", cmp.scroll.X)
 	}
+	// Under the commits it is not time the wheel goes through: over the
+	// files it leaves the commits where they are.
+	file, _ := tt.Find("parser.go")
+	tt.Wheel(file.X, file.Y, 0, -60)
+	tt.Frame()
+	if cmp.scroll.X != 0 {
+		t.Errorf("the wheel over the files: at %v", cmp.scroll.X)
+	}
 
 	// Another is made the base, where it is: the columns keep their
 	// places, and the others are compared with it.

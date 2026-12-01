@@ -55,11 +55,8 @@ type comparison struct {
 	err     string
 	list    ui.ListState
 	at      int
-	// How far the commits are scrolled sideways, and whether the pointer
-	// is over files that have more rows than show: there the wheel is
-	// theirs.
-	scroll    ui.ScrollState
-	filesTake bool
+	// How far the commits are scrolled sideways.
+	scroll ui.ScrollState
 	// columns are, by commit, the file chosen as it is there, read for
 	// columnsOf: the comparison and the path.
 	columns   map[string]*column
@@ -453,17 +450,7 @@ func (a *App) compareView(c *ui.Context) {
 			column = fs(compareWide)
 		}
 		wide := float32(cols)*column + float32(cols-1)*10 + 24
-		// The wheel goes through time as it does in the graph, where down
-		// is toward the old: here the old are to the left.
-		over := ui.ScrollHorizontal(c.Key("compared-over")).FillWidth().TrackScroll(&cmp.scroll).HandleInput(func(ev ui.InputEvent) bool {
-			// A touchpad's fingers never go quite straight: it is the wheel
-			// turned up or down when it goes that way more than sideways.
-			if ev.Kind != ui.InputScroll || abs(ev.DY) <= abs(ev.DX) || ev.Mods&ui.Shift != 0 || cmp.scroll.MaxX <= 0 || cmp.filesTake {
-				return false
-			}
-			cmp.scroll.X = min(max(cmp.scroll.X-ev.DY, 0), cmp.scroll.MaxX)
-			return true
-		})
+		over := ui.ScrollHorizontal(c.Key("compared-over")).FillWidth().TrackScroll(&cmp.scroll)
 		if shows {
 			over.Shrink(0) // the file looked at has the room left
 		} else {
@@ -484,7 +471,19 @@ func (a *App) compareView(c *ui.Context) {
 func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	t := c.Theme()
 	cmp := &a.compare
-	ui.Grid(c).Columns(cols).Gap(10).Padding(10, 12).FillWidth().Children(func() {
+	// Over the commits, the wheel goes through time as it does in the
+	// graph, where down is toward the old: here the old are to the left.
+	// Under them it scrolls what it is over, as anywhere: where the
+	// pointer is tells which, and nothing else does.
+	ui.Grid(c).Columns(cols).Gap(10).Padding(10, 12).FillWidth().HandleInput(func(ev ui.InputEvent) bool {
+		// A touchpad's fingers never go quite straight: it is the wheel
+		// turned up or down when it goes that way more than sideways.
+		if ev.Kind != ui.InputScroll || abs(ev.DY) <= abs(ev.DX) || ev.Mods&ui.Shift != 0 {
+			return false
+		}
+		cmp.scroll.X = min(max(cmp.scroll.X-ev.DY, 0), max(cmp.scroll.MaxX, 0))
+		return true
+	}).Children(func() {
 		for _, hash := range cmp.picked {
 			a.compareCard(c.Key(hash), hash, hash == cmp.base)
 		}
@@ -528,7 +527,6 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	} else {
 		files.Grow(1)
 	}
-	cmp.filesTake = files.Hovered() && float32(len(rows))*fs(26) > files.Bounds().H
 	files.Children(func() {
 		ui.List(c.Key("compared"), &cmp.list, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).
 			Rows(func(row ui.ListRow) {
