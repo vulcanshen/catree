@@ -2250,19 +2250,19 @@
   "@searchInsideBusy": {
     "description": "Shown beside the search field while git looks through what every commit changes."
   },
-  "compareButton": "Compare",
+  "compareButton": "Diff",
   "@compareButton": {
     "description": "Toolbar button: shows the commits picked to be compared, in place of the graph."
   },
-  "compareButtonCount": "Compare ({count})",
+  "compareButtonCount": "Diff ({count})",
   "@compareButtonCount": {
     "description": "The Compare toolbar button when commits are picked. {count} is how many."
   },
-  "compareTooltip": "The commits picked to be compared, in place of the graph. Click again for the graph.",
+  "compareTooltip": "The commits picked for the diff, side by side, in place of the graph. Click again for the graph.",
   "@compareTooltip": {
     "description": "Tooltip of the Compare toolbar button."
   },
-  "compareTitle": "Compare commits",
+  "compareTitle": "Diff of commits",
   "@compareTitle": {
     "description": "Title of the screen that compares commits."
   },
@@ -2270,11 +2270,11 @@
   "@compareAbout": {
     "description": "Under the title of the compare screen."
   },
-  "compareEmpty": "Nothing to compare yet. In the graph, right-click a commit and choose Add to compare.",
+  "compareEmpty": "Nothing in the diff yet. In the graph, right-click a commit and choose Add to diff.",
   "@compareEmpty": {
     "description": "Shown on the compare screen while no commit is picked. Add to compare is the menu item, as translated."
   },
-  "compareOne": "Add one more commit to compare with this one.",
+  "compareOne": "Add one more commit to see how it differs from this one.",
   "@compareOne": {
     "description": "Shown on the compare screen while a single commit is picked."
   },
@@ -2298,7 +2298,7 @@
   "@compareUseBaseTooltip": {
     "description": "Tooltip of the Use as base button."
   },
-  "compareRemove": "Remove {hash} from the comparison",
+  "compareRemove": "Remove {hash} from the diff",
   "@compareRemove": {
     "description": "Label of the close button on the card of a compared commit. {hash} is its short hash."
   },
@@ -2334,11 +2334,11 @@
   "@compareSameFile": {
     "description": "Accessible label of an empty cell of the compare screen. {hash} is the commit's short hash."
   },
-  "menuCompareAdd": "Add to compare",
+  "menuCompareAdd": "Add to diff",
   "@menuCompareAdd": {
     "description": "Menu item of a commit in the graph: picks it to be compared with others on the compare screen."
   },
-  "menuCompareRemove": "Remove from compare",
+  "menuCompareRemove": "Remove from diff",
   "@menuCompareRemove": {
     "description": "Menu item of a commit in the graph that is picked to be compared: takes it out."
   },
@@ -2402,7 +2402,7 @@
   "@compareEnlargeTooltip": {
     "description": "Tooltip of the Enlarge button of the compare screen."
   },
-  "compareBack": "Back to compare",
+  "compareBack": "Back to the diff",
   "@compareBack": {
     "description": "Button over a diff enlarged from the compare screen: shows the compared commits and files again."
   },
@@ -2486,7 +2486,7 @@
   "@menuUnsoloTag": {
     "description": "Item of the menu of a tag the graph shows alone: the others show again when none is left so."
   },
-  "menuCompareAddMany": "{count, plural, one {Add # commit to compare} other {Add # commits to compare}}",
+  "menuCompareAddMany": "{count, plural, one {Add # commit to diff} other {Add # commits to diff}}",
   "@menuCompareAddMany": {
     "description": "Item of the menu of several commits chosen in the graph: picks those of them not yet picked to be compared.",
     "placeholders": {
@@ -2496,7 +2496,7 @@
       }
     }
   },
-  "menuCompareRemoveMany": "{count, plural, one {Remove # commit from compare} other {Remove # commits from compare}}",
+  "menuCompareRemoveMany": "{count, plural, one {Remove # commit from diff} other {Remove # commits from diff}}",
   "@menuCompareRemoveMany": {
     "description": "Item of the menu of several commits chosen in the graph: takes those of them that are picked out of the comparison.",
     "placeholders": {
@@ -3336,11 +3336,11 @@
       }
     }
   },
-  "severalHint": "This panel compares two commits. To compare more, add them to the comparison and see them side by side.",
+  "severalHint": "This panel shows how two commits differ. For more, open them in Diff and see them side by side.",
   "@severalHint": {
     "description": "Under severalChosen. The comparison is the Compare screen of the toolbar (compareButton)."
   },
-  "severalCompare": "{count, plural, one {Compare this #} other {Compare these #}}",
+  "severalCompare": "{count, plural, one {Diff this #} other {Diff these #}}",
   "@severalCompare": {
     "description": "Button under severalHint: adds the commits chosen to the comparison and shows the Compare screen.",
     "placeholders": {
@@ -3429,5 +3429,9 @@
   "compareSameHere": "The same as in the base",
   "@compareSameHere": {
     "description": "Shown in the column of a commit, on the screen that compares commits, when the file chosen is the same there as in the commit the others are compared with."
+  },
+  "severalKey": "Shift+D",
+  "@severalKey": {
+    "description": "The keys that do what the button beside it does, shown next to that button: Shift and the letter D."
   }
 }

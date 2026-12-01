@@ -199,13 +199,17 @@ func (a *App) severalView(c *ui.Context, many []string) {
 	ui.Column(c).Fill().Center().Padding(24).Gap(10).Children(func() {
 		ui.Text(c, locales.SeveralChosen(len(many))).FontSize(fs(15)).Bold().TextAlign(ui.Center)
 		ui.Text(c, locales.SeveralHint()).TextColor(t.TextMuted).TextAlign(ui.Center)
-		if ui.PrimaryButton(c, locales.SeveralCompare(len(many))).Clicked() {
-			a.later(func() {
-				a.compareMany(many, true)
-				if a.screen != screenCompare {
-					a.show(screenCompare)
-				}
-			})
+		// The button, and its keys beside it: a capital D, where no text is
+		// being typed.
+		open := func() {
+			a.compareMany(many, true)
+			if a.screen != screenCompare {
+				a.show(screenCompare)
+			}
 		}
+		if ui.PrimaryButton(c, locales.SeveralCompare(len(many))).Clicked() || !c.FocusTakesText() && !a.settingsUI && c.Shortcut(ui.Shift, ui.KeyD) {
+			a.later(open)
+		}
+		ui.Text(c, locales.SeveralKey()).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted)
 	})
 }
