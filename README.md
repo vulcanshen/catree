@@ -69,6 +69,11 @@ Off until you choose a provider in Preferences and paste your own API key.
 Any provider that speaks the OpenAI-compatible API works, a model running
 on your own computer included.
 
+So far it has been tried with Gemini and Claude only. ChatGPT, Grok, models
+on your own computer and other services are offered but have not been
+tested: if one of them does not work,
+[please report it](https://github.com/vulcanshen/catree/issues).
+
 AI only proposes. Every button says what it sends before you press it, and
 nothing is committed, sent or posted for you.
 

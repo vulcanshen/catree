@@ -60,6 +60,10 @@ scoop install catree
 預設是關的。到偏好設定選一家服務、貼上你自己的 API key 才會啟用。只要是相容 OpenAI
 格式的服務都能用，包含跑在你自己電腦上的模型。
 
+目前實際測試過的只有 Gemini 和 Claude。ChatGPT、Grok、自己電腦上的模型和其他服務雖然
+可以選，但還沒有測試過：如果有哪一個不能用，
+請[回報給我](https://github.com/vulcanshen/catree/issues)。
+
 AI 只提建議。每個按鈕在你按下去之前都會說明會送出什麼；它不會替你 commit、送出或發布
 任何東西。
 
