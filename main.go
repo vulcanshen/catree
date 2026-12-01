@@ -5,6 +5,8 @@ package main
 
 import (
 	"context"
+	_ "embed"
+	"encoding/json"
 	"log"
 	"os"
 	"path/filepath"
@@ -23,6 +25,12 @@ import (
 	"github.com/vulcanshen/catree/locales"
 )
 
+// The version is that of mygo.json, which the app packaged is told, and
+// the app run from its sources reads here.
+//
+//go:embed mygo.json
+var config []byte
+
 func main() {
 	// Run from the sources, the app keeps its settings apart from those of
 	// the app installed: where CATREE_DATA says.
@@ -30,7 +38,11 @@ func main() {
 		mygo.App.SetPath(mygo.PathUserData, dir)
 	}
 	s := app.NewShell()
-	s.Version = mygo.App.Version()
+	if s.Version = mygo.App.Version(); s.Version == "" {
+		var c struct{ Version string }
+		json.Unmarshal(config, &c)
+		s.Version, s.FromSource = c.Version, true
+	}
 	mygo.App.WhenReady(func() {
 		// The git that ships with the app is the one it runs; its terminal
 		// is the user's shell, with the git that finds. From the sources

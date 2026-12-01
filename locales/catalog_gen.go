@@ -11240,20 +11240,20 @@ func (msgs Messages) AboutVersion(version string) string {
 	return Catalog.Format(msgs.locale, "aboutVersion", map[string]any{"version": version})
 }
 
-// AboutFromSource says "Built from source"
+// AboutFromSource says "Version {version}, built from source"
 // in the language the app shows.
 //
-// In place of the version, in the About tab, when the app was not packaged
-// and so has no version.
-func AboutFromSource() string { return In(i18n.Locale()).AboutFromSource() }
+// In place of aboutVersion, in the About tab, when the app was not packaged
+// but run from its sources. {version} is as 0.1.0-beta.1.
+func AboutFromSource(version string) string { return In(i18n.Locale()).AboutFromSource(version) }
 
-// AboutFromSource says "Built from source"
+// AboutFromSource says "Version {version}, built from source"
 // in the language of msgs.
 //
-// In place of the version, in the About tab, when the app was not packaged
-// and so has no version.
-func (msgs Messages) AboutFromSource() string {
-	return Catalog.Format(msgs.locale, "aboutFromSource", nil)
+// In place of aboutVersion, in the About tab, when the app was not packaged
+// but run from its sources. {version} is as 0.1.0-beta.1.
+func (msgs Messages) AboutFromSource(version string) string {
+	return Catalog.Format(msgs.locale, "aboutFromSource", map[string]any{"version": version})
 }
 
 // AboutTagline says "A git GUI with paw prints in its graph."

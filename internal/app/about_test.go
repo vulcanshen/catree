@@ -7,16 +7,18 @@ import (
 	"github.com/vulcanshen/catree/locales"
 )
 
-// The preferences say what the app is: its version, or that it was built
-// from the sources, and where it is found, each a link that opens there.
+// The preferences say what the app is: its version, and that it was built
+// from the sources when it was, and where it is found, each a link that
+// opens there.
 func TestThePreferencesSayWhatTheAppIs(t *testing.T) {
 	a, tt := open(t, gittest.Sample(t))
 	var opened []string
 	a.OpenURL = func(address string) { opened = append(opened, address) }
 	a.settingsUI, a.settingsTab = true, settingsAbout
+	a.Version, a.FromSource = "0.1.0-beta.1", true
 	tt.Frame()
-	wantTexts(t, tt, "Catree", locales.AboutFromSource(), locales.AboutTagline(), locales.AboutLicense())
-	a.Version = "0.1.0-beta.1"
+	wantTexts(t, tt, "Catree", locales.AboutFromSource("0.1.0-beta.1"), locales.AboutTagline(), locales.AboutLicense())
+	a.FromSource = false
 	tt.Frame()
 	wantTexts(t, tt, locales.AboutVersion("0.1.0-beta.1"))
 	for _, name := range []string{locales.AboutSource(), locales.AboutReport(), locales.AboutDiscuss(), locales.AboutSupport()} {

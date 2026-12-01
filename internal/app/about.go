@@ -23,9 +23,9 @@ func (a *App) aboutSettings(c *ui.Context) {
 			drawPaw(p, r.X+r.W/2, r.Y+r.H/2, r.H, 0, t.Accent)
 		})
 		ui.Text(c, "Catree").FontSize(fs(22)).Bold()
-		version := locales.AboutFromSource()
-		if a.Version != "" {
-			version = locales.AboutVersion(a.Version)
+		version := locales.AboutVersion(a.Version)
+		if a.FromSource {
+			version = locales.AboutFromSource(a.Version)
 		}
 		ui.Text(c, version).FontSize(fs(12)).TextColor(t.TextMuted).Selectable()
 		ui.Text(c, locales.AboutTagline()).Margin(8, 0, 0, 0)

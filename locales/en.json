@@ -3282,9 +3282,9 @@
   "@aboutVersion": {
     "description": "Under the name of the app, in the About tab. {version} is as 0.1.0-beta.1."
   },
-  "aboutFromSource": "Built from source",
+  "aboutFromSource": "Version {version}, built from source",
   "@aboutFromSource": {
-    "description": "In place of the version, in the About tab, when the app was not packaged and so has no version."
+    "description": "In place of aboutVersion, in the About tab, when the app was not packaged but run from its sources. {version} is as 0.1.0-beta.1."
   },
   "aboutTagline": "A git GUI with paw prints in its graph.",
   "@aboutTagline": {
