@@ -11207,3 +11207,151 @@ func DiffLfsHint() string { return In(i18n.Locale()).DiffLfsHint() }
 func (msgs Messages) DiffLfsHint() string {
 	return Catalog.Format(msgs.locale, "diffLfsHint", nil)
 }
+
+// SettingsAbout says "About"
+// in the language the app shows.
+//
+// Name of the last tab of the preferences: what the app is, its version,
+// and where to find it.
+func SettingsAbout() string { return In(i18n.Locale()).SettingsAbout() }
+
+// SettingsAbout says "About"
+// in the language of msgs.
+//
+// Name of the last tab of the preferences: what the app is, its version,
+// and where to find it.
+func (msgs Messages) SettingsAbout() string {
+	return Catalog.Format(msgs.locale, "settingsAbout", nil)
+}
+
+// AboutVersion says "Version {version}"
+// in the language the app shows.
+//
+// Under the name of the app, in the About tab. {version} is as
+// 0.1.0-beta.1.
+func AboutVersion(version string) string { return In(i18n.Locale()).AboutVersion(version) }
+
+// AboutVersion says "Version {version}"
+// in the language of msgs.
+//
+// Under the name of the app, in the About tab. {version} is as
+// 0.1.0-beta.1.
+func (msgs Messages) AboutVersion(version string) string {
+	return Catalog.Format(msgs.locale, "aboutVersion", map[string]any{"version": version})
+}
+
+// AboutFromSource says "Version {version}, built from source"
+// in the language the app shows.
+//
+// In place of aboutVersion, in the About tab, when the app was not packaged
+// but run from its sources. {version} is as 0.1.0-beta.1.
+func AboutFromSource(version string) string { return In(i18n.Locale()).AboutFromSource(version) }
+
+// AboutFromSource says "Version {version}, built from source"
+// in the language of msgs.
+//
+// In place of aboutVersion, in the About tab, when the app was not packaged
+// but run from its sources. {version} is as 0.1.0-beta.1.
+func (msgs Messages) AboutFromSource(version string) string {
+	return Catalog.Format(msgs.locale, "aboutFromSource", map[string]any{"version": version})
+}
+
+// AboutTagline says "A git GUI with paw prints in its graph."
+// in the language the app shows.
+//
+// One line that says what the app is, in the About tab.
+func AboutTagline() string { return In(i18n.Locale()).AboutTagline() }
+
+// AboutTagline says "A git GUI with paw prints in its graph."
+// in the language of msgs.
+//
+// One line that says what the app is, in the About tab.
+func (msgs Messages) AboutTagline() string {
+	return Catalog.Format(msgs.locale, "aboutTagline", nil)
+}
+
+// AboutSource says "Source code on GitHub"
+// in the language the app shows.
+//
+// Link in the About tab, to the repository of the app.
+func AboutSource() string { return In(i18n.Locale()).AboutSource() }
+
+// AboutSource says "Source code on GitHub"
+// in the language of msgs.
+//
+// Link in the About tab, to the repository of the app.
+func (msgs Messages) AboutSource() string {
+	return Catalog.Format(msgs.locale, "aboutSource", nil)
+}
+
+// AboutReport says "Report a problem"
+// in the language the app shows.
+//
+// Link in the About tab, to the page where a new issue is opened.
+func AboutReport() string { return In(i18n.Locale()).AboutReport() }
+
+// AboutReport says "Report a problem"
+// in the language of msgs.
+//
+// Link in the About tab, to the page where a new issue is opened.
+func (msgs Messages) AboutReport() string {
+	return Catalog.Format(msgs.locale, "aboutReport", nil)
+}
+
+// AboutDiscuss says "Questions and ideas"
+// in the language the app shows.
+//
+// Link in the About tab, to the discussions of the project.
+func AboutDiscuss() string { return In(i18n.Locale()).AboutDiscuss() }
+
+// AboutDiscuss says "Questions and ideas"
+// in the language of msgs.
+//
+// Link in the About tab, to the discussions of the project.
+func (msgs Messages) AboutDiscuss() string {
+	return Catalog.Format(msgs.locale, "aboutDiscuss", nil)
+}
+
+// AboutFree says "Catree is free, with no ads. If it saves you time:"
+// in the language the app shows.
+//
+// In the About tab, before the link aboutSupport. Giving is optional and
+// unlocks nothing.
+func AboutFree() string { return In(i18n.Locale()).AboutFree() }
+
+// AboutFree says "Catree is free, with no ads. If it saves you time:"
+// in the language of msgs.
+//
+// In the About tab, before the link aboutSupport. Giving is optional and
+// unlocks nothing.
+func (msgs Messages) AboutFree() string {
+	return Catalog.Format(msgs.locale, "aboutFree", nil)
+}
+
+// AboutSupport says "Buy me a coffee on Ko-fi"
+// in the language the app shows.
+//
+// Link in the About tab, after aboutFree, to the developer's page on Ko-fi.
+func AboutSupport() string { return In(i18n.Locale()).AboutSupport() }
+
+// AboutSupport says "Buy me a coffee on Ko-fi"
+// in the language of msgs.
+//
+// Link in the About tab, after aboutFree, to the developer's page on Ko-fi.
+func (msgs Messages) AboutSupport() string {
+	return Catalog.Format(msgs.locale, "aboutSupport", nil)
+}
+
+// AboutLicense says "Free software, under the GNU General Public License, version 3."
+// in the language the app shows.
+//
+// Last line of the About tab.
+func AboutLicense() string { return In(i18n.Locale()).AboutLicense() }
+
+// AboutLicense says "Free software, under the GNU General Public License, version 3."
+// in the language of msgs.
+//
+// Last line of the About tab.
+func (msgs Messages) AboutLicense() string {
+	return Catalog.Format(msgs.locale, "aboutLicense", nil)
+}

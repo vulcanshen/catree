@@ -741,5 +741,15 @@
   "diffLfsSame": "Git LFS 檔案（{size}）：換成另一個一樣大的檔案",
   "diffLfsAdded": "Git LFS 檔案，{size}",
   "diffLfsRemoved": "Git LFS 檔案（{size}）：已刪除",
-  "diffLfsHint": "這個檔案的內容由 Git LFS 另外存放，沒有可以逐行比較的內容，只顯示大小。"
+  "diffLfsHint": "這個檔案的內容由 Git LFS 另外存放，沒有可以逐行比較的內容，只顯示大小。",
+  "settingsAbout": "關於",
+  "aboutVersion": "版本 {version}",
+  "aboutFromSource": "版本 {version}（從原始碼編譯）",
+  "aboutTagline": "線圖上有貓腳印的 git 圖形介面。",
+  "aboutSource": "GitHub 上的原始碼",
+  "aboutReport": "回報問題",
+  "aboutDiscuss": "提問與想法",
+  "aboutFree": "Catree 免費、沒有廣告。如果它幫你省了時間：",
+  "aboutSupport": "到 Ko-fi 請我喝杯咖啡",
+  "aboutLicense": "自由軟體，以 GNU General Public License 第 3 版釋出。"
 }

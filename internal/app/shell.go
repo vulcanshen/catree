@@ -50,6 +50,10 @@ type Shell struct {
 	AI AI
 	// OpenURL opens a page in the user's browser.
 	OpenURL func(address string)
+	// Version is the version of the app, and FromSource whether it runs
+	// from its sources, not packaged.
+	Version    string
+	FromSource bool
 	// OnTitle is called with the name of the repository shown, "" for none.
 	OnTitle func(name string)
 
@@ -108,6 +112,7 @@ func (s *Shell) Open(dir string) error {
 	a.Settings = s.Settings
 	a.OnSettings = s.set
 	a.Pictures, a.Accounts, a.AI = &s.Pictures, &s.Accounts, &s.AI
+	a.Version, a.FromSource = s.Version, s.FromSource
 	a.OpenURL = func(address string) {
 		if s.OpenURL != nil {
 			s.OpenURL(address)
@@ -393,6 +398,7 @@ func (s *Shell) View(c *ui.Context) {
 			s.welcome(c)
 			// The settings are there without a repository too.
 			s.home.OnSettings, s.home.SetLocale, s.home.Accounts, s.home.AI = s.set, s.SetLocale, &s.Accounts, &s.AI
+			s.home.Version, s.home.FromSource, s.home.OpenURL = s.Version, s.FromSource, s.OpenURL
 			s.home.settingsView(c)
 			return
 		}
