@@ -11,8 +11,9 @@ import (
 	"github.com/vulcanshen/catree/internal/theme"
 )
 
-// The toolbar's icons, drawn for the app: outlines in a square of 24,
-// which take the color of the text around them.
+// The toolbar's icons: outlines in a square of 24, which take the color
+// of the text around them. Several are Lucide's (ISC, lucide.dev) or drawn
+// after them, and the rest are drawn for the app in the same manner.
 func icon(shapes string) *ui.SVG {
 	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" ` +
 		`stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` + shapes + `</svg>`))
