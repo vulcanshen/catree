@@ -32,6 +32,10 @@ Apple notarize it, and leaves the disk image in `build/`. It needs
 the Makefile says how to make both. The installers for Windows and Linux
 come from the CI, unsigned.
 
+Before they are uploaded, `python3 scripts/release-names.py <from> <to>`
+gives every installer a name that says its system first, as
+`catree-<version>-macos-arm64.dmg`, and writes their checksums.
+
 ## The pictures of the README
 
 They are taken without a window, of a repository made for them:
