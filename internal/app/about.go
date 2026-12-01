@@ -47,8 +47,8 @@ func kofiButton(dark bool) *ui.Bitmap {
 // name and version, a line of what it does, and where it is found.
 func (a *App) aboutSettings(c *ui.Context) {
 	t := c.Theme()
-	ui.Column(c).FillWidth().AlignItems(ui.Center).Gap(6).Padding(10, 0, 0, 0).Children(func() {
-		ui.Box(c).Size(fs(64), fs(64)).Draw(func(p *ui.Painter, r ui.Rect) {
+	ui.Column(c).FillWidth().AlignItems(ui.Center).Gap(6).Children(func() {
+		ui.Box(c).Size(fs(48), fs(48)).Draw(func(p *ui.Painter, r ui.Rect) {
 			drawPaw(p, r.X+r.W/2, r.Y+r.H/2, r.H, 0, t.Accent)
 		})
 		ui.Text(c, "Catree").FontSize(fs(22)).Bold()
@@ -57,14 +57,22 @@ func (a *App) aboutSettings(c *ui.Context) {
 			version = locales.AboutFromSource(a.Version)
 		}
 		ui.Text(c, version).FontSize(fs(12)).TextColor(t.TextMuted).Selectable()
+		ui.Text(c, locales.AboutTagline()).Margin(4, 0, 0, 0)
 		a.aboutUpdates(c)
-		ui.Text(c, locales.AboutTagline()).Margin(8, 0, 0, 0)
-		ui.Column(c).AlignItems(ui.Center).Gap(8).Margin(14, 0, 0, 0).Children(func() {
-			a.aboutLink(c, locales.AboutSource(), aboutRepo)
-			a.aboutLink(c, locales.AboutReport(), aboutIssues)
-			a.aboutLink(c, locales.AboutDiscuss(), aboutTalk)
+		// Where it is found: a row of buttons, each of which opens a page
+		// in the browser.
+		ui.Row(c).Gap(8).Justify(ui.Center).Margin(10, 0, 0, 0).Children(func() {
+			for _, to := range []struct{ name, address string }{
+				{locales.AboutSource(), aboutRepo},
+				{locales.AboutReport(), aboutIssues},
+				{locales.AboutDiscuss(), aboutTalk},
+			} {
+				if ui.Button(c.Key(to.address), to.name).Clicked() {
+					a.browse(to.address)
+				}
+			}
 		})
-		ui.Divider(c).Margin(14, 0, 8, 0)
+		ui.Divider(c).Margin(10, 0, 6, 0)
 		ui.Text(c, locales.AboutFree()).TextColor(t.TextMuted)
 		// The button of Ko-fi, as wide as it reads well: 980 by 198 as drawn.
 		// Without it, the words alone.
@@ -81,7 +89,7 @@ func (a *App) aboutSettings(c *ui.Context) {
 		} else {
 			a.aboutLink(c, locales.AboutSupport(), aboutSupport)
 		}
-		ui.Text(c, locales.AboutLicense()).FontSize(fs(11)).TextColor(t.TextMuted).Margin(14, 0, 0, 0)
+		ui.Text(c, locales.AboutLicense()).FontSize(fs(11)).TextColor(t.TextMuted).Margin(8, 0, 0, 0)
 	})
 }
 

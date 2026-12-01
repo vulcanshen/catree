@@ -113,37 +113,42 @@ func (a *App) aboutUpdates(c *ui.Context) {
 		return
 	}
 	t := c.Theme()
-	ui.Column(c.Key("updates")).AlignItems(ui.Center).Gap(8).Margin(10, 0, 0, 0).Children(func() {
+	ui.Column(c.Key("updates")).AlignItems(ui.Center).Gap(6).Margin(8, 0, 0, 0).Children(func() {
 		newer := newerVersion(a.Version, a.Settings)
 		switch {
 		case u.checking:
 			ui.Text(c, locales.UpdateChecking()).FontSize(fs(12)).TextColor(t.TextMuted)
 		case newer != "":
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			// On a line: that there is one, what is new in it, and where to
+			// have it.
+			ui.Row(c).Gap(12).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 				ui.Text(c, locales.UpdateNewer(newer)).Bold().TextColor(t.Accent)
 				if a.Settings.UpdatePage != "" {
 					a.aboutLink(c, locales.UpdateNotes(), a.Settings.UpdatePage)
 				}
+				if ui.PrimaryButton(c, locales.UpdateDownload()).Clicked() {
+					a.browse(update.Releases + "/latest")
+				}
 			})
-			if ui.PrimaryButton(c, locales.UpdateDownload()).Clicked() {
-				a.browse(update.Releases + "/latest")
-			}
 			ui.Text(c, locales.UpdateHow()).FontSize(fs(11)).TextColor(t.TextMuted).TextAlign(ui.Center).Selectable()
 		case u.err != nil:
 			ui.Text(c, locales.UpdateFailed()).FontSize(fs(12)).TextColor(t.Danger).TextAlign(ui.Center)
 		case u.asked:
 			ui.Text(c, locales.UpdateCurrent()).FontSize(fs(12)).TextColor(t.Success)
 		}
-		if unless(c, ui.Button(c, locales.UpdateCheck()), why(u.checking, locales.OffBusy())).Clicked() && u.Check != nil {
-			a.later(u.Check)
-		}
-		auto := a.Settings.Updates != settings.UpdatesOff
-		if ui.Checkbox(c, &auto, locales.UpdateAuto()).Tooltip(locales.UpdateAutoHint()).Changed() {
-			a.Settings.Updates = ""
-			if !auto {
-				a.Settings.Updates = settings.UpdatesOff
+		// The button that asks, and whether the app asks by itself, on a line.
+		ui.Row(c).Gap(14).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+			if unless(c, ui.Button(c, locales.UpdateCheck()), why(u.checking, locales.OffBusy())).Clicked() && u.Check != nil {
+				a.later(u.Check)
 			}
-			a.changed()
-		}
+			auto := a.Settings.Updates != settings.UpdatesOff
+			if ui.Checkbox(c, &auto, locales.UpdateAuto()).Tooltip(locales.UpdateAutoHint()).Changed() {
+				a.Settings.Updates = ""
+				if !auto {
+					a.Settings.Updates = settings.UpdatesOff
+				}
+				a.changed()
+			}
+		})
 	})
 }
