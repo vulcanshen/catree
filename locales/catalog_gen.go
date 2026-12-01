@@ -11784,24 +11784,6 @@ func (msgs Messages) SeveralKey() string {
 	return Catalog.Format(msgs.locale, "severalKey", nil)
 }
 
-// SearchFilter says "Only what is found"
-// in the language the app shows.
-//
-// Toggle beside the search field of the graph: when on, the commits the
-// search did not find are left out, instead of shown faint among those it
-// found.
-func SearchFilter() string { return In(i18n.Locale()).SearchFilter() }
-
-// SearchFilter says "Only what is found"
-// in the language of msgs.
-//
-// Toggle beside the search field of the graph: when on, the commits the
-// search did not find are left out, instead of shown faint among those it
-// found.
-func (msgs Messages) SearchFilter() string {
-	return Catalog.Format(msgs.locale, "searchFilter", nil)
-}
-
 // SearchFilterTooltip says "Leave out the commits the search did not find, instead of dimming them"
 // in the language the app shows.
 //
@@ -11816,4 +11798,52 @@ func SearchFilterTooltip() string { return In(i18n.Locale()).SearchFilterTooltip
 // it did not find.
 func (msgs Messages) SearchFilterTooltip() string {
 	return Catalog.Format(msgs.locale, "searchFilterTooltip", nil)
+}
+
+// SearchModeFind says "Search"
+// in the language the app shows.
+//
+// First of two choices beside the search field of the graph: the commits
+// not found stay, shown faint.
+func SearchModeFind() string { return In(i18n.Locale()).SearchModeFind() }
+
+// SearchModeFind says "Search"
+// in the language of msgs.
+//
+// First of two choices beside the search field of the graph: the commits
+// not found stay, shown faint.
+func (msgs Messages) SearchModeFind() string {
+	return Catalog.Format(msgs.locale, "searchModeFind", nil)
+}
+
+// SearchModeFilter says "Filter"
+// in the language the app shows.
+//
+// Second of two choices beside the search field of the graph: the commits
+// not found are left out.
+func SearchModeFilter() string { return In(i18n.Locale()).SearchModeFilter() }
+
+// SearchModeFilter says "Filter"
+// in the language of msgs.
+//
+// Second of two choices beside the search field of the graph: the commits
+// not found are left out.
+func (msgs Messages) SearchModeFilter() string {
+	return Catalog.Format(msgs.locale, "searchModeFilter", nil)
+}
+
+// SearchMode says "What becomes of the commits not found"
+// in the language the app shows.
+//
+// Accessible label of the two choices beside the search field of the graph,
+// Search and Filter.
+func SearchMode() string { return In(i18n.Locale()).SearchMode() }
+
+// SearchMode says "What becomes of the commits not found"
+// in the language of msgs.
+//
+// Accessible label of the two choices beside the search field of the graph,
+// Search and Filter.
+func (msgs Messages) SearchMode() string {
+	return Catalog.Format(msgs.locale, "searchMode", nil)
 }

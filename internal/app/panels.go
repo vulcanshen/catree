@@ -559,17 +559,31 @@ func (a *App) graphView(c *ui.Context) {
 		return locales.WipTitle()
 	}
 	a.list.Selected = &a.chosen
+	// The list chooses among its own rows: what it chose since it was
+	// last drawn, or chooses as it is drawn, is the row of the graph that
+	// row is.
+	moved := false // the list chose another of its rows
+	took := func() {
+		if a.shownAt != a.shownSet && a.shownAt >= 0 && a.shownAt < len(hits) {
+			a.chosen, moved = real(a.shownAt), true
+		}
+		a.shownSet = a.shownAt
+	}
 	if filtering {
+		if a.shownOn {
+			took()
+		}
 		a.shownAt = a.listRow(a.chosen)
+		a.shownSet = a.shownAt
 		a.list.Selected = &a.shownAt
 	}
-	was := a.shownAt
+	a.shownOn = filtering
 	// Several can be chosen: a right-click on one of them is of them all,
 	// and on another row of that row alone, the choice left as it is.
 	a.list.Selection, a.list.MenuKeepsSelection = &a.picks, true
 	list := ui.List(c.Key("graph"), &a.list, rows).Fill().Padding(2, listInset).Label(locales.GraphLabel())
-	if filtering && a.shownAt != was && a.shownAt >= 0 && a.shownAt < len(hits) {
-		a.chosen = real(a.shownAt)
+	if filtering {
+		took()
 	}
 	// A row is as wide as the list, whatever it holds: what ends the rows
 	// is one under the other, and what has no room is cut short.
@@ -646,7 +660,7 @@ func (a *App) graphView(c *ui.Context) {
 			found(rc, cm.Hash[:7], query, true, swell).Font(mono()).FontSize(fs(12)).Width(fs(64)).Shrink(0).MaxLines(1).TextColor(muted)
 		})
 	})
-	if list.Changed() {
+	if list.Changed() || moved {
 		a.sideFocus = false         // the user is in the graph now
 		a.viewing, a.peek = nil, "" // a commit the user chose is what shows now
 		if a.picks.Len() <= 1 {

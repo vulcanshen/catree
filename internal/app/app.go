@@ -177,8 +177,10 @@ type App struct {
 	sideUI ui.ListState
 	// shownAt is the row chosen as the list has it, while the search
 	// leaves out of it what it did not find.
-	shownAt int
-	sideRow int
+	shownAt  int
+	shownSet int  // what the app last told the list it was
+	shownOn  bool // the list had the commits found alone when last drawn
+	sideRow  int
 	// sideFold is, by its key, whether a title or a folder of the sidebar
 	// is shut, where the user said; sideFind what is looked for there,
 	// while sideFinding, and sideFocus whether the user is in it.

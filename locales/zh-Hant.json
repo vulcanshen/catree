@@ -779,6 +779,8 @@
   "compareNoFile": "這個 commit 沒有這個檔案",
   "compareSameHere": "跟基準相同",
   "severalKey": "Shift+D",
-  "searchFilter": "只顯示找到的",
-  "searchFilterTooltip": "沒找到的 commit 直接不顯示，而不是變淡"
+  "searchFilterTooltip": "沒找到的 commit 直接不顯示，而不是變淡",
+  "searchModeFind": "搜尋",
+  "searchModeFilter": "過濾",
+  "searchMode": "沒找到的 commit 怎麼顯示"
 }

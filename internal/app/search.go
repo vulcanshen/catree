@@ -264,21 +264,25 @@ func (a *App) searchField(c *ui.Context) {
 			a.later(func() { a.findFrom(true, false) })
 		}
 	}
-	// Where it looks: in what is said of the commits, or in what they
-	// change, which git is asked for with Enter.
-	// A box to tick: on or off is plain to see.
-	// Another: whether what it did not find is left out, or stands back.
-	only := s.filter
-	ui.Checkbox(c, &s.filter, locales.SearchFilter()).Tooltip(locales.SearchFilterTooltip()).Shrink(0)
-	if s.filter != only {
+	// What becomes of what it did not find: it stands back, or is left
+	// out. Two ways, side by side, as the graph's own two are.
+	mode := 0
+	if s.filter {
+		mode = 1
+	}
+	if ui.Segmented(c, &mode, locales.SearchModeFind(), locales.SearchModeFilter()).Label(locales.SearchMode()).Tooltip(locales.SearchFilterTooltip()).Shrink(0).Changed() {
+		s.filter = mode == 1
 		// The commit chosen stays in view, where the list has it.
 		a.later(func() {
 			a.list.Choose(a.listRow(a.chosen))
 			a.scrollTo(a.chosen, ui.Center)
 		})
 	}
+	// Where it looks: in what is said of the commits, or in what they
+	// change, which git is asked for with Enter. A button that stays
+	// down: on or off is plain to see.
 	was := s.inside
-	ui.Checkbox(c, &s.inside, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
+	ui.Toggle(c, &s.inside, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
 	if s.inside != was {
 		s.focus = true
 	}
