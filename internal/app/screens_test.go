@@ -396,6 +396,22 @@ func TestCommitsCompared(t *testing.T) {
 		t.Fatalf("the files that differ: %q", got)
 	}
 	wantTexts(t, tt, locales.CompareButtonCount("5"), "parser.go", short(parser), locales.CompareAdded(), locales.CompareUseBase())
+	// The wheel goes through time as in the graph: up is toward the new,
+	// which are to the right, and down toward the old, to the left.
+	if cmp.scroll.MaxX <= 0 {
+		t.Fatalf("the five fit the window: nothing to scroll (%v)", cmp.scroll.MaxX)
+	}
+	at, _ := tt.Find(locales.CompareBase())
+	tt.Wheel(at.X, at.Y, 0, -60)
+	tt.Frame()
+	if cmp.scroll.X != min(60, cmp.scroll.MaxX) {
+		t.Errorf("the wheel up: at %v", cmp.scroll.X)
+	}
+	tt.Wheel(at.X, at.Y, 0, 200)
+	tt.Frame()
+	if cmp.scroll.X != 0 {
+		t.Errorf("the wheel down: at %v", cmp.scroll.X)
+	}
 
 	// Another is made the base, where it is: the columns keep their
 	// places, and the others are compared with it.

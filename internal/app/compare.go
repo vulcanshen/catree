@@ -37,6 +37,11 @@ type comparison struct {
 	err     string
 	list    ui.ListState
 	at      int
+	// How far the commits are scrolled sideways, and whether the pointer
+	// is over files that have more rows than show: there the wheel is
+	// theirs.
+	scroll    ui.ScrollState
+	filesTake bool
 	// The file shown under the others, as it differs in one commit:
 	// large, it has the screen to itself.
 	shownIn, shown string
@@ -300,7 +305,15 @@ func (a *App) compareView(c *ui.Context) {
 		cols := len(cmp.picked)
 		shows := a.compareShows()
 		wide := float32(cols)*fs(compareColumn) + float32(cols-1)*10 + 24
-		over := ui.ScrollHorizontal(c.Key("compared-over")).FillWidth()
+		// The wheel goes through time as it does in the graph, where down
+		// is toward the old: here the old are to the left.
+		over := ui.ScrollHorizontal(c.Key("compared-over")).FillWidth().TrackScroll(&cmp.scroll).HandleInput(func(ev ui.InputEvent) bool {
+			if ev.Kind != ui.InputScroll || ev.DX != 0 || ev.DY == 0 || ev.Mods&ui.Shift != 0 || cmp.scroll.MaxX <= 0 || cmp.filesTake {
+				return false
+			}
+			cmp.scroll.X = min(max(cmp.scroll.X-ev.DY, 0), cmp.scroll.MaxX)
+			return true
+		})
 		if shows {
 			over.Shrink(0) // the file looked at has the room left
 		} else {
@@ -363,6 +376,7 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	} else {
 		files.Grow(1)
 	}
+	cmp.filesTake = files.Hovered() && float32(len(rows))*fs(26) > files.Bounds().H
 	files.Children(func() {
 		ui.List(c.Key("compared"), &cmp.list, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).
 			Rows(func(row ui.ListRow) {
