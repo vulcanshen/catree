@@ -8,6 +8,7 @@ writes SHA256SUMS.txt beside them.
 
     catree-<version>-macos-arm64.dmg
     catree-<version>-windows-x64-setup.exe
+    catree-<version>-windows-x64-portable.zip
     catree-<version>-linux-x64.deb   .rpm   .tar.gz
     catree-<version>-linux-arm64.deb .rpm   .tar.gz
 """
@@ -29,6 +30,8 @@ def name(old, version):
         return f"{pre}-macos-{ARCH[m[1]]}.dmg"
     if m := re.fullmatch(r"catree-setup-.*-(arm64|amd64)\.exe", old):
         return f"{pre}-windows-{ARCH[m[1]]}-setup.exe"
+    if re.fullmatch(r"catree-.*-windows-x64-portable\.zip", old):
+        return f"{pre}-windows-x64-portable.zip"
     if m := re.fullmatch(r"catree-.*-linux-(arm64|amd64)\.tar\.gz", old):
         return f"{pre}-linux-{ARCH[m[1]]}.tar.gz"
     if m := re.fullmatch(r"catree_.*_(arm64|amd64)\.deb", old):
