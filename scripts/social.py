@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the picture GitHub shows for a link to the repository,
 docs/social-preview.png, 1280 by 640: the icon, the name and a line on the
-left, and the graph running off the right edge. Needs Pillow.
+left, and the graph turned on its side running off the right edge. Needs Pillow.
 
     python3 scripts/social.py
 """
@@ -36,10 +36,10 @@ def main():
         t = y / (H - 1)
         d.line([(0, y), (W, y)], fill=tuple(round(a + (b - a) * t) for a, b in zip(BASE, CRUST)))
 
-    # The graph: the left of the picture of the README, larger than the
-    # card, so that it runs off its right edge and its foot.
-    shot = Image.open(os.path.join(ROOT, "docs/images/graph-dark.png")).convert("RGB")
-    shot = shot.crop((0, 0, 1700, 1400)).resize((850, 700), Image.LANCZOS)
+    # The graph turned on its side: the left of the picture of the README,
+    # larger than the card, so that it runs off its right edge and its foot.
+    shot = Image.open(os.path.join(ROOT, "docs/images/across-dark.png")).convert("RGB")
+    shot = shot.crop((0, 0, 1700, 1120)).resize((850, 560), Image.LANCZOS)
     shot = rounded(shot.convert("RGBA"), 18)
     at = (560, 96)
     shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -53,8 +53,8 @@ def main():
     sheet.paste(icon, (62, 112), icon)
     d = ImageDraw.Draw(sheet)
     d.text((80, 268), "Catree", font=font(92, bold=True), fill=TEXT)
-    d.text((82, 380), "A git GUI with paw prints", font=font(32), fill=SUBTEXT)
-    d.text((82, 422), "in its graph.", font=font(32), fill=SUBTEXT)
+    d.text((82, 380), "Your git history,", font=font(32), fill=SUBTEXT)
+    d.text((82, 422), "side by side.", font=font(32), fill=SUBTEXT)
     # What AI does, its name on a label of the color AI has in the app.
     ai = font(30, bold=True)
     x, y, pad = 82, 494, 14
@@ -65,7 +65,7 @@ def main():
     left, top, right, bottom = d.textbbox((0, 0), "AI", font=ai)
     d.rounded_rectangle((x, y + top - 12, x + w + 2 * pad, y + bottom + 12), 10, fill=SAPPHIRE)
     d.text((x + pad + w / 2 - (left + right) / 2, y), "AI", font=ai, fill=CRUST)
-    d.text((x + w + 2 * pad + 14, y), "suggests. You decide.", font=ai, fill=TEXT)
+    d.text((x + w + 2 * pad + 14, y), "drafts. You decide.", font=ai, fill=TEXT)
     d.text((82, 568), "Open source  ·  macOS  ·  Windows  ·  Linux", font=font(21), fill=MAUVE)
 
     sheet.save(os.path.join(ROOT, "docs/social-preview.png"))
