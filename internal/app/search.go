@@ -330,36 +330,7 @@ func (a *App) searchField(c *ui.Context) {
 	// change, which git is asked for with Enter. A button that stays
 	// down: on or off is plain to see.
 	was := s.inside
-	// The button says where it looks, with a picture of it: what is said
-	// of the commits, or, pressed and filled, what they change.
-	in := ui.Toggle(c, &s.inside, "").Label(locales.SearchInside()).Gap(5).Shrink(0)
-	mark, word, tip, ink := iconMessage, locales.SearchOutside(), locales.SearchOutsideTooltip(), t.Text
-	if s.inside {
-		mark, word, tip, ink = iconChanges, locales.SearchInside(), locales.SearchInsideTooltip(), t.AccentText
-		in.Background(t.Accent).BorderColor(t.Accent)
-	}
-	if s.insideBusy {
-		tip = locales.SearchInsideBusy()
-	}
-	in.Tooltip(tip).Children(func() {
-		// Its picture turns while git looks: it is what was pressed.
-		if s.insideBusy {
-			turning(c, ink)
-		} else {
-			ui.Icon(c, mark).FontSize(fs(14)).TextColor(ink)
-		}
-		// As wide as the longer of its two words, whichever shows: the
-		// button keeps its width, and what is beside it its place.
-		ui.Column(c).Shrink(0).Children(func() {
-			shown := ui.Text(c, word).TextColor(ink).SingleLine()
-			if s.inside {
-				shown.Bold()
-			}
-			// Each as it shows when it does: the one of what is on, bold.
-			ui.Text(c, locales.SearchOutside()).SingleLine().Height(0).Opacity(0).Clip()
-			ui.Text(c, locales.SearchInside()).Bold().SingleLine().Height(0).Opacity(0).Clip()
-		})
-	})
+	whereButton(c, &s.inside, s.insideBusy, locales.SearchOutside(), locales.SearchOutsideTooltip(), locales.SearchInsideTooltip())
 	if s.inside != was {
 		s.focus = true
 		// Turned on with words typed, it looks for them: the user asked.
@@ -595,4 +566,40 @@ func twoWays(c *ui.Context, filter *bool, tip string) bool {
 	}
 	*filter = mode == 1
 	return true
+}
+
+// whereButton says where a search looks, with a picture of it: what
+// things are called, which off is the word for, or, pressed and filled,
+// what they change. Its picture turns while git looks, busy.
+func whereButton(c *ui.Context, inside *bool, busy bool, off, offTip, onTip string) ui.Element {
+	t := c.Theme()
+	in := ui.Toggle(c, inside, "").Label(locales.SearchInside()).Gap(5).Shrink(0)
+	mark, word, tip, ink := iconMessage, off, offTip, t.Text
+	if *inside {
+		mark, word, tip, ink = iconChanges, locales.SearchInside(), onTip, t.AccentText
+		in.Background(t.Accent).BorderColor(t.Accent)
+	}
+	if busy {
+		tip = locales.SearchInsideBusy()
+	}
+	in.Tooltip(tip).Children(func() {
+		// Its picture turns while git looks: it is what was pressed.
+		if busy {
+			turning(c, ink)
+		} else {
+			ui.Icon(c, mark).FontSize(fs(14)).TextColor(ink)
+		}
+		// As wide as the longer of its two words, whichever shows: the
+		// button keeps its width, and what is beside it its place.
+		ui.Column(c).Shrink(0).Children(func() {
+			shown := ui.Text(c, word).TextColor(ink).SingleLine()
+			if *inside {
+				shown.Bold()
+			}
+			// Each as it shows when it does: the one of what is on, bold.
+			ui.Text(c, off).SingleLine().Height(0).Opacity(0).Clip()
+			ui.Text(c, locales.SearchInside()).Bold().SingleLine().Height(0).Opacity(0).Clip()
+		})
+	})
+	return in
 }

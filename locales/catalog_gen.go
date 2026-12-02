@@ -11902,20 +11902,80 @@ func (msgs Messages) SearchOutsideTooltip() string {
 	return Catalog.Format(msgs.locale, "searchOutsideTooltip", nil)
 }
 
-// CompareFind says "Filter the files"
+// CompareFind says "Search the files"
 // in the language the app shows.
 //
-// Placeholder and label of the field, in the sidebar of the screen that
-// compares commits, that leaves in the list only the files whose path has
-// what is typed.
+// Placeholder and label of the search field in the sidebar of the screen
+// that compares commits: it looks for what is typed in the paths of the
+// files that differ.
 func CompareFind() string { return In(i18n.Locale()).CompareFind() }
 
-// CompareFind says "Filter the files"
+// CompareFind says "Search the files"
 // in the language of msgs.
 //
-// Placeholder and label of the field, in the sidebar of the screen that
-// compares commits, that leaves in the list only the files whose path has
-// what is typed.
+// Placeholder and label of the search field in the sidebar of the screen
+// that compares commits: it looks for what is typed in the paths of the
+// files that differ.
 func (msgs Messages) CompareFind() string {
 	return Catalog.Format(msgs.locale, "compareFind", nil)
+}
+
+// CompareFindInside says "Text added or removed, then Enter"
+// in the language the app shows.
+//
+// Placeholder of that field while it looks in what the files change instead
+// of in their paths: git is asked with Enter.
+func CompareFindInside() string { return In(i18n.Locale()).CompareFindInside() }
+
+// CompareFindInside says "Text added or removed, then Enter"
+// in the language of msgs.
+//
+// Placeholder of that field while it looks in what the files change instead
+// of in their paths: git is asked with Enter.
+func (msgs Messages) CompareFindInside() string {
+	return Catalog.Format(msgs.locale, "compareFindInside", nil)
+}
+
+// CompareInNames says "In names"
+// in the language the app shows.
+//
+// What the button under that field says while it is off: the search looks
+// in the paths of the files. Pressed, it says In changes instead.
+func CompareInNames() string { return In(i18n.Locale()).CompareInNames() }
+
+// CompareInNames says "In names"
+// in the language of msgs.
+//
+// What the button under that field says while it is off: the search looks
+// in the paths of the files. Pressed, it says In changes instead.
+func (msgs Messages) CompareInNames() string {
+	return Catalog.Format(msgs.locale, "compareInNames", nil)
+}
+
+// CompareInNamesTooltip says "Looking in the paths of the files. Click to look in what they change instead."
+// in the language the app shows.
+//
+// Tooltip of that button while it is off.
+func CompareInNamesTooltip() string { return In(i18n.Locale()).CompareInNamesTooltip() }
+
+// CompareInNamesTooltip says "Looking in the paths of the files. Click to look in what they change instead."
+// in the language of msgs.
+//
+// Tooltip of that button while it is off.
+func (msgs Messages) CompareInNamesTooltip() string {
+	return Catalog.Format(msgs.locale, "compareInNamesTooltip", nil)
+}
+
+// CompareInChangesTooltip says "Find the files whose changes add or remove this text"
+// in the language the app shows.
+//
+// Tooltip of that button while it is on.
+func CompareInChangesTooltip() string { return In(i18n.Locale()).CompareInChangesTooltip() }
+
+// CompareInChangesTooltip says "Find the files whose changes add or remove this text"
+// in the language of msgs.
+//
+// Tooltip of that button while it is on.
+func (msgs Messages) CompareInChangesTooltip() string {
+	return Catalog.Format(msgs.locale, "compareInChangesTooltip", nil)
 }
