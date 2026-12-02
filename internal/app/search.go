@@ -362,6 +362,63 @@ type finder struct {
 	// for a moment, from popAt, which the frame after pop sets.
 	pop   bool
 	popAt time.Time
+	// filter leaves out of the list the rows the search did not find;
+	// shownAt is then the row chosen as the list has it, shownSet what the
+	// app last told the list it was, and shownOn whether the list had the
+	// rows found alone when last drawn.
+	filter            bool
+	shownAt, shownSet int
+	shownOn           bool
+}
+
+// filtering reports whether the list shows the rows found alone.
+func (f *finder) filtering() bool { return f.filter && f.words() != "" }
+
+// listRow is the row of the list that a row is: itself, but its place
+// among the rows found while they show alone, and -1 for one left out.
+func (f *finder) listRow(hits []int, row int) int {
+	if !f.filtering() {
+		return row
+	}
+	if k, on := slices.BinarySearch(hits, row); on {
+		return k
+	}
+	return -1
+}
+
+// goTo chooses a row in the list and brings it into view, when the list
+// has it.
+func (f *finder) goTo(list *ui.ListState, hits []int, row int) {
+	if r := f.listRow(hits, row); r >= 0 {
+		list.Choose(r)
+		list.ScrollTo(r, ui.Center)
+	}
+}
+
+// show has the list show its n rows, or the rows found alone while the
+// search leaves the others out, with at the row chosen: it tells how
+// many rows the list has, which row each of them is, and, asked once the
+// list is built, whether the list chose another of its rows.
+func (f *finder) show(list *ui.ListState, at *int, hits []int, n int) (rows int, real func(int) int, took func() bool) {
+	list.Selected = at
+	if !f.filtering() {
+		f.shownOn = false
+		return n, func(i int) int { return i }, func() bool { return false }
+	}
+	moved := false
+	take := func() {
+		if f.shownAt != f.shownSet && f.shownAt >= 0 && f.shownAt < len(hits) {
+			*at, moved = hits[f.shownAt], true
+		}
+		f.shownSet = f.shownAt
+	}
+	if f.shownOn {
+		take() // what the list chose since it was last drawn
+	}
+	f.shownAt = f.listRow(hits, *at)
+	f.shownSet, f.shownOn = f.shownAt, true
+	list.Selected = &f.shownAt
+	return len(hits), func(i int) int { return hits[i] }, func() bool { take(); return moved }
 }
 
 // swell is how much what was found in a row swells now, from 0 to 1 and
@@ -435,6 +492,16 @@ func (a *App) finderField(c *ui.Context, f *finder, key, hint string, find func(
 		if unlessTip(c, ui.Button(c, "↓").Label(locales.SearchNext()), locales.SearchNext(), why(len(hits) == 0, locales.OffNoMatch())).Shrink(0).Clicked() {
 			a.later(func() { step(true, false) })
 		}
+	}
+	// What becomes of the rows it did not find: they stay, or are left
+	// out, as in the graph.
+	mode := 0
+	if f.filter {
+		mode = 1
+	}
+	if ui.Segmented(c.Key(key+"-mode"), &mode, locales.SearchModeFind(), locales.SearchModeFilter()).Label(locales.SearchMode()).Shrink(0).Changed() {
+		f.filter, f.focus = mode == 1, true
+		a.later(func() { to(at) })
 	}
 	field := ui.SearchField(c.Key(key), &f.query).Placeholder(hint).Label(hint).Width(fs(240)).Shrink(1).MinWidth(fs(80))
 	if f.focus {

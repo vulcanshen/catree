@@ -63,6 +63,32 @@ func TestTheReflog(t *testing.T) {
 		t.Errorf("went to row %d, shows %s", a.reflogAt, a.peek)
 	}
 	wantTexts(t, tt, locales.SearchCount("1", "2"))
+	// Asked to leave out what it did not find, the list has the rows found
+	// alone, and one chosen among them is the row it is.
+	a.reflogFind.query = "MOVING to"
+	tt.Frame()
+	only := a.reflogFound()[0]
+	out := (only + 1) % len(a.reflog)
+	click(t, tt, locales.SearchModeFilter())
+	tt.Frame()
+	tt.Frame()
+	if !a.reflogFind.filtering() || tt.HasText(a.reflog[out].Selector) {
+		t.Fatalf("filtering %v, and %s shows", a.reflogFind.filtering(), a.reflog[out].Selector)
+	}
+	a.reflogAt, a.peek = -1, ""
+	tt.Frame()
+	click(t, tt, a.reflog[only].Selector)
+	tt.Frame()
+	tt.Frame()
+	if a.reflogAt != only || a.peek != a.reflog[only].Hash {
+		t.Errorf("chosen among those found: row %d, shows %q", a.reflogAt, a.peek)
+	}
+	click(t, tt, locales.SearchModeFind())
+	tt.Frame()
+	tt.Frame()
+	if a.reflogFind.filtering() || !tt.HasText(a.reflog[out].Selector) || a.reflogAt != only {
+		t.Errorf("back to all the rows: filtering %v, row %d", a.reflogFind.filtering(), a.reflogAt)
+	}
 	a.reflogFind.query = "nothing like it"
 	tt.Frame()
 	wantTexts(t, tt, locales.FindNone())
