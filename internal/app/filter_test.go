@@ -107,6 +107,23 @@ func TestTheSearchLeavesOutWhatItDidNotFind(t *testing.T) {
 	if cm := a.commitAt(a.chosen); cm == nil || cm.Hash != want.Hash {
 		t.Errorf("chosen after: %+v", cm)
 	}
+	// Not leaving out, what it did not find stands back; asked to look in
+	// the changes, it stands back still until git has answered, and the
+	// rows do not all come forward meanwhile.
+	a.search.inside = false
+	a.search.query = "the"
+	tt.Frame()
+	tt.Frame()
+	if a.filtering() || len(a.search.kept) == 0 {
+		t.Fatalf("filtering %v, kept %d", a.filtering(), len(a.search.kept))
+	}
+	a.search.inside = true // and git not asked yet
+	tt.Frame()
+	if a.searching() || len(a.search.kept) == 0 {
+		t.Errorf("waiting for the changes: searching %v, kept %d", a.searching(), len(a.search.kept))
+	}
+	a.search.inside = false
+	tt.Frame()
 	// Escape leaves the search, from wherever the keys are.
 	click(t, tt, locales.SearchModeFilter())
 	tt.Frame()

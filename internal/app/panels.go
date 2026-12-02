@@ -535,6 +535,16 @@ func (a *App) graphView(c *ui.Context) {
 	// looking: it says what it waits for, over the commits it showed
 	// before, faint, when there are any: the new ones take their place
 	// without the rows coming and going between them.
+	// Not leaving out, it keeps back what it did not find the last time
+	// until git has answered: the rows would all come forward, and go back.
+	srch := &a.search
+	switch {
+	case strings.TrimSpace(srch.query) == "":
+		srch.kept, srch.keptOf = nil, ""
+	case a.searching() && srch.keptOf != srch.key:
+		srch.kept, srch.keptOf = slices.Clone(srch.match), srch.key
+	}
+	waits := !srch.filter && srch.inside && strings.TrimSpace(srch.query) != "" && !a.searching() && len(srch.kept) > 0
 	pending := a.awaited()
 	hits, filtering := a.shown()
 	said := func(fill bool) {
@@ -641,7 +651,9 @@ func (a *App) graphView(c *ui.Context) {
 		if rowW > 0 {
 			line.Width(rowW)
 		}
-		if !filtering && a.searching() && !a.isFound(i) {
+		if k := i - a.offset(); waits && (k < 0 || k >= len(srch.kept) || !srch.kept[k]) {
+			line.Opacity(0.35) // as it was, until the changes are looked in
+		} else if !filtering && a.searching() && !a.isFound(i) {
 			line.Opacity(0.35) // what the search did not find stands back
 		}
 		line.Children(func() {

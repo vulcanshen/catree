@@ -40,7 +40,12 @@ type search struct {
 	filter bool
 	// last are the commits it last showed alone: they stay, faint, while
 	// what is typed waits to be looked for in the changes, or is.
-	last       []int
+	last []int
+	// kept is whether each commit was one it found last, for keptOf: what
+	// it did not find stands back still while the changes are looked in,
+	// and the rows do not all come forward between two searches.
+	kept       []bool
+	keptOf     string
 	insideOf   string
 	insideHas  map[string][]string
 	insideBusy bool
