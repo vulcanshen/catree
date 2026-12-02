@@ -1516,20 +1516,18 @@ func (a *App) panels(c *ui.Context) ui.Element {
 							right.Children(func() { a.rightPane(c) })
 						},
 					).SplitReset(defaultCenterPct).Fill()
-				default:
-					// Gone, or on its way: what is beside it has all the
-					// room, laid out once, and the panel slides over it,
-					// as wide as it was, whole from the first of its way
-					// to the last. What is under it is not laid out anew
-					// at every width the panel passes.
+				case gone >= 1 || width <= 0:
 					ui.Column(c.Key("center")).Fill().Children(func() { a.centerPane(c) })
-					if gone < 1 && width > 0 {
-						ui.Row(c.Key("drawer")).Absolute().Top(0).Bottom(0).Right(0).Width(width+1).Translate((width+1)*gone, 0).
-							AlignItems(ui.Stretch).Background(c.Theme().Background).Children(func() {
-							ui.Box(c).Width(1).Shrink(0).Background(c.Theme().Border)
-							ui.Column(c.Key("right")).Width(width).Shrink(0).Children(func() { a.rightPane(c) })
-						})
-					}
+				default:
+					// On its way: the panel is as wide as it was, whole,
+					// and cut by the edge of the window it slides under;
+					// what is beside it has the room that is left, and
+					// grows or shrinks with it, the two moving together.
+					ui.Column(c.Key("center")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(func() { a.centerPane(c) })
+					ui.Box(c).Width(1).Shrink(0).Background(c.Theme().Border)
+					ui.Row(c.Key("drawer")).Width(width * (1 - gone)).Shrink(0).AlignItems(ui.Stretch).Clip().Children(func() {
+						ui.Column(c.Key("right")).Width(width).Shrink(0).Children(func() { a.rightPane(c) })
+					})
 				}
 			})
 		},

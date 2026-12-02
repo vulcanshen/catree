@@ -84,9 +84,16 @@ func TestTheGraphLaidAcross(t *testing.T) {
 		tt.Frame()
 	}
 	a.acrossChoose(0, 0)
-	for range 40 {
+	// All the way: the two move together, and the column is never under
+	// the panel as it comes.
+	for i := range 40 {
 		tt.Advance(16 * time.Millisecond)
 		tt.Frame()
+		card, shows := tt.Find(locales.WipTitle())
+		panel, comes := tt.Find(locales.CommitButton())
+		if i > 1 && shows && comes && card.X+card.W > panel.X {
+			t.Fatalf("on its way, at %d: the column ends at %.0f, the panel begins before %.0f", i, card.X+card.W, panel.X)
+		}
 	}
 	if !a.onWIP() || a.rightHidden() {
 		t.Fatalf("on what is not committed %v, the panel hidden %v", a.onWIP(), a.rightHidden())
