@@ -103,6 +103,16 @@ func TestTheGraphLaidAcross(t *testing.T) {
 	if !ok || card.X+card.W > panel.X {
 		t.Errorf("its column is under the panel: it ends at %.0f, the panel begins before %.0f", card.X+card.W, panel.X)
 	}
+	// With Shift, all from the one chosen first to the one pressed.
+	last := min(a.offset()+len(a.commits), a.graph.Len()) - 1
+	a.acrossChoose(last, 0)
+	a.acrossChoose(last-2, ui.Shift)
+	tt.Frame()
+	if got := len(a.severalChosen()); got != 3 || a.first != a.commitAt(last).Hash || a.rightHidden() {
+		t.Errorf("with Shift, %d are chosen, the first %q, the panel hidden %v", got, a.first, a.rightHidden())
+	}
+	a.acrossChoose(last, 0)
+	tt.Frame()
 	// Kept: the repository opened again has it across still.
 	if again := New(a.repo); !again.sideways {
 		t.Error("opened again, it is laid down")
