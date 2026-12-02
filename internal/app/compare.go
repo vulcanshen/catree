@@ -58,6 +58,14 @@ type comparison struct {
 	at      int
 	// How far the commits are scrolled sideways.
 	scroll ui.ScrollState
+	// The names of the files are in the sidebar, which has nothing else
+	// to show here, each beside its row: names is their list, down is how
+	// far both lists are scrolled, together, and filesY and filesH where
+	// the rows were when last drawn, for the names to stand beside them.
+	names          ui.ListState
+	down, beside   ui.ScrollState // of the rows, and of the names
+	downAt         float32        // where both were when last drawn
+	filesY, filesH float32
 	// columns are, by commit, the file chosen as it is there, read for
 	// columnsOf: the comparison and the path.
 	columns   map[string]*column
@@ -518,12 +526,12 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 		message(c, locales.CompareSame(), t.TextMuted)
 		return
 	}
-	// Their paths under the base, wherever it is, and under each other
-	// commit how the file differs there.
+	// Under each commit, how the file differs there: their names are in
+	// the sidebar, beside their rows.
 	ui.Grid(c).Columns(cols).Gap(10).Padding(6, 12, 4, 12).FillWidth().Children(func() {
 		for _, hash := range cmp.picked {
 			if hash == cmp.base {
-				ui.Text(c, locales.DetailFiles(len(rows))).FontSize(fs(11)).Bold().TextColor(t.TextMuted).SingleLine()
+				ui.Text(c, locales.CompareBase()).FontSize(fs(11)).Bold().TextColor(t.TextMuted).TextAlign(ui.Center).SingleLine()
 				continue
 			}
 			ui.Text(c, short(hash)).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).TextAlign(ui.Center).SingleLine()
@@ -537,21 +545,25 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	files := a.inList(c).FillWidth()
 	if shows || under {
 		// The file looked at has the room: the files keep a few rows.
-		files.Height(min(float32(len(rows))*fs(26)+fs(8), fs(190))).Shrink(0)
+		files.Height(min(float32(len(rows))*compareRow(), fs(190))).Shrink(0)
 	} else {
 		files.Grow(1)
 	}
+	if b := files.Bounds(); b.Y != cmp.filesY || b.H != cmp.filesH {
+		cmp.filesY, cmp.filesH = b.Y, b.H
+		c.AnimationFrame() // the names stand beside the rows once more
+	}
 	files.Children(func() {
-		ui.List(c.Key("compared"), &cmp.list, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).
+		ui.List(c.Key("compared"), &cmp.list, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).TrackScroll(&cmp.down).
 			Rows(func(row ui.ListRow) {
 				rc, r := row.Context, rows[row.Index]
-				ui.Grid(rc).Columns(cols).Gap(10).Padding(3, max(12-listInset, 0)).AlignItems(ui.Center).FillWidth().Children(func() {
+				ui.Grid(rc).Columns(cols).Gap(10).Padding(0, max(12-listInset, 0)).Height(compareRow()).AlignItems(ui.Center).FillWidth().Children(func() {
 					for k, fc := range r.in {
 						other := cmp.picked[k]
 						cc := rc.Key(other)
 						switch {
 						case other == cmp.base:
-							ui.Text(cc, r.path).SingleLine().Tooltip(r.path)
+							ui.Text(cc, "·").TextColor(t.TextMuted).TextAlign(ui.Center).Label(locales.CompareBase())
 						case fc == nil:
 							// As in the base.
 							ui.Text(cc, "—").TextColor(t.TextMuted).TextAlign(ui.Center).Label(locales.CompareSameFile(short(other)))
@@ -573,6 +585,53 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 		})
 		a.compareUnder(c)
 	}
+}
+
+// compareRow is how high a file is, in its row and in the sidebar.
+func compareRow() float32 { return fs(26) }
+
+// compareNamed reports whether the sidebar has the names of the files
+// compared: the screen shows them, and no file has it to itself.
+func (a *App) compareNamed() bool {
+	cmp := &a.compare
+	return a.screen == screenCompare && len(cmp.picked) >= 2 && !cmp.busy && cmp.err == "" && !(cmp.large && a.compareShows()) && cmp.filesH > 0 && len(a.compareRows()) > 0
+}
+
+// compareNames is the sidebar while commits are compared: the names of
+// the files that differ, each beside its row, in the room the branches
+// have no use of here. As wide as the sidebar is drawn, a long name has
+// the room it is given, and the commits keep theirs.
+func (a *App) compareNames(c *ui.Context) {
+	t := c.Theme()
+	cmp := &a.compare
+	rows := a.compareRows()
+	// The two lists go down together: the one that moved since they were
+	// last drawn takes the other with it.
+	switch {
+	case cmp.down.Y != cmp.downAt:
+		cmp.beside.Y = cmp.down.Y
+	case cmp.beside.Y != cmp.downAt:
+		cmp.down.Y = cmp.beside.Y
+	}
+	cmp.downAt = cmp.down.Y
+	box := ui.Column(c.Key("compare-names")).Fill()
+	top := max(cmp.filesY-box.Bounds().Y, 0)
+	box.Children(func() {
+		// How many, over them, at the foot of what is beside the commits.
+		ui.Column(c).Height(top).FillWidth().Justify(ui.End).Padding(0, 12, 6, 12).Children(func() {
+			ui.Text(c, locales.DetailFiles(len(rows))).FontSize(fs(11)).Bold().TextColor(t.TextMuted).SingleLine()
+		})
+		cmp.names.Selected = &cmp.at
+		cmp.names.Key = func(i int) any { return rows[i].path }
+		cmp.names.Label = func(i int) string { return rows[i].path }
+		ui.List(c.Key("names"), &cmp.names, len(rows)).Height(cmp.filesH).FillWidth().Padding(0, listInset).Label(locales.CompareTitle()).TrackScroll(&cmp.beside).
+			Rows(func(row ui.ListRow) {
+				rc, r := row.Context, rows[row.Index]
+				ui.Row(rc).Height(compareRow()).Padding(0, 12, 0, 8).AlignItems(ui.Center).FillWidth().Children(func() {
+					ui.Text(rc, r.path).SingleLine().Shrink(1).Tooltip(r.path)
+				})
+			})
+	})
 }
 
 // compareShown is the file looked at: what it is and between which

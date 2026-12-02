@@ -1467,7 +1467,15 @@ func (a *App) body(c *ui.Context) {
 // it, and comes back as one is drawn.
 func (a *App) panels(c *ui.Context) ui.Element {
 	return ui.Split(c, &a.sidebarW,
-		func() { a.inList(c).Fill().Background(a.look.sidebar).Children(func() { a.sidebar(c) }) },
+		func() {
+			a.inList(c).Fill().Background(a.look.sidebar).Children(func() {
+				if a.compareNamed() {
+					a.compareNames(c)
+				} else {
+					a.sidebar(c)
+				}
+			})
+		},
 		func() {
 			box := ui.Row(c.Key("center-right")).Fill().AlignItems(ui.Stretch)
 			target := float32(0)
