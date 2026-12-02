@@ -30,6 +30,8 @@ type acrossState struct {
 	scroll ui.ScrollState
 	files  map[string][]git.FileChange
 	asked  map[string]bool
+	// aim is where a notch of the wheel is taking the commits, on its way.
+	aim float32
 	// lists is how far the files of a commit are scrolled, of those that
 	// have many: only the files that show are built.
 	lists map[string]*ui.ScrollState
@@ -217,8 +219,21 @@ func (a *App) acrossView(c *ui.Context) {
 	}
 	first := max(int(w.scroll.X/cw)-1, 0)
 	last := min(first+int(w.width/cw)+3, n)
-	sideways := func(d float32) {
-		w.scroll.X = min(max(w.scroll.X+d, 0), max(float32(n)*cw-w.width, 0))
+	// A notch of a wheel glides there, as it does down the graph, a notch
+	// more going on from where the last was going; a touchpad's moves
+	// follow the fingers already.
+	sideways := func(ev ui.InputEvent, d float32) {
+		from := w.scroll.X
+		if w.scroll.Scrolling() {
+			from = w.aim
+		}
+		to := min(max(from+d, 0), max(float32(n)*cw-w.width, 0))
+		if ev.Precise {
+			w.scroll.X = to
+			return
+		}
+		w.aim = to
+		w.scroll.ScrollTo(to, 0, ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.EaseOut})
 	}
 	// Over the commits the wheel goes through time, as down the graph:
 	// down is toward the old, which are to the left.
@@ -226,7 +241,7 @@ func (a *App) acrossView(c *ui.Context) {
 		if ev.Kind != ui.InputScroll || abs(ev.DY) <= abs(ev.DX) || ev.Mods&ui.Shift != 0 {
 			return false
 		}
-		sideways(-ev.DY)
+		sideways(ev, -ev.DY)
 		return true
 	}
 	// Over the lines it goes up and down them, when there are more than
@@ -237,9 +252,9 @@ func (a *App) acrossView(c *ui.Context) {
 		case ev.Kind != ui.InputScroll:
 			return false
 		case ev.Mods&ui.Shift != 0 && ev.DX == 0:
-			sideways(ev.DY)
+			sideways(ev, ev.DY)
 		case abs(ev.DX) > abs(ev.DY):
-			sideways(ev.DX)
+			sideways(ev, ev.DX)
 		default:
 			return false
 		}

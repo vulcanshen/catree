@@ -153,7 +153,21 @@ func TestTheWheelBetweenCommitsLaidAcross(t *testing.T) {
 			dy = -60
 		}
 		tt.Wheel(x, at.y, 0, dy)
+		// It glides there: on its way after a frame, there after a while.
+		tt.Advance(16 * time.Millisecond)
 		tt.Frame()
+		tt.Frame()
+		part := a.wide.scroll.X
+		for range 30 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+		if moved := a.wide.scroll.X - was; moved != -dy {
+			t.Errorf("%s a notch of %.0f took the commits %.0f", at.where, dy, moved)
+		}
+		if part == was || part == a.wide.scroll.X {
+			t.Errorf("%s the commits do not glide: from %.0f by %.0f to %.0f", at.where, was, part, a.wide.scroll.X)
+		}
 		if a.wide.scroll.X == was {
 			t.Errorf("%s the wheel does not go through the commits: at %.0f,%.0f, scrolled %.0f, frame %+v", at.where, x, at.y, was, frame.Bounds)
 		}
