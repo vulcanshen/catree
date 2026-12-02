@@ -12,6 +12,8 @@ Catree 把 repo 的歷史畫成一眼就看得懂的線圖，日常的 git 工�
 stage 和 commit、開分支和合併、解衝突，還有在 GitHub 和 GitLab 上 review PR。
 它自帶 git，不用另外安裝任何東西。
 
+<p align="center"><img src="docs/images/across-dark.png" alt="同一張線圖轉成橫的：每個 commit 是一欄，下面是它的訊息和改到的檔案" width="820"></p>
+
 ## 下載
 
 Catree 目前是 **beta 版**：在 macOS 上每天都在用，功能正常；Windows 和 Linux 上
@@ -38,7 +40,9 @@ scoop install catree
 
 - **線圖**：commit 可以畫成貓腳印或圓點，每條分支有自己的顏色；可以只看目前的分支或
   看全部；可以用訊息、作者、分支、tag、hash 搜尋，也能找出新增或刪掉某段文字的
-  commit。
+  commit。搜尋可以只留下找到的，其他的都收起來。
+- **橫式線圖**：把線圖轉成橫的，每個 commit 是一欄，完整的 commit 訊息和它改到的
+  檔案就列在下面。不用一個一個點開，就能看完一條分支上每個 commit 做了什麼。
 - **日常的 git 操作**：整個檔案、單一區塊或單行的 stage；commit、amend、改訊息；
   分支、tag、stash；merge、rebase、互動式 rebase、cherry-pick、revert、reset；
   fetch、pull、push。
