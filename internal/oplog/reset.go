@@ -50,6 +50,11 @@ func (l *Log) HardReset(label, hash string) error {
 // as a stash is, and returns it: "" when there is none to keep. Files
 // git does not know are not in it, nor does a reset touch them.
 func (l *Log) keep() (string, error) {
+	// The index is sure of which files changed only once refreshed: where
+	// it is not, as in a repository copied whole, git takes there to be
+	// changes to keep, finds none, and fails. What refreshing says of
+	// files that did change is of no matter here.
+	l.repo.Git("update-index", "-q", "--refresh")
 	hash, err := l.repo.Git("stash", "create")
 	if err != nil || hash == "" {
 		return "", err

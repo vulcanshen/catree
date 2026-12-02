@@ -293,3 +293,31 @@ func TestOnlyTheNewestStepsAreKept(t *testing.T) {
 		t.Errorf("%d steps, the oldest %q", len(again.log.Steps), again.log.Steps[0].Label)
 	}
 }
+
+// A repository copied whole, as from a backup, has an index that is sure
+// of none of its files until it is refreshed: a hard reset goes through
+// there as anywhere.
+func TestAHardResetInARepositoryCopied(t *testing.T) {
+	s := gittest.New(t)
+	s.Commit("One", "a.txt", "one\n")
+	s.Commit("Two", "a.txt", "two\n")
+	first := s.Git("rev-parse", "HEAD~1")
+	dir := filepath.Join(t.TempDir(), "copy")
+	if err := os.CopyFS(dir, os.DirFS(s.Dir)); err != nil {
+		t.Fatal(err)
+	}
+	r, err := git.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l, err := oplog.Open(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := l.HardReset("one", first); err != nil {
+		t.Fatalf("the reset: %v", err)
+	}
+	if head, _ := r.Git("rev-parse", "HEAD"); head != first {
+		t.Errorf("after the reset HEAD is %s, not %s", head, first)
+	}
+}
