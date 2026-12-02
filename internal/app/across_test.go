@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -124,5 +125,45 @@ func TestTheGraphLaidAcross(t *testing.T) {
 	tt.Frame()
 	if a.sideways || New(a.repo).sideways {
 		t.Error("it is across still")
+	}
+}
+
+// A commit that changed thousands of files has under it only those that
+// show, the others built as they are scrolled to: the last of them is
+// there once it is.
+func TestTheManyFilesOfACommitLaidAcross(t *testing.T) {
+	s := gittest.New(t)
+	s.Commit("Start", "notes.txt", "one\n")
+	for k := range 500 {
+		s.Write(fmt.Sprintf("many/f%03d.txt", k), "x\n")
+	}
+	s.Git("add", "-A")
+	s.Git("commit", "-q", "-m", "Add many")
+	a, tt := open(t, s)
+	a.setAcross(true)
+	for range 30 {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+	}
+	top, ok := tt.Find("f000.txt")
+	if !ok || tt.HasText("f499.txt") || tt.HasText("f200.txt") {
+		t.Fatalf("at first: the first shows %v, the last %v, one in the middle %v", ok, tt.HasText("f499.txt"), tt.HasText("f200.txt"))
+	}
+	// To its end: the last file, where the 500th is.
+	tt.Scroll(top.X+20, top.Y+40, 0, 22*500)
+	for range 10 {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+	}
+	if !tt.HasText("f499.txt") || tt.HasText("f000.txt") {
+		t.Errorf("scrolled to its end: the last shows %v, the first %v", tt.HasText("f499.txt"), tt.HasText("f000.txt"))
+	}
+	// A file of it pressed shows, as of any commit.
+	click(t, tt, "f499.txt")
+	for range 4 {
+		tt.Frame()
+	}
+	if a.open == nil || a.open.path != "many/f499.txt" {
+		t.Errorf("the last file pressed: %+v", a.open)
 	}
 }

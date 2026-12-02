@@ -30,6 +30,11 @@ type acrossState struct {
 	scroll ui.ScrollState
 	files  map[string][]git.FileChange
 	asked  map[string]bool
+	// aim is where a notch of the wheel is taking the commits, on its way.
+	aim float32
+	// lists is how far the files of a commit are scrolled, of those that
+	// have many: only the files that show are built.
+	lists map[string]*ui.ScrollState
 	// bodies are their messages after the first line, read with them.
 	bodies map[string]string
 	// word is the commit whose message shows whole over the window, ""
@@ -214,8 +219,21 @@ func (a *App) acrossView(c *ui.Context) {
 	}
 	first := max(int(w.scroll.X/cw)-1, 0)
 	last := min(first+int(w.width/cw)+3, n)
-	sideways := func(d float32) {
-		w.scroll.X = min(max(w.scroll.X+d, 0), max(float32(n)*cw-w.width, 0))
+	// A notch of a wheel glides there, as it does down the graph, a notch
+	// more going on from where the last was going; a touchpad's moves
+	// follow the fingers already.
+	sideways := func(ev ui.InputEvent, d float32) {
+		from := w.scroll.X
+		if w.scroll.Scrolling() {
+			from = w.aim
+		}
+		to := min(max(from+d, 0), max(float32(n)*cw-w.width, 0))
+		if ev.Precise {
+			w.scroll.X = to
+			return
+		}
+		w.aim = to
+		w.scroll.ScrollTo(to, 0, ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.EaseOut})
 	}
 	// Over the commits the wheel goes through time, as down the graph:
 	// down is toward the old, which are to the left.
@@ -223,7 +241,7 @@ func (a *App) acrossView(c *ui.Context) {
 		if ev.Kind != ui.InputScroll || abs(ev.DY) <= abs(ev.DX) || ev.Mods&ui.Shift != 0 {
 			return false
 		}
-		sideways(-ev.DY)
+		sideways(ev, -ev.DY)
 		return true
 	}
 	// Over the lines it goes up and down them, when there are more than
@@ -234,9 +252,9 @@ func (a *App) acrossView(c *ui.Context) {
 		case ev.Kind != ui.InputScroll:
 			return false
 		case ev.Mods&ui.Shift != 0 && ev.DX == 0:
-			sideways(ev.DY)
+			sideways(ev, ev.DY)
 		case abs(ev.DX) > abs(ev.DY):
-			sideways(ev.DX)
+			sideways(ev, ev.DX)
 		default:
 			return false
 		}
@@ -358,62 +376,74 @@ func (a *App) acrossColumn(c *ui.Context, i int, through func(ui.InputEvent) boo
 	}
 	cc := c.Key("col-" + key)
 	chosen := i == a.chosen || cm != nil && a.picks.Has(cm.Hash)
-	box := ui.Column(cc).Width(acrossW()).Shrink(0).FillHeight().Padding(6, 0, 0, 0)
+	box := ui.Column(cc).Width(acrossW()).Shrink(0).FillHeight()
 	if _, filtering := a.shown(); !filtering && a.searching() && !a.isFound(i) {
 		box.Opacity(0.35) // what the search did not find stands back
 	}
 	box.Children(func() {
-		// What it is: pressed, it is chosen.
-		edge, back := t.Border, theme.Mix(t.Background, t.Text, 0.04)
-		if chosen {
-			edge, back = a.look.ui.Accent, theme.Mix(t.Background, a.look.ui.Accent, 0.14)
-		}
-		card := ui.Column(cc).Margin(0, 5).Padding(8, 10).Gap(4).Height(fs(104)).Shrink(0).Radius(8).Border(1, edge).Background(back).
-			Role(ui.RoleButton).Cursor(ui.CursorPointer).HandleInput(through).Clip()
-		if cm == nil {
-			card.Label(locales.WipTitle())
-		} else {
-			card.Label(cm.Subject)
-			many := a.chosenCommits()
-			card.ContextMenu(func(m *ui.Menu) {
-				if slices.Contains(many, cm.Hash) {
-					a.commitsMenu(m, many)
+		// Above its files the wheel goes through time wherever the pointer
+		// is, between the commits as over them: the columns touch, and a
+		// line parts what is the commits' from what is the files'. Only
+		// over a message that does not all show is the wheel the message's.
+		reads := false
+		head := ui.Column(cc.Key("head")).FillWidth().Shrink(0).Padding(6, 0, 0, 0).HandleInput(func(ev ui.InputEvent) bool {
+			return !reads && through(ev)
+		})
+		head.Children(func() {
+			// What it is: pressed, it is chosen.
+			edge, back := t.Border, theme.Mix(t.Background, t.Text, 0.04)
+			if chosen {
+				edge, back = a.look.ui.Accent, theme.Mix(t.Background, a.look.ui.Accent, 0.14)
+			}
+			card := ui.Column(cc).Margin(0, 5).Padding(8, 10).Gap(4).Height(fs(104)).Shrink(0).Radius(8).Border(1, edge).Background(back).
+				Role(ui.RoleButton).Cursor(ui.CursorPointer).Clip()
+			if cm == nil {
+				card.Label(locales.WipTitle())
+			} else {
+				card.Label(cm.Subject)
+				many := a.chosenCommits()
+				card.ContextMenu(func(m *ui.Menu) {
+					if slices.Contains(many, cm.Hash) {
+						a.commitsMenu(m, many)
+						return
+					}
+					a.commitMenu(cc, m, cm)
+				})
+			}
+			card.Children(func() {
+				if cm == nil {
+					ui.Text(cc, locales.WipTitle()).Italic().Bold().SingleLine()
+					ui.Text(cc, locales.WipFiles(len(a.status))).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine()
 					return
 				}
-				a.commitMenu(cc, m, cm)
-			})
-		}
-		card.Children(func() {
-			if cm == nil {
-				ui.Text(cc, locales.WipTitle()).Italic().Bold().SingleLine()
-				ui.Text(cc, locales.WipFiles(len(a.status))).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine()
-				return
-			}
-			query := ""
-			if a.isFound(i) {
-				query = a.search.of
-			}
-			swell := a.swell(cc, i)
-			found(cc, cm.Subject, query, false, swell).Bold().MaxLines(2)
-			ui.Row(cc).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
-				found(cc, cm.Author, query, false, swell).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
-				ui.Text(cc, cm.When.Format("2006-01-02")).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0).SingleLine()
-				ui.Spacer(cc)
-				found(cc, cm.Hash[:7], query, true, swell).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0).SingleLine()
-			})
-			if refs := a.refsAt[cm.Hash]; len(refs) > 0 {
-				names := make([]string, len(refs))
-				for k, ref := range refs {
-					names[k] = ref.Name
+				query := ""
+				if a.isFound(i) {
+					query = a.search.of
 				}
-				found(cc, strings.Join(names, "  "), query, false, swell).FontSize(fs(11)).TextColor(a.look.ui.Accent).SingleLine()
+				swell := a.swell(cc, i)
+				found(cc, cm.Subject, query, false, swell).Bold().MaxLines(2)
+				ui.Row(cc).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
+					found(cc, cm.Author, query, false, swell).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
+					ui.Text(cc, cm.When.Format("2006-01-02")).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0).SingleLine()
+					ui.Spacer(cc)
+					found(cc, cm.Hash[:7], query, true, swell).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0).SingleLine()
+				})
+				if refs := a.refsAt[cm.Hash]; len(refs) > 0 {
+					names := make([]string, len(refs))
+					for k, ref := range refs {
+						names[k] = ref.Name
+					}
+					found(cc, strings.Join(names, "  "), query, false, swell).FontSize(fs(11)).TextColor(a.look.ui.Accent).SingleLine()
+				}
+			})
+			if card.Clicked() {
+				mods := card.ClickModifiers()
+				a.later(func() { a.acrossChoose(i, mods) })
 			}
+			acrossParting(cc)
+			reads = a.acrossMessage(cc, i, cm)
+			acrossParting(cc)
 		})
-		if card.Clicked() {
-			mods := card.ClickModifiers()
-			a.later(func() { a.acrossChoose(i, mods) })
-		}
-		a.acrossMessage(cc, i, cm, through)
 		a.acrossList(cc, i, cm)
 	})
 }
@@ -438,12 +468,12 @@ func (a *App) acrossWhole(cm *git.Commit) string {
 // else it goes along the commits, as over what is above it. Pressed, the
 // whole message shows over the window, which a mark says as the pointer
 // is over it.
-func (a *App) acrossMessage(c *ui.Context, i int, cm *git.Commit, through func(ui.InputEvent) bool) {
+func (a *App) acrossMessage(c *ui.Context, i int, cm *git.Commit) (reads bool) {
 	t := c.Theme()
 	if cm == nil {
 		// What is not committed has no message yet: its room is kept.
 		ui.Box(c).Height(acrossMessageH()).Margin(6, 5, 0, 5).Shrink(0)
-		return
+		return false
 	}
 	w := &a.wide
 	a.acrossFiles(cm.Hash) // its message is read with them
@@ -455,9 +485,8 @@ func (a *App) acrossMessage(c *ui.Context, i int, cm *git.Commit, through func(u
 		scroll.Children(func() {
 			text = ui.Text(c, a.acrossWhole(cm)).FontSize(fs(12))
 		})
-		if text.Bounds().H <= acrossMessageH()-12 {
-			scroll.HandleInput(through) // all of it shows
-		}
+		// More of it than shows, the wheel over it is its own.
+		reads = text.Bounds().H > acrossMessageH()-12 && box.Hovered()
 		if box.Hovered() {
 			ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).Center().PassThrough().Children(func() {
 				ui.Icon(c, iconPress).FontSize(fs(40)).TextColor(t.Text).Opacity(0.22)
@@ -467,6 +496,13 @@ func (a *App) acrossMessage(c *ui.Context, i int, cm *git.Commit, through func(u
 	if box.Clicked() {
 		w.word, w.wordFrom, w.wordCame, w.wordGoing = cm.Hash, box.Bounds(), false, false
 	}
+	return reads
+}
+
+// acrossParting is the line under a part of the commits laid across: it
+// goes on from a column to the next, from one side to the other.
+func acrossParting(c *ui.Context) {
+	ui.Box(c).Height(1).FillWidth().Shrink(0).Margin(6, 0, 0, 0).Background(c.Theme().Border)
 }
 
 // acrossWord is the whole message of a commit, over the window: it grows
@@ -530,7 +566,8 @@ func (a *App) acrossWord(c *ui.Context) {
 
 // acrossList is the files a commit changed, under it: each after the
 // letter of what the commit did to it. Pressed, a file shows under the
-// graph as the commit changed it.
+// graph as the commit changed it. A commit may change thousands: only
+// those that show are built, between two rooms as high as the others.
 func (a *App) acrossList(c *ui.Context, i int, cm *git.Commit) {
 	t := c.Theme()
 	type entry struct {
@@ -539,38 +576,63 @@ func (a *App) acrossList(c *ui.Context, i int, cm *git.Commit) {
 		open     func()
 		openedAs fileAt
 	}
-	var files []entry
-	read := true
-	if cm == nil {
-		for _, e := range a.status {
+	var changed []git.FileChange
+	n, read, key := len(a.status), true, wipKey
+	if cm != nil {
+		changed, read = a.acrossFiles(cm.Hash)
+		n, key = len(changed), cm.Hash
+	}
+	at := func(k int) entry {
+		if cm == nil {
+			e := a.status[k]
 			status, staged := e.Unstaged, false
 			if status == 0 {
 				status, staged = e.Staged, true
 			}
-			files = append(files, entry{status, e.Path, func() { a.acrossChoose(i, 0); a.openChange(e, staged) }, changedFile(e)})
+			return entry{status, e.Path, func() { a.acrossChoose(i, 0); a.openChange(e, staged) }, changedFile(e)}
 		}
-	} else {
-		var changed []git.FileChange
-		changed, read = a.acrossFiles(cm.Hash)
-		for _, fc := range changed {
-			files = append(files, entry{fc.Status, fc.Path, func() {
-				a.acrossChoose(i, 0)
-				a.openFileOf(cm.Hash, cm.Parents, fc)
-			}, commitFile(cm.Hash, fc)})
-		}
+		fc := changed[k]
+		return entry{fc.Status, fc.Path, func() {
+			a.acrossChoose(i, 0)
+			a.openFileOf(cm.Hash, cm.Parents, fc)
+		}, commitFile(cm.Hash, fc)}
 	}
 	// Over the files the wheel is theirs, as under the commits compared:
 	// where the pointer is tells what it scrolls, and nothing else does.
 	list := ui.Scroll(c.Key("files")).Grow(1).Basis(0).FillWidth().Padding(6, 5, 8, 5)
+	high := fs(22)
+	first, last := 0, n
+	if n > acrossFilesAtOnce {
+		w := &a.wide
+		if w.lists == nil {
+			w.lists = map[string]*ui.ScrollState{}
+		}
+		state := w.lists[key]
+		if state == nil {
+			state = &ui.ScrollState{}
+			w.lists[key] = state
+		}
+		list.TrackScroll(state)
+		shows := list.Bounds().H
+		if shows <= 0 {
+			shows = high * acrossFilesAtOnce // not measured yet
+		}
+		first = min(max(int(state.Y/high)-4, 0), n)
+		last = min(first+int(shows/high)+10, n)
+	}
 	list.Children(func() {
 		if !read {
 			ui.Row(c).Padding(6, 8).Children(func() { turning(c, t.TextMuted) })
 			return
 		}
-		for _, f := range files {
+		if first > 0 {
+			ui.Box(c.Key("above")).Height(float32(first) * high).Shrink(0)
+		}
+		for k := first; k < last; k++ {
+			f := at(k)
 			fc := c.Key(f.path)
 			color := a.statusColor(t, f.status)
-			line := ui.Row(fc).Height(fs(22)).Padding(0, 6).Gap(6).Radius(5).AlignItems(ui.Center).FillWidth().Role(ui.RoleButton).Label(f.path).Tooltip(f.path).Cursor(ui.CursorPointer)
+			line := ui.Row(fc).Height(high).Shrink(0).Padding(0, 6).Gap(6).Radius(5).AlignItems(ui.Center).FillWidth().Role(ui.RoleButton).Label(f.path).Tooltip(f.path).Cursor(ui.CursorPointer)
 			switch {
 			case a.open != nil && a.open.at == f.openedAs:
 				line.Background(theme.Mix(t.Background, a.look.ui.Accent, 0.22))
@@ -589,5 +651,12 @@ func (a *App) acrossList(c *ui.Context, i int, cm *git.Commit) {
 				a.later(f.open)
 			}
 		}
+		if last < n {
+			ui.Box(c.Key("below")).Height(float32(n-last) * high).Shrink(0)
+		}
 	})
 }
+
+// acrossFilesAtOnce is how many files of a commit are built whether they
+// show or not: more than that, only those that show are.
+const acrossFilesAtOnce = 60

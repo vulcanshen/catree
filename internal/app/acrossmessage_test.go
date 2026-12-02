@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"image/png"
 	"os"
 	"strings"
@@ -107,4 +108,68 @@ func inked(tt *ui.Tester, r ui.Rect) string {
 		}
 	}
 	return b.String()
+}
+
+// Between two commits laid across, as over them, the wheel goes through
+// time: beside their cards and beside their messages, where no commit is
+// under the pointer.
+func TestTheWheelBetweenCommitsLaidAcross(t *testing.T) {
+	s := gittest.New(t)
+	for k := range 40 {
+		s.Commit(fmt.Sprintf("Change %d", k), "notes.txt", fmt.Sprintf("%d\n", k))
+	}
+	a, tt := open(t, s)
+	a.setAcross(true)
+	for range 30 {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+	}
+	// A frame all of which shows, with one before it.
+	var frame ui.AccessInfo
+	for _, e := range tt.AccessAll() {
+		if e.Name == locales.AcrossMessage() && e.Bounds.W > 100 && e.Bounds.X > frame.Bounds.X {
+			frame = e
+		}
+	}
+	if frame.Bounds.W == 0 {
+		t.Fatal("no message shows")
+	}
+	// Just left of a frame is the room between it and the one before.
+	x := frame.Bounds.X - 5
+	for _, at := range []struct {
+		where string
+		y     float32
+	}{
+		{"beside the cards", frame.Bounds.Y - 40},
+		{"beside the messages", frame.Bounds.Y + 20},
+		{"under the messages", frame.Bounds.Y + frame.Bounds.H + 4},
+	} {
+		tt.Move(x, at.y)
+		tt.Frame()
+		tt.Frame()
+		was := a.wide.scroll.X
+		dy := float32(60)
+		if was == 0 {
+			dy = -60
+		}
+		tt.Wheel(x, at.y, 0, dy)
+		// It glides there: on its way after a frame, there after a while.
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+		tt.Frame()
+		part := a.wide.scroll.X
+		for range 30 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+		if moved := a.wide.scroll.X - was; moved != -dy {
+			t.Errorf("%s a notch of %.0f took the commits %.0f", at.where, dy, moved)
+		}
+		if part == was || part == a.wide.scroll.X {
+			t.Errorf("%s the commits do not glide: from %.0f by %.0f to %.0f", at.where, was, part, a.wide.scroll.X)
+		}
+		if a.wide.scroll.X == was {
+			t.Errorf("%s the wheel does not go through the commits: at %.0f,%.0f, scrolled %.0f, frame %+v", at.where, x, at.y, was, frame.Bounds)
+		}
+	}
 }
