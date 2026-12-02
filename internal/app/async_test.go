@@ -3,6 +3,7 @@ package app
 import (
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -175,5 +176,65 @@ func TestAsyncRefresh(t *testing.T) {
 	x.settle()
 	if !x.tt.HasText("Made outside") {
 		t.Errorf("texts %q", x.tt.Texts())
+	}
+}
+
+// Another branch chosen in the sidebar while Current shows one: the graph
+// that shows stays until the history of the other is read, never empty
+// meanwhile, then its rows glide to where they are in it, and the commit
+// of the branch is the one chosen.
+func TestAnotherHistoryTakesThePlaceOfTheOneThatShows(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("checkout", "-q", "-b", "aside", "feature")
+	s.Commit("Go aside", "aside.txt", "a")
+	s.Git("checkout", "-q", "main")
+	x := openAsync(t, s)
+	a, tt := x.a, x.tt
+	was, _ := tt.Find("Merge feature")
+	for _, ref := range a.refs {
+		if ref.Name == "aside" {
+			a.showLine(ref)
+			a.reveal(ref.Hash)
+		}
+	}
+	// As settle does, a frame after each piece: none shows an empty graph.
+	for {
+		tt.Frame()
+		x.working.Wait()
+		x.mu.Lock()
+		queue := x.queue
+		x.queue = nil
+		x.mu.Unlock()
+		if len(queue) == 0 {
+			break
+		}
+		for _, f := range queue {
+			f()
+			if len(a.commits) == 0 || !a.loaded {
+				t.Fatal("the graph is empty while the other history is read")
+			}
+			tt.Frame()
+		}
+	}
+	if cm := a.commitAt(a.chosen); cm == nil || cm.Subject != "Go aside" || !a.picks.Has(cm.Hash) {
+		t.Fatalf("aside chosen: %+v", cm)
+	}
+	// Its commit came above: the row that was there is on its way down,
+	// drawn between where it was and where it is to be.
+	starts, _ := tt.Find("Merge feature")
+	rows := ui.Rect{X: was.X, Y: was.Y, W: 200, H: 3 * rowH()}
+	on := inked(tt, rows)
+	tt.Advance(2 * time.Second)
+	tt.Frame()
+	tt.Frame()
+	there, _ := tt.Find("Merge feature")
+	if starts.Y != was.Y || there.Y != was.Y+rowH() || on == inked(tt, rows) {
+		t.Errorf("the row that was at %.0f starts from %.0f and comes to %.0f", was.Y, starts.Y, there.Y)
+	}
+	// And the rows leap again after: nothing glides that is not of this.
+	tt.Advance(time.Second)
+	tt.Frame()
+	if a.list.MoveAnimation != nil {
+		t.Error("the rows glide still")
 	}
 }

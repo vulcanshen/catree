@@ -612,6 +612,16 @@ func (a *App) graphView(c *ui.Context) {
 		return locales.WipTitle()
 	}
 	a.list.Selected = &a.chosen
+	// Another history in the place of the one that showed: the rows of
+	// both glide to where they are in it, for a while.
+	switch {
+	case a.glide == gliding:
+		a.list.MoveAnimation = &ui.Smooth
+	case a.glide == glideCame:
+		a.glide, a.glideEnd = glideEnding, c.Now().Add(time.Second)
+	case a.glide == glideEnding && c.Now().After(a.glideEnd):
+		a.glide, a.list.MoveAnimation = 0, nil
+	}
 	// The list chooses among its own rows: what it chose since it was
 	// last drawn, or chooses as it is drawn, is the row of the graph that
 	// row is.
@@ -646,6 +656,9 @@ func (a *App) graphView(c *ui.Context) {
 	listW := a.widthOf(c, list, "graph")
 	rowW := listW - 2*listInset
 	author, date, tight := columns(listW - graphW)
+	// A row pressed that is chosen already changes nothing of the list,
+	// and is the user in the graph still, at that commit.
+	pressed := false
 	list.Rows(func(row ui.ListRow) {
 		rc, i := row.Context, real(row.Index)
 		cm := a.commitAt(i)
@@ -654,6 +667,7 @@ func (a *App) graphView(c *ui.Context) {
 			muted = t.AccentText // on the selection's color
 		}
 		line := ui.Row(rc).Height(rowH()).AlignItems(ui.Center).Gap(8).Padding(0, 12, 0, 0)
+		pressed = pressed || line.RowClicked()
 		if cm != nil {
 			line.ContextMenu(func(m *ui.Menu) {
 				if many := a.chosenCommits(); slices.Contains(many, cm.Hash) {
@@ -718,7 +732,7 @@ func (a *App) graphView(c *ui.Context) {
 			found(rc, cm.Hash[:7], query, true, swell).Font(mono()).FontSize(fs(12)).Width(fs(64)).Shrink(0).MaxLines(1).TextColor(muted)
 		})
 	})
-	if list.Changed() || moved {
+	if list.Changed() || moved || pressed {
 		a.sideFocus = false         // the user is in the graph now
 		a.viewing, a.peek = nil, "" // a commit the user chose is what shows now
 		if a.picks.Len() <= 1 {
