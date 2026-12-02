@@ -3461,5 +3461,25 @@
   "searchOutsideTooltip": "Looking in the message, author, branch, tag and hash of the commits. Click to look in what they change instead.",
   "@searchOutsideTooltip": {
     "description": "Tooltip of that button while it is off."
+  },
+  "compareFind": "Search the files",
+  "@compareFind": {
+    "description": "Placeholder and label of the search field in the sidebar of the screen that compares commits: it looks for what is typed in the paths of the files that differ."
+  },
+  "compareFindInside": "Text added or removed, then Enter",
+  "@compareFindInside": {
+    "description": "Placeholder of that field while it looks in what the files change instead of in their paths: git is asked with Enter."
+  },
+  "compareInNames": "In names",
+  "@compareInNames": {
+    "description": "What the button under that field says while it is off: the search looks in the paths of the files. Pressed, it says In changes instead."
+  },
+  "compareInNamesTooltip": "Looking in the paths of the files. Click to look in what they change instead.",
+  "@compareInNamesTooltip": {
+    "description": "Tooltip of that button while it is off."
+  },
+  "compareInChangesTooltip": "Find the files whose changes add or remove this text",
+  "@compareInChangesTooltip": {
+    "description": "Tooltip of that button while it is on."
   }
 }

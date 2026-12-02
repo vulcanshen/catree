@@ -431,7 +431,7 @@ func TestCommitsCompared(t *testing.T) {
 	if cmp.scroll.MaxX <= 0 {
 		t.Fatalf("the five fit the window: nothing to scroll (%v)", cmp.scroll.MaxX)
 	}
-	at, _ := tt.Find(locales.CompareBase())
+	at, _ := tt.Find(locales.CompareUseBase()) // on a card of the commits
 	tt.Wheel(at.X, at.Y, 0, -60)
 	tt.Frame()
 	if cmp.scroll.X != min(60, cmp.scroll.MaxX) {

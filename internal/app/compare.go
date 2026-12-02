@@ -58,13 +58,40 @@ type comparison struct {
 	at      int
 	// How far the commits are scrolled sideways.
 	scroll ui.ScrollState
+	// The names of the files are in the sidebar, which has nothing else
+	// to show here, each beside its row: names is their list, down is how
+	// far both lists are scrolled, together, and filesY and filesH where
+	// the rows were when last drawn, for the names to stand beside them.
+	names ui.ListState
+	// find is the search of the files, as that of the graph: in their
+	// paths, or, findIn, in what they change, which git is asked for.
+	// findOf are the words git was last asked for, findHas the files
+	// whose changes have them, and findBusy while it looks. fileFound is
+	// what the row chosen was last placed for, and atPath the file that
+	// row is. overY is where the commits begin, under the bar.
+	find              finder
+	findIn, findBusy  bool
+	findOf            string
+	findHas           map[string]bool
+	fileFound, atPath string
+	overY             float32
+	column            float32        // the least width of a commit, as drawn
+	down, beside      ui.ScrollState // of the rows, and of the names
+	downAt            float32        // where both were when last drawn
+	filesY, filesH    float32
 	// columns are, by commit, the file chosen as it is there, read for
 	// columnsOf: the comparison and the path.
 	columns   map[string]*column
 	columnsOf string
-	// underY is how far down the columns are scrolled: together, as the
-	// one under the pointer is.
-	underY float64
+	// underLine is the line of the base that is at the top of the file
+	// as it shows under the pointer, and underMore how far past its top:
+	// the others, and the base in the sidebar, show from that line too,
+	// whatever each has folded away. findHeld tells that the search of
+	// the files had the keys when last drawn, and findLeave that it is to
+	// give them to the names.
+	underLine           int
+	underMore           float64
+	findHeld, findLeave bool
 	// The file shown under the others, as it differs in one commit:
 	// large, it has the screen to itself.
 	shownIn, shown string
@@ -192,6 +219,7 @@ func (a *App) loadCompare() {
 	a.compareClose()
 	cmp.of, cmp.busy, cmp.err, cmp.at = of, true, "", -1
 	cmp.list = ui.ListState{}
+	cmp.findOf, cmp.findHas = "", nil // of other commits
 	picked, base := slices.Clone(cmp.picked), cmp.base
 	a.Go(func() {
 		differs := map[string][]git.FileChange{}
@@ -228,8 +256,124 @@ type compared struct {
 	in   []*git.FileChange
 }
 
-// compareRows are the files that differ, by their paths.
+// compareRows are the files that differ, by their paths: those whose
+// path has what the names are narrowed to, when they are.
 func (a *App) compareRows() []compared {
+	rows := a.compareAll()
+	if !a.compare.find.filter || !a.filesSearched() {
+		return rows
+	}
+	var left []compared
+	for _, r := range rows {
+		if a.fileHit(r.path) {
+			left = append(left, r)
+		}
+	}
+	return left
+}
+
+// filesSearched reports whether the files show what a search found: of
+// what they change, once git was asked.
+func (a *App) filesSearched() bool {
+	cmp := &a.compare
+	words := strings.TrimSpace(cmp.find.query)
+	return words != "" && (!cmp.findIn || cmp.findOf == words)
+}
+
+// fileHit reports whether the search found a file: by its path, or by
+// what it changes.
+func (a *App) fileHit(path string) bool {
+	cmp := &a.compare
+	switch {
+	case !a.filesSearched():
+		return false
+	case cmp.findIn:
+		return cmp.findHas[path]
+	}
+	return strings.Contains(strings.ToLower(path), cmp.find.words())
+}
+
+// fileKey is what the search of the files is of: the row chosen is
+// placed again among the rows when it changes.
+func (a *App) fileKey() string {
+	cmp := &a.compare
+	return strconv.FormatBool(cmp.find.filter) + strconv.FormatBool(cmp.findIn) + "|" + cmp.findOf + "|" + cmp.find.query
+}
+
+// findInFiles asks git for the files whose changes, from the base to any
+// of the commits, add or take away the words.
+func (a *App) findInFiles() {
+	cmp := &a.compare
+	words := strings.TrimSpace(cmp.find.query)
+	if words == "" || cmp.findBusy {
+		return
+	}
+	cmp.findBusy = true
+	picked, base, of := slices.Clone(cmp.picked), cmp.base, cmp.of
+	a.Go(func() {
+		has := map[string]bool{}
+		var err error
+		for _, other := range picked {
+			if other == base {
+				continue
+			}
+			var out string
+			if out, err = a.repo.Git("-c", "core.quotepath=off", "diff", "--name-only", "-S"+words, base, other); err != nil {
+				break
+			}
+			for _, line := range strings.Split(out, "\n") {
+				if line != "" {
+					has[line] = true
+				}
+			}
+		}
+		a.Post(func() {
+			cmp.findBusy = false
+			switch {
+			case err != nil:
+				a.notice = err.Error()
+			case cmp.of == of:
+				cmp.findOf, cmp.findHas = words, has
+				a.fileStep(true, true)
+			}
+		})
+	})
+}
+
+// fileStep chooses the file found next after the one chosen, or before
+// it, around the ends: the chosen one itself if it is found and stay is
+// set.
+func (a *App) fileStep(forward, stay bool) {
+	cmp := &a.compare
+	rows := a.compareRows()
+	var hits []int
+	for i, r := range rows {
+		if a.fileHit(r.path) {
+			hits = append(hits, i)
+		}
+	}
+	if len(hits) == 0 {
+		return
+	}
+	k, on := slices.BinarySearch(hits, cmp.at)
+	switch {
+	case on && stay:
+	case forward && on:
+		k++
+	case !forward:
+		k--
+	}
+	row := hits[(k+len(hits))%len(hits)]
+	cmp.at, cmp.atPath, cmp.fileFound = row, rows[row].path, a.fileKey()
+	for _, list := range []*ui.ListState{&cmp.names, &cmp.list} {
+		list.Choose(row)
+		list.ScrollTo(row, ui.Center)
+	}
+	cmp.find.pop = true
+}
+
+// compareAll are all the files that differ.
+func (a *App) compareAll() []compared {
 	cmp := &a.compare
 	if len(cmp.picked) < 2 {
 		return nil
@@ -290,7 +434,7 @@ func (a *App) compareColumns(rows []compared) {
 	if of == cmp.columnsOf {
 		return
 	}
-	cmp.columns, cmp.columnsOf, cmp.underY = nil, of, 0
+	cmp.columns, cmp.columnsOf, cmp.underLine, cmp.underMore = nil, of, 0, 0
 	picked, base := slices.Clone(cmp.picked), cmp.base
 	in := make([]*git.FileChange, len(r.in))
 	for k, fc := range r.in {
@@ -364,44 +508,91 @@ func (a *App) compareColumnsShow() bool {
 func (a *App) compareUnder(c *ui.Context) {
 	t := c.Theme()
 	cmp := &a.compare
+	named := a.compareNamed()
 	ui.Row(c).Gap(10).Padding(4, 12, 8, 12).FillWidth().Grow(1).Basis(0).AlignItems(ui.Stretch).Children(func() {
-		// They scroll together: the one under the pointer leads, and the
-		// others go as far down as it is, each as far as it goes.
+		// They scroll together, and the base in the sidebar with them:
+		// the one under the pointer leads, and the others show from the
+		// line of the base it shows from, each as far as it goes.
 		for _, hash := range cmp.picked {
 			if col := cmp.columns[hash]; col != nil && col.diff != nil && col.over {
-				cmp.underY = col.diff.ScrollY()
+				side := editor.DiffOld
+				if hash == cmp.base {
+					side = editor.DiffNew // all of it, as it is there
+				}
+				cmp.underLine, cmp.underMore = diffLineAt(col.diff, side, col.diff.ScrollY())
 			}
 		}
 		for _, hash := range cmp.picked {
 			cc := c.Key("under-" + hash)
-			box := ui.Column(cc).Grow(1).Basis(0).MinWidth(0).Border(1, t.Border).Radius(6).Clip()
-			col := cmp.columns[hash]
-			said := ""
-			switch {
-			case col == nil:
-				box.Center().Children(func() { turning(cc, t.TextMuted) })
+			box := a.compareCell(cc, hash).Border(1, t.Border).Radius(6).Clip()
+			if hash == cmp.base && named {
+				// All of it is in the sidebar, where it stays.
+				box.Center().Padding(8).Children(func() {
+					ui.Text(cc, locales.CompareBase()).FontSize(fs(12)).TextColor(t.TextMuted).TextAlign(ui.Center)
+				})
 				continue
-			case col.diff != nil:
-				a.styleOf(col.diff)
-				if col.over = box.Hovered(); !col.over && col.diff.ScrollY() != cmp.underY {
-					col.diff.SetScrollY(cmp.underY)
-				}
-				box.Children(func() { editor.DiffView(cc, col.diff).Grow(1).FillWidth() })
-				continue
-			case col.none:
-				said = locales.CompareNoFile()
-			case col.same:
-				said = locales.CompareSameHere()
-			case col.binary:
-				said = locales.DiffBinary()
-			default:
-				said = col.err
 			}
-			box.Center().Padding(8).Children(func() {
-				ui.Text(cc, said).FontSize(fs(12)).TextColor(t.TextMuted).TextAlign(ui.Center)
-			})
+			a.compareColumn(cc, box, cmp.columns[hash], editor.DiffOld)
 		}
 	})
+}
+
+// diffLineAt is the line of a side of a diff that is at y, as far down as it
+// is scrolled, and how far past the top of that line y is.
+func diffLineAt(d *editor.DiffState, side editor.DiffSide, y float64) (line int, more float64) {
+	text := d.Old
+	if side == editor.DiffNew {
+		text = d.New
+	}
+	n := text.LineCount()
+	line = max(sort.Search(n, func(i int) bool { return d.LineTop(side, i) > y })-1, 0)
+	return line, min(max(y-d.LineTop(side, line), 0), 40)
+}
+
+// compareColumn fills a box with the file chosen as it is in a commit:
+// how it differs, or what stands for that. It scrolls with the others,
+// from the line of the base they show from, which is of side there.
+func (a *App) compareColumn(c *ui.Context, box ui.Element, col *column, side editor.DiffSide) {
+	t := c.Theme()
+	cmp := &a.compare
+	said := ""
+	switch {
+	case col == nil:
+		box.Center().Children(func() { turning(c, t.TextMuted) })
+		return
+	case col.diff != nil:
+		a.styleOf(col.diff)
+		if col.over = box.Hovered(); !col.over {
+			if y := col.diff.LineTop(side, cmp.underLine) + cmp.underMore; col.diff.ScrollY() != y {
+				col.diff.SetScrollY(y) // as far as it goes
+			}
+		}
+		box.Children(func() { editor.DiffView(c, col.diff).Grow(1).FillWidth() })
+		return
+	case col.none:
+		said = locales.CompareNoFile()
+	case col.same:
+		said = locales.CompareSameHere()
+	case col.binary:
+		said = locales.DiffBinary()
+	default:
+		said = col.err
+	}
+	box.Center().Padding(8).Children(func() {
+		ui.Text(c, said).FontSize(fs(12)).TextColor(t.TextMuted).TextAlign(ui.Center)
+	})
+}
+
+// compareCell is the room of a commit in a row of the screen: as wide as
+// the others', but the base's, which keeps the room of its card alone
+// while the sidebar tells of it.
+func (a *App) compareCell(c *ui.Context, hash string) ui.Element {
+	cmp := &a.compare
+	cell := ui.Column(c).Shrink(0).MinWidth(0)
+	if hash == cmp.base && a.compareNamed() {
+		return cell.Width(fs(compareColumn))
+	}
+	return cell.Basis(cmp.column).Grow(1)
 }
 
 // compareShows reports whether the screen shows a file of its own under
@@ -463,8 +654,18 @@ func (a *App) compareView(c *ui.Context) {
 		if a.compareColumnsShow() {
 			column = fs(compareWide)
 		}
+		cmp.column = column
+		// The base is told of in the sidebar: its column keeps the room of
+		// its card alone.
 		wide := float32(cols)*column + float32(cols-1)*10 + 24
+		if a.compareNamed() {
+			wide += fs(compareColumn) - column
+		}
 		over := ui.ScrollHorizontal(c.Key("compared-over")).FillWidth().TrackScroll(&cmp.scroll)
+		if y := over.Bounds().Y; y != cmp.overY {
+			cmp.overY = y
+			c.AnimationFrame() // the sidebar is ruled where the bar is
+		}
 		if shows {
 			over.Shrink(0) // the file looked at has the room left
 		} else {
@@ -489,7 +690,7 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	// graph, where down is toward the old: here the old are to the left.
 	// Under them it scrolls what it is over, as anywhere: where the
 	// pointer is tells which, and nothing else does.
-	ui.Grid(c).Columns(cols).Gap(10).Padding(10, 12).FillWidth().HandleInput(func(ev ui.InputEvent) bool {
+	ui.Row(c).Gap(10).Padding(10, 12).FillWidth().AlignItems(ui.Stretch).HandleInput(func(ev ui.InputEvent) bool {
 		// A touchpad's fingers never go quite straight: it is the wheel
 		// turned up or down when it goes that way more than sideways.
 		if ev.Kind != ui.InputScroll || abs(ev.DY) <= abs(ev.DX) || ev.Mods&ui.Shift != 0 {
@@ -499,7 +700,8 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 		return true
 	}).Children(func() {
 		for _, hash := range cmp.picked {
-			a.compareCard(c.Key(hash), hash, hash == cmp.base)
+			cc := c.Key(hash)
+			a.compareCell(cc, hash).Children(func() { a.compareCard(cc, hash, hash == cmp.base, false) })
 		}
 	})
 	ui.Divider(c)
@@ -514,21 +716,34 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	case cmp.err != "":
 		message(c, cmp.err, t.Danger)
 		return
+	case len(rows) == 0 && cmp.find.filter && a.filesSearched():
+		message(c, locales.FindNone(), t.TextMuted)
+		return
 	case len(rows) == 0:
 		message(c, locales.CompareSame(), t.TextMuted)
 		return
 	}
-	// Their paths under the base, wherever it is, and under each other
-	// commit how the file differs there.
-	ui.Grid(c).Columns(cols).Gap(10).Padding(6, 12, 4, 12).FillWidth().Children(func() {
+	// Under each commit, how the file differs there: their names are in
+	// the sidebar, beside their rows.
+	ui.Row(c).Gap(10).Padding(6, 12, 4, 12).FillWidth().Children(func() {
 		for _, hash := range cmp.picked {
-			if hash == cmp.base {
-				ui.Text(c, locales.DetailFiles(len(rows))).FontSize(fs(11)).Bold().TextColor(t.TextMuted).SingleLine()
-				continue
-			}
-			ui.Text(c, short(hash)).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).TextAlign(ui.Center).SingleLine()
+			cc := c.Key("head-" + hash)
+			a.compareCell(cc, hash).Children(func() {
+				if hash == cmp.base {
+					ui.Text(cc, locales.CompareBase()).FontSize(fs(11)).Bold().TextColor(t.TextMuted).TextAlign(ui.Center).FillWidth().SingleLine()
+					return
+				}
+				ui.Text(cc, short(hash)).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).TextAlign(ui.Center).FillWidth().SingleLine()
+			})
 		}
 	})
+	if a.fileKey() == cmp.fileFound {
+		// The file the row chosen is, to find it again among fewer.
+		cmp.atPath = ""
+		if cmp.at >= 0 && cmp.at < len(rows) {
+			cmp.atPath = rows[cmp.at].path
+		}
+	}
 	cmp.list.Selected = &cmp.at
 	cmp.list.Key = func(i int) any { return rows[i].path }
 	cmp.list.Label = func(i int) string { return rows[i].path }
@@ -537,27 +752,37 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	files := a.inList(c).FillWidth()
 	if shows || under {
 		// The file looked at has the room: the files keep a few rows.
-		files.Height(min(float32(len(rows))*fs(26)+fs(8), fs(190))).Shrink(0)
+		files.Height(min(float32(len(rows))*compareRow(), fs(190))).Shrink(0)
 	} else {
 		files.Grow(1)
 	}
+	if b := files.Bounds(); b.Y != cmp.filesY || b.H != cmp.filesH {
+		cmp.filesY, cmp.filesH = b.Y, b.H
+		c.AnimationFrame() // the names stand beside the rows once more
+	}
 	files.Children(func() {
-		ui.List(c.Key("compared"), &cmp.list, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).
+		ui.List(c.Key("compared"), &cmp.list, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).TrackScroll(&cmp.down).
 			Rows(func(row ui.ListRow) {
 				rc, r := row.Context, rows[row.Index]
-				ui.Grid(rc).Columns(cols).Gap(10).Padding(3, max(12-listInset, 0)).AlignItems(ui.Center).FillWidth().Children(func() {
+				line := ui.Row(rc).Gap(10).Padding(0, max(12-listInset, 0)).Height(compareRow()).AlignItems(ui.Center).FillWidth()
+				if a.filesSearched() && !a.fileHit(r.path) {
+					line.Opacity(0.35) // what the search did not find stands back
+				}
+				line.Children(func() {
 					for k, fc := range r.in {
 						other := cmp.picked[k]
 						cc := rc.Key(other)
-						switch {
-						case other == cmp.base:
-							ui.Text(cc, r.path).SingleLine().Tooltip(r.path)
-						case fc == nil:
-							// As in the base.
-							ui.Text(cc, "—").TextColor(t.TextMuted).TextAlign(ui.Center).Label(locales.CompareSameFile(short(other)))
-						default:
-							a.compareMark(cc, other, *fc)
-						}
+						a.compareCell(cc, other).Children(func() {
+							switch {
+							case other == cmp.base:
+								ui.Text(cc, "·").TextColor(t.TextMuted).TextAlign(ui.Center).FillWidth().Label(locales.CompareBase())
+							case fc == nil:
+								// As in the base.
+								ui.Text(cc, "—").TextColor(t.TextMuted).TextAlign(ui.Center).FillWidth().Label(locales.CompareSameFile(short(other)))
+							default:
+								a.compareMark(cc, other, *fc)
+							}
+						})
 					}
 				})
 			})
@@ -573,6 +798,186 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 		})
 		a.compareUnder(c)
 	}
+}
+
+// compareUnchoose leaves no file chosen: the commits have the screen to
+// themselves again.
+func (a *App) compareUnchoose() {
+	cmp := &a.compare
+	cmp.at, cmp.atPath = -1, ""
+	cmp.names.Choose(-1)
+	cmp.list.Choose(-1)
+}
+
+// compareRow is how high a file is, in its row and in the sidebar.
+func compareRow() float32 { return fs(26) }
+
+// compareNamed reports whether the sidebar has the names of the files
+// compared: the screen shows them, and no file has it to itself.
+func (a *App) compareNamed() bool {
+	cmp := &a.compare
+	return a.screen == screenCompare && len(cmp.picked) >= 2 && !cmp.busy && cmp.err == "" && !(cmp.large && a.compareShows()) && cmp.filesH > 0 && len(a.compareAll()) > 0
+}
+
+// compareNames is the sidebar while commits are compared: the names of
+// the files that differ, each beside its row, in the room the branches
+// have no use of here. As wide as the sidebar is drawn, a long name has
+// the room it is given, and the commits keep theirs.
+func (a *App) compareNames(c *ui.Context) {
+	t := c.Theme()
+	cmp := &a.compare
+	rows := a.compareRows()
+	// Searched otherwise, the file chosen is chosen still, where it is
+	// among the rows there are.
+	if key := a.fileKey(); key != cmp.fileFound {
+		cmp.fileFound, cmp.at = key, -1
+		for i, r := range rows {
+			if r.path == cmp.atPath && r.path != "" {
+				cmp.at = i
+			}
+		}
+		cmp.names.Choose(cmp.at)
+		cmp.list.Choose(cmp.at)
+	}
+	// The two lists go down together: the one that moved since they were
+	// last drawn takes the other with it.
+	switch {
+	case cmp.down.Y != cmp.downAt:
+		cmp.beside.Y = cmp.down.Y
+	case cmp.beside.Y != cmp.downAt:
+		cmp.down.Y = cmp.beside.Y
+	}
+	cmp.downAt = cmp.down.Y
+	under := a.compareColumnsShow() && cmp.at >= 0 && cmp.at < len(rows)
+	f := &cmp.find
+	// In the colors of the widgets, but for the list of the names: the
+	// lists tone theirs down, and a field would not show that it has the
+	// keys, nor a way of the search that it is chosen.
+	box := ui.Themed(c.Key("compare-names"), a.look.ui).Background(a.look.sidebar).Fill()
+	if c.Shortcut(ui.Cmd, ui.KeyF) {
+		f.focus = true
+	}
+	// Ruled as the screen beside it is: a bar as high as its own, the
+	// search of the files in it, then, beside the commits, the one the
+	// others are compared with, which is here wherever they are scrolled
+	// to, and what the search does.
+	bar := max(cmp.overY-box.Bounds().Y-1, 0)
+	top := max(cmp.filesY-cmp.overY, 0)
+	var hits []int
+	for i, r := range rows {
+		if a.fileHit(r.path) {
+			hits = append(hits, i)
+		}
+	}
+	box.Children(func() {
+		ui.Row(c).Height(bar).Padding(0, 10).AlignItems(ui.Center).FillWidth().Children(func() {
+			hint := locales.CompareFind()
+			if cmp.findIn {
+				hint = locales.CompareFindInside()
+			}
+			field := ui.SearchField(c.Key("file-find"), &f.query).Placeholder(hint).Label(locales.CompareFind()).Tooltip(hint).Grow(1).Shrink(1).MinWidth(0)
+			if f.focus {
+				f.focus = false
+				field.Focus()
+			}
+			cmp.findHeld = field.Focused()
+			switch {
+			case cmp.findIn && field.Submitted() && cmp.findOf != strings.TrimSpace(f.query):
+				a.later(a.findInFiles)
+			case cmp.findIn && field.Changed():
+				// Nothing is found of what git was not asked.
+			case field.Changed():
+				a.later(func() { a.fileStep(true, true) })
+			case field.Submitted():
+				forward := c.Modifiers()&ui.Shift == 0
+				a.later(func() { a.fileStep(forward, false) })
+			}
+		})
+		ui.Divider(c)
+		ui.Column(c).Height(top).FillWidth().Padding(10, 10, 6, 10).Gap(6).Clip().Children(func() {
+			ui.Column(c).FillWidth().Grow(1).Shrink(1).MinHeight(0).Clip().Children(func() { a.compareCard(c.Key("side-base"), cmp.base, true, true) })
+			// The two ways of the search, and where it looks, as the
+			// graph's: one under the other, the sidebar being narrow.
+			was := cmp.findIn
+			// In the colors of the widgets: the lists tone theirs down.
+			// One row: the two ways share its width, and where it looks is
+			// its picture alone, the sidebar being narrow.
+			ui.Row(c).Gap(6).Shrink(0).FillWidth().AlignItems(ui.Stretch).Children(func() {
+				if twoWays(c.Key("file-mode"), &f.filter, locales.SearchFilterTooltip(), true) {
+					f.focus = true
+				}
+				whereButton(c.Key("file-where"), &cmp.findIn, cmp.findBusy, true, locales.CompareInNames(), locales.CompareInNamesTooltip(), locales.CompareInChangesTooltip())
+			})
+			if cmp.findIn != was {
+				f.focus = true
+				if cmp.findIn && strings.TrimSpace(f.query) != "" && cmp.findOf != strings.TrimSpace(f.query) {
+					a.later(a.findInFiles)
+				}
+			}
+			// How many files, or which of those found, and the ways from
+			// one found to the next.
+			ui.Row(c).Gap(4).AlignItems(ui.Center).FillWidth().Height(fs(24)).Shrink(0).Children(func() {
+				said := locales.DetailFiles(len(rows))
+				if a.filesSearched() {
+					said = locales.FindNone()
+					if k, on := slices.BinarySearch(hits, cmp.at); on {
+						said = locales.SearchCount(strconv.Itoa(k+1), strconv.Itoa(len(hits)))
+					} else if len(hits) > 0 {
+						said = locales.SearchFound(len(hits))
+					}
+				}
+				ui.Text(c, said).FontSize(fs(11)).Bold().TextColor(t.TextMuted).SingleLine().Shrink(1)
+				if !a.filesSearched() {
+					return
+				}
+				ui.Spacer(c)
+				if unlessTip(c, ui.Button(c, "↑").Label(locales.SearchPrevious()).Padding(0, 6).FontSize(fs(11)), locales.SearchPrevious(), why(len(hits) == 0, locales.OffNoMatch())).Shrink(0).Clicked() {
+					a.later(func() { a.fileStep(false, false) })
+				}
+				if unlessTip(c, ui.Button(c, "↓").Label(locales.SearchNext()).Padding(0, 6).FontSize(fs(11)), locales.SearchNext(), why(len(hits) == 0, locales.OffNoMatch())).Shrink(0).Clicked() {
+					a.later(func() { a.fileStep(true, false) })
+				}
+			})
+		})
+		cmp.names.Selected = &cmp.at
+		cmp.names.Key = func(i int) any { return rows[i].path }
+		cmp.names.Label = func(i int) string { return rows[i].path }
+		a.inList(c).Height(cmp.filesH).Shrink(0).FillWidth().Background(a.look.sidebar).Children(func() {
+			names := ui.List(c.Key("names"), &cmp.names, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).TrackScroll(&cmp.beside).
+				Rows(func(row ui.ListRow) {
+					rc, r := row.Context, rows[row.Index]
+					line := ui.Row(rc).Height(compareRow()).Padding(0, 12, 0, 8).AlignItems(ui.Center).FillWidth()
+					if a.filesSearched() && !a.fileHit(r.path) {
+						line.Opacity(0.35) // what the search did not find stands back
+					}
+					words := ""
+					if !cmp.findIn {
+						words = f.words() // found in the name, it shows there
+					}
+					line.Children(func() {
+						found(rc, r.path, words, false, f.swell(rc, row.Selected())).SingleLine().Shrink(1).Tooltip(r.path)
+					})
+				})
+			if cmp.findLeave {
+				cmp.findLeave = false
+				names.Focus()
+			}
+		})
+		if !under {
+			return
+		}
+		// Beside the file as it differs in each commit, all of it as it
+		// is in the base: what the others are read against.
+		ui.Divider(c)
+		ui.Row(c).Padding(6, 12, 2, 12).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+			ui.Text(c, locales.CompareBase()).FontSize(fs(12)).Bold().SingleLine().Shrink(0)
+			ui.Text(c, short(cmp.base)).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).SingleLine().Shrink(1)
+		})
+		ui.Column(c).Grow(1).Basis(0).FillWidth().Padding(4, 8, 8, 10).Children(func() {
+			cc := c.Key("side-under")
+			a.compareColumn(cc, ui.Column(cc).Grow(1).FillWidth().MinWidth(0).Border(1, t.Border).Radius(6).Clip(), cmp.columns[cmp.base], editor.DiffNew)
+		})
+	})
 }
 
 // compareShown is the file looked at: what it is and between which
@@ -650,15 +1055,19 @@ func (a *App) compareMark(c *ui.Context, other string, fc git.FileChange) {
 // compareCard is one of the commits picked: what it is, whether the
 // others are compared with it, and the ways to make it so or to take it
 // out.
-func (a *App) compareCard(c *ui.Context, hash string, base bool) {
+func (a *App) compareCard(c *ui.Context, hash string, base, small bool) {
 	t := c.Theme()
 	edge := t.Border
 	if base {
 		edge = a.look.ui.Accent
 	}
-	ui.Column(c).Padding(10, 12).Gap(6).Radius(8).Border(1, edge).Background(theme.Mix(t.Background, t.Text, 0.04)).Children(func() {
+	ui.Column(c).Grow(1).Padding(10, 12).Gap(6).Radius(8).Border(1, edge).Background(theme.Mix(t.Background, t.Text, 0.04)).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 			ui.Text(c, short(hash)).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
+			if small {
+				// Beside its hash, in the little room the sidebar has.
+				chip(c, locales.CompareBase(), a.look.ui.Accent)
+			}
 			ui.Spacer(c)
 			if closeButton(c, locales.CompareRemove(short(hash)), t.TextMuted) {
 				a.later(func() { a.compareAdd(hash) })
@@ -675,6 +1084,9 @@ func (a *App) compareCard(c *ui.Context, hash string, base bool) {
 			for _, ref := range a.refsAt[hash] {
 				ui.Text(c, ref.Name).FontSize(fs(11)).TextColor(a.look.ui.Accent).SingleLine()
 			}
+		}
+		if small {
+			return
 		}
 		ui.Spacer(c)
 		if base {

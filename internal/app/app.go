@@ -1421,6 +1421,10 @@ func (a *App) body(c *ui.Context) {
 		a.sideFindClose()
 	} else if (a.open != nil || a.history != nil || a.blame != nil) && !a.terminal.focused && c.Shortcut(0, ui.KeyEscape) {
 		a.closeDiff()
+	} else if a.screen == screenCompare && a.compare.findHeld && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
+		a.compare.findLeave = true // out of the search of the files, and no further
+	} else if a.screen == screenCompare && a.compare.at >= 0 && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
+		a.compareUnchoose() // a file chosen is let go of before the screen is left
 	} else if a.screen != "" && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
 		a.show(a.screen) // the graph again
 	} else if len(a.severalChosen()) > 1 && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
@@ -1467,7 +1471,15 @@ func (a *App) body(c *ui.Context) {
 // it, and comes back as one is drawn.
 func (a *App) panels(c *ui.Context) ui.Element {
 	return ui.Split(c, &a.sidebarW,
-		func() { a.inList(c).Fill().Background(a.look.sidebar).Children(func() { a.sidebar(c) }) },
+		func() {
+			a.inList(c).Fill().Background(a.look.sidebar).Children(func() {
+				if a.compareNamed() {
+					a.compareNames(c)
+				} else {
+					a.sidebar(c)
+				}
+			})
+		},
 		func() {
 			box := ui.Row(c.Key("center-right")).Fill().AlignItems(ui.Stretch)
 			target := float32(0)

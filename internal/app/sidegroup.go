@@ -249,7 +249,9 @@ func (a *App) sideFindField(c *ui.Context) {
 		a.layoutSide()
 		a.sideFindStep(true, true)
 	}
-	box := ui.Column(c.Key("side-find")).Padding(8, 8, 2, 8).Gap(4).FillWidth().Background(a.look.sidebar)
+	// In the colors of the widgets: the lists tone theirs down, and the
+	// field would not show that it has the keys.
+	box := ui.Themed(c.Key("side-find"), a.look.ui).Padding(8, 8, 2, 8).Gap(4).FillWidth().Background(a.look.sidebar)
 	box.Children(func() {
 		field := ui.SearchField(c.Key("field"), &f.query).Placeholder(locales.SidebarFind()).Label(locales.SidebarFind()).FillWidth()
 		if f.focus {
