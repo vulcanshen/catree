@@ -801,6 +801,15 @@ func (a *App) setStatus(status []git.StatusEntry) {
 func (a *App) choose(row int) {
 	a.chosen = row
 	a.list.Choose(a.listRow(row))
+	// Alone: the rows chosen are what the list marks, and those chosen
+	// before are not with the one gone to.
+	a.picks.Clear()
+	if cm := a.commitAt(row); cm != nil {
+		a.picks.Add(cm.Hash)
+		a.first = cm.Hash
+	} else if row == 0 && a.wip {
+		a.picks.Add(wipKey)
+	}
 }
 
 // reveal selects a commit and scrolls the graph to it, if it is loaded.

@@ -254,3 +254,27 @@ func TestCurrentIsTheHistoryOfOneBranch(t *testing.T) {
 		t.Error("back to Current, All is kept still")
 	}
 }
+
+// A branch pressed in the sidebar is gone to in the graph: its commit is
+// the one chosen, alone, which is what the graph marks.
+func TestABranchOfTheSidebarIsGoneTo(t *testing.T) {
+	for _, all := range []bool{false, true} {
+		s := gittest.Sample(t)
+		a, tt := open(t, s)
+		a.setAll(all)
+		tt.Frame()
+		// Another chosen before, with one more: they are not with it after.
+		a.picks.Add(a.commits[len(a.commits)-1].Hash)
+		for _, ref := range a.refs {
+			if ref.Name != "feature" {
+				continue
+			}
+			a.showLine(ref)
+			a.reveal(ref.Hash)
+			tt.Frame()
+			if cm := a.commitAt(a.chosen); cm == nil || cm.Hash != ref.Hash || !a.picks.Has(ref.Hash) || a.picks.Len() != 1 {
+				t.Errorf("all %v: feature pressed, %+v is chosen, marked %v, %d marked", all, cm, a.picks.Has(ref.Hash), a.picks.Len())
+			}
+		}
+	}
+}
