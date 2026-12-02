@@ -82,6 +82,8 @@ var (
 	// The graph laid down, its commits in rows, and across, in columns.
 	iconRows    = icon(`<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/>`)
 	iconColumns = icon(`<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/>`)
+	// A pointer pressing: what is under it opens when pressed.
+	iconPress = icon(`<path d="M9 9l5 12 1.8-5.2L21 14z"/><path d="M7.2 2.2 8 5.1"/><path d="M5.1 8 2.2 7.2"/><path d="M14 4.1 12 6"/><path d="M6 12l-1.9 2"/>`)
 	// A funnel: what lets through only what is found.
 	iconFunnel = icon(`<path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>`)
 	// A glass to look through: what looks for a name.

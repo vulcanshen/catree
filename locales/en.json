@@ -3501,5 +3501,13 @@
   "searchModeFilterTooltip": "Filter: what is not found is left out",
   "@searchModeFilterTooltip": {
     "description": "Tooltip of the second of the two pictures beside a search field, a funnel: the rows the search did not find are left out."
+  },
+  "acrossMessage": "Commit message",
+  "@acrossMessage": {
+    "description": "Accessible name of the framed box under a commit of the graph laid across, which holds its whole message, and of the window that shows it larger."
+  },
+  "acrossMessageTooltip": "Click to read it larger",
+  "@acrossMessageTooltip": {
+    "description": "Tooltip of the framed box holding a commit's message: a click opens the whole message in a window over the app."
   }
 }

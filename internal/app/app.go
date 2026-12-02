@@ -1430,7 +1430,9 @@ func (a *App) body(c *ui.Context) {
 		return
 	}
 	// Escape in the terminal is its program's.
-	if a.sideFinding && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
+	if a.wide.word != "" {
+		// Escape is the message's that shows whole, which it closes.
+	} else if a.sideFinding && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
 		a.sideFindClose()
 	} else if (a.open != nil || a.history != nil || a.blame != nil) && !a.terminal.focused && c.Shortcut(0, ui.KeyEscape) {
 		a.closeDiff()
@@ -1465,6 +1467,7 @@ func (a *App) body(c *ui.Context) {
 	a.reworkView(c)
 	a.summaryView(c)
 	a.splitView(c)
+	a.acrossWord(c)
 	a.forceView(c)
 	a.divergedView(c)
 	a.draftView(c)

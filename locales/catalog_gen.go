@@ -12059,3 +12059,37 @@ func SearchModeFilterTooltip() string { return In(i18n.Locale()).SearchModeFilte
 func (msgs Messages) SearchModeFilterTooltip() string {
 	return Catalog.Format(msgs.locale, "searchModeFilterTooltip", nil)
 }
+
+// AcrossMessage says "Commit message"
+// in the language the app shows.
+//
+// Accessible name of the framed box under a commit of the graph laid
+// across, which holds its whole message, and of the window that shows it
+// larger.
+func AcrossMessage() string { return In(i18n.Locale()).AcrossMessage() }
+
+// AcrossMessage says "Commit message"
+// in the language of msgs.
+//
+// Accessible name of the framed box under a commit of the graph laid
+// across, which holds its whole message, and of the window that shows it
+// larger.
+func (msgs Messages) AcrossMessage() string {
+	return Catalog.Format(msgs.locale, "acrossMessage", nil)
+}
+
+// AcrossMessageTooltip says "Click to read it larger"
+// in the language the app shows.
+//
+// Tooltip of the framed box holding a commit's message: a click opens the
+// whole message in a window over the app.
+func AcrossMessageTooltip() string { return In(i18n.Locale()).AcrossMessageTooltip() }
+
+// AcrossMessageTooltip says "Click to read it larger"
+// in the language of msgs.
+//
+// Tooltip of the framed box holding a commit's message: a click opens the
+// whole message in a window over the app.
+func (msgs Messages) AcrossMessageTooltip() string {
+	return Catalog.Format(msgs.locale, "acrossMessageTooltip", nil)
+}

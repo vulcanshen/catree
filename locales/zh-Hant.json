@@ -795,5 +795,7 @@
   "graphAcross": "橫式",
   "graphLay": "線圖的方向",
   "searchModeFindTooltip": "搜尋：沒找到的留著，變淡",
-  "searchModeFilterTooltip": "過濾：沒找到的不顯示"
+  "searchModeFilterTooltip": "過濾：沒找到的不顯示",
+  "acrossMessage": "Commit 訊息",
+  "acrossMessageTooltip": "點一下放大顯示"
 }

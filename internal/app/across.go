@@ -4,6 +4,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -29,9 +30,17 @@ type acrossState struct {
 	scroll ui.ScrollState
 	files  map[string][]git.FileChange
 	asked  map[string]bool
-	placed bool    // it was scrolled to where it begins
-	to     int     // the row to bring into view, -1 for none
-	width  float32 // of what shows of it, as last drawn
+	// bodies are their messages after the first line, read with them.
+	bodies map[string]string
+	// word is the commit whose message shows whole over the window, ""
+	// for none: it grows from the frame it was opened from, wordFrom,
+	// and goes back to it, wordGoing, once it came, wordCame.
+	word                string
+	wordFrom            ui.Rect
+	wordCame, wordGoing bool
+	placed              bool    // it was scrolled to where it begins
+	to                  int     // the row to bring into view, -1 for none
+	width               float32 // of what shows of it, as last drawn
 	// lines is how high the lines of the graph show over the commits,
 	// which the user drags: more of them than that scroll up and down.
 	// above is how high the whole of it is over a file that shows.
@@ -72,7 +81,7 @@ func (a *App) acrossFiles(hash string) ([]git.FileChange, bool) {
 		return nil, false
 	}
 	if w.asked == nil {
-		w.asked, w.files = map[string]bool{}, map[string][]git.FileChange{}
+		w.asked, w.files, w.bodies = map[string]bool{}, map[string][]git.FileChange{}, map[string]string{}
 	}
 	w.asked[hash] = true
 	a.Go(func() {
@@ -82,7 +91,7 @@ func (a *App) acrossFiles(hash string) ([]git.FileChange, bool) {
 				delete(w.asked, hash) // asked again when it shows again
 				return
 			}
-			w.files[hash] = d.Files
+			w.files[hash], w.bodies[hash] = d.Files, strings.TrimSpace(d.Body)
 		})
 	})
 	return nil, false
@@ -404,8 +413,119 @@ func (a *App) acrossColumn(c *ui.Context, i int, through func(ui.InputEvent) boo
 			mods := card.ClickModifiers()
 			a.later(func() { a.acrossChoose(i, mods) })
 		}
+		a.acrossMessage(cc, i, cm, through)
 		a.acrossList(cc, i, cm)
 	})
+}
+
+// acrossMessageH is how high the frame of a commit's message is: the same
+// under every commit, the files under them beginning level.
+func acrossMessageH() float32 { return fs(84) }
+
+// acrossWhole is the whole message of a commit: its first paragraph,
+// which git has as its subject however long, and what is after it, once
+// read.
+func (a *App) acrossWhole(cm *git.Commit) string {
+	if body := a.wide.bodies[cm.Hash]; body != "" {
+		return cm.Subject + "\n\n" + body
+	}
+	return cm.Subject
+}
+
+// acrossMessage is the whole message of a commit, in a frame under what
+// it is: over it only as much of its subject shows as there is room for.
+// The wheel over it scrolls it, when there is more of it than shows:
+// else it goes along the commits, as over what is above it. Pressed, the
+// whole message shows over the window, which a mark says as the pointer
+// is over it.
+func (a *App) acrossMessage(c *ui.Context, i int, cm *git.Commit, through func(ui.InputEvent) bool) {
+	t := c.Theme()
+	if cm == nil {
+		// What is not committed has no message yet: its room is kept.
+		ui.Box(c).Height(acrossMessageH()).Margin(6, 5, 0, 5).Shrink(0)
+		return
+	}
+	w := &a.wide
+	a.acrossFiles(cm.Hash) // its message is read with them
+	box := ui.Column(c.Key("message")).Height(acrossMessageH()).Shrink(0).Margin(6, 5, 0, 5).Radius(6).Clip().Border(1, t.Border).
+		Role(ui.RoleButton).Cursor(ui.CursorPointer).Label(locales.AcrossMessage()).Tooltip(locales.AcrossMessageTooltip())
+	box.Children(func() {
+		scroll := ui.Scroll(c.Key("text")).Fill().Padding(6, 8)
+		var text ui.Element
+		scroll.Children(func() {
+			text = ui.Text(c, a.acrossWhole(cm)).FontSize(fs(12))
+		})
+		if text.Bounds().H <= acrossMessageH()-12 {
+			scroll.HandleInput(through) // all of it shows
+		}
+		if box.Hovered() {
+			ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).Center().PassThrough().Children(func() {
+				ui.Icon(c, iconPress).FontSize(fs(40)).TextColor(t.Text).Opacity(0.22)
+			})
+		}
+	})
+	if box.Clicked() {
+		w.word, w.wordFrom, w.wordCame, w.wordGoing = cm.Hash, box.Bounds(), false, false
+	}
+}
+
+// acrossWord is the whole message of a commit, over the window: it grows
+// from the frame it was opened from, and goes back to it. As large for
+// every commit, a message longer than it scrolls.
+func (a *App) acrossWord(c *ui.Context) {
+	w := &a.wide
+	if w.word == "" {
+		return
+	}
+	i, ok := a.rowOf[w.word]
+	if !ok || i >= len(a.commits) || !a.sideways {
+		w.word = ""
+		return
+	}
+	cm := &a.commits[i]
+	t := c.Theme()
+	open := true
+	ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
+		to := float32(1)
+		if !w.wordCame || w.wordGoing {
+			to = 0 // it begins, and ends, as its frame
+		}
+		if !w.wordCame {
+			w.wordCame = true
+			c.AnimationFrame()
+		}
+		k := panel.Animate("grown", to, 180*time.Millisecond)
+		if w.wordGoing && k <= 0.01 {
+			a.later(func() { w.word = "" })
+		}
+		backdrop.Background(ui.RGBA(0, 0, 0, 0.4*k))
+		wide, high := c.Size()
+		panel.Width(fs(560)).Height(fs(420)).MaxWidth(wide-40).MaxHeight(high-40).
+			Padding(16).Gap(10).Radius(10).Background(t.Background).Border(1, t.Border).
+			Shadow(0, 10, 30, 0, ui.RGBA(0, 0, 0, 0.3*k)).Label(locales.AcrossMessage())
+		if b, from := panel.Bounds(), w.wordFrom; b.W > 0 && b.H > 0 && from.W > 0 {
+			sx, sy := from.W/b.W, from.H/b.H
+			panel.TransformOrigin(0.5, 0.5).
+				Translate((from.X+from.W/2-b.X-b.W/2)*(1-k), (from.Y+from.H/2-b.Y-b.H/2)*(1-k)).
+				Scale(sx+(1-sx)*k, sy+(1-sy)*k).Opacity(min(k*2, 1))
+		} else {
+			panel.Opacity(0) // not measured yet
+		}
+		ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Shrink(0).Children(func() {
+			ui.Text(c, cm.Author).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
+			ui.Text(c, cm.When.Format("2006-01-02 15:04")).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0).SingleLine()
+			ui.Spacer(c)
+			ui.Text(c, cm.Hash[:7]).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0).Selectable()
+		})
+		ui.Box(c).Height(1).FillWidth().Shrink(0).Background(t.Border)
+		// All of it scrolls: a subject may be the whole of a long message.
+		ui.Scroll(c.Key("whole")).Grow(1).Basis(0).FillWidth().Children(func() {
+			ui.Text(c, a.acrossWhole(cm)).FontSize(fs(13)).Selectable()
+		})
+	})
+	if !open {
+		w.wordGoing = true
+	}
 }
 
 // acrossList is the files a commit changed, under it: each after the
