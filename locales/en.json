@@ -2238,11 +2238,11 @@
   "@searchInside": {
     "description": "Button that stays down, beside the two choices Search and Filter of the graph's search field: when on, either looks in what the commits change instead of their message, author, branch, tag or hash. Read after them: Search in changes, Filter in changes."
   },
-  "searchInsideTooltip": "Find the commits that added or removed this text",
+  "searchInsideTooltip": "Find the commits that added or removed this text, or changed a file with it in its path",
   "@searchInsideTooltip": {
     "description": "Tooltip of the In changes toggle and of the search field while it is on (git log -S)."
   },
-  "searchInsidePlaceholder": "Text added or removed, then Enter",
+  "searchInsidePlaceholder": "Text added or removed, or part of a path, then Enter",
   "@searchInsidePlaceholder": {
     "description": "Placeholder of the search field while it looks in what the commits change: the search runs when Enter is pressed."
   },

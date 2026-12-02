@@ -134,6 +134,23 @@ func (a *App) findInside() {
 	s.insideBusy = true
 	a.Go(func() {
 		in, err := a.repo.Changing(words)
+		// And the commits that changed a file with the words in its path:
+		// what a file went through is asked by its name.
+		if err == nil {
+			var touched map[string][]string
+			if touched, err = a.repo.Touching(words); err == nil {
+				for hash, files := range touched {
+					for _, f := range files {
+						if !slices.Contains(in[hash], f) {
+							in[hash] = append(in[hash], f)
+						}
+					}
+					if _, ok := in[hash]; !ok {
+						in[hash] = nil
+					}
+				}
+			}
+		}
 		a.Post(func() {
 			s.insideBusy = false
 			if err != nil {

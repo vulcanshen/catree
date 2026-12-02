@@ -79,6 +79,18 @@ func TestTheSearchLeavesOutWhatItDidNotFind(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	wantTexts(t, tt, locales.SearchInsideEnter())
+	// By part of a file's path, it finds the commits that changed the
+	// file: none of them added or took away those words.
+	a.search.query = "PARSER.G"
+	a.findInside()
+	tt.Frame()
+	tt.Frame()
+	if hits := a.found(); len(hits) != 1 || a.commits[hits[0]].Subject != "Add the parser" {
+		t.Fatalf("by its path: %v", hits)
+	}
+	a.search.query = "func"
+	tt.Frame()
+	tt.Frame()
 	click(t, tt, locales.SearchInside())
 	tt.Frame()
 	want = *a.commitAt(a.chosen) // where the search in the changes went
