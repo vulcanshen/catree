@@ -75,6 +75,9 @@ var (
 	// shows.
 	iconRight = icon(`<path stroke-width="3" d="m9 18 6-6-6-6"/>`)
 	iconDown  = icon(`<path stroke-width="3" d="m6 9 6 6 6-6"/>`)
+	// A switch, thrown to the left when off and to the right when on.
+	iconSwitchOff = icon(`<rect width="20" height="12" x="2" y="6" rx="6"/><circle cx="8" cy="12" r="2"/>`)
+	iconSwitchOn  = icon(`<rect width="20" height="12" x="2" y="6" rx="6"/><circle cx="16" cy="12" r="2" fill="currentColor"/>`)
 	// A glass to look through: what looks for a name.
 	iconFind = icon(`<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>`)
 	// A ring with an i in it: what the app is.

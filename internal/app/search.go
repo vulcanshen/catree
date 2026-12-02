@@ -283,11 +283,19 @@ func (a *App) searchField(c *ui.Context) {
 	// change, which git is asked for with Enter. A button that stays
 	// down: on or off is plain to see.
 	was := s.inside
-	in := ui.Toggle(c, &s.inside, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
+	// A switch before its words, thrown to the side it is on, and the
+	// button filled while it is on, as the one a screen has for what it is
+	// there to do.
+	in := ui.Toggle(c, &s.inside, "").Label(locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Gap(5).Shrink(0)
+	mark, ink := iconSwitchOff, t.Text
 	if s.inside {
-		// Filled, as the button a screen has for what it is there to do.
-		in.Background(t.Accent).BorderColor(t.Accent).TextColor(t.AccentText)
+		mark, ink = iconSwitchOn, t.AccentText
+		in.Background(t.Accent).BorderColor(t.Accent)
 	}
+	in.Children(func() {
+		ui.Icon(c, mark).FontSize(fs(15)).TextColor(ink)
+		ui.Text(c, locales.SearchInside()).TextColor(ink).SingleLine()
+	})
 	if s.inside != was {
 		s.focus = true
 		// Turned on with words typed, it looks for them: the user asked.
