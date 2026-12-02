@@ -36,6 +36,7 @@ type acrossState struct {
 	// which the user drags: more of them than that scroll up and down.
 	// above is how high the whole of it is over a file that shows.
 	lines, above float32
+	turned       bool // the graph was just laid the other way
 }
 
 // setAcross lays the graph across, or down again.
@@ -44,7 +45,7 @@ func (a *App) setAcross(on bool) {
 		return
 	}
 	a.sideways = on
-	a.wide.placed, a.wide.to = false, a.chosen
+	a.wide.placed, a.wide.to, a.wide.turned = false, a.chosen, true
 	a.keep()
 	if !on {
 		a.later(func() { a.scrollTo(a.chosen, ui.Center) })

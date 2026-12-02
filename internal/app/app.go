@@ -1499,7 +1499,16 @@ func (a *App) panels(c *ui.Context) ui.Element {
 			if a.rightHidden() {
 				target = 1
 			}
-			gone := box.Animate("right", target, 200*time.Millisecond)
+			// It slides as a drawer, but when the graph is turned: all of
+			// the screen changes then, and the panel is there or is not.
+			slide := 200 * time.Millisecond
+			if a.wide.turned {
+				slide = 0
+			}
+			gone := box.Animate("right", target, slide)
+			if gone == target {
+				a.wide.turned = false
+			}
 			box.Children(func() {
 				width := a.widths["right"]
 				switch {
