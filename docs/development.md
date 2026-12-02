@@ -59,10 +59,6 @@ CATREE_SNAPSHOT=$PWD/docs/images/compare-dark.png CATREE_SNAPSHOT_REPO=/tmp/tide
   CATREE_SNAPSHOT_SELECT=All CATREE_SNAPSHOT_POINTER=1390,680 CATREE_SNAPSHOT_FILE=main.go \
   CATREE_SNAPSHOT_COMPARE="Explain how to add a harbor|Print the range beside the next tide|Tell the phase of the moon" \
   go test -count=1 -run TestSnapshotRepo ./internal/app
-CATREE_SNAPSHOT=$PWD/docs/images/diff-light.png CATREE_SNAPSHOT_REPO=/tmp/tide \
-  CATREE_SNAPSHOT_WINDOW=1200,700 CATREE_SNAPSHOT_THEME=Latte \
-  CATREE_SNAPSHOT_SELECT="All|Print the range beside the next tide|main.go" \
-  go test -count=1 -run TestSnapshotRepo ./internal/app
 ```
 
 The picture of AI is of the same repository with work not committed, and
