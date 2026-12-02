@@ -10,7 +10,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
-	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -286,8 +285,8 @@ func (a *App) searchField(c *ui.Context) {
 	was := s.inside
 	in := ui.Toggle(c, &s.inside, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
 	if s.inside {
-		// Filled and outlined as a button of the toolbar whose screen shows.
-		in.Background(theme.Mix(t.Background, t.Accent, 0.28)).BorderColor(t.Accent)
+		// Filled, as the button a screen has for what it is there to do.
+		in.Background(t.Accent).BorderColor(t.Accent).TextColor(t.AccentText)
 	}
 	if s.inside != was {
 		s.focus = true
