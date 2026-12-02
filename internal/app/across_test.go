@@ -1,0 +1,83 @@
+package app
+
+import (
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// The graph is laid across when asked: its commits side by side, each
+// with the files it changed under it. A commit pressed is chosen, as a
+// row of the graph laid down; a file pressed shows under the graph, which
+// stays; the arrows go from a commit to the one beside it; and the way it
+// runs is kept with the repository.
+func TestTheGraphLaidAcross(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	wantTexts(t, tt, locales.GraphDown(), locales.GraphAcross())
+	if tt.HasText("parser.go") {
+		t.Fatal("the files of the commits show in the graph laid down")
+	}
+	click(t, tt, locales.GraphAcross())
+	for range 8 {
+		tt.Frame()
+	}
+	if !a.sideways {
+		t.Fatal("it is not laid across")
+	}
+	wantTexts(t, tt, "Start", "Add the parser", "Merge feature", "parser.go")
+
+	// A commit pressed is chosen, and the right panel is of it.
+	click(t, tt, "Add the parser")
+	tt.Frame()
+	tt.Frame()
+	cm := a.commitAt(a.chosen)
+	if cm == nil || cm.Subject != "Add the parser" || a.detailFor != cm.Hash {
+		t.Fatalf("chosen %+v, the panel of %q", cm, a.detailFor)
+	}
+	// The arrows: to the right is the commit after it, to the left back.
+	was := a.chosen
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	tt.Frame()
+	if a.chosen != was-1 {
+		t.Errorf("to the right of row %d is row %d", was, a.chosen)
+	}
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	tt.Frame()
+	if a.chosen != was {
+		t.Errorf("back to the left: row %d, not %d", a.chosen, was)
+	}
+
+	// A file of it, pressed, shows under the graph, which stays.
+	files, ok := a.acrossFiles(cm.Hash)
+	if !ok || len(files) != 1 || files[0].Path != "parser.go" {
+		t.Fatalf("its files: %+v, read %v", files, ok)
+	}
+	a.acrossChoose(a.chosen, 0)
+	a.openFileOf(cm.Hash, cm.Parents, files[0])
+	for range 4 {
+		tt.Frame()
+	}
+	if a.open == nil || a.open.path != "parser.go" || a.diff == nil {
+		t.Fatalf("the file: %+v", a.open)
+	}
+	wantTexts(t, tt, "Merge feature", locales.GraphAcross(), locales.DiffAtCommit(cm.Hash[:7]))
+
+	// Kept: the repository opened again has it across still.
+	if again := New(a.repo); !again.sideways {
+		t.Error("opened again, it is laid down")
+	}
+	a.closeDiff()
+	tt.Frame()
+	click(t, tt, locales.GraphDown())
+	tt.Frame()
+	tt.Frame()
+	if a.sideways || New(a.repo).sideways {
+		t.Error("it is across still")
+	}
+}

@@ -494,6 +494,14 @@ func (a *App) graphBar(c *ui.Context) {
 		if ui.Segmented(c, &scope, locales.GraphCurrent(), locales.GraphAll()).Label(locales.GraphScope()).Changed() {
 			a.setAll(scope == 1)
 		}
+		// Which way it runs: down, or across, with the files of each commit.
+		lay := 0
+		if a.sideways {
+			lay = 1
+		}
+		if ui.Segmented(c.Key("lay"), &lay, locales.GraphDown(), locales.GraphAcross()).Label(locales.GraphLay()).Tooltip(locales.GraphLay()).Changed() {
+			a.setAcross(lay == 1)
+		}
 		ui.Spacer(c)
 		a.searchField(c)
 	})

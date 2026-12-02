@@ -175,6 +175,10 @@ type App struct {
 	// clash is, by branch, the files pulling it would leave in conflict.
 	clash  map[string][]string
 	sideUI ui.ListState
+	// sideways tells that the graph is laid across, its commits side by
+	// side with their files under them, and wide is what it keeps so.
+	sideways bool
+	wide     acrossState
 	// shownAt is the row chosen as the list has it, while the search
 	// leaves out of it what it did not find.
 	shownAt  int
@@ -817,7 +821,16 @@ func (a *App) showDetail() {
 
 // openCommitFile shows the diff of a file of the selected commit.
 func (a *App) openCommitFile(fc git.FileChange) {
-	d := a.detail
+	a.openFileOf(a.detail.Hash, a.detail.Parents, fc)
+}
+
+// openFileOf shows a file as a commit changed it: beside what it was in
+// the first of the commit's parents.
+func (a *App) openFileOf(hash string, parents []string, fc git.FileChange) {
+	d := struct {
+		Hash    string
+		Parents []string
+	}{hash, parents}
 	a.openEntry, a.history, a.blame = nil, nil, nil
 	words := a.insideIn(d.Hash, fc.Path)
 	defer func() { a.openFind = words }() // openDiff forgets those of the file before
@@ -1541,6 +1554,15 @@ func (a *App) centerPane(c *ui.Context) {
 		a.blameView(c)
 	case a.compareShows():
 		a.compareView(c) // the file it shows is under its own files
+	case a.open != nil && a.sideways && a.screen == "":
+		// Under the graph laid across, which stays: the file is looked at
+		// in the commit beside, and the one after, without leaving it.
+		ui.Column(c).Fill().Children(func() {
+			a.graphBar(c)
+			ui.Column(c).Height(lanesOf(&a.graph) + fs(104+22*6)).Shrink(0).FillWidth().Children(func() { a.acrossView(c) })
+			ui.Divider(c)
+			ui.Column(c).Grow(1).Basis(0).FillWidth().Children(func() { a.diffView(c) })
+		})
 	case a.open != nil:
 		a.diffView(c)
 	case a.screen == screenPulls:
@@ -1552,6 +1574,10 @@ func (a *App) centerPane(c *ui.Context) {
 	default:
 		ui.Column(c).Fill().Children(func() {
 			a.graphBar(c)
+			if a.sideways {
+				ui.Column(c).Grow(1).Basis(0).FillWidth().Children(func() { a.acrossView(c) })
+				return
+			}
 			a.inList(c).Grow(1).FillWidth().Children(func() { a.graphView(c) })
 		})
 	}

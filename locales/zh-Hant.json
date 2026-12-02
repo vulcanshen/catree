@@ -790,5 +790,8 @@
   "compareFindInside": "輸入被新增或刪掉的文字，按 Enter",
   "compareInNames": "在檔名裡",
   "compareInNamesTooltip": "目前找的是檔案的路徑。按一下改成找修改內容。",
-  "compareInChangesTooltip": "找出修改內容裡新增或刪掉這段文字的檔案"
+  "compareInChangesTooltip": "找出修改內容裡新增或刪掉這段文字的檔案",
+  "graphDown": "直式",
+  "graphAcross": "橫式",
+  "graphLay": "線圖的方向"
 }

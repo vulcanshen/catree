@@ -153,6 +153,10 @@ func (a *App) listRow(row int) int {
 
 // scrollTo brings a row of the graph into view, when the list has it.
 func (a *App) scrollTo(row int, align ui.Align) {
+	if a.sideways {
+		a.wide.to = row // laid across, it is brought to the middle
+		return
+	}
 	if r := a.listRow(row); r >= 0 {
 		a.list.ScrollTo(r, align)
 	}

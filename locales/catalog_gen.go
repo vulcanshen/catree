@@ -11979,3 +11979,51 @@ func CompareInChangesTooltip() string { return In(i18n.Locale()).CompareInChange
 func (msgs Messages) CompareInChangesTooltip() string {
 	return Catalog.Format(msgs.locale, "compareInChangesTooltip", nil)
 }
+
+// GraphDown says "Down"
+// in the language the app shows.
+//
+// First of two choices over the graph: the commits one under the other, the
+// newest at the top, as a graph of commits usually is.
+func GraphDown() string { return In(i18n.Locale()).GraphDown() }
+
+// GraphDown says "Down"
+// in the language of msgs.
+//
+// First of two choices over the graph: the commits one under the other, the
+// newest at the top, as a graph of commits usually is.
+func (msgs Messages) GraphDown() string {
+	return Catalog.Format(msgs.locale, "graphDown", nil)
+}
+
+// GraphAcross says "Across"
+// in the language the app shows.
+//
+// Second of two choices over the graph: the commits side by side, the
+// oldest to the left, each with the files it changed under it.
+func GraphAcross() string { return In(i18n.Locale()).GraphAcross() }
+
+// GraphAcross says "Across"
+// in the language of msgs.
+//
+// Second of two choices over the graph: the commits side by side, the
+// oldest to the left, each with the files it changed under it.
+func (msgs Messages) GraphAcross() string {
+	return Catalog.Format(msgs.locale, "graphAcross", nil)
+}
+
+// GraphLay says "Which way the graph runs"
+// in the language the app shows.
+//
+// Accessible label and tooltip of the two choices Down and Across over the
+// graph.
+func GraphLay() string { return In(i18n.Locale()).GraphLay() }
+
+// GraphLay says "Which way the graph runs"
+// in the language of msgs.
+//
+// Accessible label and tooltip of the two choices Down and Across over the
+// graph.
+func (msgs Messages) GraphLay() string {
+	return Catalog.Format(msgs.locale, "graphLay", nil)
+}
