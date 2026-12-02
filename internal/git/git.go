@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -133,8 +134,14 @@ func (r *Repo) Log(emit func([]Commit) bool) error { return r.LogOf(nil, nil, em
 
 // LogOf reads the commits as Log does, of fewer refs: of only alone when
 // there are any, else of every one but those of without. The refs are
-// named in full, as refs/heads/main. HEAD is read whichever.
+// named in full, as refs/heads/main. HEAD is read whichever, and may be
+// named in only to be read alone: where no commit is checked out yet,
+// it is not asked for.
 func (r *Repo) LogOf(only, without []string, emit func([]Commit) bool) error {
+	_, none := r.run("rev-parse", "--verify", "--quiet", "HEAD")
+	if none != nil {
+		only = slices.DeleteFunc(slices.Clone(only), func(name string) bool { return name == "HEAD" })
+	}
 	args := []string{"log", "--topo-order", "--format=" + logFormat}
 	if len(only) > 0 {
 		args = append(args, only...)
@@ -145,7 +152,7 @@ func (r *Repo) LogOf(only, without []string, emit func([]Commit) bool) error {
 		}
 		args = append(args, "--all")
 	}
-	if _, err := r.run("rev-parse", "--verify", "--quiet", "HEAD"); err == nil {
+	if none == nil {
 		args = append(args, "HEAD")
 	}
 	cmd := r.command(args...)

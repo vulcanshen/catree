@@ -10,6 +10,9 @@ import (
 func TestCheckoutARemoteBranch(t *testing.T) {
 	s := gittest.WithRemote(t)
 	a, tt := open(t, s)
+	// Of every branch: Current shows the history of one alone.
+	a.setAll(true)
+	tt.Frame()
 	wantTexts(t, tt, locales.SidebarRemotes(), "origin/main", "origin/feature", "origin/topic/remote-only", "Only on the remote")
 
 	// No local branch yet: one is made, tracking the remote's.

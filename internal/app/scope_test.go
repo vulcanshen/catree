@@ -83,8 +83,14 @@ func TestTheLineFollowsACheckout(t *testing.T) {
 	}
 	tt.Frame()
 	wantLanes(t, a, "after checking feature out", map[string]int32{
-		"Add the parser": 0, "Describe the project": 0, "Merge feature": 1,
+		"Add the parser": 0, "Describe the project": 0,
 	})
+	// And it is of that branch alone: what main has since is not of it.
+	for _, c := range a.commits {
+		if c.Subject == "Merge feature" {
+			t.Error("the commits main has since show in the history of feature")
+		}
+	}
 }
 
 // The graph leaves out the line of a ref when asked to, in the menu of
@@ -96,6 +102,9 @@ func TestRefsHiddenAndShownAlone(t *testing.T) {
 	s.Commit("Go aside", "aside.txt", "a")
 	s.Git("checkout", "-q", "main")
 	a, tt := open(t, s)
+	// Of every branch: Current shows the history of one alone.
+	a.setAll(true)
+	tt.Frame()
 	has := func(subject string) bool {
 		for _, cm := range a.commits {
 			if cm.Subject == subject {
@@ -157,6 +166,9 @@ func TestHiddenRefsAreKept(t *testing.T) {
 	s.Commit("Go aside", "aside.txt", "a")
 	s.Git("checkout", "-q", "main")
 	a, tt := open(t, s)
+	// Of every branch: Current shows the history of one alone.
+	a.setAll(true)
+	tt.Frame()
 	has := func(a *App, subject string) bool {
 		for _, cm := range a.commits {
 			if cm.Subject == subject {
@@ -197,5 +209,48 @@ func TestHiddenRefsAreKept(t *testing.T) {
 	}
 	if now := New(a.repo); len(now.solo) != 0 {
 		t.Errorf("still kept: %v", now.solo)
+	}
+}
+
+// Current is the history of one branch alone: the one checked out, with
+// what was fetched of the branch it follows, until another is chosen in
+// the sidebar, whose history shows then. All is of every branch, and
+// which of the two it is, is kept with the repository.
+func TestCurrentIsTheHistoryOfOneBranch(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("checkout", "-q", "-b", "aside", "feature")
+	s.Commit("Go aside", "aside.txt", "a")
+	s.Git("checkout", "-q", "main")
+	a, tt := open(t, s)
+	has := func(a *App, subject string) bool {
+		for _, cm := range a.commits {
+			if cm.Subject == subject {
+				return true
+			}
+		}
+		return false
+	}
+	if !has(a, "Merge feature") || !has(a, "Add the parser") || has(a, "Go aside") {
+		t.Fatalf("the history of main: its merge %v, what it merged %v, a branch aside %v",
+			has(a, "Merge feature"), has(a, "Add the parser"), has(a, "Go aside"))
+	}
+	// Another chosen in the sidebar: its history, and its commit chosen.
+	for _, ref := range a.refs {
+		if ref.Name == "aside" {
+			a.showLine(ref)
+		}
+	}
+	tt.Frame()
+	if cm := a.commitAt(a.chosen); !has(a, "Go aside") || cm == nil || cm.Subject != "Go aside" {
+		t.Errorf("aside chosen: its commit shows %v, chosen %+v", has(a, "Go aside"), cm)
+	}
+	// All: every branch, kept.
+	click(t, tt, locales.GraphAll())
+	if again := New(a.repo); !has(a, "Go aside") || !has(a, "Merge feature") || !again.all {
+		t.Errorf("all: aside %v, main %v, kept %v", has(a, "Go aside"), has(a, "Merge feature"), again.all)
+	}
+	click(t, tt, locales.GraphCurrent())
+	if New(a.repo).all {
+		t.Error("back to Current, All is kept still")
 	}
 }

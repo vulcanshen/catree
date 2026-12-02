@@ -197,6 +197,9 @@ func TestDeletingABranchWithCommitsOfItsOwnAsks(t *testing.T) {
 	s.Git("config", "branch.topic.merge", "refs/heads/topic")
 	s.Git("checkout", "-q", "main")
 	a, tt := open(t, s)
+	// Of every branch: Current shows the history of one alone.
+	a.setAll(true)
+	tt.Frame()
 
 	menu(t, tt, "topic", locales.MenuDelete("topic"))
 	wantTexts(t, tt, locales.DeleteAskTitle("topic"), locales.DeleteAskMessage(2))

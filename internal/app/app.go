@@ -322,8 +322,27 @@ func (a *App) Load(then ...func()) {
 	clear(a.rowOf)
 	kinds := a.kinds()
 	only, without := keys(a.solo), keys(a.hidden)
+	current, pinned := !a.all, a.pinned
 	a.Go(func() {
 		refs, err := a.repo.Refs()
+		if current {
+			// The history of one line alone: the one chosen in the
+			// sidebar, else the branch checked out, which is read
+			// whichever. With each, the branch it follows: what was
+			// fetched of it and is not pulled yet is of its history to
+			// come. Those shown alone show with them.
+			for _, ref := range refs {
+				if ref.Kind == git.Stash || ref.Name != pinned && !ref.Head {
+					continue
+				}
+				if ref.Name == pinned {
+					only = append(only, ref.Full())
+				}
+				if ref.Upstream != "" {
+					only = append(only, "refs/remotes/"+ref.Upstream)
+				}
+			}
+		}
 		if len(only) > 0 {
 			// Those of them the repository still has: git reads no log of
 			// a ref that is gone.
@@ -332,6 +351,9 @@ func (a *App) Load(then ...func()) {
 				have[ref.Full()] = true
 			}
 			only = slices.DeleteFunc(only, func(name string) bool { return !have[name] })
+		}
+		if current && len(only) == 0 {
+			only = []string{"HEAD"}
 		}
 		status, statusErr := a.repo.Status()
 		head, doing := a.repo.Head(), a.repo.Progress()
@@ -493,7 +515,8 @@ func (a *App) showLine(ref git.Ref) {
 	}
 	a.pinned = ref.Name
 	if !a.all {
-		a.layout()
+		// Its history is what shows from now on: read, it is gone to.
+		a.Load(func() { a.reveal(ref.Hash) })
 	}
 }
 
@@ -554,12 +577,13 @@ func (a *App) showEvery() {
 	a.Load()
 }
 
-// setAll shows the graph with the main branch in its first lane, or with
-// the line chosen in the sidebar.
+// setAll shows the graph of every branch, the main one in its first
+// lane, or of the line chosen in the sidebar alone.
 func (a *App) setAll(all bool) {
 	if a.all != all {
 		a.all = all
-		a.layout()
+		a.keep()
+		a.Load()
 	}
 }
 
