@@ -1499,16 +1499,8 @@ func (a *App) panels(c *ui.Context) ui.Element {
 			if a.rightHidden() {
 				target = 1
 			}
-			// It slides as a drawer, but when the graph is turned: all of
-			// the screen changes then, and the panel is there or is not.
-			slide := 200 * time.Millisecond
-			if a.wide.turned {
-				slide = 0
-			}
-			gone := box.Animate("right", target, slide)
-			if gone == target {
-				a.wide.turned = false
-			}
+			gone := box.Animate("right", target, 200*time.Millisecond)
+			box.Clip()
 			box.Children(func() {
 				width := a.widths["right"]
 				switch {
@@ -1524,16 +1516,20 @@ func (a *App) panels(c *ui.Context) ui.Element {
 							right.Children(func() { a.rightPane(c) })
 						},
 					).SplitReset(defaultCenterPct).Fill()
-				case gone >= 1 || width <= 0:
-					ui.Column(c.Key("center")).Fill().Children(func() { a.centerPane(c) })
 				default:
-					// On its way: as wide as it was, and cut by the edge
-					// of the window it slides under.
-					ui.Column(c.Key("center")).Grow(1).Shrink(1).Basis(0).Children(func() { a.centerPane(c) })
-					ui.Box(c).Width(1).Shrink(0).Background(c.Theme().Border)
-					ui.Row(c.Key("drawer")).Width(width * (1 - gone)).Shrink(0).AlignItems(ui.Stretch).Clip().Children(func() {
-						ui.Column(c.Key("right")).Width(width).Shrink(0).Children(func() { a.rightPane(c) })
-					})
+					// Gone, or on its way: what is beside it has all the
+					// room, laid out once, and the panel slides over it,
+					// as wide as it was, whole from the first of its way
+					// to the last. What is under it is not laid out anew
+					// at every width the panel passes.
+					ui.Column(c.Key("center")).Fill().Children(func() { a.centerPane(c) })
+					if gone < 1 && width > 0 {
+						ui.Row(c.Key("drawer")).Absolute().Top(0).Bottom(0).Right(0).Width(width+1).Translate((width+1)*gone, 0).
+							AlignItems(ui.Stretch).Background(c.Theme().Background).Children(func() {
+							ui.Box(c).Width(1).Shrink(0).Background(c.Theme().Border)
+							ui.Column(c.Key("right")).Width(width).Shrink(0).Children(func() { a.rightPane(c) })
+						})
+					}
 				}
 			})
 		},
