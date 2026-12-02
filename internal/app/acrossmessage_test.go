@@ -173,3 +173,43 @@ func TestTheWheelBetweenCommitsLaidAcross(t *testing.T) {
 		}
 	}
 }
+
+// A commit far away gone to, the graph laid across is there at once, and
+// the commits between are not read; one near, it glides to.
+func TestACommitFarAwayLaidAcross(t *testing.T) {
+	s := gittest.New(t)
+	for k := range 60 {
+		s.Commit(fmt.Sprintf("Change %d", k), "notes.txt", fmt.Sprintf("%d\n", k))
+	}
+	a, tt := open(t, s)
+	a.setAcross(true)
+	for range 30 {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+	}
+	asked := len(a.wide.asked)
+	a.reveal(a.commits[len(a.commits)-1].Hash) // the oldest: sixty away
+	tt.Advance(16 * time.Millisecond)
+	tt.Frame()
+	if a.wide.scroll.Scrolling() || a.wide.scroll.X != 0 {
+		t.Errorf("far away, it is on its way still: at %.0f", a.wide.scroll.X)
+	}
+	for range 10 {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+	}
+	if !tt.HasText("Change 0") {
+		t.Error("the commit gone to does not show")
+	}
+	// Those that show there are read, with one each side, and no other.
+	if more := len(a.wide.asked) - asked; more == 0 || more > int(a.wide.width/acrossW())+3 {
+		t.Errorf("%d commits were read going there", more)
+	}
+	// Near, it glides.
+	a.reveal(a.commits[len(a.commits)-8].Hash)
+	tt.Advance(16 * time.Millisecond)
+	tt.Frame()
+	if !a.wide.scroll.Scrolling() {
+		t.Error("near, it does not glide there")
+	}
+}
