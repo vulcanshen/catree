@@ -7360,14 +7360,14 @@ func (msgs Messages) SearchInside() string {
 	return Catalog.Format(msgs.locale, "searchInside", nil)
 }
 
-// SearchInsideTooltip says "Find the commits that added or removed this text"
+// SearchInsideTooltip says "Find the commits that added or removed this text, or changed a file with it in its path"
 // in the language the app shows.
 //
 // Tooltip of the In changes toggle and of the search field while it is on
 // (git log -S).
 func SearchInsideTooltip() string { return In(i18n.Locale()).SearchInsideTooltip() }
 
-// SearchInsideTooltip says "Find the commits that added or removed this text"
+// SearchInsideTooltip says "Find the commits that added or removed this text, or changed a file with it in its path"
 // in the language of msgs.
 //
 // Tooltip of the In changes toggle and of the search field while it is on
@@ -7376,14 +7376,14 @@ func (msgs Messages) SearchInsideTooltip() string {
 	return Catalog.Format(msgs.locale, "searchInsideTooltip", nil)
 }
 
-// SearchInsidePlaceholder says "Text added or removed, then Enter"
+// SearchInsidePlaceholder says "Text added or removed, or part of a path, then Enter"
 // in the language the app shows.
 //
 // Placeholder of the search field while it looks in what the commits
 // change: the search runs when Enter is pressed.
 func SearchInsidePlaceholder() string { return In(i18n.Locale()).SearchInsidePlaceholder() }
 
-// SearchInsidePlaceholder says "Text added or removed, then Enter"
+// SearchInsidePlaceholder says "Text added or removed, or part of a path, then Enter"
 // in the language of msgs.
 //
 // Placeholder of the search field while it looks in what the commits

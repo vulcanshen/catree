@@ -92,8 +92,7 @@ func (a *App) pullsView(c *ui.Context) {
 			if len(a.pulls) > 0 {
 				a.finderField(c, &a.pullFind, "find-pulls", locales.PullsFind(kind), a.pullsFound, a.pullAt, func(row int) {
 					a.pullAt = row
-					a.pullList.Choose(row)
-					a.pullList.ScrollTo(row, ui.Center)
+					a.pullFind.goTo(&a.pullList, a.pullsFound(), row)
 				})
 			}
 			// One for the branch checked out, when it has none.
@@ -130,13 +129,18 @@ func (a *App) pullsView(c *ui.Context) {
 			message(c, locales.PullsNone(kind), t.TextMuted)
 			return
 		}
+		rows, real, took := a.pullFind.show(&a.pullList, &a.pullAt, a.pullsFound(), len(a.pulls))
+		if rows == 0 {
+			message(c, locales.FindNone(), t.TextMuted)
+			return
+		}
 		a.inList(c).Grow(1).FillWidth().Children(func() {
-			a.pullList.Selected = &a.pullAt
-			a.pullList.Key = func(i int) any { return a.pulls[i].Number }
-			a.pullList.Label = func(i int) string { return a.pulls[i].Title }
-			list := ui.List(c.Key("pulls"), &a.pullList, len(a.pulls)).Fill().Padding(2, listInset).Label(locales.SidebarPulls(kind))
+			a.pullList.Key = func(i int) any { return a.pulls[real(i)].Number }
+			a.pullList.Label = func(i int) string { return a.pulls[real(i)].Title }
+			list := ui.List(c.Key("pulls"), &a.pullList, rows).Fill().Padding(2, listInset).Label(locales.SidebarPulls(kind))
+			took()
 			width := a.widthOf(c, list, "pulls")
-			list.Rows(func(row ui.ListRow) { a.pullRow(row, &a.pulls[row.Index], width) })
+			list.Rows(func(row ui.ListRow) { a.pullRow(row, &a.pulls[real(row.Index)], width) })
 		})
 	})
 }
@@ -202,8 +206,7 @@ func (a *App) reflogView(c *ui.Context) {
 			if len(a.reflog) > 0 {
 				a.finderField(c, &a.reflogFind, "find-reflog", locales.ReflogFind(), a.reflogFound, a.reflogAt, func(row int) {
 					a.reflogAt = row
-					a.reflogList.Choose(row)
-					a.reflogList.ScrollTo(row, ui.Center)
+					a.reflogFind.goTo(&a.reflogList, a.reflogFound(), row)
 					a.lookAt(a.reflog[row].Hash)
 				})
 			}
@@ -219,14 +222,19 @@ func (a *App) reflogView(c *ui.Context) {
 			message(c, locales.ReflogNone(), t.TextMuted)
 			return
 		}
+		rows, real, took := a.reflogFind.show(&a.reflogList, &a.reflogAt, a.reflogFound(), len(a.reflog))
+		if rows == 0 {
+			message(c, locales.FindNone(), t.TextMuted)
+			return
+		}
 		a.inList(c).Grow(1).FillWidth().Children(func() {
-			a.reflogList.Selected = &a.reflogAt
-			a.reflogList.Label = func(i int) string { return a.reflog[i].Said }
-			list := ui.List(c.Key("reflog"), &a.reflogList, len(a.reflog)).Fill().Padding(2, listInset).Label(locales.ReflogTitle())
+			a.reflogList.Label = func(i int) string { return a.reflog[real(i)].Said }
+			list := ui.List(c.Key("reflog"), &a.reflogList, rows).Fill().Padding(2, listInset).Label(locales.ReflogTitle())
+			moved := took()
 			width := a.widthOf(c, list, "reflog")
 			_, date, _ := columns(width)
 			list.Rows(func(row ui.ListRow) {
-				rc, e := row.Context, a.reflog[row.Index]
+				rc, e := row.Context, a.reflog[real(row.Index)]
 				// Of the list, whose row chosen has its own colors.
 				lt := rc.Theme()
 				muted := lt.TextMuted
@@ -268,7 +276,7 @@ func (a *App) reflogView(c *ui.Context) {
 					}
 				})
 			})
-			if list.Changed() && a.reflogAt >= 0 && a.reflogAt < len(a.reflog) {
+			if (list.Changed() || moved) && a.reflogAt >= 0 && a.reflogAt < len(a.reflog) {
 				hash := a.reflog[a.reflogAt].Hash
 				a.later(func() { a.lookAt(hash) })
 			}

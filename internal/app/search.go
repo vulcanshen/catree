@@ -37,7 +37,15 @@ type search struct {
 	inside bool
 	// filter leaves out of the graph what the search did not find, where
 	// it otherwise stands back among what it found.
-	filter     bool
+	filter bool
+	// last are the commits it last showed alone: they stay, faint, while
+	// what is typed waits to be looked for in the changes, or is.
+	last []int
+	// kept is whether each commit was one it found last, for keptOf: what
+	// it did not find stands back still while the changes are looked in,
+	// and the rows do not all come forward between two searches.
+	kept       []bool
+	keptOf     string
 	insideOf   string
 	insideHas  map[string][]string
 	insideBusy bool
@@ -101,7 +109,33 @@ func (a *App) searching() bool {
 }
 
 // filtering reports whether the graph shows the commits found alone.
-func (a *App) filtering() bool { return a.search.filter && a.searching() }
+func (a *App) filtering() bool {
+	_, alone := a.shown()
+	return alone
+}
+
+// awaited reports whether the search is to leave out what it does not
+// find in the changes, of words git was not yet asked for, or is being.
+func (a *App) awaited() bool {
+	s := &a.search
+	return s.filter && s.inside && strings.TrimSpace(s.query) != "" && !a.searching()
+}
+
+// shown are the commits the graph shows alone, and whether it shows any
+// so: those found, or, while the search of the changes waits or is under
+// way, those it showed before, which the new ones take the place of
+// without the graph coming back between them.
+func (a *App) shown() ([]int, bool) {
+	s := &a.search
+	switch {
+	case !s.filter:
+	case a.searching():
+		return a.found(), true
+	case a.awaited() && len(s.last) > 0 && s.last[len(s.last)-1] < len(a.commits):
+		return s.last, true
+	}
+	return nil, false
+}
 
 // listRow is the row of the list that a row of the graph is: itself, but
 // its place among the commits found while they show alone, and -1 for one
@@ -110,7 +144,8 @@ func (a *App) listRow(row int) int {
 	if !a.filtering() {
 		return row
 	}
-	if k, on := slices.BinarySearch(a.found(), row-a.offset()); on {
+	hits, _ := a.shown()
+	if k, on := slices.BinarySearch(hits, row-a.offset()); on {
 		return k
 	}
 	return -1
@@ -134,6 +169,23 @@ func (a *App) findInside() {
 	s.insideBusy = true
 	a.Go(func() {
 		in, err := a.repo.Changing(words)
+		// And the commits that changed a file with the words in its path:
+		// what a file went through is asked by its name.
+		if err == nil {
+			var touched map[string][]string
+			if touched, err = a.repo.Touching(words); err == nil {
+				for hash, files := range touched {
+					for _, f := range files {
+						if !slices.Contains(in[hash], f) {
+							in[hash] = append(in[hash], f)
+						}
+					}
+					if _, ok := in[hash]; !ok {
+						in[hash] = nil
+					}
+				}
+			}
+		}
 		a.Post(func() {
 			s.insideBusy = false
 			if err != nil {
@@ -241,9 +293,9 @@ func (a *App) searchField(c *ui.Context) {
 		s.focus = true
 	}
 	hits := a.found()
+	// While git looks in the changes, the button that asked for it says
+	// so, where the eye is.
 	if s.insideBusy {
-		turning(c, t.TextMuted)
-		ui.Text(c, locales.SearchInsideBusy()).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine()
 	} else if a.searching() {
 		at := 0
 		if k, on := slices.BinarySearch(hits, a.chosen-a.offset()); on {
@@ -266,12 +318,7 @@ func (a *App) searchField(c *ui.Context) {
 	}
 	// What becomes of what it did not find: it stands back, or is left
 	// out. Two ways, side by side, as the graph's own two are.
-	mode := 0
-	if s.filter {
-		mode = 1
-	}
-	if ui.Segmented(c, &mode, locales.SearchModeFind(), locales.SearchModeFilter()).Label(locales.SearchMode()).Tooltip(locales.SearchFilterTooltip()).Shrink(0).Changed() {
-		s.filter = mode == 1
+	if twoWays(c.Key("search-mode"), &s.filter, locales.SearchFilterTooltip()) {
 		s.focus = true // the field keeps the keys: Escape is its own
 		// The commit chosen stays in view, where the list has it.
 		a.later(func() {
@@ -291,17 +338,26 @@ func (a *App) searchField(c *ui.Context) {
 		mark, word, tip, ink = iconChanges, locales.SearchInside(), locales.SearchInsideTooltip(), t.AccentText
 		in.Background(t.Accent).BorderColor(t.Accent)
 	}
+	if s.insideBusy {
+		tip = locales.SearchInsideBusy()
+	}
 	in.Tooltip(tip).Children(func() {
-		ui.Icon(c, mark).FontSize(fs(14)).TextColor(ink)
+		// Its picture turns while git looks: it is what was pressed.
+		if s.insideBusy {
+			turning(c, ink)
+		} else {
+			ui.Icon(c, mark).FontSize(fs(14)).TextColor(ink)
+		}
 		// As wide as the longer of its two words, whichever shows: the
 		// button keeps its width, and what is beside it its place.
 		ui.Column(c).Shrink(0).Children(func() {
-			ui.Text(c, word).TextColor(ink).SingleLine()
-			for _, other := range []string{locales.SearchOutside(), locales.SearchInside()} {
-				if other != word {
-					ui.Text(c, other).SingleLine().Height(0).Opacity(0).Clip()
-				}
+			shown := ui.Text(c, word).TextColor(ink).SingleLine()
+			if s.inside {
+				shown.Bold()
 			}
+			// Each as it shows when it does: the one of what is on, bold.
+			ui.Text(c, locales.SearchOutside()).SingleLine().Height(0).Opacity(0).Clip()
+			ui.Text(c, locales.SearchInside()).Bold().SingleLine().Height(0).Opacity(0).Clip()
 		})
 	})
 	if s.inside != was {
@@ -345,6 +401,63 @@ type finder struct {
 	// for a moment, from popAt, which the frame after pop sets.
 	pop   bool
 	popAt time.Time
+	// filter leaves out of the list the rows the search did not find;
+	// shownAt is then the row chosen as the list has it, shownSet what the
+	// app last told the list it was, and shownOn whether the list had the
+	// rows found alone when last drawn.
+	filter            bool
+	shownAt, shownSet int
+	shownOn           bool
+}
+
+// filtering reports whether the list shows the rows found alone.
+func (f *finder) filtering() bool { return f.filter && f.words() != "" }
+
+// listRow is the row of the list that a row is: itself, but its place
+// among the rows found while they show alone, and -1 for one left out.
+func (f *finder) listRow(hits []int, row int) int {
+	if !f.filtering() {
+		return row
+	}
+	if k, on := slices.BinarySearch(hits, row); on {
+		return k
+	}
+	return -1
+}
+
+// goTo chooses a row in the list and brings it into view, when the list
+// has it.
+func (f *finder) goTo(list *ui.ListState, hits []int, row int) {
+	if r := f.listRow(hits, row); r >= 0 {
+		list.Choose(r)
+		list.ScrollTo(r, ui.Center)
+	}
+}
+
+// show has the list show its n rows, or the rows found alone while the
+// search leaves the others out, with at the row chosen: it tells how
+// many rows the list has, which row each of them is, and, asked once the
+// list is built, whether the list chose another of its rows.
+func (f *finder) show(list *ui.ListState, at *int, hits []int, n int) (rows int, real func(int) int, took func() bool) {
+	list.Selected = at
+	if !f.filtering() {
+		f.shownOn = false
+		return n, func(i int) int { return i }, func() bool { return false }
+	}
+	moved := false
+	take := func() {
+		if f.shownAt != f.shownSet && f.shownAt >= 0 && f.shownAt < len(hits) {
+			*at, moved = hits[f.shownAt], true
+		}
+		f.shownSet = f.shownAt
+	}
+	if f.shownOn {
+		take() // what the list chose since it was last drawn
+	}
+	f.shownAt = f.listRow(hits, *at)
+	f.shownSet, f.shownOn = f.shownAt, true
+	list.Selected = &f.shownAt
+	return len(hits), func(i int) int { return hits[i] }, func() bool { take(); return moved }
 }
 
 // swell is how much what was found in a row swells now, from 0 to 1 and
@@ -419,6 +532,12 @@ func (a *App) finderField(c *ui.Context, f *finder, key, hint string, find func(
 			a.later(func() { step(true, false) })
 		}
 	}
+	// What becomes of the rows it did not find: they stay, or are left
+	// out, as in the graph.
+	if twoWays(c.Key(key+"-mode"), &f.filter, locales.SearchFilterTooltip()) {
+		f.focus = true
+		a.later(func() { to(at) })
+	}
 	field := ui.SearchField(c.Key(key), &f.query).Placeholder(hint).Label(hint).Width(fs(240)).Shrink(1).MinWidth(fs(80))
 	if f.focus {
 		f.focus = false
@@ -431,4 +550,49 @@ func (a *App) finderField(c *ui.Context, f *finder, key, hint string, find func(
 		forward := c.Modifiers()&ui.Shift == 0
 		a.later(func() { step(forward, false) })
 	}
+}
+
+// twoWays is the choice between the search that leaves all the rows and
+// the one that leaves out those it did not find: a segmented control, as
+// the graph's own two ways are, the one chosen filled and bold. It
+// reports a change.
+func twoWays(c *ui.Context, filter *bool, tip string) bool {
+	t := c.Theme()
+	mode := 0
+	if *filter {
+		mode = 1
+	}
+	parts := ui.SegmentedBase(c, &mode, 2)
+	track := parts.Track
+	track.AlignItems(ui.Stretch).Padding(t.Space(0.5)).Gap(t.Space(0.5)).Radius(t.Radius).Background(t.Surface).Border(1, t.Border).
+		Label(locales.SearchMode()).Tooltip(tip).Shrink(0)
+	track.Children(func() {
+		for i, word := range []string{locales.SearchModeFind(), locales.SearchModeFilter()} {
+			on := i == mode
+			seg := parts.Segment(i).Padding(t.Space(1), t.Space(2.5)).Radius(max(t.Radius-t.Space(0.5), 0)).Center().Cursor(ui.CursorPointer)
+			ink := t.Text
+			switch {
+			case on:
+				ink = t.AccentText
+				seg.Background(t.Accent)
+			case seg.Hovered():
+				seg.Background(t.SurfaceHover)
+			}
+			seg.Children(func() {
+				// As wide bold as not: the segments keep their places.
+				ui.Column(c).AlignItems(ui.Center).Children(func() {
+					shown := ui.Text(c, word).TextColor(ink).SingleLine()
+					if on {
+						shown.Bold()
+					}
+					ui.Text(c, word).Bold().SingleLine().Height(0).Opacity(0).Clip()
+				})
+			})
+		}
+	})
+	if !track.Changed() {
+		return false
+	}
+	*filter = mode == 1
+	return true
 }

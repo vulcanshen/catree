@@ -531,23 +531,51 @@ func (a *App) graphView(c *ui.Context) {
 	// While the search leaves out what it did not find, the rows of the
 	// list are the commits found, each still the row of the graph it is:
 	// their lines, which join commits that do not show, are not drawn.
-	// Asked to look in what the commits change, and not yet told to: it
-	// has found nothing to show alone, and says what it waits for.
-	if s := &a.search; s.filter && s.inside && strings.TrimSpace(s.query) != "" && !a.searching() {
-		if s.insideBusy {
-			waiting(c, locales.SearchInsideBusy())
-		} else {
-			message(c, locales.SearchInsideEnter(), t.TextMuted)
-		}
-		return
+	// Asked to look in what the commits change, and not yet told to, or
+	// looking: it says what it waits for, over the commits it showed
+	// before, faint, when there are any: the new ones take their place
+	// without the rows coming and going between them.
+	// Not leaving out, it keeps back what it did not find the last time
+	// until git has answered: the rows would all come forward, and go back.
+	srch := &a.search
+	switch {
+	case strings.TrimSpace(srch.query) == "":
+		srch.kept, srch.keptOf = nil, ""
+	case a.searching() && srch.keptOf != srch.key:
+		srch.kept, srch.keptOf = slices.Clone(srch.match), srch.key
 	}
-	filtering := a.filtering()
-	var hits []int
-	if filtering {
-		if hits = a.found(); len(hits) == 0 {
-			message(c, locales.FindNone(), t.TextMuted)
-			return
+	waits := !srch.filter && srch.inside && strings.TrimSpace(srch.query) != "" && !a.searching() && len(srch.kept) > 0
+	pending := a.awaited()
+	hits, filtering := a.shown()
+	said := func(fill bool) {
+		s := &a.search
+		row := ui.Row(c).Gap(8).AlignItems(ui.Center).Justify(ui.Center).Padding(8, 12).FillWidth()
+		if fill {
+			row.Grow(1)
 		}
+		row.Children(func() {
+			if s.insideBusy {
+				turning(c, t.TextMuted)
+				ui.Text(c, locales.SearchInsideBusy()).TextColor(t.TextMuted)
+			} else {
+				ui.Text(c, locales.SearchInsideEnter()).TextColor(t.TextMuted)
+			}
+		})
+	}
+	switch {
+	case pending && !filtering:
+		said(true)
+		return
+	case pending:
+		said(false)
+	case filtering && len(hits) == 0:
+		a.search.last = nil
+		message(c, locales.FindNone(), t.TextMuted)
+		return
+	case filtering:
+		a.search.last = slices.Clone(hits)
+	}
+	if filtering {
 		rows, graphW = len(hits), fs(4)
 	}
 	real := func(i int) int {
@@ -592,6 +620,9 @@ func (a *App) graphView(c *ui.Context) {
 	// and on another row of that row alone, the choice left as it is.
 	a.list.Selection, a.list.MenuKeepsSelection = &a.picks, true
 	list := ui.List(c.Key("graph"), &a.list, rows).Fill().Padding(2, listInset).Label(locales.GraphLabel())
+	if pending {
+		list.Opacity(0.45) // what was found before, until what is asked for is
+	}
 	if filtering {
 		took()
 	}
@@ -620,7 +651,9 @@ func (a *App) graphView(c *ui.Context) {
 		if rowW > 0 {
 			line.Width(rowW)
 		}
-		if !filtering && a.searching() && !a.isFound(i) {
+		if k := i - a.offset(); waits && (k < 0 || k >= len(srch.kept) || !srch.kept[k]) {
+			line.Opacity(0.35) // as it was, until the changes are looked in
+		} else if !filtering && a.searching() && !a.isFound(i) {
 			line.Opacity(0.35) // what the search did not find stands back
 		}
 		line.Children(func() {

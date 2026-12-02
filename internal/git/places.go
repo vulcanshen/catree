@@ -161,6 +161,26 @@ func (r *Repo) Changing(text string) (map[string][]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	return commitFiles(out), nil
+}
+
+// Touching returns the commits, of every branch, that changed a file
+// whose path has the text, in any case, each with those files: the
+// commits that touched a file, by its name or by part of where it is.
+func (r *Repo) Touching(text string) (map[string][]string, error) {
+	// The text as it is: what a pathspec would take for a wildcard is
+	// its character alone.
+	plain := strings.NewReplacer(`\`, `\\`, `*`, `\*`, `?`, `\?`, `[`, `\[`).Replace(text)
+	out, err := r.run("-c", "core.quotepath=off", "log", "--all", "--format=commit %H", "--name-only", "--", ":(icase)*"+plain+"*")
+	if err != nil {
+		return nil, err
+	}
+	return commitFiles(out), nil
+}
+
+// commitFiles reads what log wrote with a line for each commit, marked,
+// then one for each of its files.
+func commitFiles(out []byte) map[string][]string {
 	in, hash := map[string][]string{}, ""
 	for _, line := range strings.Split(string(out), "\n") {
 		if h, ok := strings.CutPrefix(line, "commit "); ok && len(h) >= 40 {
@@ -170,5 +190,5 @@ func (r *Repo) Changing(text string) (map[string][]string, error) {
 			in[hash] = append(in[hash], line)
 		}
 	}
-	return in, nil
+	return in
 }
