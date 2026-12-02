@@ -82,6 +82,8 @@ var (
 	// The graph laid down, its commits in rows, and across, in columns.
 	iconRows    = icon(`<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/>`)
 	iconColumns = icon(`<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/>`)
+	// A funnel: what lets through only what is found.
+	iconFunnel = icon(`<path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>`)
 	// A glass to look through: what looks for a name.
 	iconFind = icon(`<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>`)
 	// A ring with an i in it: what the app is.

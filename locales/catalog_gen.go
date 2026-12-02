@@ -12027,3 +12027,35 @@ func GraphLay() string { return In(i18n.Locale()).GraphLay() }
 func (msgs Messages) GraphLay() string {
 	return Catalog.Format(msgs.locale, "graphLay", nil)
 }
+
+// SearchModeFindTooltip says "Search: what is not found stays, dimmed"
+// in the language the app shows.
+//
+// Tooltip of the first of the two pictures beside a search field, a
+// magnifying glass: the rows the search did not find stay, shown faint.
+func SearchModeFindTooltip() string { return In(i18n.Locale()).SearchModeFindTooltip() }
+
+// SearchModeFindTooltip says "Search: what is not found stays, dimmed"
+// in the language of msgs.
+//
+// Tooltip of the first of the two pictures beside a search field, a
+// magnifying glass: the rows the search did not find stay, shown faint.
+func (msgs Messages) SearchModeFindTooltip() string {
+	return Catalog.Format(msgs.locale, "searchModeFindTooltip", nil)
+}
+
+// SearchModeFilterTooltip says "Filter: what is not found is left out"
+// in the language the app shows.
+//
+// Tooltip of the second of the two pictures beside a search field, a
+// funnel: the rows the search did not find are left out.
+func SearchModeFilterTooltip() string { return In(i18n.Locale()).SearchModeFilterTooltip() }
+
+// SearchModeFilterTooltip says "Filter: what is not found is left out"
+// in the language of msgs.
+//
+// Tooltip of the second of the two pictures beside a search field, a
+// funnel: the rows the search did not find are left out.
+func (msgs Messages) SearchModeFilterTooltip() string {
+	return Catalog.Format(msgs.locale, "searchModeFilterTooltip", nil)
+}

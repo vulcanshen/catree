@@ -793,5 +793,7 @@
   "compareInChangesTooltip": "找出修改內容裡新增或刪掉這段文字的檔案",
   "graphDown": "直式",
   "graphAcross": "橫式",
-  "graphLay": "線圖的方向"
+  "graphLay": "線圖的方向",
+  "searchModeFindTooltip": "搜尋：沒找到的留著，變淡",
+  "searchModeFilterTooltip": "過濾：沒找到的不顯示"
 }

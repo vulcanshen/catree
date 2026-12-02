@@ -903,7 +903,7 @@ func (a *App) compareNames(c *ui.Context) {
 			// One row: the two ways share its width, and where it looks is
 			// its picture alone, the sidebar being narrow.
 			ui.Row(c).Gap(6).Shrink(0).FillWidth().AlignItems(ui.Stretch).Children(func() {
-				if twoWays(c.Key("file-mode"), &f.filter, locales.SearchFilterTooltip(), true) {
+				if twoWays(c.Key("file-mode"), &f.filter, true) {
 					f.focus = true
 				}
 				whereButton(c.Key("file-where"), &cmp.findIn, cmp.findBusy, true, locales.CompareInNames(), locales.CompareInNamesTooltip(), locales.CompareInChangesTooltip())
