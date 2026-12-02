@@ -43,6 +43,9 @@ type acrossState struct {
 	// beside tells that the right panel showed beside it when it was
 	// last drawn: the commit chosen is kept in view when the panel comes.
 	beside bool
+	// shown tells that the commit chosen is to be in view, as after the
+	// arrows: no further than it takes, and smoothly.
+	shown bool
 }
 
 // setAcross lays the graph across, or down again.
@@ -158,24 +161,41 @@ func (a *App) acrossView(c *ui.Context) {
 	}
 	if k := col(w.to); w.to >= 0 && w.width > 0 {
 		w.to = -1
-		if k >= 0 {
-			w.scroll.X = min(max(float32(k)*cw-(w.width-cw)/2, 0), max(float32(n)*cw-w.width, 0))
+		if x := min(max(float32(k)*cw-(w.width-cw)/2, 0), max(float32(n)*cw-w.width, 0)); k >= 0 && w.settle > 0 {
+			w.scroll.X = x // where it begins, at once
+		} else if k >= 0 {
+			w.scroll.ScrollTo(x, 0, ui.Smooth) // as a search goes to what it found
 		}
 	}
 	// The right panel come, it has less room, and the commit chosen may be
 	// under it: it is brought into what is left, before the panel is
 	// there, and again once the room is what it will be.
-	inView := func(width float32) {
+	// where is how far it is to be scrolled for the commit chosen to be in
+	// view in a width, and whether that is further than it is.
+	where := func(width float32) (float32, bool) {
 		k := col(a.chosen)
 		if k < 0 || width <= 0 {
-			return
+			return 0, false
 		}
-		left := float32(k) * cw
-		switch {
+		switch left := float32(k) * cw; {
 		case left < w.scroll.X:
-			w.scroll.X = left
+			return left, true
 		case left+cw > w.scroll.X+width:
-			w.scroll.X = left + cw - width
+			return left + cw - width, true
+		}
+		return 0, false
+	}
+	// As the room changes, it follows at once: the room does it smoothly.
+	inView := func(width float32) {
+		if x, moves := where(width); moves {
+			w.scroll.X = x
+		}
+	}
+	// Chosen with the arrows, out of view, it comes into it smoothly.
+	if w.shown {
+		w.shown = false
+		if x, moves := where(w.width); moves && w.settle == 0 {
+			w.scroll.ScrollTo(x, 0, ui.Smooth)
 		}
 	}
 	if beside := !a.rightHidden(); beside != w.beside {
@@ -296,7 +316,7 @@ func (a *App) acrossChoose(row int, mods ui.Modifiers) {
 	a.sideFocus = false
 	a.viewing, a.peek = nil, ""
 	a.chosen = row
-	a.wide.to = row
+	a.wide.shown = true
 	if a.picks.Len() <= 1 {
 		a.first = ""
 		if cm != nil {
