@@ -297,7 +297,19 @@ func (a *App) acrossView(c *ui.Context) {
 // graph laid down: alone, or, with Cmd, with those chosen already.
 func (a *App) acrossChoose(row int, mods ui.Modifiers) {
 	cm := a.commitAt(row)
-	if mods&ui.Cmd != 0 && cm != nil {
+	if from, on := a.rowOf[a.first]; mods&ui.Shift != 0 && cm != nil && on {
+		// All from the one chosen first to this one, of those that show.
+		hits, filtering := a.shown()
+		a.picks.Clear()
+		for r := min(from+a.offset(), row); r <= max(from+a.offset(), row); r++ {
+			if _, found := slices.BinarySearch(hits, r-a.offset()); filtering && !found {
+				continue
+			}
+			if at := a.commitAt(r); at != nil {
+				a.picks.Add(at.Hash)
+			}
+		}
+	} else if mods&ui.Cmd != 0 && cm != nil {
 		// With the one chosen before, which is of them from now on.
 		if was := a.commitAt(a.chosen); was != nil && a.picks.Len() == 0 {
 			a.picks.Add(was.Hash)
