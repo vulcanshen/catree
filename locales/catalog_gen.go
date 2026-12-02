@@ -1169,15 +1169,17 @@ func (msgs Messages) GraphScope() string {
 // GraphCurrent says "Current"
 // in the language the app shows.
 //
-// Over the graph: the branch chosen in the sidebar, or the one checked out,
-// is kept in the first lane. Short: it is a tab.
+// Over the graph: it shows the history of one branch alone, the one chosen
+// in the sidebar or else the one checked out, without the commits of the
+// other branches. Short: it is a tab.
 func GraphCurrent() string { return In(i18n.Locale()).GraphCurrent() }
 
 // GraphCurrent says "Current"
 // in the language of msgs.
 //
-// Over the graph: the branch chosen in the sidebar, or the one checked out,
-// is kept in the first lane. Short: it is a tab.
+// Over the graph: it shows the history of one branch alone, the one chosen
+// in the sidebar or else the one checked out, without the commits of the
+// other branches. Short: it is a tab.
 func (msgs Messages) GraphCurrent() string {
 	return Catalog.Format(msgs.locale, "graphCurrent", nil)
 }
@@ -1185,15 +1187,15 @@ func (msgs Messages) GraphCurrent() string {
 // GraphAll says "All"
 // in the language the app shows.
 //
-// Over the graph: the main branch is kept in the first lane. Short: it is a
-// tab.
+// Over the graph: it shows the commits of every branch, the main branch
+// kept in the first lane. Short: it is a tab.
 func GraphAll() string { return In(i18n.Locale()).GraphAll() }
 
 // GraphAll says "All"
 // in the language of msgs.
 //
-// Over the graph: the main branch is kept in the first lane. Short: it is a
-// tab.
+// Over the graph: it shows the commits of every branch, the main branch
+// kept in the first lane. Short: it is a tab.
 func (msgs Messages) GraphAll() string {
 	return Catalog.Format(msgs.locale, "graphAll", nil)
 }

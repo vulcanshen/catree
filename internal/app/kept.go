@@ -29,6 +29,8 @@ type kept struct {
 	Folds map[string]bool `json:"folds,omitempty"`
 	// Across tells that the graph is laid across.
 	Across bool `json:"across,omitempty"`
+	// All tells that the graph is of every branch, not of one alone.
+	All bool `json:"all,omitempty"`
 }
 
 // keptPath is the file it is kept in, "" for a repository that has no
@@ -71,7 +73,7 @@ func (a *App) recall() {
 		a.solo[ref] = true
 	}
 	a.sideFold = k.Folds
-	a.sideways = k.Across
+	a.sideways, a.all = k.Across, k.All
 	a.wide.to = -1
 	a.layoutSide()
 	a.comparePicked() // the base is one of those left
@@ -105,12 +107,12 @@ func (a *App) keep() {
 	if path == "" {
 		return
 	}
-	k := kept{Compare: a.compare.picked, Base: a.compare.base, BaseChosen: a.compare.chosen, Hidden: keys(a.hidden), Solo: keys(a.solo), Folds: a.sideFold, Across: a.sideways}
+	k := kept{Compare: a.compare.picked, Base: a.compare.base, BaseChosen: a.compare.chosen, Hidden: keys(a.hidden), Solo: keys(a.solo), Folds: a.sideFold, Across: a.sideways, All: a.all}
 	data, err := json.MarshalIndent(k, "", "\t")
 	if err != nil || string(data) == a.keptAs {
 		return
 	}
-	if len(k.Compare)+len(k.Hidden)+len(k.Solo)+len(k.Folds) == 0 && !k.Across && !exists(path) {
+	if len(k.Compare)+len(k.Hidden)+len(k.Solo)+len(k.Folds) == 0 && !k.Across && !k.All && !exists(path) {
 		return // nothing kept, and nothing to keep
 	}
 	dir := filepath.Dir(path)

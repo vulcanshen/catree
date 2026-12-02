@@ -15,6 +15,9 @@ func TestCherryPickAndRevert(t *testing.T) {
 	s.Git("checkout", "-q", "main")
 	old := s.Git("rev-parse", "main")
 	a, tt := open(t, s)
+	// Of every branch: Current shows the history of one alone.
+	a.setAll(true)
+	tt.Frame()
 
 	menu(t, tt, "Work on a topic", locales.MenuCherryPick())
 	if a.notice != "" {
@@ -46,6 +49,9 @@ func TestCherryPickAndRevert(t *testing.T) {
 func TestACherryPickStopsAtConflicts(t *testing.T) {
 	s, old := clashing(t)
 	a, tt := open(t, s)
+	// Of every branch: Current shows the history of one alone.
+	a.setAll(true)
+	tt.Frame()
 
 	menu(t, tt, "Say something else", locales.MenuCherryPick())
 	if a.notice != "" || a.doing.Kind != "cherry-pick" {

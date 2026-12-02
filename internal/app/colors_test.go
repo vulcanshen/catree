@@ -25,6 +25,9 @@ func colorOf(t *testing.T, a *App, subject string) ui.Color {
 func TestBranchesKeepTheirColors(t *testing.T) {
 	s := gittest.Sample(t)
 	a, tt := open(t, s)
+	// Of every branch: Current shows the history of one alone.
+	a.setAll(true)
+	tt.Frame()
 	_ = tt
 	main := colorOf(t, a, "Merge feature")
 	feature := colorOf(t, a, "Add the parser")
@@ -107,6 +110,8 @@ func TestEveryBranchHasItsOwnColor(t *testing.T) {
 	}
 	s.Git("checkout", "-q", "main")
 	a, _ := open(t, s)
+	// Of every branch: Current shows the history of one alone.
+	a.setAll(true)
 	seen := map[ui.Color]string{}
 	for _, ref := range a.refs {
 		if ref.Kind != git.Branch {

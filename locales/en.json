@@ -450,11 +450,11 @@
   },
   "graphCurrent": "Current",
   "@graphCurrent": {
-    "description": "Over the graph: the branch chosen in the sidebar, or the one checked out, is kept in the first lane. Short: it is a tab."
+    "description": "Over the graph: it shows the history of one branch alone, the one chosen in the sidebar or else the one checked out, without the commits of the other branches. Short: it is a tab."
   },
   "graphAll": "All",
   "@graphAll": {
-    "description": "Over the graph: the main branch is kept in the first lane. Short: it is a tab."
+    "description": "Over the graph: it shows the commits of every branch, the main branch kept in the first lane. Short: it is a tab."
   },
   "fetchButton": "Fetch",
   "@fetchButton": {
