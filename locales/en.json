@@ -3481,5 +3481,25 @@
   "compareInChangesTooltip": "Find the files whose changes add or remove this text",
   "@compareInChangesTooltip": {
     "description": "Tooltip of that button while it is on."
+  },
+  "graphDown": "Down",
+  "@graphDown": {
+    "description": "First of two choices over the graph: the commits one under the other, the newest at the top, as a graph of commits usually is."
+  },
+  "graphAcross": "Across",
+  "@graphAcross": {
+    "description": "Second of two choices over the graph: the commits side by side, the oldest to the left, each with the files it changed under it."
+  },
+  "graphLay": "Which way the graph runs",
+  "@graphLay": {
+    "description": "Accessible label and tooltip of the two choices Down and Across over the graph."
+  },
+  "searchModeFindTooltip": "Search: what is not found stays, dimmed",
+  "@searchModeFindTooltip": {
+    "description": "Tooltip of the first of the two pictures beside a search field, a magnifying glass: the rows the search did not find stay, shown faint."
+  },
+  "searchModeFilterTooltip": "Filter: what is not found is left out",
+  "@searchModeFilterTooltip": {
+    "description": "Tooltip of the second of the two pictures beside a search field, a funnel: the rows the search did not find are left out."
   }
 }

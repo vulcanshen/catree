@@ -1,0 +1,461 @@
+package app
+
+import (
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/internal/graph"
+	"github.com/vulcanshen/catree/internal/theme"
+	"github.com/vulcanshen/catree/locales"
+)
+
+// The graph across: its commits side by side, the oldest to the left,
+// each a column under the line that joins them, with the files it changed
+// under it. What a file went through is read from left to right.
+
+// lanesOf is how high the line of the graph laid across is.
+func lanesOf(g *graph.Graph) float32 { return float32(min(g.Lanes(), maxLanes)+1) * laneW() }
+
+// acrossW is how wide the column of a commit is.
+func acrossW() float32 { return fs(230) }
+
+// acrossState is what the graph laid across keeps: how far it is scrolled,
+// the files of the commits it has shown, and those it is reading.
+type acrossState struct {
+	scroll ui.ScrollState
+	files  map[string][]git.FileChange
+	asked  map[string]bool
+	placed bool    // it was scrolled to where it begins
+	to     int     // the row to bring into view, -1 for none
+	width  float32 // of what shows of it, as last drawn
+	// lines is how high the lines of the graph show over the commits,
+	// which the user drags: more of them than that scroll up and down.
+	// above is how high the whole of it is over a file that shows.
+	lines, above float32
+	// settle is how many more times it is drawn before it rests where
+	// it begins: its width is not known the first time, and changes as
+	// the right panel gives its room.
+	settle int
+	// beside tells that the right panel showed beside it when it was
+	// last drawn: the commit chosen is kept in view when the panel comes.
+	beside bool
+	// shown tells that the commit chosen is to be in view, as after the
+	// arrows: no further than it takes, and smoothly.
+	shown bool
+}
+
+// setAcross lays the graph across, or down again.
+func (a *App) setAcross(on bool) {
+	if a.sideways == on {
+		return
+	}
+	a.sideways = on
+	a.wide.placed, a.wide.to, a.wide.settle = false, a.chosen, 20
+	a.keep()
+	if !on {
+		a.later(func() { a.scrollTo(a.chosen, ui.Center) })
+	}
+}
+
+// acrossFiles are the files a commit changed, once read: asked for, they
+// are read behind, and the graph is drawn again when they are.
+func (a *App) acrossFiles(hash string) ([]git.FileChange, bool) {
+	w := &a.wide
+	if files, ok := w.files[hash]; ok {
+		return files, true
+	}
+	if w.asked[hash] {
+		return nil, false
+	}
+	if w.asked == nil {
+		w.asked, w.files = map[string]bool{}, map[string][]git.FileChange{}
+	}
+	w.asked[hash] = true
+	a.Go(func() {
+		d, err := a.repo.Detail(hash)
+		a.Post(func() {
+			if err != nil {
+				delete(w.asked, hash) // asked again when it shows again
+				return
+			}
+			w.files[hash] = d.Files
+		})
+	})
+	return nil, false
+}
+
+// acrossView is the graph laid across: the lines that join its commits,
+// over the commits themselves, with a divider between them that is
+// dragged. Only the columns that show are built, between two rooms as
+// wide as those that do not.
+func (a *App) acrossView(c *ui.Context) {
+	t := c.Theme()
+	w := &a.wide
+	rows := min(a.offset()+len(a.commits), a.graph.Len())
+	if rows == 0 {
+		if !a.loaded {
+			waiting(c, locales.GraphLoading())
+			return
+		}
+		message(c, locales.GraphEmpty(), t.TextMuted)
+		return
+	}
+	// The rows of the graph, the newest first, are its columns, the
+	// oldest first: alone, those the search found, when it leaves the
+	// others out.
+	hits, filtering := a.shown()
+	if filtering && len(hits) == 0 {
+		message(c, locales.FindNone(), t.TextMuted)
+		return
+	}
+	n := rows
+	if filtering {
+		n = len(hits)
+	}
+	row := func(col int) int {
+		if filtering {
+			return hits[len(hits)-1-col] + a.offset()
+		}
+		return rows - 1 - col
+	}
+	col := func(row int) int {
+		if !filtering {
+			return rows - 1 - row
+		}
+		if k, on := slices.BinarySearch(hits, row-a.offset()); on {
+			return len(hits) - 1 - k
+		}
+		return -1
+	}
+	cw := acrossW()
+	lanes := lanesOf(&a.graph)
+	if w.lines <= 0 {
+		w.lines = min(lanes, fs(200)) // all of them, when they are few
+	}
+	// Where it begins: at its newest, to the right, or at the commit
+	// chosen, brought to the middle when the app chose it.
+	// Not drawn yet, it is as wide as the graph laid down was: all its
+	// columns that show are there the first time, not after.
+	if w.width <= 0 {
+		w.width = a.widths["graph"]
+	}
+	if !w.placed && w.width > 0 {
+		w.placed = true
+		if w.to < 0 {
+			w.scroll.X = max(float32(n)*cw-w.width, 0)
+		}
+	}
+	// And it is put there again while its width settles, as when the
+	// right panel gives its room: it does not jump once that is done.
+	if w.settle > 0 && w.to < 0 {
+		if w.settle--; a.commitAt(a.chosen) != nil || a.onWIP() {
+			w.to = a.chosen
+		} else {
+			w.scroll.X = max(float32(n)*cw-w.width, 0)
+		}
+		c.AnimationFrame()
+	}
+	if k := col(w.to); w.to >= 0 && w.width > 0 {
+		w.to = -1
+		if x := min(max(float32(k)*cw-(w.width-cw)/2, 0), max(float32(n)*cw-w.width, 0)); k >= 0 && w.settle > 0 {
+			w.scroll.X = x // where it begins, at once
+		} else if k >= 0 {
+			w.scroll.ScrollTo(x, 0, ui.Smooth) // as a search goes to what it found
+		}
+	}
+	// The right panel come, it has less room, and the commit chosen may be
+	// under it: it is brought into what is left, before the panel is
+	// there, and again once the room is what it will be.
+	// where is how far it is to be scrolled for the commit chosen to be in
+	// view in a width, and whether that is further than it is.
+	where := func(width float32) (float32, bool) {
+		k := col(a.chosen)
+		if k < 0 || width <= 0 {
+			return 0, false
+		}
+		switch left := float32(k) * cw; {
+		case left < w.scroll.X:
+			return left, true
+		case left+cw > w.scroll.X+width:
+			return left + cw - width, true
+		}
+		return 0, false
+	}
+	// As the room changes, it follows at once: the room does it smoothly.
+	inView := func(width float32) {
+		if x, moves := where(width); moves {
+			w.scroll.X = x
+		}
+	}
+	// Chosen with the arrows, out of view, it comes into it smoothly.
+	if w.shown {
+		w.shown = false
+		if x, moves := where(w.width); moves && w.settle == 0 {
+			w.scroll.ScrollTo(x, 0, ui.Smooth)
+		}
+	}
+	if beside := !a.rightHidden(); beside != w.beside {
+		if w.beside = beside; beside && w.settle == 0 {
+			inView(w.width - a.widths["right"] - 1)
+		}
+	}
+	first := max(int(w.scroll.X/cw)-1, 0)
+	last := min(first+int(w.width/cw)+3, n)
+	sideways := func(d float32) {
+		w.scroll.X = min(max(w.scroll.X+d, 0), max(float32(n)*cw-w.width, 0))
+	}
+	// Over the commits the wheel goes through time, as down the graph:
+	// down is toward the old, which are to the left.
+	through := func(ev ui.InputEvent) bool {
+		if ev.Kind != ui.InputScroll || abs(ev.DY) <= abs(ev.DX) || ev.Mods&ui.Shift != 0 {
+			return false
+		}
+		sideways(-ev.DY)
+		return true
+	}
+	// Over the lines it goes up and down them, when there are more than
+	// show: sideways they go only as the commits do, which a touchpad or
+	// Shift says.
+	along := func(ev ui.InputEvent) bool {
+		switch {
+		case ev.Kind != ui.InputScroll:
+			return false
+		case ev.Mods&ui.Shift != 0 && ev.DX == 0:
+			sideways(ev.DY)
+		case abs(ev.DX) > abs(ev.DY):
+			sideways(ev.DX)
+		default:
+			return false
+		}
+		return true
+	}
+	ui.SplitVertical(c.Key("across-split"), &w.lines, func() {
+		ui.Scroll(c.Key("across-lines")).Fill().HandleInput(along).Children(func() {
+			// Each row of the graph, turned a quarter, so that what was
+			// above is to the right: where its column is.
+			ui.Box(c).Height(lanes).FillWidth().Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) {
+				// As many steps as fit a column, as close as in a row: an
+				// even number, so that the next starts on the same foot.
+				steps := 2 * max(int(cw*stepsPerRow/rowH()/2+0.5), 1)
+				p.Clip(r, 0, func() {
+					for k := first; k < last; k++ {
+						i := row(k)
+						cm := a.commitAt(i)
+						lk := rowLook{dots: a.Settings.DotNodes(), lines: a.Settings.PlainLines(), hollow: cm == nil, steps: steps}
+						if cm != nil {
+							lk.merge, lk.seed = len(cm.Parents) > 1, cm.Hash
+						}
+						x := r.X + float32(k)*cw - w.scroll.X
+						p.Transform(ui.Rotation(90), x+cw, r.Y, func() {
+							drawRow(p, ui.Rect{X: x + cw, Y: r.Y, W: lanes, H: cw}, &a.graph, i, lk, a.color)
+						})
+					}
+				})
+			})
+		})
+	}, func() {
+		over := ui.ScrollHorizontal(c.Key("across")).Fill().TrackScroll(&w.scroll)
+		// Not laid out yet, it has no width to go by: the last one stands.
+		if b := over.Bounds(); b.W > 0 && b.W != w.width {
+			if w.settle == 0 {
+				inView(b.W)
+			}
+			w.width = b.W
+			c.AnimationFrame()
+		}
+		over.Children(func() {
+			ui.Row(c).Width(float32(n) * cw).FillHeight().AlignItems(ui.Stretch).Children(func() {
+				ui.Box(c).Width(float32(first) * cw).Shrink(0)
+				for k := first; k < last; k++ {
+					a.acrossColumn(c, row(k), through)
+				}
+				ui.Box(c).Width(float32(n-last) * cw).Shrink(0)
+			})
+		})
+	}).Fill()
+	// The arrows go from a commit to the one beside it.
+	if !c.FocusTakesText() && !a.settingsUI && a.open == nil {
+		step := 0
+		switch {
+		case c.Shortcut(0, ui.KeyLeft):
+			step = -1
+		case c.Shortcut(0, ui.KeyRight):
+			step = 1
+		}
+		if k := col(a.chosen) + step; step != 0 && col(a.chosen) >= 0 && k >= 0 && k < n {
+			to := row(k)
+			a.later(func() { a.acrossChoose(to, 0) })
+		}
+	}
+}
+
+// acrossChoose chooses the commit of a row, as a click on it does in the
+// graph laid down: alone, or, with Cmd, with those chosen already.
+func (a *App) acrossChoose(row int, mods ui.Modifiers) {
+	cm := a.commitAt(row)
+	if mods&ui.Cmd != 0 && cm != nil {
+		// With the one chosen before, which is of them from now on.
+		if was := a.commitAt(a.chosen); was != nil && a.picks.Len() == 0 {
+			a.picks.Add(was.Hash)
+		}
+		if a.picks.Has(cm.Hash) {
+			a.picks.Remove(cm.Hash)
+		} else {
+			a.picks.Add(cm.Hash)
+		}
+	} else {
+		a.picks.Clear()
+		if cm != nil {
+			a.picks.Add(cm.Hash)
+		}
+	}
+	a.sideFocus = false
+	a.viewing, a.peek = nil, ""
+	a.chosen = row
+	a.wide.shown = true
+	if a.picks.Len() <= 1 {
+		a.first = ""
+		if cm != nil {
+			a.first = cm.Hash
+		}
+	}
+	a.showDetail()
+}
+
+// acrossColumn is a commit of the graph laid across: what it is, and the
+// files it changed.
+func (a *App) acrossColumn(c *ui.Context, i int, through func(ui.InputEvent) bool) {
+	t := c.Theme()
+	cm := a.commitAt(i)
+	key := wipKey
+	if cm != nil {
+		key = cm.Hash
+	}
+	cc := c.Key("col-" + key)
+	chosen := i == a.chosen || cm != nil && a.picks.Has(cm.Hash)
+	box := ui.Column(cc).Width(acrossW()).Shrink(0).FillHeight().Padding(6, 0, 0, 0)
+	if _, filtering := a.shown(); !filtering && a.searching() && !a.isFound(i) {
+		box.Opacity(0.35) // what the search did not find stands back
+	}
+	box.Children(func() {
+		// What it is: pressed, it is chosen.
+		edge, back := t.Border, theme.Mix(t.Background, t.Text, 0.04)
+		if chosen {
+			edge, back = a.look.ui.Accent, theme.Mix(t.Background, a.look.ui.Accent, 0.14)
+		}
+		card := ui.Column(cc).Margin(0, 5).Padding(8, 10).Gap(4).Height(fs(104)).Shrink(0).Radius(8).Border(1, edge).Background(back).
+			Role(ui.RoleButton).Cursor(ui.CursorPointer).HandleInput(through).Clip()
+		if cm == nil {
+			card.Label(locales.WipTitle())
+		} else {
+			card.Label(cm.Subject)
+			many := a.chosenCommits()
+			card.ContextMenu(func(m *ui.Menu) {
+				if slices.Contains(many, cm.Hash) {
+					a.commitsMenu(m, many)
+					return
+				}
+				a.commitMenu(cc, m, cm)
+			})
+		}
+		card.Children(func() {
+			if cm == nil {
+				ui.Text(cc, locales.WipTitle()).Italic().Bold().SingleLine()
+				ui.Text(cc, locales.WipFiles(len(a.status))).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine()
+				return
+			}
+			query := ""
+			if a.isFound(i) {
+				query = a.search.of
+			}
+			swell := a.swell(cc, i)
+			found(cc, cm.Subject, query, false, swell).Bold().MaxLines(2)
+			ui.Row(cc).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
+				found(cc, cm.Author, query, false, swell).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
+				ui.Text(cc, cm.When.Format("2006-01-02")).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0).SingleLine()
+				ui.Spacer(cc)
+				found(cc, cm.Hash[:7], query, true, swell).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0).SingleLine()
+			})
+			if refs := a.refsAt[cm.Hash]; len(refs) > 0 {
+				names := make([]string, len(refs))
+				for k, ref := range refs {
+					names[k] = ref.Name
+				}
+				found(cc, strings.Join(names, "  "), query, false, swell).FontSize(fs(11)).TextColor(a.look.ui.Accent).SingleLine()
+			}
+		})
+		if card.Clicked() {
+			mods := card.ClickModifiers()
+			a.later(func() { a.acrossChoose(i, mods) })
+		}
+		a.acrossList(cc, i, cm)
+	})
+}
+
+// acrossList is the files a commit changed, under it: each after the
+// letter of what the commit did to it. Pressed, a file shows under the
+// graph as the commit changed it.
+func (a *App) acrossList(c *ui.Context, i int, cm *git.Commit) {
+	t := c.Theme()
+	type entry struct {
+		status   byte
+		path     string
+		open     func()
+		openedAs fileAt
+	}
+	var files []entry
+	read := true
+	if cm == nil {
+		for _, e := range a.status {
+			status, staged := e.Unstaged, false
+			if status == 0 {
+				status, staged = e.Staged, true
+			}
+			files = append(files, entry{status, e.Path, func() { a.acrossChoose(i, 0); a.openChange(e, staged) }, changedFile(e)})
+		}
+	} else {
+		var changed []git.FileChange
+		changed, read = a.acrossFiles(cm.Hash)
+		for _, fc := range changed {
+			files = append(files, entry{fc.Status, fc.Path, func() {
+				a.acrossChoose(i, 0)
+				a.openFileOf(cm.Hash, cm.Parents, fc)
+			}, commitFile(cm.Hash, fc)})
+		}
+	}
+	// Over the files the wheel is theirs, as under the commits compared:
+	// where the pointer is tells what it scrolls, and nothing else does.
+	list := ui.Scroll(c.Key("files")).Grow(1).Basis(0).FillWidth().Padding(6, 5, 8, 5)
+	list.Children(func() {
+		if !read {
+			ui.Row(c).Padding(6, 8).Children(func() { turning(c, t.TextMuted) })
+			return
+		}
+		for _, f := range files {
+			fc := c.Key(f.path)
+			color := a.statusColor(t, f.status)
+			line := ui.Row(fc).Height(fs(22)).Padding(0, 6).Gap(6).Radius(5).AlignItems(ui.Center).FillWidth().Role(ui.RoleButton).Label(f.path).Tooltip(f.path).Cursor(ui.CursorPointer)
+			switch {
+			case a.open != nil && a.open.at == f.openedAs:
+				line.Background(theme.Mix(t.Background, a.look.ui.Accent, 0.22))
+			case line.Hovered():
+				line.Background(theme.Mix(t.Background, t.Text, 0.07))
+			}
+			line.Children(func() {
+				ui.Text(fc, string(f.status)).Font(mono()).Bold().FontSize(fs(11)).TextColor(color).Width(fs(10)).Shrink(0)
+				// Its name, which is what it is known by, then where it is.
+				ui.Text(fc, path.Base(f.path)).FontSize(fs(12)).SingleLine().Shrink(0)
+				if dir := path.Dir(f.path); dir != "." {
+					ui.Text(fc, dir).FontSize(fs(11)).TextColor(t.TextMuted).SingleLine().Shrink(1)
+				}
+			})
+			if line.Clicked() {
+				a.later(f.open)
+			}
+		}
+	})
+}
