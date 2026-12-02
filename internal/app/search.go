@@ -540,22 +540,33 @@ func (a *App) finderField(c *ui.Context, f *finder, key, hint string, find func(
 }
 
 // twoWays is the choice between the search that leaves all the rows and
-// the one that leaves out those it did not find: two buttons side by
-// side, the one chosen filled and bold. It reports a change.
+// the one that leaves out those it did not find: a segmented control, as
+// the graph's own two ways are, the one chosen filled and bold. It
+// reports a change.
 func twoWays(c *ui.Context, filter *bool, tip string) bool {
 	t := c.Theme()
-	changed := false
-	ui.Row(c).Gap(2).Shrink(0).Role(ui.RoleGroup).Label(locales.SearchMode()).Children(func() {
+	mode := 0
+	if *filter {
+		mode = 1
+	}
+	parts := ui.SegmentedBase(c, &mode, 2)
+	track := parts.Track
+	track.AlignItems(ui.Stretch).Padding(t.Space(0.5)).Gap(t.Space(0.5)).Radius(t.Radius).Background(t.Surface).Border(1, t.Border).
+		Label(locales.SearchMode()).Tooltip(tip).Shrink(0)
+	track.Children(func() {
 		for i, word := range []string{locales.SearchModeFind(), locales.SearchModeFilter()} {
-			on := *filter == (i == 1)
-			b := ui.Button(c.Key(word), "").Label(word).Tooltip(tip).Shrink(0)
+			on := i == mode
+			seg := parts.Segment(i).Padding(t.Space(1), t.Space(2.5)).Radius(max(t.Radius-t.Space(0.5), 0)).Center().Cursor(ui.CursorPointer)
 			ink := t.Text
-			if on {
+			switch {
+			case on:
 				ink = t.AccentText
-				b.Background(t.Accent).BorderColor(t.Accent)
+				seg.Background(t.Accent)
+			case seg.Hovered():
+				seg.Background(t.SurfaceHover)
 			}
-			b.Children(func() {
-				// As wide bold as not: the buttons keep their places.
+			seg.Children(func() {
+				// As wide bold as not: the segments keep their places.
 				ui.Column(c).AlignItems(ui.Center).Children(func() {
 					shown := ui.Text(c, word).TextColor(ink).SingleLine()
 					if on {
@@ -564,10 +575,11 @@ func twoWays(c *ui.Context, filter *bool, tip string) bool {
 					ui.Text(c, word).Bold().SingleLine().Height(0).Opacity(0).Clip()
 				})
 			})
-			if b.Clicked() && !on {
-				*filter, changed = i == 1, true
-			}
 		}
 	})
-	return changed
+	if !track.Changed() {
+		return false
+	}
+	*filter = mode == 1
+	return true
 }
