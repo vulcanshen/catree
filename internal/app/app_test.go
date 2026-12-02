@@ -188,6 +188,31 @@ func TestSnapshotRepo(t *testing.T) {
 			click(t, tt, text)
 		}
 	}
+	// CATREE_SNAPSHOT_COMPARE opens Diff with commits, told by how their
+	// subjects begin, with a | between; CATREE_SNAPSHOT_FILE is a file to
+	// click there after.
+	if subjects := os.Getenv("CATREE_SNAPSHOT_COMPARE"); subjects != "" {
+		var hashes []string
+		for _, subject := range strings.Split(subjects, "|") {
+			for _, cm := range a.commits {
+				if strings.HasPrefix(cm.Subject, subject) {
+					hashes = append(hashes, cm.Hash)
+				}
+			}
+		}
+		a.compareMany(hashes, true)
+		a.show(screenCompare)
+		for range 10 {
+			tt.Frame()
+		}
+		if file := os.Getenv("CATREE_SNAPSHOT_FILE"); file != "" {
+			click(t, tt, file)
+		}
+		for range 30 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+	}
 	// CATREE_SNAPSHOT_ACROSS lays the graph across, once what is to be
 	// chosen is: its commits are read, and it comes to rest.
 	if os.Getenv("CATREE_SNAPSHOT_ACROSS") != "" {

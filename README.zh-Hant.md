@@ -4,15 +4,14 @@
 
 <p align="center">你的 git 歷史，並排攤開。<br>開源的 git 圖形介面，支援 macOS、Windows 和 Linux，線圖上還有貓腳印。</p>
 
-<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>下載 beta 版</b></a> · <a href="#ai-只提建議決定權在你">AI</a> · <a href="README.md">English</a></p>
+<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>下載 beta 版</b></a> · <a href="#ai-幫你做不幫你決定">AI</a> · <a href="README.md">English</a></p>
 
-<p align="center"><img src="docs/images/graph-dark.png" alt="Catree 的線圖，commit 畫成貓腳印，其中一個 commit 被選取" width="820"></p>
+<p align="center"><img src="docs/images/across-dark.png" alt="Catree 的線圖轉成橫的：每個 commit 是一欄，下面是它的訊息和改到的檔案" width="820"></p>
 
-Catree 把 repo 的歷史畫成一眼就看得懂的線圖，日常的 git 工作都可以直接在上面做：
-stage 和 commit、開分支和合併、解衝突，還有在 GitHub 和 GitLab 上 review PR。
-它自帶 git，不用另外安裝任何東西。
-
-<p align="center"><img src="docs/images/across-dark.png" alt="同一張線圖轉成橫的：每個 commit 是一欄，下面是它的訊息和改到的檔案" width="820"></p>
+不用再一個一個點開 commit。Catree 把歷史橫著攤開，每個 commit 一欄、改到的檔案列在
+下面；也能挑任意幾個 commit 並排比較。日常的 git 工作也都在這裡：stage 和 commit、
+開分支和合併、解衝突，還有在 GitHub 和 GitLab 上 review PR。它自帶 git，不用另外安裝
+任何東西。
 
 ## 下載
 
@@ -38,31 +37,41 @@ scoop install catree
 
 ## 功能
 
+- **橫式線圖**：把線圖轉成橫的，每個 commit 是一欄，完整的 commit 訊息和它改到的
+  檔案就列在下面。不用一個一個點開，就能看完一條分支上每個 commit 做了什麼。
+- **挑任意 commit 來比**：不必相鄰，挑出你在意的幾個，由舊到新並排，數量不限。選一個
+  檔案就能看它在每個 commit 裡的樣子，也能把任何一個 commit 設成比較基準。在 app 裡
+  這個畫面叫 Diff。
 - **線圖**：commit 可以畫成貓腳印或圓點，每條分支有自己的顏色；可以只看目前的分支或
   看全部；可以用訊息、作者、分支、tag、hash 搜尋，也能找出新增或刪掉某段文字的
   commit。搜尋可以只留下找到的，其他的都收起來。
-- **橫式線圖**：把線圖轉成橫的，每個 commit 是一欄，完整的 commit 訊息和它改到的
-  檔案就列在下面。不用一個一個點開，就能看完一條分支上每個 commit 做了什麼。
+- **復原與重做**：rebase 錯分支、reset 過頭？Catree 對分支做的事都能復原、重做，
+  discard 也會留備份，不用去翻 reflog。已經送到遠端的東西，例如 push 或已合併的 PR，
+  不會被收回。
 - **日常的 git 操作**：整個檔案、單一區塊或單行的 stage；commit、amend、改訊息；
   分支、tag、stash；merge、rebase、互動式 rebase、cherry-pick、revert、reset；
   fetch、pull、push。
-- **復原與重做**：Catree 對分支做的事可以退回去，discard 也會留備份。
 - **解衝突**：三欄畫面，兩邊各一欄、中間是結果，可以一段一段選用，也可以直接打字。
 - **GitHub 和 GitLab**（自架的主機也可以）：在 app 裡登入；列出、開啟、review、
   合併 PR 和 MR；在程式碼的某幾行留言、提出修改建議、套用別人的建議。
 - **檔案歷史與 blame**：blame 可以忽略只改空白的修改，也可以追蹤被搬移的程式碼。
-- **Diff**：任意幾個 commit 由舊到新並排，還能看同一個檔案在每個 commit 裡的樣子。
 - **worktree 和 submodule**、內建終端機、指令面板、主題，介面有英文和繁體中文。
 - **Git LFS**：LFS 的檔案會有標示，diff 顯示的是檔案大小的變化。
 
-<p align="center"><img src="docs/images/diff-light.png" alt="一個 commit 的修改，左右並排，淺色主題" width="820"></p>
+<p align="center"><img src="docs/images/compare-dark.png" alt="三個 commit 由舊到新並排，列出每個跟基準不一樣的檔案，並在每個 commit 下面顯示同一個檔案" width="820"></p>
 
-## AI 只提建議，決定權在你
+<p align="center"><img src="docs/images/graph-dark.png" alt="Catree 的線圖，commit 畫成貓腳印，其中一個 commit 被選取" width="820"></p>
+
+## AI 幫你做，不幫你決定
 
 <p align="center"><img src="docs/images/ai-split-dark.png" alt="AI 把還沒 commit 的修改拆成兩個 commit 的對話框，每個都有可以修改的訊息，另有一個檔案沒被放進任何一個" width="820"></p>
 
+AI 的回答會隨你選的模型、你寫的 instructions 而不同；在 Catree 裡，每個人選的都
+不一樣。所以 AI 負責起草，決定由你。
+
 預設是關的。到偏好設定選一家服務、貼上你自己的 API key 才會啟用。只要是相容 OpenAI
-格式的服務都能用，包含跑在你自己電腦上的模型。
+格式的服務都能用，包含跑在你自己電腦上的模型。免費，用你自己的 key，或跑在你電腦上的
+模型，不必另外訂閱。
 
 目前實際測試過的只有 Gemini 和 Claude。ChatGPT、Grok、自己電腦上的模型和其他服務雖然
 可以選，但還沒有測試過：如果有哪一個不能用，
@@ -82,11 +91,12 @@ AI 只提建議。每個按鈕在你按下去之前都會說明會送出什麼�
 
 ## Catree 不碰的東西
 
+你在 app 裡做的每個操作，都交給 Catree 自帶的 git 執行，而不是自己重寫一套 git
+邏輯。所以不管你的電腦有沒有裝 git、裝的是哪一版都能用。它讀的還是同一份
+`~/.gitconfig`，你原本的設定照樣有效。
+
 Catree 不會去讀你電腦上其他工具的登入狀態或設定，例如 `gh`、`glab`。它自己登入，
 token 和 API key 存在系統的鑰匙圈裡。
-
-Catree 自帶 git，你在 app 介面上做的操作用的都是這一個，所以不管你的電腦有沒有裝
-git、裝的是哪一版都能用。它讀的還是同一份 `~/.gitconfig`，你原本的設定照樣有效。
 
 內建終端機就是你自己的 shell，跟你在別處開的一樣：用的是你的 shell 找到的 git，登入
 方式也是你原本設定的。

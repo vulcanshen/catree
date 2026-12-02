@@ -4,17 +4,16 @@
 
 <p align="center">Your git history, side by side.<br>An open-source git GUI for macOS, Windows and Linux, with paw prints in its graph.</p>
 
-<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>Download the beta</b></a> · <a href="#ai-that-suggests-and-leaves-the-deciding-to-you">AI</a> · <a href="README.zh-Hant.md">繁體中文</a></p>
+<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>Download the beta</b></a> · <a href="#ai-does-the-work-you-make-the-call">AI</a> · <a href="README.zh-Hant.md">繁體中文</a></p>
 
-<p align="center"><img src="docs/images/graph-dark.png" alt="The commit graph of Catree, drawn with paw prints, with one commit selected" width="820"></p>
+<p align="center"><img src="docs/images/across-dark.png" alt="The graph of Catree turned on its side: each commit is a column, with its message and the files it changed under it" width="820"></p>
 
-Catree shows the history of a repository as a graph you can read at a
-glance, and lets you do the everyday work of git from there: stage and
+Stop clicking through commits one at a time. Catree lays your history out
+sideways, one commit per column with the files it changed beneath, or sets
+any commits you pick side by side. Everyday git is all there too: stage and
 commit, branch and merge, resolve conflicts, and review pull requests on
 GitHub and GitLab. It brings its own git, so there is nothing else to
 install.
-
-<p align="center"><img src="docs/images/across-dark.png" alt="The same graph turned on its side: each commit is a column, with its message and the files it changed under it" width="820"></p>
 
 ## Download
 
@@ -41,18 +40,24 @@ scoop install catree
 
 ## What it does
 
+- **The graph, sideways.** Turn it on its side and every commit is a
+  column, with its whole message and the files it changed listed under it.
+  Read what a branch did, commit by commit, without opening one.
+- **Compare any commits.** Pick the ones that matter, neighbours or not,
+  and see them side by side from oldest to newest, as many as you like.
+  Choose a file to see it under every commit, or make any commit the base.
+  In the app this is the Diff screen.
 - **The graph.** Commits as paw prints or dots, a color for each branch,
   the current branch alone or all of them, and search by message, author,
   branch, tag or hash, or by what a commit added or removed. The search
   can leave out everything it did not find.
-- **The graph, sideways.** Turn it on its side and every commit is a
-  column, with its whole message and the files it changed listed under it.
-  Read what a branch did, commit by commit, without opening one.
+- **Undo and redo.** Rebased the wrong branch, or reset too far? What
+  Catree does to your branches can be undone and redone, and a discard
+  keeps a backup. No digging through the reflog. What has already gone to
+  a remote, a push or a merged pull request, stays there.
 - **Everyday git.** Stage whole files, hunks or single lines; commit, amend
   and reword; branches, tags and stashes; merge, rebase, interactive rebase,
   cherry-pick, revert and reset; fetch, pull and push.
-- **Undo and redo.** What Catree does to your branches can be taken back,
-  and a discard keeps a backup.
 - **Conflicts.** Three columns: both sides, and the result in the middle,
   taken a part at a time or typed by hand.
 - **GitHub and GitLab**, self-hosted too. Sign in from the app; list, open,
@@ -60,20 +65,25 @@ scoop install catree
   suggest changes and apply the suggestions of others.
 - **History of a file and blame**, which can look past whitespace changes
   and past code that was moved.
-- **Diff** any number of commits side by side, oldest to newest, and see one file as it is in each.
 - **Worktrees and submodules**, a built-in terminal, a command palette,
   themes, and an interface in English and Traditional Chinese.
 - **Git LFS** files are marked, and their diff shows how their size changed.
 
-<p align="center"><img src="docs/images/diff-light.png" alt="A change of a commit, side by side, in a light theme" width="820"></p>
+<p align="center"><img src="docs/images/compare-dark.png" alt="Three commits side by side, from oldest to newest, with the files in which each differs from the base, and one file shown under every commit" width="820"></p>
 
-## AI that suggests, and leaves the deciding to you
+<p align="center"><img src="docs/images/graph-dark.png" alt="The commit graph of Catree, drawn with paw prints, with one commit selected" width="820"></p>
+
+## AI does the work. You make the call.
 
 <p align="center"><img src="docs/images/ai-split-dark.png" alt="A dialog where AI proposes two commits for the changes not yet committed, each with a message that can be edited, and one file left out of both" width="820"></p>
 
+AI answers change with the model you pick and the instructions you write,
+and in Catree everyone picks their own. So AI drafts, and you decide.
+
 Off until you choose a provider in Preferences and paste your own API key.
 Any provider that speaks the OpenAI-compatible API works, a model running
-on your own computer included.
+on your own computer included. Free, with your own key or a model on your
+own computer. No subscription.
 
 So far it has been tried with Gemini and Claude only. ChatGPT, Grok, models
 on your own computer and other services are offered but have not been
@@ -98,13 +108,14 @@ nothing is committed, sent or posted for you.
 
 ## What Catree keeps to itself
 
+Catree ships its own git and runs it for everything you do in the app,
+instead of reimplementing git. So it does not depend on the git your
+computer has, or lacks. It reads the same `~/.gitconfig`, so your settings
+apply.
+
 Catree does not read the sign-ins or settings of other tools on your
 computer, such as `gh` or `glab`. It signs in on its own, and keeps tokens
 and API keys in the keychain of your system.
-
-Catree ships its own git and runs that one for what you do in the app, so
-it does not depend on the git your computer has, or lacks. It reads the
-same `~/.gitconfig`, so your settings apply.
 
 The terminal in the app is your own shell, as it is anywhere else: it runs
 the git your shell finds, signed in the way you set it up.
