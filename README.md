@@ -2,7 +2,7 @@
 
 <h1 align="center">Catree</h1>
 
-<p align="center">A git GUI with paw prints in its graph.<br>Open source, for macOS, Windows and Linux.</p>
+<p align="center">Your git history, side by side.<br>An open-source git GUI for macOS, Windows and Linux, with paw prints in its graph.</p>
 
 <p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>Download the beta</b></a> · <a href="#ai-that-suggests-and-leaves-the-deciding-to-you">AI</a> · <a href="README.zh-Hant.md">繁體中文</a></p>
 

@@ -2,7 +2,7 @@
 
 <h1 align="center">Catree</h1>
 
-<p align="center">線圖上有貓腳印的 git 圖形介面。<br>開源，支援 macOS、Windows 和 Linux。</p>
+<p align="center">你的 git 歷史，並排攤開。<br>開源的 git 圖形介面，支援 macOS、Windows 和 Linux，線圖上還有貓腳印。</p>
 
 <p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>下載 beta 版</b></a> · <a href="#ai-只提建議決定權在你">AI</a> · <a href="README.md">English</a></p>
 
