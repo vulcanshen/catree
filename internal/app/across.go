@@ -32,6 +32,10 @@ type acrossState struct {
 	placed bool    // it was scrolled to where it begins
 	to     int     // the row to bring into view, -1 for none
 	width  float32 // of what shows of it, as last drawn
+	// lines is how high the lines of the graph show over the commits,
+	// which the user drags: more of them than that scroll up and down.
+	// above is how high the whole of it is over a file that shows.
+	lines, above float32
 }
 
 // setAcross lays the graph across, or down again.
@@ -74,8 +78,10 @@ func (a *App) acrossFiles(hash string) ([]git.FileChange, bool) {
 	return nil, false
 }
 
-// acrossView is the graph laid across: only the columns that show are
-// built, between two rooms as wide as those that do not.
+// acrossView is the graph laid across: the lines that join its commits,
+// over the commits themselves, with a divider between them that is
+// dragged. Only the columns that show are built, between two rooms as
+// wide as those that do not.
 func (a *App) acrossView(c *ui.Context) {
 	t := c.Theme()
 	w := &a.wide
@@ -117,10 +123,8 @@ func (a *App) acrossView(c *ui.Context) {
 	}
 	cw := acrossW()
 	lanes := lanesOf(&a.graph)
-	over := ui.ScrollHorizontal(c.Key("across")).Fill().TrackScroll(&w.scroll)
-	if b := over.Bounds(); b.W != w.width {
-		w.width = b.W
-		c.AnimationFrame()
+	if w.lines <= 0 {
+		w.lines = min(lanes, fs(200)) // all of them, when they are few
 	}
 	// Where it begins: at its newest, to the right, or at the commit
 	// chosen, brought to the middle when the app chose it.
@@ -138,24 +142,74 @@ func (a *App) acrossView(c *ui.Context) {
 	}
 	first := max(int(w.scroll.X/cw)-1, 0)
 	last := min(first+int(w.width/cw)+3, n)
-	// The wheel goes through time, as down the graph: down is toward the
-	// old, which are to the left.
+	sideways := func(d float32) {
+		w.scroll.X = min(max(w.scroll.X+d, 0), max(float32(n)*cw-w.width, 0))
+	}
+	// Over the commits the wheel goes through time, as down the graph:
+	// down is toward the old, which are to the left.
 	through := func(ev ui.InputEvent) bool {
 		if ev.Kind != ui.InputScroll || abs(ev.DY) <= abs(ev.DX) || ev.Mods&ui.Shift != 0 {
 			return false
 		}
-		w.scroll.X = min(max(w.scroll.X-ev.DY, 0), max(w.scroll.MaxX, 0))
+		sideways(-ev.DY)
 		return true
 	}
-	over.Children(func() {
-		ui.Row(c).Width(float32(n) * cw).FillHeight().AlignItems(ui.Stretch).Children(func() {
-			ui.Box(c).Width(float32(first) * cw).Shrink(0)
-			for k := first; k < last; k++ {
-				a.acrossColumn(c, row(k), lanes, through)
-			}
-			ui.Box(c).Width(float32(n-last) * cw).Shrink(0)
+	// Over the lines it goes up and down them, when there are more than
+	// show: sideways they go only as the commits do, which a touchpad or
+	// Shift says.
+	along := func(ev ui.InputEvent) bool {
+		switch {
+		case ev.Kind != ui.InputScroll:
+			return false
+		case ev.Mods&ui.Shift != 0 && ev.DX == 0:
+			sideways(ev.DY)
+		case abs(ev.DX) > abs(ev.DY):
+			sideways(ev.DX)
+		default:
+			return false
+		}
+		return true
+	}
+	ui.SplitVertical(c.Key("across-split"), &w.lines, func() {
+		ui.Scroll(c.Key("across-lines")).Fill().HandleInput(along).Children(func() {
+			// Each row of the graph, turned a quarter, so that what was
+			// above is to the right: where its column is.
+			ui.Box(c).Height(lanes).FillWidth().Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) {
+				// As many steps as fit a column, as close as in a row: an
+				// even number, so that the next starts on the same foot.
+				steps := 2 * max(int(cw*stepsPerRow/rowH()/2+0.5), 1)
+				p.Clip(r, 0, func() {
+					for k := first; k < last; k++ {
+						i := row(k)
+						cm := a.commitAt(i)
+						lk := rowLook{dots: a.Settings.DotNodes(), lines: a.Settings.PlainLines(), hollow: cm == nil, steps: steps}
+						if cm != nil {
+							lk.merge, lk.seed = len(cm.Parents) > 1, cm.Hash
+						}
+						x := r.X + float32(k)*cw - w.scroll.X
+						p.Transform(ui.Rotation(90), x+cw, r.Y, func() {
+							drawRow(p, ui.Rect{X: x + cw, Y: r.Y, W: lanes, H: cw}, &a.graph, i, lk, a.color)
+						})
+					}
+				})
+			})
 		})
-	})
+	}, func() {
+		over := ui.ScrollHorizontal(c.Key("across")).Fill().TrackScroll(&w.scroll)
+		if b := over.Bounds(); b.W != w.width {
+			w.width = b.W
+			c.AnimationFrame()
+		}
+		over.Children(func() {
+			ui.Row(c).Width(float32(n) * cw).FillHeight().AlignItems(ui.Stretch).Children(func() {
+				ui.Box(c).Width(float32(first) * cw).Shrink(0)
+				for k := first; k < last; k++ {
+					a.acrossColumn(c, row(k), through)
+				}
+				ui.Box(c).Width(float32(n-last) * cw).Shrink(0)
+			})
+		})
+	}).Fill()
 	// The arrows go from a commit to the one beside it.
 	if !c.FocusTakesText() && !a.settingsUI && a.open == nil {
 		step := 0
@@ -205,9 +259,9 @@ func (a *App) acrossChoose(row int, mods ui.Modifiers) {
 	a.showDetail()
 }
 
-// acrossColumn is a commit of the graph laid across: its place on the
-// line, what it is, and the files it changed.
-func (a *App) acrossColumn(c *ui.Context, i int, lanes float32, through func(ui.InputEvent) bool) {
+// acrossColumn is a commit of the graph laid across: what it is, and the
+// files it changed.
+func (a *App) acrossColumn(c *ui.Context, i int, through func(ui.InputEvent) bool) {
 	t := c.Theme()
 	cm := a.commitAt(i)
 	key := wipKey
@@ -216,27 +270,11 @@ func (a *App) acrossColumn(c *ui.Context, i int, lanes float32, through func(ui.
 	}
 	cc := c.Key("col-" + key)
 	chosen := i == a.chosen || cm != nil && a.picks.Has(cm.Hash)
-	box := ui.Column(cc).Width(acrossW()).Shrink(0).FillHeight()
+	box := ui.Column(cc).Width(acrossW()).Shrink(0).FillHeight().Padding(6, 0, 0, 0)
 	if _, filtering := a.shown(); !filtering && a.searching() && !a.isFound(i) {
 		box.Opacity(0.35) // what the search did not find stands back
 	}
 	box.Children(func() {
-		// Its place on the line: the row of the graph, turned a quarter,
-		// so that what was above is to the right.
-		ui.Box(cc).Height(lanes).FillWidth().Shrink(0).HandleInput(through).Draw(func(p *ui.Painter, r ui.Rect) {
-			// As many steps as fit its width, as close as in a row: an even
-			// number, so that the next column starts on the same foot.
-			steps := 2 * max(int(r.W*stepsPerRow/rowH()/2+0.5), 1)
-			lk := rowLook{dots: a.Settings.DotNodes(), lines: a.Settings.PlainLines(), hollow: cm == nil, steps: steps}
-			if cm != nil {
-				lk.merge, lk.seed = len(cm.Parents) > 1, cm.Hash
-			}
-			p.Clip(r, 0, func() {
-				p.Transform(ui.Rotation(90), r.X+r.W, r.Y, func() {
-					drawRow(p, ui.Rect{X: r.X + r.W, Y: r.Y, W: r.H, H: r.W}, &a.graph, i, lk, a.color)
-				})
-			})
-		})
 		// What it is: pressed, it is chosen.
 		edge, back := t.Border, theme.Mix(t.Background, t.Text, 0.04)
 		if chosen {

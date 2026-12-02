@@ -37,6 +37,11 @@ func TestTheGraphLaidAcross(t *testing.T) {
 	if cm == nil || cm.Subject != "Add the parser" || a.detailFor != cm.Hash {
 		t.Fatalf("chosen %+v, the panel of %q", cm, a.detailFor)
 	}
+	// Its files are under it: the right panel, which would say the same,
+	// gives its room.
+	if !a.rightHidden() {
+		t.Error("the right panel shows beside the graph laid across")
+	}
 	// The arrows: to the right is the commit after it, to the left back.
 	was := a.chosen
 	tt.Key(0, ui.KeyRight)

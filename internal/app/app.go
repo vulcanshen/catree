@@ -1536,6 +1536,12 @@ func (a *App) panels(c *ui.Context) ui.Element {
 // The other screens show there what is chosen in them, and a diff, a
 // history, a blame and a conflict the files to go to next.
 func (a *App) rightHidden() bool {
+	// Laid across, the graph has under each commit what the panel would
+	// say of it: the panel is for what is not committed, which is done
+	// there, and for several commits chosen.
+	if a.sideways && a.screen == "" && a.resolve == nil && a.history == nil && a.blame == nil {
+		return !a.onWIP() && len(a.severalChosen()) < 2
+	}
 	if a.screen != screenCompare || a.resolve != nil || a.history != nil || a.blame != nil {
 		return false
 	}
@@ -1559,9 +1565,13 @@ func (a *App) centerPane(c *ui.Context) {
 		// in the commit beside, and the one after, without leaving it.
 		ui.Column(c).Fill().Children(func() {
 			a.graphBar(c)
-			ui.Column(c).Height(lanesOf(&a.graph) + fs(104+22*6)).Shrink(0).FillWidth().Children(func() { a.acrossView(c) })
-			ui.Divider(c)
-			ui.Column(c).Grow(1).Basis(0).FillWidth().Children(func() { a.diffView(c) })
+			// With a divider between them that is dragged, as any two.
+			if a.wide.above <= 0 {
+				a.wide.above = fs(360)
+			}
+			ui.SplitVertical(c.Key("across-file"), &a.wide.above,
+				func() { ui.Column(c).Fill().Children(func() { a.acrossView(c) }) },
+				func() { ui.Column(c).Fill().Children(func() { a.diffView(c) }) }).Grow(1).Basis(0).FillWidth()
 		})
 	case a.open != nil:
 		a.diffView(c)
