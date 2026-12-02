@@ -36,6 +36,10 @@ type acrossState struct {
 	// which the user drags: more of them than that scroll up and down.
 	// above is how high the whole of it is over a file that shows.
 	lines, above float32
+	// settle is how many more times it is drawn before it rests where
+	// it begins: its width is not known the first time, and changes as
+	// the right panel gives its room.
+	settle int
 }
 
 // setAcross lays the graph across, or down again.
@@ -44,7 +48,7 @@ func (a *App) setAcross(on bool) {
 		return
 	}
 	a.sideways = on
-	a.wide.placed, a.wide.to = false, a.chosen
+	a.wide.placed, a.wide.to, a.wide.settle = false, a.chosen, 20
 	a.keep()
 	if !on {
 		a.later(func() { a.scrollTo(a.chosen, ui.Center) })
@@ -128,11 +132,26 @@ func (a *App) acrossView(c *ui.Context) {
 	}
 	// Where it begins: at its newest, to the right, or at the commit
 	// chosen, brought to the middle when the app chose it.
+	// Not drawn yet, it is as wide as the graph laid down was: all its
+	// columns that show are there the first time, not after.
+	if w.width <= 0 {
+		w.width = a.widths["graph"]
+	}
 	if !w.placed && w.width > 0 {
 		w.placed = true
 		if w.to < 0 {
 			w.scroll.X = max(float32(n)*cw-w.width, 0)
 		}
+	}
+	// And it is put there again while its width settles, as when the
+	// right panel gives its room: it does not jump once that is done.
+	if w.settle > 0 && w.to < 0 {
+		if w.settle--; a.commitAt(a.chosen) != nil || a.onWIP() {
+			w.to = a.chosen
+		} else {
+			w.scroll.X = max(float32(n)*cw-w.width, 0)
+		}
+		c.AnimationFrame()
 	}
 	if k := col(w.to); w.to >= 0 && w.width > 0 {
 		w.to = -1
