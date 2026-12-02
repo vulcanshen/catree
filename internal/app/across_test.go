@@ -2,6 +2,7 @@ package app
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -72,6 +73,29 @@ func TestTheGraphLaidAcross(t *testing.T) {
 	}
 	wantTexts(t, tt, "Merge feature", locales.GraphAcross(), locales.DiffAtCommit(cm.Hash[:7]))
 
+	a.closeDiff()
+	tt.Frame()
+	// What is not committed is committed in the right panel, which comes
+	// for it: its column, the last, is brought into the room that is left.
+	s.Write("notes.txt", "more\n")
+	a.Refresh()
+	for range 30 {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+	}
+	a.acrossChoose(0, 0)
+	for range 40 {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+	}
+	if !a.onWIP() || a.rightHidden() {
+		t.Fatalf("on what is not committed %v, the panel hidden %v", a.onWIP(), a.rightHidden())
+	}
+	card, ok := tt.Find(locales.WipTitle())
+	panel, _ := tt.Find(locales.CommitButton())
+	if !ok || card.X+card.W > panel.X {
+		t.Errorf("its column is under the panel: it ends at %.0f, the panel begins before %.0f", card.X+card.W, panel.X)
+	}
 	// Kept: the repository opened again has it across still.
 	if again := New(a.repo); !again.sideways {
 		t.Error("opened again, it is laid down")

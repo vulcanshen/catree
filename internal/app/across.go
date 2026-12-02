@@ -40,6 +40,9 @@ type acrossState struct {
 	// it begins: its width is not known the first time, and changes as
 	// the right panel gives its room.
 	settle int
+	// beside tells that the right panel showed beside it when it was
+	// last drawn: the commit chosen is kept in view when the panel comes.
+	beside bool
 }
 
 // setAcross lays the graph across, or down again.
@@ -159,6 +162,27 @@ func (a *App) acrossView(c *ui.Context) {
 			w.scroll.X = min(max(float32(k)*cw-(w.width-cw)/2, 0), max(float32(n)*cw-w.width, 0))
 		}
 	}
+	// The right panel come, it has less room, and the commit chosen may be
+	// under it: it is brought into what is left, before the panel is
+	// there, and again once the room is what it will be.
+	inView := func(width float32) {
+		k := col(a.chosen)
+		if k < 0 || width <= 0 {
+			return
+		}
+		left := float32(k) * cw
+		switch {
+		case left < w.scroll.X:
+			w.scroll.X = left
+		case left+cw > w.scroll.X+width:
+			w.scroll.X = left + cw - width
+		}
+	}
+	if beside := !a.rightHidden(); beside != w.beside {
+		if w.beside = beside; beside && w.settle == 0 {
+			inView(w.width - a.widths["right"] - 1)
+		}
+	}
 	first := max(int(w.scroll.X/cw)-1, 0)
 	last := min(first+int(w.width/cw)+3, n)
 	sideways := func(d float32) {
@@ -215,7 +239,11 @@ func (a *App) acrossView(c *ui.Context) {
 		})
 	}, func() {
 		over := ui.ScrollHorizontal(c.Key("across")).Fill().TrackScroll(&w.scroll)
-		if b := over.Bounds(); b.W != w.width {
+		// Not laid out yet, it has no width to go by: the last one stands.
+		if b := over.Bounds(); b.W > 0 && b.W != w.width {
+			if w.settle == 0 {
+				inView(b.W)
+			}
 			w.width = b.W
 			c.AnimationFrame()
 		}
