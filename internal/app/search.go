@@ -293,9 +293,9 @@ func (a *App) searchField(c *ui.Context) {
 		s.focus = true
 	}
 	hits := a.found()
+	// While git looks in the changes, the button that asked for it says
+	// so, where the eye is.
 	if s.insideBusy {
-		turning(c, t.TextMuted)
-		ui.Text(c, locales.SearchInsideBusy()).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine()
 	} else if a.searching() {
 		at := 0
 		if k, on := slices.BinarySearch(hits, a.chosen-a.offset()); on {
@@ -338,8 +338,16 @@ func (a *App) searchField(c *ui.Context) {
 		mark, word, tip, ink = iconChanges, locales.SearchInside(), locales.SearchInsideTooltip(), t.AccentText
 		in.Background(t.Accent).BorderColor(t.Accent)
 	}
+	if s.insideBusy {
+		tip = locales.SearchInsideBusy()
+	}
 	in.Tooltip(tip).Children(func() {
-		ui.Icon(c, mark).FontSize(fs(14)).TextColor(ink)
+		// Its picture turns while git looks: it is what was pressed.
+		if s.insideBusy {
+			turning(c, ink)
+		} else {
+			ui.Icon(c, mark).FontSize(fs(14)).TextColor(ink)
+		}
 		// As wide as the longer of its two words, whichever shows: the
 		// button keeps its width, and what is beside it its place.
 		ui.Column(c).Shrink(0).Children(func() {
