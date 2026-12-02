@@ -224,7 +224,10 @@ func (a *App) acrossColumn(c *ui.Context, i int, lanes float32, through func(ui.
 		// Its place on the line: the row of the graph, turned a quarter,
 		// so that what was above is to the right.
 		ui.Box(cc).Height(lanes).FillWidth().Shrink(0).HandleInput(through).Draw(func(p *ui.Painter, r ui.Rect) {
-			lk := rowLook{dots: a.Settings.DotNodes(), lines: a.Settings.PlainLines(), hollow: cm == nil}
+			// As many steps as fit its width, as close as in a row: an even
+			// number, so that the next column starts on the same foot.
+			steps := 2 * max(int(r.W*stepsPerRow/rowH()/2+0.5), 1)
+			lk := rowLook{dots: a.Settings.DotNodes(), lines: a.Settings.PlainLines(), hollow: cm == nil, steps: steps}
 			if cm != nil {
 				lk.merge, lk.seed = len(cm.Parents) > 1, cm.Hash
 			}
@@ -284,14 +287,14 @@ func (a *App) acrossColumn(c *ui.Context, i int, lanes float32, through func(ui.
 			mods := card.ClickModifiers()
 			a.later(func() { a.acrossChoose(i, mods) })
 		}
-		a.acrossList(cc, i, cm, through)
+		a.acrossList(cc, i, cm)
 	})
 }
 
 // acrossList is the files a commit changed, under it: each after the
 // letter of what the commit did to it. Pressed, a file shows under the
 // graph as the commit changed it.
-func (a *App) acrossList(c *ui.Context, i int, cm *git.Commit, through func(ui.InputEvent) bool) {
+func (a *App) acrossList(c *ui.Context, i int, cm *git.Commit) {
 	t := c.Theme()
 	type entry struct {
 		status   byte
@@ -319,11 +322,9 @@ func (a *App) acrossList(c *ui.Context, i int, cm *git.Commit, through func(ui.I
 			}, commitFile(cm.Hash, fc)})
 		}
 	}
+	// Over the files the wheel is theirs, as under the commits compared:
+	// where the pointer is tells what it scrolls, and nothing else does.
 	list := ui.Scroll(c.Key("files")).Grow(1).Basis(0).FillWidth().Padding(6, 5, 8, 5)
-	// A list that has no more than shows lets the wheel go through time.
-	if float32(len(files))*fs(22) <= list.Bounds().H {
-		list.HandleInput(through)
-	}
 	list.Children(func() {
 		if !read {
 			ui.Row(c).Padding(6, 8).Children(func() { turning(c, t.TextMuted) })

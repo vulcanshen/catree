@@ -499,7 +499,14 @@ func (a *App) graphBar(c *ui.Context) {
 		if a.sideways {
 			lay = 1
 		}
-		if ui.Segmented(c.Key("lay"), &lay, locales.GraphDown(), locales.GraphAcross()).Label(locales.GraphLay()).Tooltip(locales.GraphLay()).Changed() {
+		if chooseOf(c.Key("lay"), &lay, locales.GraphLay(), false, func(i int, on bool, ink ui.Color) {
+			// Its picture: rows one under the other, or columns side by side.
+			mark, name := iconRows, locales.GraphDown()
+			if i == 1 {
+				mark, name = iconColumns, locales.GraphAcross()
+			}
+			ui.Icon(c, mark).FontSize(fs(15)).TextColor(ink).Label(name).Tooltip(name)
+		}) {
 			a.setAcross(lay == 1)
 		}
 		ui.Spacer(c)
@@ -820,6 +827,10 @@ type rowLook struct {
 	hollow bool   // the row of changes not yet committed
 	merge  bool   // a commit with several parents
 	seed   string // what mixes the colors of a merge's print: its hash
+	// steps is how many prints a trail has in the row, when it is longer
+	// than a row of the graph laid down: an even number, and the commit's
+	// own lane has its prints too, the commits being far apart.
+	steps int
 }
 
 // drawRow draws a row of the graph: the lanes passing by, the paths to
@@ -848,7 +859,11 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color 
 	case lk.merge:
 		reach = mergePaw()/2 + 1
 	}
-	stepY := func(k int) float32 { return top + r.H*(float32(k)+0.5)/stepsPerRow }
+	steps := stepsPerRow
+	if lk.steps > 0 {
+		steps = lk.steps
+	}
+	stepY := func(k int) float32 { return top + r.H*(float32(k)+0.5)/float32(steps) }
 
 	// The paths between the commit and other lanes. One that comes down
 	// to it, as a branch that left it, crosses in the upper half of the
@@ -862,7 +877,7 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color 
 		down  bool    // it leaves the commit
 		color ui.Color
 	}
-	const upper, lower = stepsPerRow/2 - 1, stepsPerRow / 2
+	upper, lower := steps/2-1, steps/2
 	var crossings []crossing
 	joined := int32(-1) // the tag of the first path of another lane
 	for _, e := range g.Edges(i) {
@@ -901,7 +916,7 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color 
 	// trail draws the steps of a lane from y0 down to y1, but those a
 	// crossing takes.
 	trail := func(lane int32, y0, y1 float32, c ui.Color) {
-		for k := range stepsPerRow {
+		for k := range steps {
 			if y := stepY(k); y > y0 && y < y1 && !crossed(x(lane), k) {
 				// Left, right, left, right: an even number to a row, so
 				// the next row starts on the same foot.
@@ -923,6 +938,14 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color 
 	// The commit's own lane, above and below it: lines stop short of the
 	// commit, and in a trail the commit itself is the step.
 	for _, e := range g.Edges(i) {
+		if e.From == e.To && !lk.lines && lk.steps > 0 {
+			// Far from the next commit, the trail goes on to it.
+			if e.Part == graph.Top {
+				trail(own, top, mid-reach, color(e.Tag))
+			} else {
+				trail(own, mid+reach, bottom, color(e.Tag))
+			}
+		}
 		if e.From != e.To || !lk.lines {
 			continue
 		}
@@ -933,7 +956,7 @@ func drawRow(p *ui.Painter, r ui.Rect, g *graph.Graph, i int, lk rowLook, color 
 		}
 	}
 	// And the crossings.
-	gap := rowH() / stepsPerRow
+	gap := r.H / float32(steps)
 	for _, k := range crossings {
 		xl := x(k.lane)
 		if lk.lines {

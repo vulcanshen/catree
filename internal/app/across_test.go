@@ -17,7 +17,6 @@ import (
 func TestTheGraphLaidAcross(t *testing.T) {
 	s := gittest.Sample(t)
 	a, tt := open(t, s)
-	wantTexts(t, tt, locales.GraphDown(), locales.GraphAcross())
 	if tt.HasText("parser.go") {
 		t.Fatal("the files of the commits show in the graph laid down")
 	}

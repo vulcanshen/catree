@@ -528,54 +528,59 @@ func (a *App) finderField(c *ui.Context, f *finder, key, hint string, find func(
 }
 
 // twoWays is the choice between the search that leaves all the rows and
-// the one that leaves out those it did not find: a segmented control, as
-// the graph's own two ways are, the one chosen filled and bold. It
-// reports a change.
+// the one that leaves out those it did not find. It reports a change.
 func twoWays(c *ui.Context, filter *bool, tip string, fill bool) bool {
-	t := c.Theme()
 	mode := 0
 	if *filter {
 		mode = 1
 	}
-	parts := ui.SegmentedBase(c, &mode, 2)
+	words := []string{locales.SearchModeFind(), locales.SearchModeFilter()}
+	changed := chooseOf(c, &mode, locales.SearchMode(), fill, func(i int, on bool, ink ui.Color) {
+		// As wide bold as not: the segments keep their places.
+		ui.Column(c).AlignItems(ui.Center).Tooltip(tip).Children(func() {
+			shown := ui.Text(c, words[i]).TextColor(ink).SingleLine()
+			if on {
+				shown.Bold()
+			}
+			ui.Text(c, words[i]).Bold().SingleLine().Height(0).Opacity(0).Clip()
+		})
+	})
+	*filter = mode == 1
+	return changed
+}
+
+// chooseOf is a choice between two ways, in a segmented control as the
+// toolkit's own, the one chosen filled: seg draws what is in each, in
+// the color it is given. fill has the two share the room they are given.
+// It reports a change.
+func chooseOf(c *ui.Context, mode *int, label string, fill bool, seg func(i int, on bool, ink ui.Color)) bool {
+	t := c.Theme()
+	parts := ui.SegmentedBase(c, mode, 2)
 	track := parts.Track
 	if fill {
 		track.Grow(1).Basis(0)
 	}
 	track.AlignItems(ui.Stretch).Padding(t.Space(0.5)).Gap(t.Space(0.5)).Radius(t.Radius).Background(t.Surface).Border(1, t.Border).
-		Label(locales.SearchMode()).Tooltip(tip).Shrink(0)
+		Label(label).Shrink(0)
 	track.Children(func() {
-		for i, word := range []string{locales.SearchModeFind(), locales.SearchModeFilter()} {
-			on := i == mode
-			seg := parts.Segment(i).Padding(t.Space(1), t.Space(2.5)).Radius(max(t.Radius-t.Space(0.5), 0)).Center().Cursor(ui.CursorPointer)
+		for i := range 2 {
+			on := i == *mode
+			part := parts.Segment(i).Padding(t.Space(1), t.Space(2.5)).Radius(max(t.Radius-t.Space(0.5), 0)).Center().Cursor(ui.CursorPointer)
 			if fill {
-				seg.Grow(1).Basis(0) // they share the room they are given
+				part.Grow(1).Basis(0) // they share the room they are given
 			}
 			ink := t.Text
 			switch {
 			case on:
 				ink = t.AccentText
-				seg.Background(t.Accent)
-			case seg.Hovered():
-				seg.Background(t.SurfaceHover)
+				part.Background(t.Accent)
+			case part.Hovered():
+				part.Background(t.SurfaceHover)
 			}
-			seg.Children(func() {
-				// As wide bold as not: the segments keep their places.
-				ui.Column(c).AlignItems(ui.Center).Children(func() {
-					shown := ui.Text(c, word).TextColor(ink).SingleLine()
-					if on {
-						shown.Bold()
-					}
-					ui.Text(c, word).Bold().SingleLine().Height(0).Opacity(0).Clip()
-				})
-			})
+			part.Children(func() { seg(i, on, ink) })
 		}
 	})
-	if !track.Changed() {
-		return false
-	}
-	*filter = mode == 1
-	return true
+	return track.Changed()
 }
 
 // whereButton says where a search looks, with a picture of it: what
