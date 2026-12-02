@@ -11867,3 +11867,37 @@ func SearchInsideEnter() string { return In(i18n.Locale()).SearchInsideEnter() }
 func (msgs Messages) SearchInsideEnter() string {
 	return Catalog.Format(msgs.locale, "searchInsideEnter", nil)
 }
+
+// SearchOutside says "In messages"
+// in the language the app shows.
+//
+// What the button beside Search and Filter of the graph's search field says
+// while it is off: the search looks in what is said of the commits
+// (message, author, branch, tag, hash). Pressed, it says In changes
+// instead.
+func SearchOutside() string { return In(i18n.Locale()).SearchOutside() }
+
+// SearchOutside says "In messages"
+// in the language of msgs.
+//
+// What the button beside Search and Filter of the graph's search field says
+// while it is off: the search looks in what is said of the commits
+// (message, author, branch, tag, hash). Pressed, it says In changes
+// instead.
+func (msgs Messages) SearchOutside() string {
+	return Catalog.Format(msgs.locale, "searchOutside", nil)
+}
+
+// SearchOutsideTooltip says "Looking in the message, author, branch, tag and hash of the commits. Click to look in what they change instead."
+// in the language the app shows.
+//
+// Tooltip of that button while it is off.
+func SearchOutsideTooltip() string { return In(i18n.Locale()).SearchOutsideTooltip() }
+
+// SearchOutsideTooltip says "Looking in the message, author, branch, tag and hash of the commits. Click to look in what they change instead."
+// in the language of msgs.
+//
+// Tooltip of that button while it is off.
+func (msgs Messages) SearchOutsideTooltip() string {
+	return Catalog.Format(msgs.locale, "searchOutsideTooltip", nil)
+}
