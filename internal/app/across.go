@@ -30,6 +30,10 @@ type acrossState struct {
 	scroll ui.ScrollState
 	files  map[string][]git.FileChange
 	asked  map[string]bool
+	// was is how far it was scrolled the frame before, and fast whether
+	// it went more than a commit since.
+	was  float32
+	fast bool
 	// aim is where a notch of the wheel is taking the commits, on its way.
 	aim float32
 	// lists is how far the files of a commit are scrolled, of those that
@@ -82,7 +86,7 @@ func (a *App) acrossFiles(hash string) ([]git.FileChange, bool) {
 	if files, ok := w.files[hash]; ok {
 		return files, true
 	}
-	if w.asked[hash] {
+	if w.asked[hash] || w.fast {
 		return nil, false
 	}
 	if w.asked == nil {
@@ -177,6 +181,8 @@ func (a *App) acrossView(c *ui.Context) {
 		w.to = -1
 		if x := min(max(float32(k)*cw-(w.width-cw)/2, 0), max(float32(n)*cw-w.width, 0)); k >= 0 && w.settle > 0 {
 			w.scroll.X = x // where it begins, at once
+		} else if k >= 0 && abs(x-w.scroll.X) > acrossFar*w.width {
+			w.scroll.X = x // far, it is there at once, as down the graph
 		} else if k >= 0 {
 			w.scroll.ScrollTo(x, 0, ui.Smooth) // as a search goes to what it found
 		}
@@ -217,6 +223,12 @@ func (a *App) acrossView(c *ui.Context) {
 			inView(w.width - a.widths["right"] - 1)
 		}
 	}
+	// Going by fast, the commits are not read: they are gone before they
+	// would show, and those it comes to are read sooner for it.
+	if w.fast = abs(w.scroll.X-w.was) > cw; w.fast {
+		c.AnimationFrame() // at rest, those that show are
+	}
+	w.was = w.scroll.X
 	first := max(int(w.scroll.X/cw)-1, 0)
 	last := min(first+int(w.width/cw)+3, n)
 	// A notch of a wheel glides there, as it does down the graph, a notch
@@ -656,6 +668,10 @@ func (a *App) acrossList(c *ui.Context, i int, cm *git.Commit) {
 		}
 	})
 }
+
+// acrossFar is how many times its width away a commit gone to is far: the
+// graph does not glide there past all those between.
+const acrossFar = 2.5
 
 // acrossFilesAtOnce is how many files of a commit are built whether they
 // show or not: more than that, only those that show are.
