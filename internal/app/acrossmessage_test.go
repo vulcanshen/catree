@@ -14,9 +14,9 @@ import (
 )
 
 // Under a commit of the graph laid across is its whole message, in
-// a frame as high under every commit. Pressed, the frame has the focus
-// and the commit is chosen; pressed twice, the whole message shows over
-// the window, until Escape, which closes that and nothing else.
+// a frame as high under every commit, which the wheel over it scrolls.
+// Pressed, the whole message shows over the window, until Escape, which
+// closes that and nothing else.
 func TestTheMessageOfACommitLaidAcross(t *testing.T) {
 	s := gittest.New(t)
 	s.Commit("Start", "notes.txt", "one\n")
@@ -43,30 +43,31 @@ func TestTheMessageOfACommitLaidAcross(t *testing.T) {
 		t.Errorf("the files begin at %.0f and at %.0f", one.Y, other.Y)
 	}
 
-	// Pressed once: the commit is chosen, and the frame has the focus.
-	a.acrossChoose(a.rowOf[a.commits[1].Hash]+a.offset(), 0)
-	tt.Frame()
+	// The wheel over it scrolls it, there being more of it than shows.
 	x, y := body.X+20, body.Y+10
-	tt.ClickAt(x, y)
-	for range 3 {
+	tt.Move(x, y)
+	tt.Frame()
+	tt.Frame()
+	before := inked(tt, body)
+	tt.Wheel(x, y, 0, 40)
+	for range 20 {
+		tt.Advance(16 * time.Millisecond)
 		tt.Frame()
 	}
-	if cm := a.commitAt(a.chosen); cm == nil || cm.Subject != "Add the parser" {
-		t.Errorf("pressed, its commit is not chosen: %+v", cm)
-	}
-	if a.wide.word != "" {
-		t.Fatal("pressed once, the whole message shows")
+	if inked(tt, body) == before {
+		t.Error("the wheel over the message does not scroll it")
 	}
 
-	// Pressed twice: the whole of it, over the window.
-	tt.ClickAt(x, y)
+	// Pressed: the whole of it, over the window, and the commit chosen
+	// before is chosen still.
+	was := a.chosen
 	tt.ClickAt(x, y)
 	for range 30 {
 		tt.Advance(16 * time.Millisecond)
 		tt.Frame()
 	}
 	if a.wide.word != a.commits[0].Hash {
-		t.Fatalf("pressed twice, the message of %q shows", a.wide.word)
+		t.Fatalf("pressed, the message of %q shows", a.wide.word)
 	}
 	if !tt.HasText(a.commits[0].When.Format("2006-01-02 15:04")) {
 		t.Error("the whole message does not show over the window")
@@ -83,7 +84,6 @@ func TestTheMessageOfACommitLaidAcross(t *testing.T) {
 	}
 
 	// Escape closes it, and leaves the commit chosen.
-	was := a.chosen
 	tt.Key(0, ui.KeyEscape)
 	for range 30 {
 		tt.Advance(16 * time.Millisecond)
@@ -92,4 +92,19 @@ func TestTheMessageOfACommitLaidAcross(t *testing.T) {
 	if a.wide.word != "" || a.chosen != was || !a.sideways {
 		t.Errorf("after Escape: the message of %q shows, row %d chosen, not %d", a.wide.word, a.chosen, was)
 	}
+}
+
+// inked tells what is drawn in a part of the window, to tell whether it
+// changed.
+func inked(tt *ui.Tester, r ui.Rect) string {
+	img := tt.Image()
+	scale := float32(img.Bounds().Dx()) / 1400
+	var b strings.Builder
+	for y := int(r.Y * scale); y < int((r.Y+r.H)*scale); y++ {
+		for x := int(r.X * scale); x < int((r.X+r.W)*scale); x++ {
+			at := img.RGBAAt(x, y)
+			b.WriteByte(at.R)
+		}
+	}
+	return b.String()
 }

@@ -433,9 +433,11 @@ func (a *App) acrossWhole(cm *git.Commit) string {
 }
 
 // acrossMessage is the whole message of a commit, in a frame under what
-// it is: over it only as much of its subject shows as there is room for. Pressed, the frame has the focus, and the wheel is its text's:
-// until then the wheel goes along the commits, as over what is above it.
-// Pressed twice, the whole message shows over the window.
+// it is: over it only as much of its subject shows as there is room for.
+// The wheel over it scrolls it, when there is more of it than shows:
+// else it goes along the commits, as over what is above it. Pressed, the
+// whole message shows over the window, which a mark says as the pointer
+// is over it.
 func (a *App) acrossMessage(c *ui.Context, i int, cm *git.Commit, through func(ui.InputEvent) bool) {
 	t := c.Theme()
 	if cm == nil {
@@ -445,29 +447,25 @@ func (a *App) acrossMessage(c *ui.Context, i int, cm *git.Commit, through func(u
 	}
 	w := &a.wide
 	a.acrossFiles(cm.Hash) // its message is read with them
-	// The frame is what is pressed, and has the focus: the text in it is
-	// what scrolls.
-	box := ui.Column(c.Key("message")).Height(acrossMessageH()).Shrink(0).Margin(6, 5, 0, 5).Radius(6).Clip().
-		Focusable().FocusRing(false).Label(locales.AcrossMessage()).Tooltip(locales.AcrossMessageTooltip())
-	edge := t.Border
-	if box.Focused() {
-		edge = a.look.ui.Accent
-	}
-	box.Border(1, edge).Children(func() {
-		text := ui.Scroll(c.Key("text")).Fill().Padding(6, 8)
-		if !box.Focused() {
-			text.HandleInput(through)
-		}
-		text.Children(func() {
-			ui.Text(c, a.acrossWhole(cm)).FontSize(fs(12))
+	box := ui.Column(c.Key("message")).Height(acrossMessageH()).Shrink(0).Margin(6, 5, 0, 5).Radius(6).Clip().Border(1, t.Border).
+		Role(ui.RoleButton).Cursor(ui.CursorPointer).Label(locales.AcrossMessage()).Tooltip(locales.AcrossMessageTooltip())
+	box.Children(func() {
+		scroll := ui.Scroll(c.Key("text")).Fill().Padding(6, 8)
+		var text ui.Element
+		scroll.Children(func() {
+			text = ui.Text(c, a.acrossWhole(cm)).FontSize(fs(12))
 		})
+		if text.Bounds().H <= acrossMessageH()-12 {
+			scroll.HandleInput(through) // all of it shows
+		}
+		if box.Hovered() {
+			ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).Center().PassThrough().Children(func() {
+				ui.Icon(c, iconPress).FontSize(fs(40)).TextColor(t.Text).Opacity(0.22)
+			})
+		}
 	})
-	hash := cm.Hash
-	switch {
-	case box.DoubleClicked():
-		w.word, w.wordFrom, w.wordCame, w.wordGoing = hash, box.Bounds(), false, false
-	case box.Clicked() && (i != a.chosen || a.picks.Len() > 1):
-		a.later(func() { a.acrossChoose(i, 0) })
+	if box.Clicked() {
+		w.word, w.wordFrom, w.wordCame, w.wordGoing = cm.Hash, box.Bounds(), false, false
 	}
 }
 
