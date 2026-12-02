@@ -11901,3 +11901,21 @@ func SearchOutsideTooltip() string { return In(i18n.Locale()).SearchOutsideToolt
 func (msgs Messages) SearchOutsideTooltip() string {
 	return Catalog.Format(msgs.locale, "searchOutsideTooltip", nil)
 }
+
+// CompareFind says "Filter the files"
+// in the language the app shows.
+//
+// Placeholder and label of the field, in the sidebar of the screen that
+// compares commits, that leaves in the list only the files whose path has
+// what is typed.
+func CompareFind() string { return In(i18n.Locale()).CompareFind() }
+
+// CompareFind says "Filter the files"
+// in the language of msgs.
+//
+// Placeholder and label of the field, in the sidebar of the screen that
+// compares commits, that leaves in the list only the files whose path has
+// what is typed.
+func (msgs Messages) CompareFind() string {
+	return Catalog.Format(msgs.locale, "compareFind", nil)
+}

@@ -54,6 +54,35 @@ func TestTheFileChosenShowsUnderEachCommit(t *testing.T) {
 	}
 	wantTexts(t, tt, locales.CompareSameHere())
 
+	// The sidebar has the names of the files, the base over them, and the
+	// words that narrow them: the file chosen is chosen still among those
+	// left, and with none left the sidebar is theirs still.
+	if !a.compareNamed() {
+		t.Fatal("the sidebar does not name the files")
+	}
+	wantTexts(t, tt, locales.CompareFind(), locales.DetailFiles(len(a.compareAll())))
+	cmp.fileFind = "PARS"
+	tt.Frame()
+	tt.Frame()
+	tt.Frame()
+	if rows := a.compareRows(); len(rows) != 1 || cmp.at != 0 || rows[0].path != "parser.go" || !a.compareColumnsShow() {
+		t.Fatalf("narrowed: %d rows, row %d chosen", len(rows), cmp.at)
+	}
+	cmp.fileFind = "no such file"
+	tt.Frame()
+	tt.Frame()
+	if !a.compareNamed() || len(a.compareRows()) != 0 {
+		t.Fatalf("with none left: named %v, %d rows", a.compareNamed(), len(a.compareRows()))
+	}
+	wantTexts(t, tt, locales.FindNone(), locales.CompareFind())
+	cmp.fileFind = ""
+	tt.Frame()
+	tt.Frame()
+	click(t, tt, "parser.go")
+	tt.Frame()
+	tt.Frame()
+	tt.Frame()
+
 	// With Start as the base, which has no such file, its column says so.
 	a.compareBase(start)
 	tt.Frame()

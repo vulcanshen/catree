@@ -3461,5 +3461,9 @@
   "searchOutsideTooltip": "Looking in the message, author, branch, tag and hash of the commits. Click to look in what they change instead.",
   "@searchOutsideTooltip": {
     "description": "Tooltip of that button while it is off."
+  },
+  "compareFind": "Filter the files",
+  "@compareFind": {
+    "description": "Placeholder and label of the field, in the sidebar of the screen that compares commits, that leaves in the list only the files whose path has what is typed."
   }
 }

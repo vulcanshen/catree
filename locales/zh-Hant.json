@@ -785,5 +785,6 @@
   "searchMode": "沒找到的 commit 怎麼顯示",
   "searchInsideEnter": "按 Enter 開始在修改內容裡找",
   "searchOutside": "在訊息裡",
-  "searchOutsideTooltip": "目前找的是 commit 的訊息、作者、分支、tag 和 hash。按一下改成找修改內容。"
+  "searchOutsideTooltip": "目前找的是 commit 的訊息、作者、分支、tag 和 hash。按一下改成找修改內容。",
+  "compareFind": "篩選檔案"
 }
