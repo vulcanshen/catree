@@ -293,7 +293,16 @@ func (a *App) searchField(c *ui.Context) {
 	}
 	in.Tooltip(tip).Children(func() {
 		ui.Icon(c, mark).FontSize(fs(14)).TextColor(ink)
-		ui.Text(c, word).TextColor(ink).SingleLine()
+		// As wide as the longer of its two words, whichever shows: the
+		// button keeps its width, and what is beside it its place.
+		ui.Column(c).Shrink(0).Children(func() {
+			ui.Text(c, word).TextColor(ink).SingleLine()
+			for _, other := range []string{locales.SearchOutside(), locales.SearchInside()} {
+				if other != word {
+					ui.Text(c, other).SingleLine().Height(0).Opacity(0).Clip()
+				}
+			}
+		})
 	})
 	if s.inside != was {
 		s.focus = true

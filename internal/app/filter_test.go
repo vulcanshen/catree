@@ -62,10 +62,15 @@ func TestTheSearchLeavesOutWhatItDidNotFind(t *testing.T) {
 	// In what the commits change, it waits to be asked, and then shows
 	// the commits found there alone.
 	a.search.query = "package parser"
+	tt.Frame()
+	before, _ := tt.Find(locales.SearchInside())
 	click(t, tt, locales.SearchInside())
 	tt.Frame()
 	tt.Frame()
 	tt.Frame()
+	if now, _ := tt.Find(locales.SearchInside()); now.W != before.W {
+		t.Errorf("the button changed its width: %+v, then %+v", before, now)
+	}
 	if !a.search.inside || !a.filtering() || len(a.found()) != 1 || tt.HasText("Start") {
 		t.Fatalf("in changes: inside %v, filtering %v, found %v", a.search.inside, a.filtering(), a.found())
 	}
