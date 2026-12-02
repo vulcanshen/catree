@@ -1421,6 +1421,8 @@ func (a *App) body(c *ui.Context) {
 		a.sideFindClose()
 	} else if (a.open != nil || a.history != nil || a.blame != nil) && !a.terminal.focused && c.Shortcut(0, ui.KeyEscape) {
 		a.closeDiff()
+	} else if a.screen == screenCompare && a.compare.findHeld && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
+		a.compare.findLeave = true // out of the search of the files, and no further
 	} else if a.screen == screenCompare && a.compare.at >= 0 && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
 		a.compareUnchoose() // a file chosen is let go of before the screen is left
 	} else if a.screen != "" && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {

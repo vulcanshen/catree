@@ -83,9 +83,15 @@ type comparison struct {
 	// columnsOf: the comparison and the path.
 	columns   map[string]*column
 	columnsOf string
-	// underY is how far down the columns are scrolled: together, as the
-	// one under the pointer is.
-	underY float64
+	// underLine is the line of the base that is at the top of the file
+	// as it shows under the pointer, and underMore how far past its top:
+	// the others, and the base in the sidebar, show from that line too,
+	// whatever each has folded away. findHeld tells that the search of
+	// the files had the keys when last drawn, and findLeave that it is to
+	// give them to the names.
+	underLine           int
+	underMore           float64
+	findHeld, findLeave bool
 	// The file shown under the others, as it differs in one commit:
 	// large, it has the screen to itself.
 	shownIn, shown string
@@ -428,7 +434,7 @@ func (a *App) compareColumns(rows []compared) {
 	if of == cmp.columnsOf {
 		return
 	}
-	cmp.columns, cmp.columnsOf, cmp.underY = nil, of, 0
+	cmp.columns, cmp.columnsOf, cmp.underLine, cmp.underMore = nil, of, 0, 0
 	picked, base := slices.Clone(cmp.picked), cmp.base
 	in := make([]*git.FileChange, len(r.in))
 	for k, fc := range r.in {
@@ -504,11 +510,16 @@ func (a *App) compareUnder(c *ui.Context) {
 	cmp := &a.compare
 	named := a.compareNamed()
 	ui.Row(c).Gap(10).Padding(4, 12, 8, 12).FillWidth().Grow(1).Basis(0).AlignItems(ui.Stretch).Children(func() {
-		// They scroll together: the one under the pointer leads, and the
-		// others go as far down as it is, each as far as it goes.
+		// They scroll together, and the base in the sidebar with them:
+		// the one under the pointer leads, and the others show from the
+		// line of the base it shows from, each as far as it goes.
 		for _, hash := range cmp.picked {
 			if col := cmp.columns[hash]; col != nil && col.diff != nil && col.over {
-				cmp.underY = col.diff.ScrollY()
+				side := editor.DiffOld
+				if hash == cmp.base {
+					side = editor.DiffNew // all of it, as it is there
+				}
+				cmp.underLine, cmp.underMore = diffLineAt(col.diff, side, col.diff.ScrollY())
 			}
 		}
 		for _, hash := range cmp.picked {
@@ -521,15 +532,27 @@ func (a *App) compareUnder(c *ui.Context) {
 				})
 				continue
 			}
-			a.compareColumn(cc, box, cmp.columns[hash], hash != cmp.base)
+			a.compareColumn(cc, box, cmp.columns[hash], editor.DiffOld)
 		}
 	})
 }
 
+// diffLineAt is the line of a side of a diff that is at y, as far down as it
+// is scrolled, and how far past the top of that line y is.
+func diffLineAt(d *editor.DiffState, side editor.DiffSide, y float64) (line int, more float64) {
+	text := d.Old
+	if side == editor.DiffNew {
+		text = d.New
+	}
+	n := text.LineCount()
+	line = max(sort.Search(n, func(i int) bool { return d.LineTop(side, i) > y })-1, 0)
+	return line, min(max(y-d.LineTop(side, line), 0), 40)
+}
+
 // compareColumn fills a box with the file chosen as it is in a commit:
-// how it differs, or what stands for that. together, it scrolls with the
-// others.
-func (a *App) compareColumn(c *ui.Context, box ui.Element, col *column, together bool) {
+// how it differs, or what stands for that. It scrolls with the others,
+// from the line of the base they show from, which is of side there.
+func (a *App) compareColumn(c *ui.Context, box ui.Element, col *column, side editor.DiffSide) {
 	t := c.Theme()
 	cmp := &a.compare
 	said := ""
@@ -539,9 +562,9 @@ func (a *App) compareColumn(c *ui.Context, box ui.Element, col *column, together
 		return
 	case col.diff != nil:
 		a.styleOf(col.diff)
-		if together {
-			if col.over = box.Hovered(); !col.over && col.diff.ScrollY() != cmp.underY {
-				col.diff.SetScrollY(cmp.underY)
+		if col.over = box.Hovered(); !col.over {
+			if y := col.diff.LineTop(side, cmp.underLine) + cmp.underMore; col.diff.ScrollY() != y {
+				col.diff.SetScrollY(y) // as far as it goes
 			}
 		}
 		box.Children(func() { editor.DiffView(c, col.diff).Grow(1).FillWidth() })
@@ -857,6 +880,7 @@ func (a *App) compareNames(c *ui.Context) {
 				f.focus = false
 				field.Focus()
 			}
+			cmp.findHeld = field.Focused()
 			switch {
 			case cmp.findIn && field.Submitted() && cmp.findOf != strings.TrimSpace(f.query):
 				a.later(a.findInFiles)
@@ -871,8 +895,7 @@ func (a *App) compareNames(c *ui.Context) {
 		})
 		ui.Divider(c)
 		ui.Column(c).Height(top).FillWidth().Padding(10, 10, 6, 10).Gap(6).Clip().Children(func() {
-			ui.Column(c).FillWidth().Shrink(1).MinHeight(0).Clip().Children(func() { a.compareCard(c.Key("side-base"), cmp.base, true, true) })
-			ui.Spacer(c)
+			ui.Column(c).FillWidth().Grow(1).Shrink(1).MinHeight(0).Clip().Children(func() { a.compareCard(c.Key("side-base"), cmp.base, true, true) })
 			// The two ways of the search, and where it looks, as the
 			// graph's: one under the other, the sidebar being narrow.
 			was := cmp.findIn
@@ -920,7 +943,7 @@ func (a *App) compareNames(c *ui.Context) {
 		cmp.names.Key = func(i int) any { return rows[i].path }
 		cmp.names.Label = func(i int) string { return rows[i].path }
 		a.inList(c).Height(cmp.filesH).Shrink(0).FillWidth().Background(a.look.sidebar).Children(func() {
-			ui.List(c.Key("names"), &cmp.names, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).TrackScroll(&cmp.beside).
+			names := ui.List(c.Key("names"), &cmp.names, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).TrackScroll(&cmp.beside).
 				Rows(func(row ui.ListRow) {
 					rc, r := row.Context, rows[row.Index]
 					line := ui.Row(rc).Height(compareRow()).Padding(0, 12, 0, 8).AlignItems(ui.Center).FillWidth()
@@ -935,6 +958,10 @@ func (a *App) compareNames(c *ui.Context) {
 						found(rc, r.path, words, false, f.swell(rc, row.Selected())).SingleLine().Shrink(1).Tooltip(r.path)
 					})
 				})
+			if cmp.findLeave {
+				cmp.findLeave = false
+				names.Focus()
+			}
 		})
 		if !under {
 			return
@@ -948,7 +975,7 @@ func (a *App) compareNames(c *ui.Context) {
 		})
 		ui.Column(c).Grow(1).Basis(0).FillWidth().Padding(4, 8, 8, 10).Children(func() {
 			cc := c.Key("side-under")
-			a.compareColumn(cc, ui.Column(cc).Grow(1).FillWidth().MinWidth(0).Border(1, t.Border).Radius(6).Clip(), cmp.columns[cmp.base], false)
+			a.compareColumn(cc, ui.Column(cc).Grow(1).FillWidth().MinWidth(0).Border(1, t.Border).Radius(6).Clip(), cmp.columns[cmp.base], editor.DiffNew)
 		})
 	})
 }
