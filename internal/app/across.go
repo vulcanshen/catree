@@ -30,6 +30,9 @@ type acrossState struct {
 	scroll ui.ScrollState
 	files  map[string][]git.FileChange
 	asked  map[string]bool
+	// lists is how far the files of a commit are scrolled, of those that
+	// have many: only the files that show are built.
+	lists map[string]*ui.ScrollState
 	// bodies are their messages after the first line, read with them.
 	bodies map[string]string
 	// word is the commit whose message shows whole over the window, ""
@@ -530,7 +533,8 @@ func (a *App) acrossWord(c *ui.Context) {
 
 // acrossList is the files a commit changed, under it: each after the
 // letter of what the commit did to it. Pressed, a file shows under the
-// graph as the commit changed it.
+// graph as the commit changed it. A commit may change thousands: only
+// those that show are built, between two rooms as high as the others.
 func (a *App) acrossList(c *ui.Context, i int, cm *git.Commit) {
 	t := c.Theme()
 	type entry struct {
@@ -539,38 +543,63 @@ func (a *App) acrossList(c *ui.Context, i int, cm *git.Commit) {
 		open     func()
 		openedAs fileAt
 	}
-	var files []entry
-	read := true
-	if cm == nil {
-		for _, e := range a.status {
+	var changed []git.FileChange
+	n, read, key := len(a.status), true, wipKey
+	if cm != nil {
+		changed, read = a.acrossFiles(cm.Hash)
+		n, key = len(changed), cm.Hash
+	}
+	at := func(k int) entry {
+		if cm == nil {
+			e := a.status[k]
 			status, staged := e.Unstaged, false
 			if status == 0 {
 				status, staged = e.Staged, true
 			}
-			files = append(files, entry{status, e.Path, func() { a.acrossChoose(i, 0); a.openChange(e, staged) }, changedFile(e)})
+			return entry{status, e.Path, func() { a.acrossChoose(i, 0); a.openChange(e, staged) }, changedFile(e)}
 		}
-	} else {
-		var changed []git.FileChange
-		changed, read = a.acrossFiles(cm.Hash)
-		for _, fc := range changed {
-			files = append(files, entry{fc.Status, fc.Path, func() {
-				a.acrossChoose(i, 0)
-				a.openFileOf(cm.Hash, cm.Parents, fc)
-			}, commitFile(cm.Hash, fc)})
-		}
+		fc := changed[k]
+		return entry{fc.Status, fc.Path, func() {
+			a.acrossChoose(i, 0)
+			a.openFileOf(cm.Hash, cm.Parents, fc)
+		}, commitFile(cm.Hash, fc)}
 	}
 	// Over the files the wheel is theirs, as under the commits compared:
 	// where the pointer is tells what it scrolls, and nothing else does.
 	list := ui.Scroll(c.Key("files")).Grow(1).Basis(0).FillWidth().Padding(6, 5, 8, 5)
+	high := fs(22)
+	first, last := 0, n
+	if n > acrossFilesAtOnce {
+		w := &a.wide
+		if w.lists == nil {
+			w.lists = map[string]*ui.ScrollState{}
+		}
+		state := w.lists[key]
+		if state == nil {
+			state = &ui.ScrollState{}
+			w.lists[key] = state
+		}
+		list.TrackScroll(state)
+		shows := list.Bounds().H
+		if shows <= 0 {
+			shows = high * acrossFilesAtOnce // not measured yet
+		}
+		first = min(max(int(state.Y/high)-4, 0), n)
+		last = min(first+int(shows/high)+10, n)
+	}
 	list.Children(func() {
 		if !read {
 			ui.Row(c).Padding(6, 8).Children(func() { turning(c, t.TextMuted) })
 			return
 		}
-		for _, f := range files {
+		if first > 0 {
+			ui.Box(c.Key("above")).Height(float32(first) * high).Shrink(0)
+		}
+		for k := first; k < last; k++ {
+			f := at(k)
 			fc := c.Key(f.path)
 			color := a.statusColor(t, f.status)
-			line := ui.Row(fc).Height(fs(22)).Padding(0, 6).Gap(6).Radius(5).AlignItems(ui.Center).FillWidth().Role(ui.RoleButton).Label(f.path).Tooltip(f.path).Cursor(ui.CursorPointer)
+			line := ui.Row(fc).Height(high).Shrink(0).Padding(0, 6).Gap(6).Radius(5).AlignItems(ui.Center).FillWidth().Role(ui.RoleButton).Label(f.path).Tooltip(f.path).Cursor(ui.CursorPointer)
 			switch {
 			case a.open != nil && a.open.at == f.openedAs:
 				line.Background(theme.Mix(t.Background, a.look.ui.Accent, 0.22))
@@ -589,5 +618,12 @@ func (a *App) acrossList(c *ui.Context, i int, cm *git.Commit) {
 				a.later(f.open)
 			}
 		}
+		if last < n {
+			ui.Box(c.Key("below")).Height(float32(n-last) * high).Shrink(0)
+		}
 	})
 }
+
+// acrossFilesAtOnce is how many files of a commit are built whether they
+// show or not: more than that, only those that show are.
+const acrossFilesAtOnce = 60
