@@ -3501,5 +3501,17 @@
   "searchModeFilterTooltip": "Filter: what is not found is left out",
   "@searchModeFilterTooltip": {
     "description": "Tooltip of the second of the two pictures beside a search field, a funnel: the rows the search did not find are left out."
+  },
+  "acrossMessage": "Commit message",
+  "@acrossMessage": {
+    "description": "Accessible name of the framed box under a commit of the graph laid across, which holds the rest of its message, and of the window that shows the whole message."
+  },
+  "acrossMessageTooltip": "Click to scroll it, double-click to open it",
+  "@acrossMessageTooltip": {
+    "description": "Tooltip of the framed box holding a commit's message: one click lets the wheel scroll the text, a double click opens the whole message in a window over the app."
+  },
+  "acrossNoBody": "No description",
+  "@acrossNoBody": {
+    "description": "Shown faint in the framed box of a commit whose message is its first line alone."
   }
 }

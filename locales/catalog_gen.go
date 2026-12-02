@@ -12059,3 +12059,55 @@ func SearchModeFilterTooltip() string { return In(i18n.Locale()).SearchModeFilte
 func (msgs Messages) SearchModeFilterTooltip() string {
 	return Catalog.Format(msgs.locale, "searchModeFilterTooltip", nil)
 }
+
+// AcrossMessage says "Commit message"
+// in the language the app shows.
+//
+// Accessible name of the framed box under a commit of the graph laid
+// across, which holds the rest of its message, and of the window that shows
+// the whole message.
+func AcrossMessage() string { return In(i18n.Locale()).AcrossMessage() }
+
+// AcrossMessage says "Commit message"
+// in the language of msgs.
+//
+// Accessible name of the framed box under a commit of the graph laid
+// across, which holds the rest of its message, and of the window that shows
+// the whole message.
+func (msgs Messages) AcrossMessage() string {
+	return Catalog.Format(msgs.locale, "acrossMessage", nil)
+}
+
+// AcrossMessageTooltip says "Click to scroll it, double-click to open it"
+// in the language the app shows.
+//
+// Tooltip of the framed box holding a commit's message: one click lets the
+// wheel scroll the text, a double click opens the whole message in a window
+// over the app.
+func AcrossMessageTooltip() string { return In(i18n.Locale()).AcrossMessageTooltip() }
+
+// AcrossMessageTooltip says "Click to scroll it, double-click to open it"
+// in the language of msgs.
+//
+// Tooltip of the framed box holding a commit's message: one click lets the
+// wheel scroll the text, a double click opens the whole message in a window
+// over the app.
+func (msgs Messages) AcrossMessageTooltip() string {
+	return Catalog.Format(msgs.locale, "acrossMessageTooltip", nil)
+}
+
+// AcrossNoBody says "No description"
+// in the language the app shows.
+//
+// Shown faint in the framed box of a commit whose message is its first line
+// alone.
+func AcrossNoBody() string { return In(i18n.Locale()).AcrossNoBody() }
+
+// AcrossNoBody says "No description"
+// in the language of msgs.
+//
+// Shown faint in the framed box of a commit whose message is its first line
+// alone.
+func (msgs Messages) AcrossNoBody() string {
+	return Catalog.Format(msgs.locale, "acrossNoBody", nil)
+}
