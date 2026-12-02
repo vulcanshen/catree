@@ -537,7 +537,7 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	files := a.inList(c).FillWidth()
 	if shows || under {
 		// The file looked at has the room: the files keep a few rows.
-		files.Height(min(float32(len(rows))*fs(26)+fs(8), fs(190))).Shrink(0)
+		files.Height(min(float32(len(rows))*fs(46)+fs(8), fs(200))).Shrink(0)
 	} else {
 		files.Grow(1)
 	}
@@ -545,13 +545,19 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 		ui.List(c.Key("compared"), &cmp.list, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).
 			Rows(func(row ui.ListRow) {
 				rc, r := row.Context, rows[row.Index]
-				ui.Grid(rc).Columns(cols).Gap(10).Padding(3, max(12-listInset, 0)).AlignItems(ui.Center).FillWidth().Children(func() {
+				// Its path over how it differs in each commit, and where the
+				// window is while the commits scroll sideways under it: a
+				// file is known by its name wherever the base has gone.
+				ui.Row(rc).Padding(4, 12, 0, max(12-listInset, 0)+cmp.scroll.X).FillWidth().Children(func() {
+					ui.Text(rc, r.path).Font(mono()).FontSize(fs(12)).SingleLine().Shrink(0).Tooltip(r.path)
+				})
+				ui.Grid(rc).Columns(cols).Gap(10).Padding(2, max(12-listInset, 0), 4, max(12-listInset, 0)).AlignItems(ui.Center).FillWidth().Children(func() {
 					for k, fc := range r.in {
 						other := cmp.picked[k]
 						cc := rc.Key(other)
 						switch {
 						case other == cmp.base:
-							ui.Text(cc, r.path).SingleLine().Tooltip(r.path)
+							ui.Text(cc, locales.CompareBase()).FontSize(fs(11)).TextColor(t.TextMuted).TextAlign(ui.Center).SingleLine()
 						case fc == nil:
 							// As in the base.
 							ui.Text(cc, "—").TextColor(t.TextMuted).TextAlign(ui.Center).Label(locales.CompareSameFile(short(other)))
