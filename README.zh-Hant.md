@@ -60,8 +60,6 @@ scoop install catree
 
 <p align="center"><img src="docs/images/compare-dark.png" alt="三個 commit 由舊到新並排，列出每個跟基準不一樣的檔案，並在每個 commit 下面顯示同一個檔案" width="820"></p>
 
-<p align="center"><img src="docs/images/graph-dark.png" alt="Catree 的線圖，commit 畫成貓腳印，其中一個 commit 被選取" width="820"></p>
-
 ## AI 幫你做，不幫你決定
 
 <p align="center"><img src="docs/images/ai-split-dark.png" alt="AI 把還沒 commit 的修改拆成兩個 commit 的對話框，每個都有可以修改的訊息，另有一個檔案沒被放進任何一個" width="820"></p>
@@ -70,8 +68,7 @@ AI 的回答會隨你選的模型、你寫的 instructions 而不同；在 Catre
 不一樣。所以 AI 負責起草，決定由你。
 
 預設是關的。到偏好設定選一家服務、貼上你自己的 API key 才會啟用。只要是相容 OpenAI
-格式的服務都能用，包含跑在你自己電腦上的模型。免費，用你自己的 key，或跑在你電腦上的
-模型，不必另外訂閱。
+格式的服務都能用，包含跑在你自己電腦上的模型。免費，不必另外訂閱。
 
 目前實際測試過的只有 Gemini 和 Claude。ChatGPT、Grok、自己電腦上的模型和其他服務雖然
 可以選，但還沒有測試過：如果有哪一個不能用，

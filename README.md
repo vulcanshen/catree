@@ -71,8 +71,6 @@ scoop install catree
 
 <p align="center"><img src="docs/images/compare-dark.png" alt="Three commits side by side, from oldest to newest, with the files in which each differs from the base, and one file shown under every commit" width="820"></p>
 
-<p align="center"><img src="docs/images/graph-dark.png" alt="The commit graph of Catree, drawn with paw prints, with one commit selected" width="820"></p>
-
 ## AI does the work. You make the call.
 
 <p align="center"><img src="docs/images/ai-split-dark.png" alt="A dialog where AI proposes two commits for the changes not yet committed, each with a message that can be edited, and one file left out of both" width="820"></p>
@@ -82,8 +80,7 @@ and in Catree everyone picks their own. So AI drafts, and you decide.
 
 Off until you choose a provider in Preferences and paste your own API key.
 Any provider that speaks the OpenAI-compatible API works, a model running
-on your own computer included. Free, with your own key or a model on your
-own computer. No subscription.
+on your own computer included. Free, no subscription.
 
 So far it has been tried with Gemini and Claude only. ChatGPT, Grok, models
 on your own computer and other services are offered but have not been
