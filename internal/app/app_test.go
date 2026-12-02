@@ -188,6 +188,15 @@ func TestSnapshotRepo(t *testing.T) {
 			click(t, tt, text)
 		}
 	}
+	// CATREE_SNAPSHOT_ACROSS lays the graph across, once what is to be
+	// chosen is: its commits are read, and it comes to rest.
+	if os.Getenv("CATREE_SNAPSHOT_ACROSS") != "" {
+		a.setAcross(true)
+		for range 60 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+	}
 	// CATREE_SNAPSHOT_POINTER is where the pointer rests, as "700,300".
 	if at := os.Getenv("CATREE_SNAPSHOT_POINTER"); at != "" {
 		var x, y float32

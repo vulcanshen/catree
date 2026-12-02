@@ -14,6 +14,8 @@ commit, branch and merge, resolve conflicts, and review pull requests on
 GitHub and GitLab. It brings its own git, so there is nothing else to
 install.
 
+<p align="center"><img src="docs/images/across-dark.png" alt="The same graph turned on its side: each commit is a column, with its message and the files it changed under it" width="820"></p>
+
 ## Download
 
 Catree is in **beta**: it works and is used every day on macOS, and has seen
@@ -41,7 +43,11 @@ scoop install catree
 
 - **The graph.** Commits as paw prints or dots, a color for each branch,
   the current branch alone or all of them, and search by message, author,
-  branch, tag or hash, or by what a commit added or removed.
+  branch, tag or hash, or by what a commit added or removed. The search
+  can leave out everything it did not find.
+- **The graph, sideways.** Turn it on its side and every commit is a
+  column, with its whole message and the files it changed listed under it.
+  Read what a branch did, commit by commit, without opening one.
 - **Everyday git.** Stage whole files, hunks or single lines; commit, amend
   and reword; branches, tags and stashes; merge, rebase, interactive rebase,
   cherry-pick, revert and reset; fetch, pull and push.
