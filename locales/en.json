@@ -3453,5 +3453,13 @@
   "searchInsideEnter": "Press Enter to look in the changes",
   "@searchInsideEnter": {
     "description": "Shown in place of the graph while the search is set to leave out the commits not found and to look in what the commits change, before the user asked for it with Enter."
+  },
+  "searchOutside": "In messages",
+  "@searchOutside": {
+    "description": "What the button beside Search and Filter of the graph's search field says while it is off: the search looks in what is said of the commits (message, author, branch, tag, hash). Pressed, it says In changes instead."
+  },
+  "searchOutsideTooltip": "Looking in the message, author, branch, tag and hash of the commits. Click to look in what they change instead.",
+  "@searchOutsideTooltip": {
+    "description": "Tooltip of that button while it is off."
   }
 }

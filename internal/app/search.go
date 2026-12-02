@@ -10,7 +10,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/git"
-	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -284,11 +283,27 @@ func (a *App) searchField(c *ui.Context) {
 	// change, which git is asked for with Enter. A button that stays
 	// down: on or off is plain to see.
 	was := s.inside
-	in := ui.Toggle(c, &s.inside, locales.SearchInside()).Tooltip(locales.SearchInsideTooltip()).Shrink(0)
+	// The button says where it looks, with a picture of it: what is said
+	// of the commits, or, pressed and filled, what they change.
+	in := ui.Toggle(c, &s.inside, "").Label(locales.SearchInside()).Gap(5).Shrink(0)
+	mark, word, tip, ink := iconMessage, locales.SearchOutside(), locales.SearchOutsideTooltip(), t.Text
 	if s.inside {
-		// Filled and outlined as a button of the toolbar whose screen shows.
-		in.Background(theme.Mix(t.Background, t.Accent, 0.28)).BorderColor(t.Accent)
+		mark, word, tip, ink = iconChanges, locales.SearchInside(), locales.SearchInsideTooltip(), t.AccentText
+		in.Background(t.Accent).BorderColor(t.Accent)
 	}
+	in.Tooltip(tip).Children(func() {
+		ui.Icon(c, mark).FontSize(fs(14)).TextColor(ink)
+		// As wide as the longer of its two words, whichever shows: the
+		// button keeps its width, and what is beside it its place.
+		ui.Column(c).Shrink(0).Children(func() {
+			ui.Text(c, word).TextColor(ink).SingleLine()
+			for _, other := range []string{locales.SearchOutside(), locales.SearchInside()} {
+				if other != word {
+					ui.Text(c, other).SingleLine().Height(0).Opacity(0).Clip()
+				}
+			}
+		})
+	})
 	if s.inside != was {
 		s.focus = true
 		// Turned on with words typed, it looks for them: the user asked.
