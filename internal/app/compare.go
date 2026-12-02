@@ -777,6 +777,15 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	}
 }
 
+// compareUnchoose leaves no file chosen: the commits have the screen to
+// themselves again.
+func (a *App) compareUnchoose() {
+	cmp := &a.compare
+	cmp.at, cmp.atPath = -1, ""
+	cmp.names.Choose(-1)
+	cmp.list.Choose(-1)
+}
+
 // compareRow is how high a file is, in its row and in the sidebar.
 func compareRow() float32 { return fs(26) }
 
@@ -818,7 +827,10 @@ func (a *App) compareNames(c *ui.Context) {
 	cmp.downAt = cmp.down.Y
 	under := a.compareColumnsShow() && cmp.at >= 0 && cmp.at < len(rows)
 	f := &cmp.find
-	box := ui.Column(c.Key("compare-names")).Fill()
+	// In the colors of the widgets, but for the list of the names: the
+	// lists tone theirs down, and a field would not show that it has the
+	// keys, nor a way of the search that it is chosen.
+	box := ui.Themed(c.Key("compare-names"), a.look.ui).Background(a.look.sidebar).Fill()
 	if c.Shortcut(ui.Cmd, ui.KeyF) {
 		f.focus = true
 	}
@@ -865,11 +877,13 @@ func (a *App) compareNames(c *ui.Context) {
 			// graph's: one under the other, the sidebar being narrow.
 			was := cmp.findIn
 			// In the colors of the widgets: the lists tone theirs down.
-			ui.Themed(c, a.look.ui).Background(a.look.sidebar).Gap(6).Shrink(0).AlignItems(ui.Start).Children(func() {
-				if twoWays(c.Key("file-mode"), &f.filter, locales.SearchFilterTooltip()) {
+			// One row: the two ways share its width, and where it looks is
+			// its picture alone, the sidebar being narrow.
+			ui.Row(c).Gap(6).Shrink(0).FillWidth().AlignItems(ui.Stretch).Children(func() {
+				if twoWays(c.Key("file-mode"), &f.filter, locales.SearchFilterTooltip(), true) {
 					f.focus = true
 				}
-				whereButton(c.Key("file-where"), &cmp.findIn, cmp.findBusy, locales.CompareInNames(), locales.CompareInNamesTooltip(), locales.CompareInChangesTooltip())
+				whereButton(c.Key("file-where"), &cmp.findIn, cmp.findBusy, true, locales.CompareInNames(), locales.CompareInNamesTooltip(), locales.CompareInChangesTooltip())
 			})
 			if cmp.findIn != was {
 				f.focus = true
@@ -905,21 +919,23 @@ func (a *App) compareNames(c *ui.Context) {
 		cmp.names.Selected = &cmp.at
 		cmp.names.Key = func(i int) any { return rows[i].path }
 		cmp.names.Label = func(i int) string { return rows[i].path }
-		ui.List(c.Key("names"), &cmp.names, len(rows)).Height(cmp.filesH).Shrink(0).FillWidth().Padding(0, listInset).Label(locales.CompareTitle()).TrackScroll(&cmp.beside).
-			Rows(func(row ui.ListRow) {
-				rc, r := row.Context, rows[row.Index]
-				line := ui.Row(rc).Height(compareRow()).Padding(0, 12, 0, 8).AlignItems(ui.Center).FillWidth()
-				if a.filesSearched() && !a.fileHit(r.path) {
-					line.Opacity(0.35) // what the search did not find stands back
-				}
-				words := ""
-				if !cmp.findIn {
-					words = f.words() // found in the name, it shows there
-				}
-				line.Children(func() {
-					found(rc, r.path, words, false, f.swell(rc, row.Selected())).SingleLine().Shrink(1).Tooltip(r.path)
+		a.inList(c).Height(cmp.filesH).Shrink(0).FillWidth().Background(a.look.sidebar).Children(func() {
+			ui.List(c.Key("names"), &cmp.names, len(rows)).Fill().Padding(0, listInset).Label(locales.CompareTitle()).TrackScroll(&cmp.beside).
+				Rows(func(row ui.ListRow) {
+					rc, r := row.Context, rows[row.Index]
+					line := ui.Row(rc).Height(compareRow()).Padding(0, 12, 0, 8).AlignItems(ui.Center).FillWidth()
+					if a.filesSearched() && !a.fileHit(r.path) {
+						line.Opacity(0.35) // what the search did not find stands back
+					}
+					words := ""
+					if !cmp.findIn {
+						words = f.words() // found in the name, it shows there
+					}
+					line.Children(func() {
+						found(rc, r.path, words, false, f.swell(rc, row.Selected())).SingleLine().Shrink(1).Tooltip(r.path)
+					})
 				})
-			})
+		})
 		if !under {
 			return
 		}

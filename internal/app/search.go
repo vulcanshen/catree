@@ -318,7 +318,7 @@ func (a *App) searchField(c *ui.Context) {
 	}
 	// What becomes of what it did not find: it stands back, or is left
 	// out. Two ways, side by side, as the graph's own two are.
-	if twoWays(c.Key("search-mode"), &s.filter, locales.SearchFilterTooltip()) {
+	if twoWays(c.Key("search-mode"), &s.filter, locales.SearchFilterTooltip(), false) {
 		s.focus = true // the field keeps the keys: Escape is its own
 		// The commit chosen stays in view, where the list has it.
 		a.later(func() {
@@ -330,7 +330,7 @@ func (a *App) searchField(c *ui.Context) {
 	// change, which git is asked for with Enter. A button that stays
 	// down: on or off is plain to see.
 	was := s.inside
-	whereButton(c, &s.inside, s.insideBusy, locales.SearchOutside(), locales.SearchOutsideTooltip(), locales.SearchInsideTooltip())
+	whereButton(c, &s.inside, s.insideBusy, false, locales.SearchOutside(), locales.SearchOutsideTooltip(), locales.SearchInsideTooltip())
 	if s.inside != was {
 		s.focus = true
 		// Turned on with words typed, it looks for them: the user asked.
@@ -505,7 +505,7 @@ func (a *App) finderField(c *ui.Context, f *finder, key, hint string, find func(
 	}
 	// What becomes of the rows it did not find: they stay, or are left
 	// out, as in the graph.
-	if twoWays(c.Key(key+"-mode"), &f.filter, locales.SearchFilterTooltip()) {
+	if twoWays(c.Key(key+"-mode"), &f.filter, locales.SearchFilterTooltip(), false) {
 		f.focus = true
 		a.later(func() { to(at) })
 	}
@@ -527,7 +527,7 @@ func (a *App) finderField(c *ui.Context, f *finder, key, hint string, find func(
 // the one that leaves out those it did not find: a segmented control, as
 // the graph's own two ways are, the one chosen filled and bold. It
 // reports a change.
-func twoWays(c *ui.Context, filter *bool, tip string) bool {
+func twoWays(c *ui.Context, filter *bool, tip string, fill bool) bool {
 	t := c.Theme()
 	mode := 0
 	if *filter {
@@ -535,12 +535,18 @@ func twoWays(c *ui.Context, filter *bool, tip string) bool {
 	}
 	parts := ui.SegmentedBase(c, &mode, 2)
 	track := parts.Track
+	if fill {
+		track.Grow(1).Basis(0)
+	}
 	track.AlignItems(ui.Stretch).Padding(t.Space(0.5)).Gap(t.Space(0.5)).Radius(t.Radius).Background(t.Surface).Border(1, t.Border).
 		Label(locales.SearchMode()).Tooltip(tip).Shrink(0)
 	track.Children(func() {
 		for i, word := range []string{locales.SearchModeFind(), locales.SearchModeFilter()} {
 			on := i == mode
 			seg := parts.Segment(i).Padding(t.Space(1), t.Space(2.5)).Radius(max(t.Radius-t.Space(0.5), 0)).Center().Cursor(ui.CursorPointer)
+			if fill {
+				seg.Grow(1).Basis(0) // they share the room they are given
+			}
 			ink := t.Text
 			switch {
 			case on:
@@ -570,14 +576,18 @@ func twoWays(c *ui.Context, filter *bool, tip string) bool {
 
 // whereButton says where a search looks, with a picture of it: what
 // things are called, which off is the word for, or, pressed and filled,
-// what they change. Its picture turns while git looks, busy.
-func whereButton(c *ui.Context, inside *bool, busy bool, off, offTip, onTip string) ui.Element {
+// what they change. Its picture turns while git looks, busy. small, it
+// is its picture alone, its words told when the pointer rests on it.
+func whereButton(c *ui.Context, inside *bool, busy, small bool, off, offTip, onTip string) ui.Element {
 	t := c.Theme()
 	in := ui.Toggle(c, inside, "").Label(locales.SearchInside()).Gap(5).Shrink(0)
 	mark, word, tip, ink := iconMessage, off, offTip, t.Text
 	if *inside {
 		mark, word, tip, ink = iconChanges, locales.SearchInside(), onTip, t.AccentText
 		in.Background(t.Accent).BorderColor(t.Accent)
+	}
+	if small {
+		tip = word + ": " + tip
 	}
 	if busy {
 		tip = locales.SearchInsideBusy()
@@ -588,6 +598,9 @@ func whereButton(c *ui.Context, inside *bool, busy bool, off, offTip, onTip stri
 			turning(c, ink)
 		} else {
 			ui.Icon(c, mark).FontSize(fs(14)).TextColor(ink)
+		}
+		if small {
+			return
 		}
 		// As wide as the longer of its two words, whichever shows: the
 		// button keeps its width, and what is beside it its place.

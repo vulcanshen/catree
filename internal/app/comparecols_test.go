@@ -3,6 +3,8 @@ package app
 import (
 	"testing"
 
+	"github.com/egoist/mygo/ui"
+
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -85,7 +87,15 @@ func TestTheFileChosenShowsUnderEachCommit(t *testing.T) {
 	if len(rows) != len(a.compareAll()) || !a.fileHit("parser.go") || a.fileHit("NOTES.txt") || cmp.at < 0 || rows[cmp.at].path != "parser.go" {
 		t.Fatalf("searched: %d rows, at %d", len(rows), cmp.at)
 	}
-	wantTexts(t, tt, locales.SearchModeFind(), locales.SearchModeFilter(), locales.CompareInNames(), locales.SearchCount("1", "1"))
+	wantTexts(t, tt, locales.SearchModeFind(), locales.SearchModeFilter(), locales.SearchCount("1", "1"))
+	// Escape lets go of the file chosen before it leaves the screen.
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.screen != screenCompare || cmp.at >= 0 {
+		t.Fatalf("after Escape: on %q, row %d", a.screen, cmp.at)
+	}
+	a.fileStep(true, true)
+	tt.Frame()
 	// In what the files change, git is asked: the file whose changes have
 	// the words is found, by no part of its name.
 	cmp.findIn, cmp.find.query = true, "func Parse"
