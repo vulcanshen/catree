@@ -143,6 +143,14 @@ type App struct {
 	// picks are the rows chosen when several are, with Cmd or Shift, by
 	// their commits: what their menu acts on together.
 	picks ui.Selection[string]
+	// over tells the next Load to leave what shows until all is read.
+	// glide is the rows of the graph moving to their places rather than
+	// leaping there: from when another history is asked for (gliding),
+	// which the list must know its rows before, until a while after it
+	// came (glideCame), which is glideEnd.
+	over     bool
+	glide    int
+	glideEnd time.Time
 	// first is the commit chosen first of those chosen together: the
 	// base of what differs between two, and the one Escape goes back to.
 	first string
@@ -313,13 +321,27 @@ func New(repo *git.Repo) *App {
 }
 
 // Load reads the refs and the uncommitted changes, then the commits,
-// which show as they arrive. Then runs once they are all there.
+// which show as they arrive. Then runs once they are all there. After
+// loadOver, what shows stays until they are, and they take its place at
+// once.
 func (a *App) Load(then ...func()) {
 	a.loading++
 	load := a.loading
-	a.commits, a.loaded = nil, false
 	a.lfs = lfsKept{} // the attributes may say otherwise since
-	clear(a.rowOf)
+	// Over what shows, the commits read take its place at once, when they
+	// are all there: until then it shows, and what was read is held.
+	over, post := a.over, a.Post
+	a.over = false
+	var held []func()
+	empty := func() {
+		a.commits, a.loaded = nil, false
+		clear(a.rowOf)
+	}
+	if over {
+		post = func(fn func()) { held = append(held, fn) }
+	} else {
+		empty()
+	}
 	kinds := a.kinds()
 	only, without := keys(a.solo), keys(a.hidden)
 	current, pinned := !a.all, a.pinned
@@ -371,7 +393,7 @@ func (a *App) Load(then ...func()) {
 				}
 			}
 		}
-		a.Post(func() {
+		post(func() {
 			if load != a.loading {
 				return
 			}
@@ -404,7 +426,7 @@ func (a *App) Load(then ...func()) {
 			}
 		})
 		err = a.repo.LogOf(only, without, func(cs []git.Commit) bool {
-			a.Post(func() {
+			post(func() {
 				if load != a.loading {
 					return
 				}
@@ -416,7 +438,7 @@ func (a *App) Load(then ...func()) {
 			})
 			return load == a.loading
 		})
-		a.Post(func() {
+		post(func() {
 			if load != a.loading {
 				return
 			}
@@ -433,6 +455,17 @@ func (a *App) Load(then ...func()) {
 				fn()
 			}
 		})
+		if over {
+			a.Post(func() {
+				if load != a.loading {
+					return
+				}
+				empty()
+				for _, fn := range held {
+					fn()
+				}
+			})
+		}
 	})
 }
 
@@ -515,10 +548,22 @@ func (a *App) showLine(ref git.Ref) {
 	}
 	a.pinned = ref.Name
 	if !a.all {
-		// Its history is what shows from now on: read, it is gone to.
-		a.Load(func() { a.reveal(ref.Hash) })
+		// Its history is what shows from now on: read, it takes the place
+		// of the one that shows, the rows of both staying where they are
+		// as those of one alone come and go around them, and it is gone to.
+		a.over, a.glide = true, gliding
+		a.Load(func() {
+			a.glide = glideCame
+			a.reveal(ref.Hash)
+		})
 	}
 }
+
+const (
+	gliding = iota + 1
+	glideCame
+	glideEnding
+)
 
 // keys are the names of a set, in order.
 func keys(set map[string]bool) []string {

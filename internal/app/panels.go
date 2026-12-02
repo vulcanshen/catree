@@ -612,6 +612,16 @@ func (a *App) graphView(c *ui.Context) {
 		return locales.WipTitle()
 	}
 	a.list.Selected = &a.chosen
+	// Another history in the place of the one that showed: the rows of
+	// both glide to where they are in it, for a while.
+	switch {
+	case a.glide == gliding:
+		a.list.MoveAnimation = &ui.Smooth
+	case a.glide == glideCame:
+		a.glide, a.glideEnd = glideEnding, c.Now().Add(time.Second)
+	case a.glide == glideEnding && c.Now().After(a.glideEnd):
+		a.glide, a.list.MoveAnimation = 0, nil
+	}
 	// The list chooses among its own rows: what it chose since it was
 	// last drawn, or chooses as it is drawn, is the row of the graph that
 	// row is.
