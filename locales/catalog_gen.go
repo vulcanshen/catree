@@ -12064,16 +12064,16 @@ func (msgs Messages) SearchModeFilterTooltip() string {
 // in the language the app shows.
 //
 // Accessible name of the framed box under a commit of the graph laid
-// across, which holds the rest of its message, and of the window that shows
-// the whole message.
+// across, which holds its whole message, and of the window that shows it
+// larger.
 func AcrossMessage() string { return In(i18n.Locale()).AcrossMessage() }
 
 // AcrossMessage says "Commit message"
 // in the language of msgs.
 //
 // Accessible name of the framed box under a commit of the graph laid
-// across, which holds the rest of its message, and of the window that shows
-// the whole message.
+// across, which holds its whole message, and of the window that shows it
+// larger.
 func (msgs Messages) AcrossMessage() string {
 	return Catalog.Format(msgs.locale, "acrossMessage", nil)
 }
@@ -12094,20 +12094,4 @@ func AcrossMessageTooltip() string { return In(i18n.Locale()).AcrossMessageToolt
 // over the app.
 func (msgs Messages) AcrossMessageTooltip() string {
 	return Catalog.Format(msgs.locale, "acrossMessageTooltip", nil)
-}
-
-// AcrossNoBody says "No description"
-// in the language the app shows.
-//
-// Shown faint in the framed box of a commit whose message is its first line
-// alone.
-func AcrossNoBody() string { return In(i18n.Locale()).AcrossNoBody() }
-
-// AcrossNoBody says "No description"
-// in the language of msgs.
-//
-// Shown faint in the framed box of a commit whose message is its first line
-// alone.
-func (msgs Messages) AcrossNoBody() string {
-	return Catalog.Format(msgs.locale, "acrossNoBody", nil)
 }

@@ -3504,14 +3504,10 @@
   },
   "acrossMessage": "Commit message",
   "@acrossMessage": {
-    "description": "Accessible name of the framed box under a commit of the graph laid across, which holds the rest of its message, and of the window that shows the whole message."
+    "description": "Accessible name of the framed box under a commit of the graph laid across, which holds its whole message, and of the window that shows it larger."
   },
   "acrossMessageTooltip": "Click to scroll it, double-click to open it",
   "@acrossMessageTooltip": {
     "description": "Tooltip of the framed box holding a commit's message: one click lets the wheel scroll the text, a double click opens the whole message in a window over the app."
-  },
-  "acrossNoBody": "No description",
-  "@acrossNoBody": {
-    "description": "Shown faint in the framed box of a commit whose message is its first line alone."
   }
 }

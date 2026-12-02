@@ -13,7 +13,7 @@ import (
 	"github.com/vulcanshen/catree/locales"
 )
 
-// Under a commit of the graph laid across is the rest of its message, in
+// Under a commit of the graph laid across is its whole message, in
 // a frame as high under every commit. Pressed, the frame has the focus
 // and the commit is chosen; pressed twice, the whole message shows over
 // the window, until Escape, which closes that and nothing else.
@@ -28,10 +28,13 @@ func TestTheMessageOfACommitLaidAcross(t *testing.T) {
 		tt.Advance(16 * time.Millisecond)
 		tt.Frame()
 	}
-	wantTexts(t, tt, locales.AcrossNoBody())
-	body, ok := tt.Find(long)
+	// A message that is its subject alone shows in its frame too.
+	if alone, ok := tt.Access(locales.AcrossMessage()); !ok || alone.Bounds.H != acrossMessageH() {
+		t.Errorf("the frame of a message: %+v, found %v", alone.Bounds, ok)
+	}
+	body, ok := tt.Find("Add the parser\n\n" + long)
 	if !ok {
-		t.Fatal("the rest of the message does not show under its commit")
+		t.Fatal("the whole message does not show under its commit")
 	}
 	// Every frame is as high, and the files begin level under them.
 	one, _ := tt.Find("parser.go")

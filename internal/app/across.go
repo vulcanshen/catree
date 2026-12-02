@@ -422,8 +422,18 @@ func (a *App) acrossColumn(c *ui.Context, i int, through func(ui.InputEvent) boo
 // under every commit, the files under them beginning level.
 func acrossMessageH() float32 { return fs(84) }
 
-// acrossMessage is the rest of a commit's message, in a frame under what
-// it is. Pressed, the frame has the focus, and the wheel is its text's:
+// acrossWhole is the whole message of a commit: its first paragraph,
+// which git has as its subject however long, and what is after it, once
+// read.
+func (a *App) acrossWhole(cm *git.Commit) string {
+	if body := a.wide.bodies[cm.Hash]; body != "" {
+		return cm.Subject + "\n\n" + body
+	}
+	return cm.Subject
+}
+
+// acrossMessage is the whole message of a commit, in a frame under what
+// it is: over it only as much of its subject shows as there is room for. Pressed, the frame has the focus, and the wheel is its text's:
 // until then the wheel goes along the commits, as over what is above it.
 // Pressed twice, the whole message shows over the window.
 func (a *App) acrossMessage(c *ui.Context, i int, cm *git.Commit, through func(ui.InputEvent) bool) {
@@ -434,8 +444,7 @@ func (a *App) acrossMessage(c *ui.Context, i int, cm *git.Commit, through func(u
 		return
 	}
 	w := &a.wide
-	_, read := a.acrossFiles(cm.Hash)
-	body := w.bodies[cm.Hash]
+	a.acrossFiles(cm.Hash) // its message is read with them
 	// The frame is what is pressed, and has the focus: the text in it is
 	// what scrolls.
 	box := ui.Column(c.Key("message")).Height(acrossMessageH()).Shrink(0).Margin(6, 5, 0, 5).Radius(6).Clip().
@@ -450,14 +459,7 @@ func (a *App) acrossMessage(c *ui.Context, i int, cm *git.Commit, through func(u
 			text.HandleInput(through)
 		}
 		text.Children(func() {
-			switch {
-			case !read:
-				turning(c, t.TextMuted)
-			case body == "":
-				ui.Text(c, locales.AcrossNoBody()).FontSize(fs(12)).Italic().TextColor(t.TextMuted)
-			default:
-				ui.Text(c, body).FontSize(fs(12))
-			}
+			ui.Text(c, a.acrossWhole(cm)).FontSize(fs(12))
 		})
 	})
 	hash := cm.Hash
@@ -511,20 +513,16 @@ func (a *App) acrossWord(c *ui.Context) {
 		} else {
 			panel.Opacity(0) // not measured yet
 		}
-		ui.Text(c, cm.Subject).FontSize(fs(15)).Bold().Selectable()
-		ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Shrink(0).Children(func() {
 			ui.Text(c, cm.Author).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).SingleLine()
 			ui.Text(c, cm.When.Format("2006-01-02 15:04")).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0).SingleLine()
 			ui.Spacer(c)
 			ui.Text(c, cm.Hash[:7]).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(0).Selectable()
 		})
 		ui.Box(c).Height(1).FillWidth().Shrink(0).Background(t.Border)
+		// All of it scrolls: a subject may be the whole of a long message.
 		ui.Scroll(c.Key("whole")).Grow(1).Basis(0).FillWidth().Children(func() {
-			if body := w.bodies[cm.Hash]; body != "" {
-				ui.Text(c, body).FontSize(fs(13)).Selectable()
-			} else {
-				ui.Text(c, locales.AcrossNoBody()).FontSize(fs(12)).Italic().TextColor(t.TextMuted)
-			}
+			ui.Text(c, a.acrossWhole(cm)).FontSize(fs(13)).Selectable()
 		})
 	})
 	if !open {
