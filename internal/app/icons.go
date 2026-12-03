@@ -155,6 +155,16 @@ type counted struct {
 	word    string
 	n       int
 	reading bool
+	color   ui.Color // of the mark: the accent when none is given
+}
+
+// countButton is toolButton for a button that counts something: how many
+// commits there are to pull, or to push. tint is warnButton's.
+func countButton(c *ui.Context, icon *ui.SVG, label, tooltip, off string, tint ui.Color, count counted, moving ...string) bool {
+	if off != "" {
+		tooltip = off
+	}
+	return tool(c, icon, label, tooltip, off == "", false, tint, count, moving...)
 }
 
 func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, tint ui.Color, count counted, moving ...string) bool {
@@ -182,9 +192,13 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 				// How many, at the corner of the icon, over the button: it
 				// takes no room of it.
 				said := strconv.Itoa(count.n)
+				ground := count.color
+				if ground.A == 0 {
+					ground = t.Accent
+				}
 				ui.Row(c.Key("count")).Absolute().Top(-fs(5)).Left(fs(11)).Width(fs(9) + fs(5.5)*float32(len(said))).Height(fs(14)).
-					Radius(fs(7)).Center().Background(t.Accent).PassThrough().Children(func() {
-					ui.Text(c, said).FontSize(fs(9)).Bold().TextColor(t.AccentText).SingleLine()
+					Radius(fs(7)).Center().Background(ground).PassThrough().Children(func() {
+					ui.Text(c, said).FontSize(fs(9)).Bold().TextColor(t.Background).SingleLine()
 				})
 			}
 		})

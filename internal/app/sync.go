@@ -45,6 +45,18 @@ func (a *App) fetchQuietly() {
 	})
 }
 
+// apart is how many commits the upstream of the branch checked out has
+// that it has not, and how many it has that its upstream has not, as of
+// the last fetch: what there is to pull, and to push.
+func (a *App) apart() (behind, ahead int) {
+	for _, ref := range a.refs {
+		if ref.Kind == git.Branch && ref.Head {
+			return ref.Behind, ref.Ahead
+		}
+	}
+	return 0, 0
+}
+
 // behind is how many commits the upstream of the branch checked out has
 // that it has not, as of the last fetch.
 func (a *App) behind() int {

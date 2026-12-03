@@ -247,7 +247,7 @@ func (a *App) sideRows(c *ui.Context, t *ui.Theme) {
 				// commits to push: in the orange and the green of the theme.
 				if r.ref.Ahead > 0 || r.ref.Behind > 0 {
 					ui.Spacer(rc)
-					pull, push := a.pullColor(t), t.Success
+					pull, push := a.pullColor(t), a.pushColor(t)
 					// The arrow alone moves while the branch is pulled or
 					// pushed: the number stays to be read.
 					count := func(working, arrow string, n int, color ui.Color, far float32) {
@@ -442,6 +442,19 @@ func (a *App) hostColor(t *ui.Theme, host string) ui.Color {
 		return a.theme.Color(name)
 	}
 	return plain
+}
+
+// pushColor is the color of what there is to push: the green of the
+// theme.
+func (a *App) pushColor(t *ui.Theme) ui.Color { return t.Success }
+
+// markColor is a color of the theme's palette for the mark of a count on
+// a button of the toolbar, the accent without a theme.
+func (a *App) markColor(name string) ui.Color {
+	if a.theme != nil {
+		return a.theme.Color(name)
+	}
+	return ui.Color{}
 }
 
 // pullColor is the color of what there is to pull: the orange of the

@@ -1336,10 +1336,16 @@ func (a *App) toolbar(c *ui.Context) {
 		if files := a.clash[a.current()]; len(files) > 0 {
 			pulls, warns = locales.ClashWarning(clashFiles(files)), c.Theme().Danger
 		}
-		if warnButton(c, iconPull, locales.PullButton(), pulls, why(a.busy, locales.OffBusy()), warns, a.moving(locales.Pulling(), moveDown)) {
+		// How many commits there are to pull, and to push, of the branch
+		// checked out, at the corner of their icons, in the colors they
+		// have beside the branch in the sidebar.
+		behind, ahead := a.apart()
+		if countButton(c, iconPull, locales.PullButton(), pulls, why(a.busy, locales.OffBusy()), warns,
+			counted{n: behind, color: a.pullColor(t)}, a.moving(locales.Pulling(), moveDown)) {
 			a.pull()
 		}
-		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), why(a.busy, locales.OffBusy()), a.moving(locales.Pushing(), moveUp)) {
+		if countButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), why(a.busy, locales.OffBusy()), ui.Color{},
+			counted{n: ahead, color: a.pushColor(t)}, a.moving(locales.Pushing(), moveUp)) {
 			a.push()
 		}
 		ui.Divider(c).Vertical()
@@ -1356,14 +1362,14 @@ func (a *App) toolbar(c *ui.Context) {
 		// be compared, are told at the corner of their icons: the buttons
 		// are as wide whatever the count, and while it is read.
 		if screenButton(c, iconPull2, a.pullsButton(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls,
-			counted{a.pullsName(), len(a.pulls), a.pullsAsking}) {
+			counted{a.pullsName(), len(a.pulls), a.pullsAsking, a.markColor("pink")}) {
 			a.later(func() { a.show(screenPulls) })
 		}
 		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog, counted{}) {
 			a.later(func() { a.show(screenReflog) })
 		}
 		if screenButton(c, iconCompare, a.compareButton(), locales.CompareTooltip(), a.screen == screenCompare,
-			counted{locales.CompareButton(), len(a.compare.picked), false}) {
+			counted{locales.CompareButton(), len(a.compare.picked), false, a.markColor("lavender")}) {
 			a.later(func() { a.show(screenCompare) })
 		}
 		if a.notice != "" {
