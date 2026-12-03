@@ -95,6 +95,11 @@ func (a *App) closeTerminal() {
 // Close ends what the repository's tab runs.
 func (a *App) Close() {
 	a.closeTerminal()
+	// The git that waits with the commits not read yet is ended.
+	if a.reading != nil {
+		a.reading.end()
+		a.reading = nil
+	}
 	if a.unwatch != nil {
 		a.unwatch()
 		a.unwatch = nil

@@ -72,6 +72,9 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 		return ErrExists
 	}
 	cmd := exec.CommandContext(ctx, bundled.Git(), "clone", "--progress", "--", address, dir)
+	// Given up, the git that does the work is ended with the one that
+	// started it.
+	cmd.Cancel = func() error { return bundled.Stop(cmd) }
 	cmd.Env = withCreds(bundled.Environ(), creds)
 	bundled.Quiet(cmd)
 	all, err := follow(cmd, progress)
@@ -101,6 +104,12 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 // did. Git writes over its line of progress with a carriage return: each
 // is a line here.
 func follow(cmd *exec.Cmd, progress func(string)) (said string, err error) {
+	return followHeard(cmd, progress, nil)
+}
+
+// followHeard is follow, telling heard each time git says anything at
+// all: for who gives up on one that has gone silent.
+func followHeard(cmd *exec.Cmd, progress func(string), heard func()) (said string, err error) {
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
 		return "", err
@@ -121,6 +130,9 @@ func follow(cmd *exec.Cmd, progress func(string)) (said string, err error) {
 	})
 	for scan.Scan() {
 		line := strings.TrimSpace(scan.Text())
+		if heard != nil {
+			heard()
+		}
 		if line == "" {
 			continue
 		}

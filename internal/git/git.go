@@ -76,6 +76,10 @@ next:
 	return dirs
 }
 
+// Batch is how many commits LogOf gives at a time. While what it gives
+// them to has not returned, no more are read, and git waits.
+var Batch = 2000
+
 // command is git in the repository. It takes no lock it can do without:
 // a look at the status that wrote the index would be a change in the
 // repository, for whoever watches its files, this app first.
@@ -165,7 +169,7 @@ func (r *Repo) LogOf(only, without []string, emit func([]Commit) bool) error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	const batch = 2000
+	batch := Batch
 	cs := make([]Commit, 0, batch)
 	sc := bufio.NewScanner(out)
 	sc.Buffer(make([]byte, 1<<20), 1<<24)
@@ -185,7 +189,7 @@ func (r *Repo) LogOf(only, without []string, emit func([]Commit) bool) error {
 		}
 	}
 	if stopped {
-		cmd.Process.Kill()
+		bundled.Stop(cmd)
 		cmd.Wait()
 		return nil
 	}
@@ -193,7 +197,7 @@ func (r *Repo) LogOf(only, without []string, emit func([]Commit) bool) error {
 		emit(cs)
 	}
 	if err := sc.Err(); err != nil {
-		cmd.Process.Kill()
+		bundled.Stop(cmd)
 		cmd.Wait()
 		return err
 	}

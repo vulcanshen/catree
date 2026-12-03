@@ -682,8 +682,17 @@ func (a *App) graphView(c *ui.Context) {
 	// A row pressed that is chosen already changes nothing of the list,
 	// and is the user in the graph still, at that commit.
 	pressed := false
+	// What is searched for is looked for in all the commits: those not
+	// read yet are, to be searched with the others.
+	if a.more && (a.searching() || a.awaited()) {
+		a.wantAll()
+	}
 	list.Rows(func(row ui.ListRow) {
 		rc, i := row.Context, real(row.Index)
+		// Near the last commit read, more are, before the end shows.
+		if a.more && i >= len(a.commits)-a.commitsNear() {
+			a.wantMore()
+		}
 		cm := a.commitAt(i)
 		muted := t.TextMuted
 		if row.Selected() {

@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -52,12 +53,16 @@ func (a *App) unfetched(remote string) bool {
 // fetchQuietly fetches in the background: nothing shows but what the
 // remotes brought, and a failure is kept for the tab to tell, not said.
 func (a *App) fetchQuietly() {
-	if a.busy || a.doing.Kind != "" {
+	// One at a time: the next is not begun while the last has not ended,
+	// as with a remote that is slow to say it cannot be reached.
+	if a.busy || a.doing.Kind != "" || a.fetching {
 		return
 	}
+	a.fetching = true
 	a.Go(func() {
-		err := a.repo.Fetch()
+		err := a.repo.FetchUnlessSilent(fetchSilence)
 		a.Post(func() {
+			a.fetching = false
 			a.fetchEnded(err)
 			if err == nil {
 				// What the host has is asked again with it, as with a
@@ -84,6 +89,11 @@ func (a *App) apart() (behind, ahead int) {
 	}
 	return behind, ahead
 }
+
+// fetchSilence is how long a fetch in the background may say nothing
+// before it is given up: a remote that takes the connection and never
+// answers would keep it for good.
+const fetchSilence = 90 * time.Second
 
 // behind is how many commits the upstream of the branch checked out has
 // that it has not, as of the last fetch.
@@ -299,6 +309,8 @@ func (a *App) explain(err error) string {
 		return locales.SyncBranchDiverged()
 	case errors.Is(err, git.ErrUnderWay):
 		return locales.OffUnderWay(a.repo.Progress().Kind)
+	case errors.Is(err, git.ErrSilent):
+		return locales.SyncSilent()
 	}
 	if said, ok := err.(told); ok {
 		return string(said)

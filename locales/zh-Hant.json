@@ -95,6 +95,7 @@
   "fetching": "正在抓取…",
   "pulling": "正在拉取…",
   "pushing": "正在推送…",
+  "syncSilent": "遠端一直沒有回應，這次 fetch 已經放棄，之後會再試。",
   "syncNoRemote": "這個 repo 沒有設定遠端，沒有地方可以推。",
   "syncDetached": "現在沒有在任何分支上，請先切換到一個分支。",
   "opFetch": "：抓取",
