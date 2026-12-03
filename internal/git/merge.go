@@ -10,6 +10,11 @@ import (
 // to be resolved: Progress says what is under way.
 var ErrConflicts = errors.New("the changes conflict")
 
+// ErrUnderWay: a merge, a cherry-pick, a revert or a rebase is stopped
+// halfway, and nothing of the kind begins before it is concluded or given
+// up.
+var ErrUnderWay = errors.New("an operation is under way")
+
 // A Progress is an operation stopped halfway, which a commit concludes
 // and Abort gives up.
 type Progress struct {
@@ -126,8 +131,14 @@ func (r *Repo) TakeSide(path string, theirs bool) error {
 // attempt runs an operation that may stop halfway, as a merge does at
 // conflicts, leaving the ref named by state behind. Stopped at conflicts
 // it stays so, and the error is ErrConflicts; stopped by anything else,
-// as a cherry-pick that changes nothing, it is aborted.
+// as a cherry-pick that changes nothing, it is aborted. Only what it
+// began is aborted: one that was under way before, as a merge whose
+// conflicts are resolved and that waits for its commit, is left as it is,
+// and the error is ErrUnderWay.
 func (r *Repo) attempt(state string, args ...string) error {
+	if p := r.Progress(); p.Kind != "" {
+		return ErrUnderWay
+	}
 	_, err := r.run(args...)
 	if err == nil {
 		return nil
@@ -135,7 +146,11 @@ func (r *Repo) attempt(state string, args ...string) error {
 	if _, stopped := r.run("rev-parse", "-q", "--verify", state); stopped != nil {
 		return err // refused before it began
 	}
-	if unmerged, _ := r.run("diff", "--name-only", "--diff-filter=U"); strings.TrimSpace(string(unmerged)) != "" {
+	unmerged, asked := r.run("diff", "--name-only", "--diff-filter=U")
+	if asked != nil {
+		return err // not known to be without conflicts: nothing is given up
+	}
+	if strings.TrimSpace(string(unmerged)) != "" {
 		return ErrConflicts
 	}
 	if _, abortErr := r.run(args[0], "--abort"); abortErr != nil {

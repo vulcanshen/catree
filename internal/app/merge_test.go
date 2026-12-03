@@ -115,3 +115,40 @@ func TestNoMergeOfTheBranchCheckedOut(t *testing.T) {
 		}
 	}
 }
+
+// A merge whose conflicts are resolved waits for its commit: a pull, which
+// would be a merge over it, leaves it and what was resolved as they are.
+func TestAPullLeavesAMergeThatWaitsForItsCommit(t *testing.T) {
+	s := gittest.WithRemote(t)
+	ahead(t, s)
+	s.Git("fetch", "-q")
+	s.Git("checkout", "-q", "-b", "clash", "main")
+	s.Commit("Say something else", "README.md", "# Other\n")
+	s.Git("checkout", "-q", "main")
+	s.Commit("Say more", "README.md", "# Sample, and more\n")
+	a, tt := open(t, s)
+	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
+	menu(t, tt, "README.md", locales.MenuTakeTheirs())
+	wantTexts(t, tt, locales.ProgressResolved())
+	staged := s.Git("diff", "--cached", "--stat")
+
+	// The button is off, and says why.
+	if got := a.held(); got != locales.OffUnderWay("merge") {
+		t.Fatalf("held by %q", got)
+	}
+	// Asked all the same, each way a pull merges: nothing is given up.
+	for _, pull := range []func(){a.pull, a.pullMerge} {
+		pull()
+		tt.Frame()
+		if a.notice != locales.OffUnderWay("merge") || a.doing.Kind != "merge" {
+			t.Fatalf("notice %q, doing %+v", a.notice, a.doing)
+		}
+		if got := s.Git("diff", "--cached", "--stat"); got != staged || s.Git("rev-parse", "-q", "--verify", "MERGE_HEAD") == "" {
+			t.Fatalf("staged %q, want %q", got, staged)
+		}
+	}
+	click(t, tt, locales.CommitButton())
+	if got := s.Git("show", "main:README.md"); got != "# Other" || a.doing.Kind != "" {
+		t.Errorf("README.md holds %q, doing %+v", got, a.doing)
+	}
+}

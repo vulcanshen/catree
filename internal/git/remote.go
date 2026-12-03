@@ -74,6 +74,9 @@ func (r *Repo) Pull() error {
 	if r.Branch() == "" {
 		return ErrDetached
 	}
+	if r.Progress().Kind != "" {
+		return ErrUnderWay // before it asks how to bring the two together
+	}
 	if _, err := r.run("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"); err != nil {
 		return ErrNoUpstream
 	}

@@ -1344,7 +1344,9 @@ func (a *App) toolbar(c *ui.Context) {
 		// the branch checked out leaves what the others have, and the
 		// sidebar tells which.
 		behind, ahead := a.apart()
-		if countButton(c, iconPull, locales.PullButton(), pulls, why(a.busy, locales.OffBusy()), warns,
+		// Not in the middle of a merge or the like: a pull would be
+		// another, over the one that waits for its commit.
+		if countButton(c, iconPull, locales.PullButton(), pulls, a.held(), warns,
 			counted{n: behind, color: a.pullColor(t)}, a.moving(locales.Pulling(), moveDown)) {
 			a.pull()
 		}

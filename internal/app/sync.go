@@ -208,6 +208,8 @@ func (a *App) explain(err error) string {
 		return locales.ForceStale()
 	case errors.Is(err, git.ErrDiverged):
 		return locales.SyncBranchDiverged()
+	case errors.Is(err, git.ErrUnderWay):
+		return locales.OffUnderWay(a.repo.Progress().Kind)
 	}
 	if said, ok := err.(told); ok {
 		return string(said)
