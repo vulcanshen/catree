@@ -766,11 +766,11 @@ func (a *App) widthOf(c *ui.Context, e ui.Element, name string) float32 {
 		a.widths = map[string]float32{}
 	}
 	// A list that has all the room between the panels is as wide as that
-	// room, known while one of them slides: it is kept, for the frame in
-	// which they come to rest and the list is not laid out yet.
-	if a.sliding > 0 && midst[name] {
-		a.widths[name] = a.sliding
-		return a.sliding
+	// room, which is known as they are built: not as wide as it was the
+	// frame before, while one of them slides.
+	if a.middle > 0 && midst[name] {
+		a.widths[name] = a.middle
+		return a.middle
 	}
 	w := e.Bounds().W
 	if w <= 0 {

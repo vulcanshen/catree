@@ -75,6 +75,7 @@ type comparison struct {
 	findHas           map[string]bool
 	fileFound, atPath string
 	overY             float32
+	namesY            float32        // where the names of the sidebar begin
 	column            float32        // the least width of a commit, as drawn
 	down, beside      ui.ScrollState // of the rows, and of the names
 	downAt            float32        // where both were when last drawn
@@ -662,8 +663,12 @@ func (a *App) compareView(c *ui.Context) {
 			wide += fs(compareColumn) - column
 		}
 		over := ui.ScrollHorizontal(c.Key("compared-over")).FillWidth().TrackScroll(&cmp.scroll)
-		if y := over.Bounds().Y; y != cmp.overY {
-			cmp.overY = y
+		// Not laid out yet, as the first time it is built, it is nowhere:
+		// where it was the last time stands until it is.
+		if b := over.Bounds(); b.W <= 0 && b.H <= 0 {
+			c.AnimationFrame()
+		} else if b.Y != cmp.overY {
+			cmp.overY = b.Y
 			c.AnimationFrame() // the sidebar is ruled where the bar is
 		}
 		if shows {
@@ -756,7 +761,9 @@ func (a *App) compareFiles(c *ui.Context, cols int, shows bool) {
 	} else {
 		files.Grow(1)
 	}
-	if b := files.Bounds(); b.Y != cmp.filesY || b.H != cmp.filesH {
+	if b := files.Bounds(); b.W <= 0 && b.H <= 0 {
+		c.AnimationFrame() // not laid out yet: where it was stands
+	} else if b.Y != cmp.filesY || b.H != cmp.filesH {
 		cmp.filesY, cmp.filesH = b.Y, b.H
 		c.AnimationFrame() // the names stand beside the rows once more
 	}
@@ -861,7 +868,12 @@ func (a *App) compareNames(c *ui.Context) {
 	// search of the files in it, then, beside the commits, the one the
 	// others are compared with, which is here wherever they are scrolled
 	// to, and what the search does.
-	bar := max(cmp.overY-box.Bounds().Y-1, 0)
+	if b := box.Bounds(); b.W > 0 || b.H > 0 {
+		cmp.namesY = b.Y // where it was laid out, once it is
+	} else {
+		c.AnimationFrame()
+	}
+	bar := max(cmp.overY-cmp.namesY-1, 0)
 	top := max(cmp.filesY-cmp.overY, 0)
 	var hits []int
 	for i, r := range rows {

@@ -1247,13 +1247,9 @@ func TestThePanelsAtTheSidesSlide(t *testing.T) {
 	if l0 != 260 {
 		t.Fatalf("the sidebar ends at %d", l0)
 	}
-	// The sidebar alone: the right panel has its share of the room there
-	// is then.
-	slide("to the requests", func() { a.show(screenPulls) }, 0, -1)
+	// The sidebar alone: the right panel stays where it is, as wide.
+	slide("to the requests", func() { a.show(screenPulls) }, 0, r0)
 	_, wide := edges()
-	if wide >= r0 {
-		t.Errorf("with the room of the sidebar, the right panel begins at %d, as before at %d", wide, r0)
-	}
 	slide("back to the graph", func() { a.show(screenPulls) }, 260, r0)
 	// The right panel alone.
 	slide("laid across", func() { a.setAcross(true) }, 260, 1400)
@@ -1298,7 +1294,7 @@ func TestTheRowsAreAsWideAsTheListWhateverThePanelsDo(t *testing.T) {
 		a.graphBuiltW = -1
 		a.View(c)
 		first := len(builds) == 0 || !builds[len(builds)-1].at.Equal(c.Now())
-		builds = append(builds, built{c.Now(), a.sliding, a.graphBuiltW, a.graphBuiltW >= 0, first})
+		builds = append(builds, built{c.Now(), a.middle, a.graphBuiltW, a.graphBuiltW >= 0, first})
 	}, 1400, 860)
 	rest := func() {
 		for range 30 {
@@ -1343,21 +1339,124 @@ func TestTheRowsAreAsWideAsTheListWhateverThePanelsDo(t *testing.T) {
 			if !b.first || !b.graph {
 				continue
 			}
-			switch {
-			case b.room > 0:
-				// On the way: as the room there is in that frame.
-				slid = true
-				if abs(b.rows-b.room) > 1 {
-					t.Errorf("%s: with room for %.0f, the rows were built %.0f wide", step.what, b.room, b.rows)
-				}
-			case abs(b.rows-is) > 12:
-				// At rest: as the list, but for what the toolkit keeps
-				// for its dividers, known a frame after.
-				t.Errorf("%s: at rest, the list %.0f wide, the rows were built %.0f wide", step.what, is, b.rows)
+			// As the room there is in that frame, on the way and at rest.
+			slid = slid || abs(b.room-is) > 1
+			if abs(b.rows-b.room) > 1 {
+				t.Errorf("%s: with room for %.0f, the rows were built %.0f wide", step.what, b.room, b.rows)
 			}
 		}
 		if !slid {
 			t.Errorf("%s: nothing slid", step.what)
+		}
+	}
+}
+
+// The lines between the panels are dragged, to give one more room and the
+// other less: the sidebar is then as wide as it was dragged to, and the
+// right panel has the share it was dragged to. Pressed twice, they are as
+// they were at first.
+func TestTheLinesBetweenThePanelsAreDragged(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	for range 20 {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+	}
+	drag := func(x, by float32) {
+		tt.Move(x, 400)
+		tt.Frame()
+		tt.Press(x, 400)
+		tt.Frame()
+		for k := range 5 {
+			tt.Move(x+by*float32(k+1)/5, 400)
+			tt.Frame()
+		}
+		tt.Release(x+by, 400)
+		tt.Frame()
+		tt.Frame()
+	}
+	side := a.sidebarW
+	drag(side, 60)
+	if a.sidebarW != side+60 {
+		t.Errorf("dragged by 60, the sidebar %.0f wide is %.0f wide", side, a.sidebarW)
+	}
+	if l, ok := tt.Access(locales.SidebarLabel()); !ok || abs(l.Bounds.W-a.sidebarW) > 1 {
+		t.Errorf("the sidebar shows %.0f wide, of %.0f", l.Bounds.W, a.sidebarW)
+	}
+	// The right panel: narrower as its line is dragged to the right.
+	was, edge := a.widths["right"], 1400-a.widths["right"]-1
+	drag(edge, 80)
+	if now := a.widths["right"]; abs(was-now-80) > 2 {
+		t.Errorf("dragged by 80, the right panel %.0f wide is %.0f wide", was, now)
+	}
+	// Pressed twice: as at first.
+	for _, line := range []func() float32{
+		func() float32 { return a.sidebarW },
+		func() float32 { return 1400 - a.widths["right"] - 1 },
+	} {
+		x := line() // where it is now, the other having moved it
+		tt.Press(x, 400)
+		tt.Release(x, 400)
+		tt.Press(x, 400)
+		tt.Release(x, 400)
+		tt.Frame()
+		tt.Frame()
+	}
+	if a.sidebarW != defaultSidebarW || a.centerPct != defaultCenterPct {
+		t.Errorf("pressed twice, the sidebar is %.0f wide and what is between has %.0f%%", a.sidebarW, a.centerPct)
+	}
+}
+
+// The commit the others are compared with stands in the sidebar as high
+// as the commits beside it, from the first frame the screen shows: where
+// they were laid out the last time stands until they are again, though
+// they are built anew each time the screen comes back.
+func TestTheBaseOfTheCommitsComparedKeepsItsPlace(t *testing.T) {
+	s := gittest.Sample(t)
+	repo, err := git.Open(s.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := New(repo)
+	a.Go = func(f func()) { f() }
+	a.Load()
+	type built struct {
+		at        time.Time
+		over, top float32
+		on, first bool
+	}
+	var builds []built
+	tt := ui.NewTester(func(c *ui.Context) {
+		a.View(c)
+		cmp := &a.compare
+		first := len(builds) == 0 || !builds[len(builds)-1].at.Equal(c.Now())
+		builds = append(builds, built{c.Now(), cmp.overY, cmp.filesY - cmp.overY, a.screen == screenCompare, first})
+	}, 1400, 860)
+	rest := func() {
+		for range 30 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+	}
+	rest()
+	a.compareMany([]string{a.commits[0].Hash, a.commits[1].Hash, a.commits[2].Hash}, true)
+	a.show(screenCompare)
+	rest()
+	over, top := a.compare.overY, a.compare.filesY-a.compare.overY
+	if over <= 0 || top <= 0 {
+		t.Fatalf("the commits begin at %.0f and are %.0f high", over, top)
+	}
+	// Left and come back to, several times: built first in each frame, the
+	// base is where it was, as high as it was.
+	for range 3 {
+		a.show(screenCompare)
+		rest()
+		builds = nil
+		a.show(screenCompare)
+		rest()
+		for _, b := range builds {
+			if b.on && b.first && (abs(b.over-over) > 1 || abs(b.top-top) > 1) {
+				t.Errorf("come back to, the commits begin at %.0f and are %.0f high in a frame, not at %.0f and %.0f", b.over, b.top, over, top)
+			}
 		}
 	}
 }
