@@ -241,7 +241,7 @@
   "abortAskBody": "已經處理好的衝突會丟掉，一切回到開始之前的樣子。",
   "abortAskConfirm": "放棄",
   "progressCommit": "Commit 並完成",
-  "doingLeft": "還有 {count} 個檔案衝突",
+  "resolveButton": "解衝突",
   "forceAskTitle": "遠端拒絕了 {branch} 的推送",
   "forceAskRewritten": "已經推出去的 commit 後來在這邊被改過（amend 或 rebase）。強制推送會用你這邊的 commit 取代遠端的。",
   "forceAskBehind": "{count, plural, other {遠端有 # 個 commit 不在你這邊的歷史裡：可能是你改過（amend 或 rebase）之前的版本，也可能是別人推的。強制推送會用你這邊的取代它們。如果可能是別人的，請取消，先拉取再推送。}}",

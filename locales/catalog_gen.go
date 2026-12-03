@@ -3550,20 +3550,22 @@ func (msgs Messages) ProgressCommit() string {
 	return Catalog.Format(msgs.locale, "progressCommit", nil)
 }
 
-// DoingLeft says "{count, plural, one {# file in conflict} other {# files in conflict}}"
+// ResolveButton says "Resolve"
 // in the language the app shows.
 //
-// In the toolbar, after the words that say a merge or the like is under
-// way: how many files are still in conflict.
-func DoingLeft(count int) string { return In(i18n.Locale()).DoingLeft(count) }
+// Button of the toolbar that is there only while a merge, rebase,
+// cherry-pick or revert is stopped halfway: goes to the files in conflict,
+// to resolve them. Verb, short.
+func ResolveButton() string { return In(i18n.Locale()).ResolveButton() }
 
-// DoingLeft says "{count, plural, one {# file in conflict} other {# files in conflict}}"
+// ResolveButton says "Resolve"
 // in the language of msgs.
 //
-// In the toolbar, after the words that say a merge or the like is under
-// way: how many files are still in conflict.
-func (msgs Messages) DoingLeft(count int) string {
-	return Catalog.Format(msgs.locale, "doingLeft", map[string]any{"count": count})
+// Button of the toolbar that is there only while a merge, rebase,
+// cherry-pick or revert is stopped halfway: goes to the files in conflict,
+// to resolve them. Verb, short.
+func (msgs Messages) ResolveButton() string {
+	return Catalog.Format(msgs.locale, "resolveButton", nil)
 }
 
 // ForceAskTitle says "The remote refused the push of {branch}"

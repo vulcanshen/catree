@@ -1258,9 +1258,9 @@
   "@progressCommit": {
     "description": "Button shown once every conflict of a merge, cherry-pick or revert is resolved: commits with the message in the field below, which concludes the operation."
   },
-  "doingLeft": "{count, plural, one {# file in conflict} other {# files in conflict}}",
-  "@doingLeft": {
-    "description": "In the toolbar, after the words that say a merge or the like is under way: how many files are still in conflict."
+  "resolveButton": "Resolve",
+  "@resolveButton": {
+    "description": "Button of the toolbar that is there only while a merge, rebase, cherry-pick or revert is stopped halfway: goes to the files in conflict, to resolve them. Verb, short."
   },
   "forceAskTitle": "The remote refused the push of {branch}",
   "@forceAskTitle": {

@@ -98,7 +98,10 @@ var (
 	// A clock that an arrow turns back: where HEAD has been.
 	// Two arrows, one each way: one thing beside another.
 	iconCompare = icon(`<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>`)
-	iconReflog  = icon(`<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>`)
+	// Two lines that come into one: what is stopped halfway, to resolve.
+	iconResolve = icon(`<circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/>` +
+		`<path d="M6 7.5v2a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-2"/><path d="M12 13.5v3"/>`)
+	iconReflog = icon(`<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>`)
 	// A head and shoulders.
 	iconAI      = icon(`<path d="M11 4l1.8 4.7L17.5 10.5l-4.7 1.8L11 17l-1.8-4.7L4.5 10.5l4.7-1.8z"/><path d="M18 15l.8 2.2 2.2.8-2.2.8L18 21l-.8-2.2-2.2-.8 2.2-.8z"/>`)
 	iconAccount = icon(`<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>`)
@@ -156,6 +159,7 @@ type counted struct {
 	n       int
 	reading bool
 	color   ui.Color // of the mark: the accent when none is given
+	done    bool     // nothing is left to count: the mark is a check
 }
 
 // countButton is toolButton for a button that counts something: how many
@@ -188,7 +192,7 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 		var e ui.Element
 		ui.Box(c).Children(func() {
 			e = ui.Icon(c, icon).FontSize(fs(18))
-			if count.n > 0 {
+			if count.n > 0 || count.done {
 				// How many, at the corner of the icon, over the button: it
 				// takes no room of it.
 				said := strconv.Itoa(count.n)
@@ -198,6 +202,10 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 				}
 				ui.Row(c.Key("count")).Absolute().Top(-fs(5)).Left(fs(11)).Width(fs(9) + fs(5.5)*float32(len(said))).Height(fs(14)).
 					Radius(fs(7)).Center().Background(ground).PassThrough().Children(func() {
+					if count.done {
+						ui.Icon(c, iconCheck).FontSize(fs(9)).TextColor(t.Background)
+						return
+					}
 					ui.Text(c, said).FontSize(fs(9)).Bold().TextColor(t.Background).SingleLine()
 				})
 			}

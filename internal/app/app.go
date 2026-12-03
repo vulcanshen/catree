@@ -1215,32 +1215,42 @@ func (a *App) doingWords() (title, abort string) {
 	return locales.ProgressMerge(), locales.AbortMerge()
 }
 
-// doingMark says in the toolbar, whatever shows under it, that a merge, a
-// rebase or the like is stopped halfway: in the color of a warning while
-// files are in conflict, with how many, and in that of what is well once
-// none is, when a commit concludes it. It says, and is not pressed: no
-// frame, no answer to the pointer.
-func (a *App) doingMark(c *ui.Context) {
+// doingButton is in the toolbar only while a merge, a rebase or the like
+// is stopped halfway, whatever shows under it: it counts the files still
+// in conflict, in the color of a warning, and has a check in that of what
+// is well once none is, when a commit concludes it. Pressed, it shows the
+// first of them to resolve, or where the commit is made.
+func (a *App) doingButton(c *ui.Context) {
 	if a.doing.Kind == "" {
 		return
 	}
 	t := c.Theme()
-	title, _ := a.doingWords()
-	ink, tip := t.Success, locales.ProgressResolved()
-	if a.doing.Kind == "rebase" {
+	rebase := a.doing.Kind == "rebase"
+	count, tip := counted{done: true, color: t.Success}, locales.ProgressResolved()
+	if rebase {
 		tip = locales.ProgressRebaseResolved()
 	}
 	if n := a.conflicts(); n > 0 {
-		ink, title = t.Warning, title+" · "+locales.DoingLeft(n)
-		tip = locales.ProgressConflicts(n)
-		if a.doing.Kind == "rebase" {
+		count, tip = counted{n: n, color: t.Warning}, locales.ProgressConflicts(n)
+		if rebase {
 			tip = locales.ProgressRebaseConflicts(n)
 		}
 	}
-	ui.Row(c.Key("doing")).AlignItems(ui.Center).Gap(6).Padding(0, 6).Shrink(1).Tooltip(tip).Children(func() {
-		ui.Row(c).Width(fs(8)).Height(fs(8)).Radius(fs(4)).Background(ink).Shrink(0)
-		ui.Text(c, title).FontSize(fs(12)).Bold().TextColor(ink).SingleLine()
-	})
+	if screenButton(c, iconResolve, locales.ResolveButton(), tip, a.screen == "" && a.onWIP(), count) {
+		a.later(a.toResolve)
+	}
+}
+
+// toResolve goes to what is stopped halfway, from wherever: the first
+// file in conflict, or the changes to commit when none is left.
+func (a *App) toResolve() {
+	a.closeDiff()
+	if a.screen != "" {
+		a.show(a.screen) // back to the graph
+	}
+	a.choose(0)
+	a.showDetail()
+	a.toConflict()
 }
 
 // abort gives up what is stopped halfway.
@@ -1479,17 +1489,17 @@ func (a *App) toolbar(c *ui.Context) {
 		// be compared, are told at the corner of their icons: the buttons
 		// are as wide whatever the count, and while it is read.
 		if screenButton(c, iconPull2, a.pullsButton(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls,
-			counted{a.pullsName(), len(a.pulls), a.pullsAsking, a.markColor("pink")}) {
+			counted{a.pullsName(), len(a.pulls), a.pullsAsking, a.markColor("pink"), false}) {
 			a.later(func() { a.show(screenPulls) })
 		}
 		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog, counted{}) {
 			a.later(func() { a.show(screenReflog) })
 		}
 		if screenButton(c, iconCompare, a.compareButton(), locales.CompareTooltip(), a.screen == screenCompare,
-			counted{locales.CompareButton(), len(a.compare.picked), false, a.markColor("lavender")}) {
+			counted{locales.CompareButton(), len(a.compare.picked), false, a.markColor("lavender"), false}) {
 			a.later(func() { a.show(screenCompare) })
 		}
-		a.doingMark(c)
+		a.doingButton(c)
 		if a.notice != "" {
 			// What went wrong, in the room there is: two lines of it, the
 			// rest cut short. Pressed, all of it shows, to be read and

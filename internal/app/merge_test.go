@@ -162,7 +162,7 @@ func TestAMergeUnderWayIsKeptAndHolds(t *testing.T) {
 	s.Git("branch", "other", "v1")
 	a, tt := open(t, s)
 	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
-	wantTexts(t, tt, locales.ProgressMerge()+" · "+locales.DoingLeft(1))
+	wantTexts(t, tt, locales.ResolveButton())
 	if tt.HasText(locales.ProgressCommit()) {
 		t.Error("offered a commit with a conflict left")
 	}
@@ -172,7 +172,7 @@ func TestAMergeUnderWayIsKeptAndHolds(t *testing.T) {
 	if a.doing.Kind != "merge" {
 		t.Fatalf("opened again: doing %+v", a.doing)
 	}
-	wantTexts(t, tt, locales.ProgressMerge()+" · "+locales.DoingLeft(1))
+	wantTexts(t, tt, locales.ResolveButton())
 	// The file in conflict shows by itself, in place of the graph, with
 	// the files beside it and the branches out of the way.
 	tt.Frame()
@@ -180,6 +180,19 @@ func TestAMergeUnderWayIsKeptAndHolds(t *testing.T) {
 		t.Fatalf("resolving %+v, sidebar hidden %v, on the changes %v, row %d", a.resolve, a.leftHidden(), a.onWIP(), a.clashRow)
 	}
 	wantTexts(t, tt, locales.StagingClashing(1), locales.ConflictSave())
+	// Left, it is gone back to with the button of the toolbar, from
+	// another screen too.
+	click(t, tt, locales.DiffBack())
+	click(t, tt, locales.ReflogButton())
+	tt.Frame()
+	if a.resolve != nil || a.screen != screenReflog {
+		t.Fatalf("left: resolving %+v, screen %q", a.resolve, a.screen)
+	}
+	click(t, tt, locales.ResolveButton())
+	tt.Frame()
+	if a.resolve == nil || a.resolve.path != "README.md" || a.screen != "" || !a.onWIP() {
+		t.Fatalf("gone back: resolving %+v, screen %q", a.resolve, a.screen)
+	}
 
 	// Nothing else begins.
 	for name, do := range map[string]func(){
@@ -214,9 +227,6 @@ func TestAMergeUnderWayIsKeptAndHolds(t *testing.T) {
 	tt.Frame()
 	menuOf(t, tt, "README.md", locales.MenuTakeTheirs())
 	wantTexts(t, tt, locales.ProgressResolved(), locales.ProgressCommit())
-	if tt.HasText(locales.DoingLeft(1)) {
-		t.Error("still counts a conflict")
-	}
 
 	// Given up now, it asks first: what was resolved would be lost.
 	click(t, tt, locales.AbortMerge())
@@ -229,7 +239,7 @@ func TestAMergeUnderWayIsKeptAndHolds(t *testing.T) {
 	}
 	click(t, tt, locales.ProgressCommit())
 	tt.Frame()
-	if got := s.Git("rev-parse", "main^1"); got != old || a.doing.Kind != "" || tt.HasText(locales.ProgressMerge()) {
+	if got := s.Git("rev-parse", "main^1"); got != old || a.doing.Kind != "" || tt.HasText(locales.ProgressMerge()) || tt.HasText(locales.ResolveButton()) {
 		t.Errorf("first parent %s, want %s; doing %+v", got, old, a.doing)
 	}
 }
