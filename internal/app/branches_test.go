@@ -14,6 +14,7 @@ import (
 
 	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
@@ -1261,5 +1262,66 @@ func TestThePanelsAtTheSidesSlide(t *testing.T) {
 	slide("from the requests, laid across", func() { a.show(screenPulls) }, 260, 1400)
 	if a.sidebarW != 260 {
 		t.Errorf("the sidebar is %.0f wide after", a.sidebarW)
+	}
+}
+
+// While a panel at the side slides, the rows of the graph are built for
+// the room there is in that frame, not for what there was the frame
+// before: a window shows what was built first in a frame, where the last
+// of a row, its hash, would be under the panel coming over it. Here the
+// view is built until it asks for no more, so that what is built first at
+// each time is what is looked at.
+func TestTheRowsAreBuiltForTheRoomAPanelLeaves(t *testing.T) {
+	s := gittest.Sample(t)
+	repo, err := git.Open(s.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := New(repo)
+	a.Go = func(f func()) { f() }
+	a.Load()
+	type built struct {
+		at            time.Time
+		room, rows    float32
+		across, first bool
+	}
+	var builds []built
+	tt := ui.NewTester(func(c *ui.Context) {
+		a.View(c)
+		first := len(builds) == 0 || !builds[len(builds)-1].at.Equal(c.Now())
+		builds = append(builds, built{c.Now(), a.centerWas, a.graphBuiltW, a.sideways, first})
+	}, 1400, 860)
+	rest := func() {
+		for range 20 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+	}
+	rest()
+	// At rest the rows are as much narrower than the room as the list is.
+	inset := a.centerWas - a.graphBuiltW
+	for _, step := range []struct {
+		what string
+		do   func()
+	}{
+		{"the right panel shutting", func() { a.setAcross(true) }},
+		{"the right panel opening", func() { a.setAcross(false) }},
+	} {
+		step.do()
+		builds = nil
+		rest()
+		moved := false
+		for _, b := range builds {
+			if b.across || !b.first || b.rows <= 0 {
+				continue
+			}
+			moved = moved || b.room != builds[len(builds)-1].room
+			if abs(b.room-b.rows-inset) > 1 {
+				t.Errorf("%s: with room for %.0f, the rows were built %.0f wide, not %.0f", step.what, b.room, b.rows, b.room-inset)
+			}
+		}
+		if step.what == "the right panel opening" && !moved {
+			t.Errorf("%s: the room was the same all the way", step.what)
+		}
 	}
 }

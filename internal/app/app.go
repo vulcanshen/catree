@@ -294,6 +294,12 @@ type App struct {
 	sidebarW  float32
 	terminal  termPane
 	centerPct float32
+	// centerWas is how wide what is between the panels at the sides was
+	// the last time it was laid out, in a window wholeWas wide, and
+	// centerMoved by how much it is wider now.
+	centerWas, wholeWas, centerMoved float32
+	// graphBuiltW is the width the rows of the graph were last built for.
+	graphBuiltW float32
 	// rightShare is how much of the room beside the sidebar the right
 	// panel has, as it was last laid out at rest: what it is laid out by
 	// while a panel slides.
@@ -1615,6 +1621,27 @@ func (a *App) panels(c *ui.Context) ui.Element {
 		return whole
 	}
 	resting := (l <= 0 || l >= 1) && (r <= 0 || r >= 1)
+	// How wide what is between them is now, and by how much that is more
+	// than the last time it was laid out: what its lists go by (widthOf).
+	if whole > 0 {
+		left, right := a.sidebarW*(1-l), float32(0)
+		switch {
+		case r >= 1:
+		case a.rightShare > 0:
+			right = a.rightShare * beside(left) * (1 - r)
+		default:
+			right = a.widths["right"]
+		}
+		middle := beside(left)
+		if right > 0 {
+			middle -= right + 1
+		}
+		a.centerMoved = 0
+		if a.centerWas > 0 && a.wholeWas == whole {
+			a.centerMoved = middle - a.centerWas
+		}
+		a.centerWas, a.wholeWas = middle, whole
+	}
 	// Without what the drawers go by, there is none to slide: the width
 	// of it all, and the share of the right panel, known once it is drawn.
 	if whole <= 0 || a.rightShare <= 0 {

@@ -654,6 +654,7 @@ func (a *App) graphView(c *ui.Context) {
 	// A row is as wide as the list, whatever it holds: what ends the rows
 	// is one under the other, and what has no room is cut short.
 	listW := a.widthOf(c, list, "graph")
+	a.graphBuiltW = listW
 	rowW := listW - 2*listInset
 	author, date, tight := columns(listW - graphW)
 	// A row pressed that is chosen already changes nothing of the list,
@@ -750,6 +751,11 @@ func (a *App) graphView(c *ui.Context) {
 // which is what there is to go by while it is built. When that is not
 // what it was built with the last time, as while the window is resized,
 // the view is built once more, with the width it has come to.
+//
+// What is between the panels at the sides is as much wider or narrower
+// than the last time as they moved since, which is known as they are
+// built: its lists go by the width they are to have, not by the one they
+// had, and their rows are not cut by a panel on its way.
 func (a *App) widthOf(c *ui.Context, e ui.Element, name string) float32 {
 	w := e.Bounds().W
 	if a.widths == nil {
@@ -759,8 +765,15 @@ func (a *App) widthOf(c *ui.Context, e ui.Element, name string) float32 {
 		a.widths[name] = w
 		c.AnimationFrame()
 	}
+	if w > 0 && midst[name] {
+		w = max(w+a.centerMoved, 0)
+	}
 	return w
 }
+
+// midst are the elements measured that are between the panels at the
+// sides, as wide as the room these leave.
+var midst = map[string]bool{"graph": true, "pulls": true, "reflog": true, "history": true, "blame": true}
 
 // columns says which of the author and the date a row of commits has
 // room for, in that width, after its subject and its hash, and whether
