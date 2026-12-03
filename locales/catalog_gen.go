@@ -218,6 +218,24 @@ func (msgs Messages) DiffBack() string {
 	return Catalog.Format(msgs.locale, "diffBack", nil)
 }
 
+// DoingBack says "Back to the summary"
+// in the language the app shows.
+//
+// Button that leaves a file shown while a merge, rebase, cherry-pick or
+// revert is stopped halfway: goes back to the page that sums it up, which
+// shows in place of the commit graph until it is finished or aborted.
+func DoingBack() string { return In(i18n.Locale()).DoingBack() }
+
+// DoingBack says "Back to the summary"
+// in the language of msgs.
+//
+// Button that leaves a file shown while a merge, rebase, cherry-pick or
+// revert is stopped halfway: goes back to the page that sums it up, which
+// shows in place of the commit graph until it is finished or aborted.
+func (msgs Messages) DoingBack() string {
+	return Catalog.Format(msgs.locale, "doingBack", nil)
+}
+
 // DiffBinary says "Binary file: nothing to show"
 // in the language the app shows.
 //
@@ -304,6 +322,42 @@ func StagingUnstaged(count int) string { return In(i18n.Locale()).StagingUnstage
 // screen readers.
 func (msgs Messages) StagingUnstaged(count int) string {
 	return Catalog.Format(msgs.locale, "stagingUnstaged", map[string]any{"count": count})
+}
+
+// StagingClashing says "In conflict ({count})"
+// in the language the app shows.
+//
+// Heading of the files still in conflict, during a merge, rebase,
+// cherry-pick or revert, above the other lists of changed files; also the
+// list's name for screen readers.
+func StagingClashing(count int) string { return In(i18n.Locale()).StagingClashing(count) }
+
+// StagingClashing says "In conflict ({count})"
+// in the language of msgs.
+//
+// Heading of the files still in conflict, during a merge, rebase,
+// cherry-pick or revert, above the other lists of changed files; also the
+// list's name for screen readers.
+func (msgs Messages) StagingClashing(count int) string {
+	return Catalog.Format(msgs.locale, "stagingClashing", map[string]any{"count": count})
+}
+
+// StagingSettled says "No conflict ({count})"
+// in the language the app shows.
+//
+// Heading, during a merge, rebase, cherry-pick or revert, of the files that
+// are staged: those that merged without a conflict and those whose
+// conflicts are resolved. Replaces the heading Staged.
+func StagingSettled(count int) string { return In(i18n.Locale()).StagingSettled(count) }
+
+// StagingSettled says "No conflict ({count})"
+// in the language of msgs.
+//
+// Heading, during a merge, rebase, cherry-pick or revert, of the files that
+// are staged: those that merged without a conflict and those whose
+// conflicts are resolved. Replaces the heading Staged.
+func (msgs Messages) StagingSettled(count int) string {
+	return Catalog.Format(msgs.locale, "stagingSettled", map[string]any{"count": count})
 }
 
 // StagingStaged says "Staged ({count})"
@@ -708,6 +762,38 @@ func BranchRename() string { return In(i18n.Locale()).BranchRename() }
 // Button of the dialog that renames a branch.
 func (msgs Messages) BranchRename() string {
 	return Catalog.Format(msgs.locale, "branchRename", nil)
+}
+
+// NoticeWhole says "Show all of it"
+// in the language the app shows.
+//
+// Tooltip and accessible name of the error message in the toolbar, which is
+// cut to two lines there: a click shows the whole message in a dialog.
+func NoticeWhole() string { return In(i18n.Locale()).NoticeWhole() }
+
+// NoticeWhole says "Show all of it"
+// in the language of msgs.
+//
+// Tooltip and accessible name of the error message in the toolbar, which is
+// cut to two lines there: a click shows the whole message in a dialog.
+func (msgs Messages) NoticeWhole() string {
+	return Catalog.Format(msgs.locale, "noticeWhole", nil)
+}
+
+// NoticeTitle says "What went wrong"
+// in the language the app shows.
+//
+// Title of the dialog that shows the whole of an error message, as git or
+// the host said it.
+func NoticeTitle() string { return In(i18n.Locale()).NoticeTitle() }
+
+// NoticeTitle says "What went wrong"
+// in the language of msgs.
+//
+// Title of the dialog that shows the whole of an error message, as git or
+// the host said it.
+func (msgs Messages) NoticeTitle() string {
+	return Catalog.Format(msgs.locale, "noticeTitle", nil)
 }
 
 // DialogCancel says "Cancel"
@@ -2504,18 +2590,38 @@ func (msgs Messages) TabCopyPath() string {
 	return Catalog.Format(msgs.locale, "tabCopyPath", nil)
 }
 
-// TabFetchFailed says "The last background fetch failed: {reason}"
+// TabFetchFailed says "The last fetch failed: {reason}"
 // in the language the app shows.
 //
-// Tooltip of the mark on a tab whose background fetch failed.
+// Tooltip of the mark, on a tab and beside a remote's name in the sidebar,
+// that says the last fetch (asked for or done in the background) failed.
+// {reason} is why, a whole sentence or git's own words.
 func TabFetchFailed(reason string) string { return In(i18n.Locale()).TabFetchFailed(reason) }
 
-// TabFetchFailed says "The last background fetch failed: {reason}"
+// TabFetchFailed says "The last fetch failed: {reason}"
 // in the language of msgs.
 //
-// Tooltip of the mark on a tab whose background fetch failed.
+// Tooltip of the mark, on a tab and beside a remote's name in the sidebar,
+// that says the last fetch (asked for or done in the background) failed.
+// {reason} is why, a whole sentence or git's own words.
 func (msgs Messages) TabFetchFailed(reason string) string {
 	return Catalog.Format(msgs.locale, "tabFetchFailed", map[string]any{"reason": reason})
+}
+
+// FetchRetry says "The last fetch failed: {reason} Click to try again."
+// in the language the app shows.
+//
+// Tooltip of the Fetch button of the toolbar after a fetch failed, in place
+// of its usual one. {reason} is why, a whole sentence or git's own words.
+func FetchRetry(reason string) string { return In(i18n.Locale()).FetchRetry(reason) }
+
+// FetchRetry says "The last fetch failed: {reason} Click to try again."
+// in the language of msgs.
+//
+// Tooltip of the Fetch button of the toolbar after a fetch failed, in place
+// of its usual one. {reason} is why, a whole sentence or git's own words.
+func (msgs Messages) FetchRetry(reason string) string {
+	return Catalog.Format(msgs.locale, "fetchRetry", map[string]any{"reason": reason})
 }
 
 // SettingsFetch says "Fetch in the background"
@@ -3358,6 +3464,148 @@ func AmendPushed() string { return In(i18n.Locale()).AmendPushed() }
 // message, when the last commit is already on the remote.
 func (msgs Messages) AmendPushed() string {
 	return Catalog.Format(msgs.locale, "amendPushed", nil)
+}
+
+// PushAskTitle says "{branch} follows a remote branch with another name"
+// in the language the app shows.
+//
+// Title of the dialog shown when Push finds that the branch checked out
+// tracks a remote branch whose name differs from its own, which git refuses
+// to push without being told where. {branch} is the local branch.
+func PushAskTitle(branch string) string { return In(i18n.Locale()).PushAskTitle(branch) }
+
+// PushAskTitle says "{branch} follows a remote branch with another name"
+// in the language of msgs.
+//
+// Title of the dialog shown when Push finds that the branch checked out
+// tracks a remote branch whose name differs from its own, which git refuses
+// to push without being told where. {branch} is the local branch.
+func (msgs Messages) PushAskTitle(branch string) string {
+	return Catalog.Format(msgs.locale, "pushAskTitle", map[string]any{"branch": branch})
+}
+
+// PushAskBody says "{branch} follows {there}, so Git won’t pick where to push it. Name the branch on {remote} it goes to: it will follo…"
+// in the language the app shows.
+//
+// Body of that dialog, over a text field that holds the name of the remote
+// branch to push to, filled in with the local branch's own name. {branch}
+// is the local branch, {there} the remote branch it tracks now (as
+// origin/other-name), {remote} the remote (as origin).
+func PushAskBody(branch string, there string, remote string) string {
+	return In(i18n.Locale()).PushAskBody(branch, there, remote)
+}
+
+// PushAskBody says "{branch} follows {there}, so Git won’t pick where to push it. Name the branch on {remote} it goes to: it will follo…"
+// in the language of msgs.
+//
+// Body of that dialog, over a text field that holds the name of the remote
+// branch to push to, filled in with the local branch's own name. {branch}
+// is the local branch, {there} the remote branch it tracks now (as
+// origin/other-name), {remote} the remote (as origin).
+func (msgs Messages) PushAskBody(branch string, there string, remote string) string {
+	return Catalog.Format(msgs.locale, "pushAskBody", map[string]any{"branch": branch, "there": there, "remote": remote})
+}
+
+// PushAskName says "Branch on {remote}"
+// in the language the app shows.
+//
+// Label of the text field of that dialog: the name of the branch on the
+// remote to push to. {remote} is the remote, as origin.
+func PushAskName(remote string) string { return In(i18n.Locale()).PushAskName(remote) }
+
+// PushAskName says "Branch on {remote}"
+// in the language of msgs.
+//
+// Label of the text field of that dialog: the name of the branch on the
+// remote to push to. {remote} is the remote, as origin.
+func (msgs Messages) PushAskName(remote string) string {
+	return Catalog.Format(msgs.locale, "pushAskName", map[string]any{"remote": remote})
+}
+
+// PushAskConfirm says "Push to {remote}"
+// in the language the app shows.
+//
+// Button of that dialog: push to the branch named in the field. {remote} is
+// the remote, as origin.
+func PushAskConfirm(remote string) string { return In(i18n.Locale()).PushAskConfirm(remote) }
+
+// PushAskConfirm says "Push to {remote}"
+// in the language of msgs.
+//
+// Button of that dialog: push to the branch named in the field. {remote} is
+// the remote, as origin.
+func (msgs Messages) PushAskConfirm(remote string) string {
+	return Catalog.Format(msgs.locale, "pushAskConfirm", map[string]any{"remote": remote})
+}
+
+// AbortAskBody says "The conflicts you have resolved are thrown away, and everything goes back to how it was before it began."
+// in the language the app shows.
+//
+// Body of the dialog that asks before a merge, rebase, cherry-pick or
+// revert stopped halfway is aborted, when conflicts were already resolved.
+// Its title is the name of the abort button, as Abort the merge.
+func AbortAskBody() string { return In(i18n.Locale()).AbortAskBody() }
+
+// AbortAskBody says "The conflicts you have resolved are thrown away, and everything goes back to how it was before it began."
+// in the language of msgs.
+//
+// Body of the dialog that asks before a merge, rebase, cherry-pick or
+// revert stopped halfway is aborted, when conflicts were already resolved.
+// Its title is the name of the abort button, as Abort the merge.
+func (msgs Messages) AbortAskBody() string {
+	return Catalog.Format(msgs.locale, "abortAskBody", nil)
+}
+
+// AbortAskConfirm says "Abort"
+// in the language the app shows.
+//
+// Button of that dialog: abort the operation. Verb, short.
+func AbortAskConfirm() string { return In(i18n.Locale()).AbortAskConfirm() }
+
+// AbortAskConfirm says "Abort"
+// in the language of msgs.
+//
+// Button of that dialog: abort the operation. Verb, short.
+func (msgs Messages) AbortAskConfirm() string {
+	return Catalog.Format(msgs.locale, "abortAskConfirm", nil)
+}
+
+// ProgressCommit says "Commit and finish"
+// in the language the app shows.
+//
+// Button shown once every conflict of a merge, cherry-pick or revert is
+// resolved: commits with the message in the field below, which concludes
+// the operation.
+func ProgressCommit() string { return In(i18n.Locale()).ProgressCommit() }
+
+// ProgressCommit says "Commit and finish"
+// in the language of msgs.
+//
+// Button shown once every conflict of a merge, cherry-pick or revert is
+// resolved: commits with the message in the field below, which concludes
+// the operation.
+func (msgs Messages) ProgressCommit() string {
+	return Catalog.Format(msgs.locale, "progressCommit", nil)
+}
+
+// ResolveButton says "Conflict"
+// in the language the app shows.
+//
+// Button of the toolbar that is there only while a merge, rebase,
+// cherry-pick or revert is stopped halfway: goes to the files in conflict,
+// to resolve them. Noun, short: conflicts also come of a rebase, a
+// cherry-pick or a revert, so not Merge.
+func ResolveButton() string { return In(i18n.Locale()).ResolveButton() }
+
+// ResolveButton says "Conflict"
+// in the language of msgs.
+//
+// Button of the toolbar that is there only while a merge, rebase,
+// cherry-pick or revert is stopped halfway: goes to the files in conflict,
+// to resolve them. Noun, short: conflicts also come of a rebase, a
+// cherry-pick or a revert, so not Merge.
+func (msgs Messages) ResolveButton() string {
+	return Catalog.Format(msgs.locale, "resolveButton", nil)
 }
 
 // ForceAskTitle says "The remote refused the push of {branch}"
@@ -5554,6 +5802,102 @@ func (msgs Messages) PullsLoading(kind string) string {
 	return Catalog.Format(msgs.locale, "pullsLoading", map[string]any{"kind": kind})
 }
 
+// PullsTitleMerged says "Merged {kind}s"
+// in the language the app shows.
+//
+// Title of the screen that lists pull or merge requests, while it shows
+// those that were merged. {kind} is PR or MR.
+func PullsTitleMerged(kind string) string { return In(i18n.Locale()).PullsTitleMerged(kind) }
+
+// PullsTitleMerged says "Merged {kind}s"
+// in the language of msgs.
+//
+// Title of the screen that lists pull or merge requests, while it shows
+// those that were merged. {kind} is PR or MR.
+func (msgs Messages) PullsTitleMerged(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsTitleMerged", map[string]any{"kind": kind})
+}
+
+// PullsTitleClosed says "Closed {kind}s"
+// in the language the app shows.
+//
+// Title of the screen that lists pull or merge requests, while it shows
+// those closed without being merged. {kind} is PR or MR.
+func PullsTitleClosed(kind string) string { return In(i18n.Locale()).PullsTitleClosed(kind) }
+
+// PullsTitleClosed says "Closed {kind}s"
+// in the language of msgs.
+//
+// Title of the screen that lists pull or merge requests, while it shows
+// those closed without being merged. {kind} is PR or MR.
+func (msgs Messages) PullsTitleClosed(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsTitleClosed", map[string]any{"kind": kind})
+}
+
+// PullsTabs says "Which {kind}s show"
+// in the language the app shows.
+//
+// Accessible name of the control that chooses which pull or merge requests
+// the list shows: open, merged or closed. {kind} is PR or MR.
+func PullsTabs(kind string) string { return In(i18n.Locale()).PullsTabs(kind) }
+
+// PullsTabs says "Which {kind}s show"
+// in the language of msgs.
+//
+// Accessible name of the control that chooses which pull or merge requests
+// the list shows: open, merged or closed. {kind} is PR or MR.
+func (msgs Messages) PullsTabs(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsTabs", map[string]any{"kind": kind})
+}
+
+// PullsLoadingPast says "Asking for the {kind}s…"
+// in the language the app shows.
+//
+// Shown in place of the list while the merged or the closed pull or merge
+// requests are read from the host. {kind} is PR or MR.
+func PullsLoadingPast(kind string) string { return In(i18n.Locale()).PullsLoadingPast(kind) }
+
+// PullsLoadingPast says "Asking for the {kind}s…"
+// in the language of msgs.
+//
+// Shown in place of the list while the merged or the closed pull or merge
+// requests are read from the host. {kind} is PR or MR.
+func (msgs Messages) PullsLoadingPast(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsLoadingPast", map[string]any{"kind": kind})
+}
+
+// PullsNoneMerged says "No {kind} was merged yet"
+// in the language the app shows.
+//
+// Shown in place of the list when the repository has no merged pull or
+// merge request. {kind} is PR or MR.
+func PullsNoneMerged(kind string) string { return In(i18n.Locale()).PullsNoneMerged(kind) }
+
+// PullsNoneMerged says "No {kind} was merged yet"
+// in the language of msgs.
+//
+// Shown in place of the list when the repository has no merged pull or
+// merge request. {kind} is PR or MR.
+func (msgs Messages) PullsNoneMerged(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsNoneMerged", map[string]any{"kind": kind})
+}
+
+// PullsNoneClosed says "No {kind} was closed without being merged"
+// in the language the app shows.
+//
+// Shown in place of the list when the repository has no pull or merge
+// request that was closed without being merged. {kind} is PR or MR.
+func PullsNoneClosed(kind string) string { return In(i18n.Locale()).PullsNoneClosed(kind) }
+
+// PullsNoneClosed says "No {kind} was closed without being merged"
+// in the language of msgs.
+//
+// Shown in place of the list when the repository has no pull or merge
+// request that was closed without being merged. {kind} is PR or MR.
+func (msgs Messages) PullsNoneClosed(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsNoneClosed", map[string]any{"kind": kind})
+}
+
 // PullsNone says "No {kind} is open"
 // in the language the app shows.
 //
@@ -5922,20 +6266,36 @@ func (msgs Messages) ReviewChanging() string {
 	return Catalog.Format(msgs.locale, "reviewChanging", nil)
 }
 
-// ReviewChecks says "Reviews and checks"
+// ReviewChecks says "Checks"
 // in the language the app shows.
 //
-// Heading over the list of who approved a pull request and of the CI checks
-// that ran on it.
+// Heading over the list of the CI checks that ran on a pull request, beside
+// the list of who reviewed it.
 func ReviewChecks() string { return In(i18n.Locale()).ReviewChecks() }
 
-// ReviewChecks says "Reviews and checks"
+// ReviewChecks says "Checks"
 // in the language of msgs.
 //
-// Heading over the list of who approved a pull request and of the CI checks
-// that ran on it.
+// Heading over the list of the CI checks that ran on a pull request, beside
+// the list of who reviewed it.
 func (msgs Messages) ReviewChecks() string {
 	return Catalog.Format(msgs.locale, "reviewChecks", nil)
+}
+
+// ReviewReviews says "Reviews"
+// in the language the app shows.
+//
+// Heading over the list of who approved a pull request or asked for
+// changes, beside the list of its CI checks.
+func ReviewReviews() string { return In(i18n.Locale()).ReviewReviews() }
+
+// ReviewReviews says "Reviews"
+// in the language of msgs.
+//
+// Heading over the list of who approved a pull request or asked for
+// changes, beside the list of its CI checks.
+func (msgs Messages) ReviewReviews() string {
+	return Catalog.Format(msgs.locale, "reviewReviews", nil)
 }
 
 // CloneYours says "Your repositories"
@@ -12094,4 +12454,440 @@ func AcrossMessageTooltip() string { return In(i18n.Locale()).AcrossMessageToolt
 // whole message in a window over the app.
 func (msgs Messages) AcrossMessageTooltip() string {
 	return Catalog.Format(msgs.locale, "acrossMessageTooltip", nil)
+}
+
+// ThemeDuplicate says "Duplicate"
+// in the language the app shows.
+//
+// Button under the list of themes: makes a copy of the chosen theme that
+// the user can change, and switches to it.
+func ThemeDuplicate() string { return In(i18n.Locale()).ThemeDuplicate() }
+
+// ThemeDuplicate says "Duplicate"
+// in the language of msgs.
+//
+// Button under the list of themes: makes a copy of the chosen theme that
+// the user can change, and switches to it.
+func (msgs Messages) ThemeDuplicate() string {
+	return Catalog.Format(msgs.locale, "themeDuplicate", nil)
+}
+
+// ThemeImport says "Import…"
+// in the language the app shows.
+//
+// Button under the list of themes: opens a file dialog to add a theme from
+// a JSON file.
+func ThemeImport() string { return In(i18n.Locale()).ThemeImport() }
+
+// ThemeImport says "Import…"
+// in the language of msgs.
+//
+// Button under the list of themes: opens a file dialog to add a theme from
+// a JSON file.
+func (msgs Messages) ThemeImport() string {
+	return Catalog.Format(msgs.locale, "themeImport", nil)
+}
+
+// ThemeExport says "Export…"
+// in the language the app shows.
+//
+// Button under the list of themes: opens a file dialog to write the chosen
+// theme to a JSON file.
+func ThemeExport() string { return In(i18n.Locale()).ThemeExport() }
+
+// ThemeExport says "Export…"
+// in the language of msgs.
+//
+// Button under the list of themes: opens a file dialog to write the chosen
+// theme to a JSON file.
+func (msgs Messages) ThemeExport() string {
+	return Catalog.Format(msgs.locale, "themeExport", nil)
+}
+
+// ThemeDelete says "Delete"
+// in the language the app shows.
+//
+// Button under the list of themes, only for a theme the user made, and the
+// confirming button of the dialog it opens.
+func ThemeDelete() string { return In(i18n.Locale()).ThemeDelete() }
+
+// ThemeDelete says "Delete"
+// in the language of msgs.
+//
+// Button under the list of themes, only for a theme the user made, and the
+// confirming button of the dialog it opens.
+func (msgs Messages) ThemeDelete() string {
+	return Catalog.Format(msgs.locale, "themeDelete", nil)
+}
+
+// ThemeBuiltinHint says "The themes that come with Catree can't be changed. Duplicate one to change its colors."
+// in the language the app shows.
+//
+// Hint under the buttons when the chosen theme is one of the built-in ones.
+func ThemeBuiltinHint() string { return In(i18n.Locale()).ThemeBuiltinHint() }
+
+// ThemeBuiltinHint says "The themes that come with Catree can't be changed. Duplicate one to change its colors."
+// in the language of msgs.
+//
+// Hint under the buttons when the chosen theme is one of the built-in ones.
+func (msgs Messages) ThemeBuiltinHint() string {
+	return Catalog.Format(msgs.locale, "themeBuiltinHint", nil)
+}
+
+// ThemeName says "Name"
+// in the language the app shows.
+//
+// Name of the text field holding the name of the user's theme being edited.
+func ThemeName() string { return In(i18n.Locale()).ThemeName() }
+
+// ThemeName says "Name"
+// in the language of msgs.
+//
+// Name of the text field holding the name of the user's theme being edited.
+func (msgs Messages) ThemeName() string {
+	return Catalog.Format(msgs.locale, "themeName", nil)
+}
+
+// ThemeNameTaken says "Give it a name no other theme has."
+// in the language the app shows.
+//
+// Error under the theme buttons when the name typed for a theme is empty or
+// already used.
+func ThemeNameTaken() string { return In(i18n.Locale()).ThemeNameTaken() }
+
+// ThemeNameTaken says "Give it a name no other theme has."
+// in the language of msgs.
+//
+// Error under the theme buttons when the name typed for a theme is empty or
+// already used.
+func (msgs Messages) ThemeNameTaken() string {
+	return Catalog.Format(msgs.locale, "themeNameTaken", nil)
+}
+
+// ThemeKind says "Kind"
+// in the language the app shows.
+//
+// Name of the setting that says whether the user's theme is a light or a
+// dark one.
+func ThemeKind() string { return In(i18n.Locale()).ThemeKind() }
+
+// ThemeKind says "Kind"
+// in the language of msgs.
+//
+// Name of the setting that says whether the user's theme is a light or a
+// dark one.
+func (msgs Messages) ThemeKind() string {
+	return Catalog.Format(msgs.locale, "themeKind", nil)
+}
+
+// ThemeKindLight says "Light"
+// in the language the app shows.
+//
+// Choice of the Kind setting of a theme: a light theme.
+func ThemeKindLight() string { return In(i18n.Locale()).ThemeKindLight() }
+
+// ThemeKindLight says "Light"
+// in the language of msgs.
+//
+// Choice of the Kind setting of a theme: a light theme.
+func (msgs Messages) ThemeKindLight() string {
+	return Catalog.Format(msgs.locale, "themeKindLight", nil)
+}
+
+// ThemeKindDark says "Dark"
+// in the language the app shows.
+//
+// Choice of the Kind setting of a theme: a dark theme.
+func ThemeKindDark() string { return In(i18n.Locale()).ThemeKindDark() }
+
+// ThemeKindDark says "Dark"
+// in the language of msgs.
+//
+// Choice of the Kind setting of a theme: a dark theme.
+func (msgs Messages) ThemeKindDark() string {
+	return Catalog.Format(msgs.locale, "themeKindDark", nil)
+}
+
+// ThemeAccent says "Accent color"
+// in the language the app shows.
+//
+// Name of the setting that chooses which of the theme's colors is used for
+// what is selected and for main buttons.
+func ThemeAccent() string { return In(i18n.Locale()).ThemeAccent() }
+
+// ThemeAccent says "Accent color"
+// in the language of msgs.
+//
+// Name of the setting that chooses which of the theme's colors is used for
+// what is selected and for main buttons.
+func (msgs Messages) ThemeAccent() string {
+	return Catalog.Format(msgs.locale, "themeAccent", nil)
+}
+
+// ThemeColors says "Colors"
+// in the language the app shows.
+//
+// Name of the group of color swatches and color-code fields of the theme
+// being edited.
+func ThemeColors() string { return In(i18n.Locale()).ThemeColors() }
+
+// ThemeColors says "Colors"
+// in the language of msgs.
+//
+// Name of the group of color swatches and color-code fields of the theme
+// being edited.
+func (msgs Messages) ThemeColors() string {
+	return Catalog.Format(msgs.locale, "themeColors", nil)
+}
+
+// ThemeColorCode says "Code of {name}"
+// in the language the app shows.
+//
+// Accessible name of the text field holding the #rrggbb code of one color
+// of the theme. {name} is the color's name in the theme, such as red or
+// surface0.
+func ThemeColorCode(name string) string { return In(i18n.Locale()).ThemeColorCode(name) }
+
+// ThemeColorCode says "Code of {name}"
+// in the language of msgs.
+//
+// Accessible name of the text field holding the #rrggbb code of one color
+// of the theme. {name} is the color's name in the theme, such as red or
+// surface0.
+func (msgs Messages) ThemeColorCode(name string) string {
+	return Catalog.Format(msgs.locale, "themeColorCode", map[string]any{"name": name})
+}
+
+// ThemeCopyName says "{name} copy"
+// in the language the app shows.
+//
+// Name given to the copy made of a theme. {name} is the name of the theme
+// copied, such as Mocha.
+func ThemeCopyName(name string) string { return In(i18n.Locale()).ThemeCopyName(name) }
+
+// ThemeCopyName says "{name} copy"
+// in the language of msgs.
+//
+// Name given to the copy made of a theme. {name} is the name of the theme
+// copied, such as Mocha.
+func (msgs Messages) ThemeCopyName(name string) string {
+	return Catalog.Format(msgs.locale, "themeCopyName", map[string]any{"name": name})
+}
+
+// ThemeDeleteAsk says "Delete the theme “{name}”?"
+// in the language the app shows.
+//
+// Title of the dialog that confirms deleting a theme the user made. {name}
+// is the theme's name.
+func ThemeDeleteAsk(name string) string { return In(i18n.Locale()).ThemeDeleteAsk(name) }
+
+// ThemeDeleteAsk says "Delete the theme “{name}”?"
+// in the language of msgs.
+//
+// Title of the dialog that confirms deleting a theme the user made. {name}
+// is the theme's name.
+func (msgs Messages) ThemeDeleteAsk(name string) string {
+	return Catalog.Format(msgs.locale, "themeDeleteAsk", map[string]any{"name": name})
+}
+
+// ThemeDeleteBody says "Its file is deleted too. This can't be undone."
+// in the language the app shows.
+//
+// Body of the dialog that confirms deleting a theme.
+func ThemeDeleteBody() string { return In(i18n.Locale()).ThemeDeleteBody() }
+
+// ThemeDeleteBody says "Its file is deleted too. This can't be undone."
+// in the language of msgs.
+//
+// Body of the dialog that confirms deleting a theme.
+func (msgs Messages) ThemeDeleteBody() string {
+	return Catalog.Format(msgs.locale, "themeDeleteBody", nil)
+}
+
+// ThemeImportFailed says "This file can't be used as a theme: {why}"
+// in the language the app shows.
+//
+// Error under the theme buttons when the file chosen to import is not a
+// theme. {why} is the technical reason, in English.
+func ThemeImportFailed(why string) string { return In(i18n.Locale()).ThemeImportFailed(why) }
+
+// ThemeImportFailed says "This file can't be used as a theme: {why}"
+// in the language of msgs.
+//
+// Error under the theme buttons when the file chosen to import is not a
+// theme. {why} is the technical reason, in English.
+func (msgs Messages) ThemeImportFailed(why string) string {
+	return Catalog.Format(msgs.locale, "themeImportFailed", map[string]any{"why": why})
+}
+
+// ThemeSaveFailed says "The theme couldn't be saved: {why}"
+// in the language the app shows.
+//
+// Error under the theme buttons when a theme's file can't be written or
+// deleted. {why} is the system's reason.
+func ThemeSaveFailed(why string) string { return In(i18n.Locale()).ThemeSaveFailed(why) }
+
+// ThemeSaveFailed says "The theme couldn't be saved: {why}"
+// in the language of msgs.
+//
+// Error under the theme buttons when a theme's file can't be written or
+// deleted. {why} is the system's reason.
+func (msgs Messages) ThemeSaveFailed(why string) string {
+	return Catalog.Format(msgs.locale, "themeSaveFailed", map[string]any{"why": why})
+}
+
+// DoingMerge says "Merging {theirs} into {branch}"
+// in the language the app shows.
+//
+// Title of the page shown in place of the commit graph while a merge is
+// stopped halfway. {theirs} is the branch being merged and {branch} the
+// branch checked out.
+func DoingMerge(theirs string, branch string) string {
+	return In(i18n.Locale()).DoingMerge(theirs, branch)
+}
+
+// DoingMerge says "Merging {theirs} into {branch}"
+// in the language of msgs.
+//
+// Title of the page shown in place of the commit graph while a merge is
+// stopped halfway. {theirs} is the branch being merged and {branch} the
+// branch checked out.
+func (msgs Messages) DoingMerge(theirs string, branch string) string {
+	return Catalog.Format(msgs.locale, "doingMerge", map[string]any{"theirs": theirs, "branch": branch})
+}
+
+// DoingPick says "Cherry-picking {commit} onto {branch}"
+// in the language the app shows.
+//
+// Title of the page shown in place of the commit graph while a cherry-pick
+// is stopped halfway. {commit} is the short hash of the commit picked and
+// {branch} the branch checked out.
+func DoingPick(commit string, branch string) string {
+	return In(i18n.Locale()).DoingPick(commit, branch)
+}
+
+// DoingPick says "Cherry-picking {commit} onto {branch}"
+// in the language of msgs.
+//
+// Title of the page shown in place of the commit graph while a cherry-pick
+// is stopped halfway. {commit} is the short hash of the commit picked and
+// {branch} the branch checked out.
+func (msgs Messages) DoingPick(commit string, branch string) string {
+	return Catalog.Format(msgs.locale, "doingPick", map[string]any{"commit": commit, "branch": branch})
+}
+
+// DoingRevert says "Reverting {commit} on {branch}"
+// in the language the app shows.
+//
+// Title of the page shown in place of the commit graph while a revert is
+// stopped halfway. {commit} is the short hash of the commit reverted and
+// {branch} the branch checked out.
+func DoingRevert(commit string, branch string) string {
+	return In(i18n.Locale()).DoingRevert(commit, branch)
+}
+
+// DoingRevert says "Reverting {commit} on {branch}"
+// in the language of msgs.
+//
+// Title of the page shown in place of the commit graph while a revert is
+// stopped halfway. {commit} is the short hash of the commit reverted and
+// {branch} the branch checked out.
+func (msgs Messages) DoingRevert(commit string, branch string) string {
+	return Catalog.Format(msgs.locale, "doingRevert", map[string]any{"commit": commit, "branch": branch})
+}
+
+// DoingCommit says "The commit being applied"
+// in the language the app shows.
+//
+// Heading, on the page of a cherry-pick, revert or rebase stopped halfway,
+// above the one commit it stopped at.
+func DoingCommit() string { return In(i18n.Locale()).DoingCommit() }
+
+// DoingCommit says "The commit being applied"
+// in the language of msgs.
+//
+// Heading, on the page of a cherry-pick, revert or rebase stopped halfway,
+// above the one commit it stopped at.
+func (msgs Messages) DoingCommit() string {
+	return Catalog.Format(msgs.locale, "doingCommit", nil)
+}
+
+// DoingFileClash says "In conflict"
+// in the language the app shows.
+//
+// State of a file on the page of a merge or the like stopped halfway: its
+// conflict is not resolved yet.
+func DoingFileClash() string { return In(i18n.Locale()).DoingFileClash() }
+
+// DoingFileClash says "In conflict"
+// in the language of msgs.
+//
+// State of a file on the page of a merge or the like stopped halfway: its
+// conflict is not resolved yet.
+func (msgs Messages) DoingFileClash() string {
+	return Catalog.Format(msgs.locale, "doingFileClash", nil)
+}
+
+// DoingFileResolved says "Conflict resolved"
+// in the language the app shows.
+//
+// State of a file on the page of a merge or the like stopped halfway: git
+// found a conflict in it, which the user has resolved.
+func DoingFileResolved() string { return In(i18n.Locale()).DoingFileResolved() }
+
+// DoingFileResolved says "Conflict resolved"
+// in the language of msgs.
+//
+// State of a file on the page of a merge or the like stopped halfway: git
+// found a conflict in it, which the user has resolved.
+func (msgs Messages) DoingFileResolved() string {
+	return Catalog.Format(msgs.locale, "doingFileResolved", nil)
+}
+
+// DoingFileMerged says "No conflict"
+// in the language the app shows.
+//
+// State of a file on the page of a merge or the like stopped halfway: git
+// merged it by itself.
+func DoingFileMerged() string { return In(i18n.Locale()).DoingFileMerged() }
+
+// DoingFileMerged says "No conflict"
+// in the language of msgs.
+//
+// State of a file on the page of a merge or the like stopped halfway: git
+// merged it by itself.
+func (msgs Messages) DoingFileMerged() string {
+	return Catalog.Format(msgs.locale, "doingFileMerged", nil)
+}
+
+// DoingCommits says "Commits this brings in ({count})"
+// in the language the app shows.
+//
+// Heading, on the page of a merge stopped halfway, above the commits of the
+// branch being merged that the current branch does not have yet.
+func DoingCommits(count int) string { return In(i18n.Locale()).DoingCommits(count) }
+
+// DoingCommits says "Commits this brings in ({count})"
+// in the language of msgs.
+//
+// Heading, on the page of a merge stopped halfway, above the commits of the
+// branch being merged that the current branch does not have yet.
+func (msgs Messages) DoingCommits(count int) string {
+	return Catalog.Format(msgs.locale, "doingCommits", map[string]any{"count": count})
+}
+
+// DoingFiles says "Files ({count})"
+// in the language the app shows.
+//
+// Heading, on the page of a merge or the like stopped halfway, above the
+// files it changes.
+func DoingFiles(count int) string { return In(i18n.Locale()).DoingFiles(count) }
+
+// DoingFiles says "Files ({count})"
+// in the language of msgs.
+//
+// Heading, on the page of a merge or the like stopped halfway, above the
+// files it changes.
+func (msgs Messages) DoingFiles(count int) string {
+	return Catalog.Format(msgs.locale, "doingFiles", map[string]any{"count": count})
 }

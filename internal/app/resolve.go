@@ -76,6 +76,17 @@ func (a *App) openConflict(e git.StatusEntry) {
 			}
 			if err != nil || binary || !ok {
 				a.openChangeDiff(e, false)
+				// Its row stays the one chosen among those in conflict.
+				row := 0
+				for _, other := range a.status {
+					if other.Path == e.Path {
+						a.clashRow = row
+						a.clashes.Choose(row)
+					}
+					if other.Unstaged == 'U' {
+						row++
+					}
+				}
 				return
 			}
 			n := 0
@@ -127,7 +138,7 @@ func (a *App) conflictView(c *ui.Context) {
 	r := a.resolve
 	ui.Column(c).Fill().Children(func() {
 		ui.Row(c).Padding(6, 12).Gap(12).AlignItems(ui.Center).FillWidth().Children(func() {
-			if ui.Button(c, locales.DiffBack()).Clicked() {
+			if ui.Button(c, a.backWord()).Clicked() {
 				a.later(a.closeDiff)
 			}
 			ui.Column(c).Grow(1).Shrink(1).Children(func() {

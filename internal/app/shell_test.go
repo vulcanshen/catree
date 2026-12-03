@@ -316,6 +316,8 @@ func TestTheWindowWatchesTheFiles(t *testing.T) {
 	}
 	s.Open(r.Dir)
 	tt.Frame()
+	s.Tick() // the first, which fetches, and reads it once
+	tt.Frame()
 
 	r.Write("README.md", "# Changed outside\n")
 	s.Tick()
@@ -373,16 +375,24 @@ func TestFetchInTheBackground(t *testing.T) {
 	s.Open(r.Dir)
 	tt.Frame()
 
+	// Opened, it is fetched at the first tick, then each time its time
+	// has passed, and not before.
 	s.Tick()
 	tt.Frame()
-	if slices.Contains(tt.Texts(), "Fix it elsewhere") {
+	wantTexts(t, tt, "Fix it elsewhere", "↓1")
+	tabs, _ := s.Tabs()
+	first := tabs[0].fetched
+	now = now.Add(time.Minute)
+	s.Tick()
+	if tabs[0].fetched != first {
 		t.Fatal("fetched before its time")
 	}
 	now = now.Add(5 * time.Minute)
 	s.Tick()
 	tt.Frame()
-	wantTexts(t, tt, "Fix it elsewhere", "↓1")
-	tabs, _ := s.Tabs()
+	if tabs[0].fetched != now {
+		t.Fatal("not fetched in its time")
+	}
 	if tabs[0].notice != "" || tabs[0].fetchFailed {
 		t.Errorf("notice %q, failed %v", tabs[0].notice, tabs[0].fetchFailed)
 	}

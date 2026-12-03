@@ -2,6 +2,7 @@ package app
 
 import (
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -97,12 +98,18 @@ var (
 	// A clock that an arrow turns back: where HEAD has been.
 	// Two arrows, one each way: one thing beside another.
 	iconCompare = icon(`<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>`)
-	iconReflog  = icon(`<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>`)
+	// Two arrows that meet head on, and what breaks between them: a conflict,
+	// of a merge or of anything else that stops at one.
+	iconResolve = icon(`<path d="M2 12h6"/><path d="m5.5 9 3 3-3 3"/><path d="M22 12h-6"/><path d="m18.5 9-3 3 3 3"/>` +
+		`<path d="M13 3 11 10.5h2L11 21"/>`)
+	iconReflog = icon(`<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>`)
 	// A head and shoulders.
 	iconAI      = icon(`<path d="M11 4l1.8 4.7L17.5 10.5l-4.7 1.8L11 17l-1.8-4.7L4.5 10.5l4.7-1.8z"/><path d="M18 15l.8 2.2 2.2.8-2.2.8L18 21l-.8-2.2-2.2-.8 2.2-.8z"/>`)
 	iconAccount = icon(`<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>`)
 	// A sheet over another, and a tick.
-	iconCopy  = icon(`<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>`)
+	iconCopy = icon(`<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>`)
+	// A check in a circle: done, where a check alone would be a mark.
+	iconDone  = icon(`<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.8"/>`)
 	iconCheck = icon(`<path d="M20 6 9 17l-5-5"/>`)
 	// Arrows to the corners, and from them.
 	iconMaximize = icon(`<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="M9 21H3v-6"/><path d="m3 21 7-7"/>`)
@@ -124,7 +131,7 @@ func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip, off string, moving 
 	if off != "" {
 		tooltip = off
 	}
-	return tool(c, icon, label, tooltip, off == "", false, ui.Color{}, "", moving...)
+	return tool(c, icon, label, tooltip, off == "", false, ui.Color{}, counted{}, moving...)
 }
 
 // warnButton is toolButton in a color that warns of what pressing it
@@ -133,24 +140,53 @@ func warnButton(c *ui.Context, icon *ui.SVG, label, tooltip, off string, tint ui
 	if off != "" {
 		tooltip = off
 	}
-	return tool(c, icon, label, tooltip, off == "", false, tint, "", moving...)
+	return tool(c, icon, label, tooltip, off == "", false, tint, counted{}, moving...)
 }
 
 // screenButton is a button of the toolbar that shows a screen in place
 // of the graph, and the graph again: it is filled while its screen shows.
-// While what it counts is being read, reading is its name alone, and the
-// icon of Fetch turns where the count will be.
-func screenButton(c *ui.Context, icon *ui.SVG, label, tooltip string, on bool, reading string) bool {
-	return tool(c, icon, label, tooltip, true, on, ui.Color{}, reading)
+// It may count something, which it tells in a mark at the corner of its
+// icon, and be reading what it counts.
+func screenButton(c *ui.Context, icon *ui.SVG, label, tooltip string, on bool, count counted) bool {
+	return tool(c, icon, label, tooltip, true, on, ui.Color{}, count)
 }
 
-func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, tint ui.Color, reading string, moving ...string) bool {
+// counted is what a button of the toolbar counts: the word under its
+// icon, when that is not its label, which tells the count to who cannot
+// see the mark; how many, 0 for no mark; and whether they are being read,
+// when the icon of Fetch turns in its place, in the accent, the count
+// staying as it was. The button is as wide whatever it counts, and
+// whether or not it reads: those beside it do not move.
+type counted struct {
+	word    string
+	n       int
+	reading bool
+	color   ui.Color // of the mark: the accent when none is given
+}
+
+// countButton is toolButton for a button that counts something: how many
+// commits there are to pull, or to push. tint is warnButton's.
+func countButton(c *ui.Context, icon *ui.SVG, label, tooltip, off string, tint ui.Color, count counted, moving ...string) bool {
+	if off != "" {
+		tooltip = off
+	}
+	return tool(c, icon, label, tooltip, off == "", false, tint, count, moving...)
+}
+
+func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, tint ui.Color, count counted, moving ...string) bool {
 	t := c.Theme()
 	fill := func(b ui.Element) ui.Element {
-		if on {
-			b.Background(theme.Mix(t.Background, t.Accent, 0.28))
-		}
+		// Its screen showing, it is the other way round: filled with the
+		// color of its icon and its word, which are in that of the window,
+		// or in what is read over the color it has of its own.
+		ink, over := t.Text, t.Background
 		if tint.A > 0 {
+			ink, over = tint, theme.Over(tint, t)
+		}
+		switch {
+		case on:
+			b.Background(ink).BorderColor(ink).TextColor(over)
+		case tint.A > 0:
 			b.TextColor(tint).BorderColor(tint)
 		}
 		return b
@@ -158,9 +194,44 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 	// The icon itself moves: it says what is under way, not only that
 	// something is.
 	mark := func() {
-		e := ui.Icon(c, icon).FontSize(fs(18))
+		if count.reading {
+			// What it counts is being read: the arrows of a fetch, turning.
+			icon, moving = iconFetch, []string{moveTurn}
+		}
+		var e ui.Element
+		ui.Box(c).Children(func() {
+			e = ui.Icon(c, icon).FontSize(fs(18))
+			if count.n > 0 {
+				// How many, at the corner of the icon, over the button: it
+				// takes no room of it.
+				said := strconv.Itoa(count.n)
+				ground := count.color
+				if ground.A == 0 {
+					ground = t.Accent
+				}
+				// On a button filled with its color, the mark is the other
+				// way round too.
+				inside := t.Background
+				if on && ground == tint {
+					ground, inside = theme.Over(tint, t), tint
+				}
+				ui.Row(c.Key("count")).Absolute().Top(-fs(5)).Left(fs(11)).Width(fs(9) + fs(5.5)*float32(len(said))).Height(fs(14)).
+					Radius(fs(7)).Center().Background(ground).PassThrough().Children(func() {
+					ui.Text(c, said).FontSize(fs(9)).Bold().TextColor(inside).SingleLine()
+				})
+			}
+		})
 		if len(moving) == 0 || moving[0] == "" {
 			return
+		}
+		// Under way, it is in a color of its own: not as it rests, nor as
+		// the mark of a count beside it, which is in the accent.
+		if tint.A == 0 {
+			ink := underWay
+			if ink.A == 0 {
+				ink = t.Success
+			}
+			e.TextColor(ink)
 		}
 		switch moving[0] {
 		case moveTurn:
@@ -193,20 +264,11 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 	b := fill(ui.Button(c, "").Label(label).Padding(5, 10).MinWidth(58).Shrink(0)).Children(func() {
 		ui.Column(c).AlignItems(ui.Center).Gap(2).Grow(1).Children(func() {
 			mark()
-			if reading == "" {
-				ui.Text(c, label).FontSize(fs(11)).SingleLine()
-				return
+			word := label
+			if count.word != "" {
+				word = count.word
 			}
-			ui.Row(c).Gap(1).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, reading+" (").FontSize(fs(11)).SingleLine()
-				// Lowered to the middle of the brackets around it, which
-				// reach under the line the letters stand on.
-				ui.Row(c).Padding(fs(2), 0, 0, 0).Children(func() {
-					e := ui.Icon(c, iconFetch).FontSize(fs(10))
-					e.Rotate(-e.Loop("turn", time.Second, ui.Linear) * 360)
-				})
-				ui.Text(c, ")").FontSize(fs(11)).SingleLine()
-			})
+			ui.Text(c, word).FontSize(fs(11)).SingleLine()
 		})
 	})
 	if tint.A > 0 && enabled {
@@ -214,6 +276,10 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 	}
 	return unlessTip(c, b, tooltip, why(!enabled, tooltip)).Clicked()
 }
+
+// underWay is the color of the icon of what is under way, of the theme
+// in use: the teal of its palette.
+var underWay ui.Color
 
 // compactTools: the window is too narrow for the words of the toolbar's
 // buttons, as the toolbar last found.

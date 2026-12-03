@@ -52,10 +52,16 @@ func (a *App) chosenHash() string {
 }
 
 func (a *App) checkout(branch string) {
+	if !a.settled() {
+		return
+	}
 	a.operate("checkout", branch, "", func() error { return a.repo.Checkout(branch) })
 }
 
 func (a *App) checkoutCommit(hash string) {
+	if !a.settled() {
+		return
+	}
 	a.operate("checkout", hash[:7], "", func() error { return a.repo.CheckoutCommit(hash) })
 }
 
@@ -96,6 +102,9 @@ func (a *App) deletionView(c *ui.Context) {
 }
 
 func (a *App) checkoutRemote(remoteBranch string) {
+	if !a.settled() {
+		return
+	}
 	_, local, _ := strings.Cut(remoteBranch, "/")
 	a.operate("checkout", local, "", func() error {
 		_, err := a.repo.CheckoutRemote(remoteBranch)
@@ -105,18 +114,27 @@ func (a *App) checkoutRemote(remoteBranch string) {
 
 // merge merges a branch into the one checked out.
 func (a *App) merge(name string) {
+	if !a.settled() {
+		return
+	}
 	a.operate("merge", name, "", func() error { return stopped(a.repo.Merge(name)) })
 }
 
 // cherryPick commits a commit's changes again on what is checked out,
 // and revert commits their opposite.
 func (a *App) cherryPick(cm git.Commit) {
+	if !a.settled() {
+		return
+	}
 	a.operate("cherry-pick", cm.Subject, "", func() error {
 		return stopped(a.repo.CherryPick(cm.Hash))
 	})
 }
 
 func (a *App) revert(cm git.Commit) {
+	if !a.settled() {
+		return
+	}
 	a.operate("revert", cm.Subject, "", func() error {
 		return stopped(a.repo.Revert(cm.Hash))
 	})
@@ -223,6 +241,10 @@ func (a *App) submitBranch() {
 	d.open = false
 	if from := d.rename; from != "" {
 		a.operate("rename branch", from+" → "+name, a.chosenHash(), func() error { return a.repo.RenameBranch(from, name) })
+		return
+	}
+	if d.checkout && !a.settled() {
+		d.open = false
 		return
 	}
 	at, checkout, keep := d.at, d.checkout, ""

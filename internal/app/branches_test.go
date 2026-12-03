@@ -8,11 +8,13 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
@@ -309,6 +311,23 @@ func TestTheRequestsToMerge(t *testing.T) {
 		t.Errorf("chosen %s", got)
 	}
 	choose(t, tt, "Parse it all", locales.MenuPullBrowse("PR", "12"))
+	// The screen of the requests has no sidebar: they are of the host, and
+	// have all the width. Back at the graph, it is there again.
+	slid := func() {
+		for range 20 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+	}
+	slid()
+	if _, ok := tt.Access(locales.SidebarLabel()); ok {
+		t.Error("the sidebar shows beside the requests")
+	}
+	a.show(screenPulls)
+	slid()
+	if _, ok := tt.Access(locales.SidebarLabel()); !ok {
+		t.Error("back at the graph, the sidebar does not show")
+	}
 	// The branch has nothing of it in its menu; one without a request, on
 	// the remote, has the page that opens one; one not there has neither.
 	if err := tt.RightClick("feature"); err != nil {
@@ -489,6 +508,10 @@ func TestARequestInTheApp(t *testing.T) {
 	}
 	wantTexts(t, tt, "PR #12", locales.ReviewOpen(), "grace", "topic/remote-only → main", "Because it must.",
 		locales.ReviewCanMerge(), "unit tests", "lint", locales.ReviewApprovedBy("ada"), locales.DetailFiles(1), "remote.txt")
+	// Who reviewed it and what ran on it are side by side, each named.
+	if reviews, checks := mustFind(t, tt, locales.ReviewReviews()), mustFind(t, tt, locales.ReviewChecks()); reviews.Y != checks.Y || reviews.X >= checks.X {
+		t.Errorf("the reviews are at %.0f,%.0f and the checks at %.0f,%.0f", reviews.X, reviews.Y, checks.X, checks.Y)
+	}
 	// A file of it shows what the request changes in it.
 	click(t, tt, "remote.txt")
 	tt.Frame()
@@ -1080,4 +1103,409 @@ func TestARequestInTheApp(t *testing.T) {
 	if got := s.Git("rev-parse", "origin/local-only"); got != s.Git("rev-parse", "local-only") {
 		t.Errorf("the remote has it at %s", got)
 	}
+}
+
+// The screen of the requests shows those open, those merged, or those
+// closed without it: the last two are read from the host when they are
+// asked for, a page at a time, the next when the last of them shows, and
+// a page with none of them, which GitHub may give, is followed by the next.
+func TestTheRequestsOpenNoLonger(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "https://github.com/ada/engine.git")
+	a, tt := open(t, s)
+	var asked []string
+	a.Accounts = &Accounts{
+		Pulls: func(forge.Repo, func([]forge.Pull)) ([]forge.Pull, error) {
+			return []forge.Pull{{Number: 12, Title: "Parse it all", Author: "grace", Branch: "feature", Base: "main"}}, nil
+		},
+		Past: func(repo forge.Repo, state string, page int) ([]forge.Pull, bool, error) {
+			asked = append(asked, fmt.Sprintf("%s %d", state, page))
+			switch asked[len(asked)-1] {
+			case "merged 1":
+				return []forge.Pull{{Number: 9, Title: "Was merged", State: state}, {Number: 7, Title: "Merged before", State: state}}, true, nil
+			case "merged 2":
+				return []forge.Pull{{Number: 3, Title: "Merged long ago", State: state}}, false, nil
+			case "closed 2":
+				return []forge.Pull{{Number: 8, Title: "Was dropped", State: state}}, false, nil
+			}
+			return nil, true, nil // a page of GitHub with none of them
+		},
+	}
+	a.Load()
+	tt.Frame()
+	click(t, tt, "PR (1)")
+	tt.Frame()
+	wantTexts(t, tt, "Parse it all")
+	if len(asked) != 0 {
+		t.Errorf("those open showing, the host was asked for %q", asked)
+	}
+	settle := func() {
+		for range 6 {
+			tt.Frame()
+		}
+	}
+	click(t, tt, locales.ReviewMerged())
+	settle()
+	wantTexts(t, tt, "Was merged", "Merged before", "Merged long ago")
+	if tt.HasText("Parse it all") {
+		t.Error("the one that is open shows among those merged")
+	}
+	click(t, tt, locales.ReviewClosed())
+	settle()
+	wantTexts(t, tt, "Was dropped")
+	// The search is there whatever shows, none read yet too: it does not
+	// come and go as they are read.
+	a.past[pullsClosed-1] = past{asking: true}
+	tt.Frame()
+	if _, ok := tt.Access(locales.PullsFind("PR")); !ok {
+		t.Error("while they are read, the search is gone")
+	}
+	a.past[pullsClosed-1] = past{pulls: []forge.Pull{{Number: 8, Title: "Was dropped", State: forge.Closed}}, asked: true, page: 2}
+	tt.Frame()
+	if tt.HasText("Was merged") {
+		t.Error("one merged shows among those closed")
+	}
+	if want := []string{"merged 1", "merged 2", "closed 1", "closed 2"}; !slices.Equal(asked, want) {
+		t.Errorf("the host was asked for %q", asked)
+	}
+	// Shown again, they are not asked for again; those open are there.
+	click(t, tt, locales.ReviewMerged())
+	settle()
+	click(t, tt, locales.ReviewOpen())
+	settle()
+	wantTexts(t, tt, "Parse it all")
+	if len(asked) != 4 {
+		t.Errorf("shown again, the host was asked for %q", asked)
+	}
+}
+
+// The panels at the sides shut and open as drawers, by the one means: the
+// sidebar alone, the right panel alone, or both at once. Each slides
+// without a leap, and the sidebar is as wide after as the user left it.
+func TestThePanelsAtTheSidesSlide(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "https://github.com/ada/engine.git")
+	a, tt := open(t, s)
+	a.Accounts = &Accounts{Pulls: func(forge.Repo, func([]forge.Pull)) ([]forge.Pull, error) {
+		return []forge.Pull{{Number: 12, Title: "Parse it all", Author: "grace", Branch: "feature", Base: "main"}}, nil
+	}}
+	a.Load()
+	a.sidebarW = 260 // as the user dragged it
+	for range 20 {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+	}
+	// Where the panels end along a line across the window: the sidebar's
+	// right edge, and the right panel's left one, 0 and the width of the
+	// window for one that is shut.
+	edges := func() (left, right int) {
+		img := tt.Image()
+		y, w := img.Bounds().Dy()/2, img.Bounds().Dx()
+		left, right = 0, w
+		at := img.RGBAAt(0, y)
+		for x := 1; x < w; x++ {
+			if next := img.RGBAAt(x, y); next != at {
+				if x < w/2 && left == 0 {
+					left = x
+				}
+				if x > w/2 {
+					right = x
+					break
+				}
+				at = next
+			}
+		}
+		return left, right
+	}
+	// Over the frames of a step, an edge goes one way, never back, and
+	// not far in a frame; wantRight is -1 where the right panel is as wide
+	// as its share of the room makes it.
+	slide := func(what string, do func(), wantLeft, wantRight int) {
+		t.Helper()
+		do()
+		lp, rp := edges()
+		way := [2]int{}
+		for range 30 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+			l, r := edges()
+			for k, step := range [2]int{l - lp, r - rp} {
+				if way[k] == 0 {
+					way[k] = step
+				}
+				if step*way[k] < 0 || step > 160 || step < -160 {
+					t.Errorf("%s: an edge went by %d in a frame, the sidebar to %d and the right panel to %d", what, step, l, r)
+				}
+			}
+			lp, rp = l, r
+		}
+		if lp != wantLeft || wantRight >= 0 && rp != wantRight {
+			t.Errorf("%s: the sidebar ends at %d and the right panel begins at %d, not at %d and %d", what, lp, rp, wantLeft, wantRight)
+		}
+	}
+	l0, r0 := edges()
+	if l0 != 260 {
+		t.Fatalf("the sidebar ends at %d", l0)
+	}
+	// The sidebar alone: the right panel stays where it is, as wide.
+	slide("to the requests", func() { a.show(screenPulls) }, 0, r0)
+	_, wide := edges()
+	slide("back to the graph", func() { a.show(screenPulls) }, 260, r0)
+	// The right panel alone.
+	slide("laid across", func() { a.setAcross(true) }, 260, 1400)
+	// Both at once, one shutting as the other opens, and back.
+	slide("laid across, to the requests", func() { a.show(screenPulls) }, 0, wide)
+	slide("from the requests, laid across", func() { a.show(screenPulls) }, 260, 1400)
+	if a.sidebarW != 260 {
+		t.Errorf("the sidebar is %.0f wide after", a.sidebarW)
+	}
+}
+
+// The rows of the graph are built as wide as the list is in the frame
+// they show in, whatever the panels at the sides do: as the room known
+// while one slides, and as the list was found to be once they rest. A
+// window shows what is built first in a frame, and builds no other unless
+// it is asked to: rows built for the width of the frame before, for none
+// at all as when the list was set out anew, or for a width that was of
+// another place, showed their ends cut by a panel, or not at all, and
+// stayed so until the pointer moved. Here the view is built until it asks
+// for no more, so what is built first at each time is what is looked at,
+// and what is built last is what stays.
+func TestTheRowsAreAsWideAsTheListWhateverThePanelsDo(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "https://github.com/ada/engine.git")
+	repo, err := git.Open(s.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := New(repo)
+	a.Go = func(f func()) { f() }
+	a.Accounts = &Accounts{Pulls: func(forge.Repo, func([]forge.Pull)) ([]forge.Pull, error) {
+		return []forge.Pull{{Number: 12, Title: "Parse it all", Author: "grace", Branch: "feature", Base: "main"}}, nil
+	}}
+	a.Load()
+	type built struct {
+		at           time.Time
+		room, rows   float32
+		graph, first bool
+	}
+	var builds []built
+	tt := ui.NewTester(func(c *ui.Context) {
+		a.graphBuiltW = -1
+		a.View(c)
+		first := len(builds) == 0 || !builds[len(builds)-1].at.Equal(c.Now())
+		builds = append(builds, built{c.Now(), a.middle, a.graphBuiltW, a.graphBuiltW >= 0, first})
+	}, 1400, 860)
+	rest := func() {
+		for range 30 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+	}
+	rest()
+	// How wide the list of the graph is, as it shows.
+	list := func() float32 {
+		t.Helper()
+		l, ok := tt.Access(locales.GraphLabel())
+		if !ok {
+			t.Fatal("the graph does not show")
+		}
+		return l.Bounds.W
+	}
+	for _, step := range []struct {
+		what string
+		do   func()
+	}{
+		{"the right panel shutting", func() { a.setAcross(true) }},
+		{"the right panel opening", func() { a.setAcross(false) }},
+		{"the sidebar shutting", func() { a.show(screenPulls) }},
+		{"the sidebar opening", func() { a.show(screenPulls) }},
+		{"both, one shutting as the other opens", func() { a.setAcross(true); a.show(screenPulls) }},
+		{"both, back", func() { a.show(screenPulls); a.setAcross(false) }},
+	} {
+		step.do()
+		builds = nil
+		rest()
+		if a.sideways || a.screen != "" {
+			continue // the graph laid down does not show
+		}
+		// What stays is as wide as the list.
+		is := list()
+		if last := builds[len(builds)-1]; !last.graph || abs(last.rows-is) > 0.5 {
+			t.Errorf("%s: the list is %.0f wide, and its rows were built last for %.0f", step.what, is, last.rows)
+		}
+		slid := false
+		for _, b := range builds {
+			if !b.first || !b.graph {
+				continue
+			}
+			// As the room there is in that frame, on the way and at rest.
+			slid = slid || abs(b.room-is) > 1
+			if abs(b.rows-b.room) > 1 {
+				t.Errorf("%s: with room for %.0f, the rows were built %.0f wide", step.what, b.room, b.rows)
+			}
+		}
+		if !slid {
+			t.Errorf("%s: nothing slid", step.what)
+		}
+	}
+}
+
+// The lines between the panels are dragged, to give one more room and the
+// other less: the sidebar is then as wide as it was dragged to, and the
+// right panel has the share it was dragged to. Pressed twice, they are as
+// they were at first.
+func TestTheLinesBetweenThePanelsAreDragged(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	for range 20 {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+	}
+	drag := func(x, by float32) {
+		tt.Move(x, 400)
+		tt.Frame()
+		tt.Press(x, 400)
+		tt.Frame()
+		for k := range 5 {
+			tt.Move(x+by*float32(k+1)/5, 400)
+			tt.Frame()
+		}
+		tt.Release(x+by, 400)
+		tt.Frame()
+		tt.Frame()
+	}
+	side := a.sidebarW
+	drag(side, 60)
+	if a.sidebarW != side+60 {
+		t.Errorf("dragged by 60, the sidebar %.0f wide is %.0f wide", side, a.sidebarW)
+	}
+	if l, ok := tt.Access(locales.SidebarLabel()); !ok || abs(l.Bounds.W-a.sidebarW) > 1 {
+		t.Errorf("the sidebar shows %.0f wide, of %.0f", l.Bounds.W, a.sidebarW)
+	}
+	// The right panel: narrower as its line is dragged to the right.
+	was, edge := a.widths["right"], 1400-a.widths["right"]-1
+	drag(edge, 80)
+	if now := a.widths["right"]; abs(was-now-80) > 2 {
+		t.Errorf("dragged by 80, the right panel %.0f wide is %.0f wide", was, now)
+	}
+	// Pressed twice: as at first.
+	for _, line := range []func() float32{
+		func() float32 { return a.sidebarW },
+		func() float32 { return 1400 - a.widths["right"] - 1 },
+	} {
+		x := line() // where it is now, the other having moved it
+		tt.Press(x, 400)
+		tt.Release(x, 400)
+		tt.Press(x, 400)
+		tt.Release(x, 400)
+		tt.Frame()
+		tt.Frame()
+	}
+	if a.sidebarW != defaultSidebarW || a.centerPct != defaultCenterPct {
+		t.Errorf("pressed twice, the sidebar is %.0f wide and what is between has %.0f%%", a.sidebarW, a.centerPct)
+	}
+}
+
+// The commit the others are compared with stands in the sidebar as high
+// as the commits beside it, from the first frame the screen shows: where
+// they were laid out the last time stands until they are again, though
+// they are built anew each time the screen comes back.
+func TestTheBaseOfTheCommitsComparedKeepsItsPlace(t *testing.T) {
+	s := gittest.Sample(t)
+	repo, err := git.Open(s.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := New(repo)
+	a.Go = func(f func()) { f() }
+	a.Load()
+	type built struct {
+		at        time.Time
+		over, top float32
+		on, first bool
+	}
+	var builds []built
+	tt := ui.NewTester(func(c *ui.Context) {
+		a.View(c)
+		cmp := &a.compare
+		first := len(builds) == 0 || !builds[len(builds)-1].at.Equal(c.Now())
+		builds = append(builds, built{c.Now(), cmp.overY, cmp.filesY - cmp.overY, a.screen == screenCompare, first})
+	}, 1400, 860)
+	rest := func() {
+		for range 30 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+	}
+	rest()
+	a.compareMany([]string{a.commits[0].Hash, a.commits[1].Hash, a.commits[2].Hash}, true)
+	a.show(screenCompare)
+	rest()
+	over, top := a.compare.overY, a.compare.filesY-a.compare.overY
+	if over <= 0 || top <= 0 {
+		t.Fatalf("the commits begin at %.0f and are %.0f high", over, top)
+	}
+	// Left and come back to, several times: built first in each frame, the
+	// base is where it was, as high as it was.
+	for range 3 {
+		a.show(screenCompare)
+		rest()
+		builds = nil
+		a.show(screenCompare)
+		rest()
+		for _, b := range builds {
+			if b.on && b.first && (abs(b.over-over) > 1 || abs(b.top-top) > 1) {
+				t.Errorf("come back to, the commits begin at %.0f and are %.0f high in a frame, not at %.0f and %.0f", b.over, b.top, over, top)
+			}
+		}
+	}
+}
+
+// Pull and Push tell how many commits there are to pull and to push in
+// all the branches together, not in the one checked out alone: what is
+// left on them after it is pulled or pushed is of the others, which the
+// sidebar tells.
+func TestTheCountsOfPullAndPushAreOfEveryBranch(t *testing.T) {
+	a, _ := open(t, gittest.Sample(t))
+	n := 0
+	for i := range a.refs {
+		if a.refs[i].Kind != git.Branch {
+			continue
+		}
+		if a.refs[i].Head {
+			a.refs[i].Behind, a.refs[i].Ahead = 0, 1
+		} else {
+			a.refs[i].Behind, a.refs[i].Ahead = 2, 3
+			n++
+		}
+	}
+	if n == 0 {
+		t.Fatal("there is one branch alone")
+	}
+	if behind, ahead := a.apart(); behind != 2*n || ahead != 1+3*n {
+		t.Errorf("with %d branches beside the one checked out: %d to pull, %d to push", n, behind, ahead)
+	}
+}
+
+// menuOf is menu for a text that shows more than once: it chooses the
+// item in the menu of the one that has it, as a file in the list of those
+// in conflict, which is named over what resolves it too.
+func menuOf(t *testing.T, tt *ui.Tester, text, item string) {
+	t.Helper()
+	for _, e := range tt.AccessAll() {
+		if e.Name != text {
+			continue
+		}
+		tt.RightClickAt(e.Bounds.X+e.Bounds.W/2, e.Bounds.Y+e.Bounds.H/2)
+		if slices.Contains(tt.Menu(), item) {
+			if err := tt.ChooseMenuItem(item); err != nil {
+				t.Fatal(err)
+			}
+			tt.Frame()
+			return
+		}
+		tt.Key(0, ui.KeyEscape)
+		tt.Frame()
+	}
+	t.Fatalf("no %q with %q in its menu", text, item)
 }

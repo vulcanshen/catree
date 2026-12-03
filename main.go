@@ -60,7 +60,8 @@ func main() {
 			file := filepath.Join(dir, "settings.json")
 			s.Settings = settings.Load(file)
 			// And the themes the user added, beside those that come with it.
-			themes, problems := theme.Load(filepath.Join(dir, "themes"))
+			s.ThemesDir = filepath.Join(dir, "themes")
+			themes, problems := theme.Load(s.ThemesDir)
 			s.Themes = append(s.Themes, themes...)
 			for _, err := range problems {
 				log.Print("theme ", err)
@@ -155,6 +156,11 @@ func main() {
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 			defer cancel()
 			return forge.Pulls(ctx, nil, repo, token(repo.Host), sofar)
+		}
+		s.Accounts.Past = func(repo forge.Repo, state string, page int) ([]forge.Pull, bool, error) {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			return forge.Past(ctx, nil, repo, token(repo.Host), state, page)
 		}
 		s.Accounts.Repos = func(kind forge.Kind, host string, sofar func([]forge.Listed)) ([]forge.Listed, error) {
 			tok := token(host)
@@ -288,6 +294,21 @@ func main() {
 				return ""
 			}
 			return paths[0]
+		}
+		themeFiles := []mygo.FileFilter{{Name: "JSON", Extensions: []string{"json"}}}
+		s.PickTheme = func() string {
+			paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: win, Filters: themeFiles})
+			if err != nil || len(paths) == 0 {
+				return ""
+			}
+			return paths[0]
+		}
+		s.SaveTheme = func(name string) string {
+			path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{Parent: win, DefaultPath: name, Filters: themeFiles})
+			if err != nil {
+				return ""
+			}
+			return path
 		}
 		s.Watch = func(dir string, changed func(still bool)) func() {
 			return watch(dir, func(still bool) { win.Update(func() { changed(still) }) })

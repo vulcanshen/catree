@@ -205,7 +205,7 @@ func (a *App) terminalView(c *ui.Context) {
 		}
 		// In the theme's colors and the font of code, as they change.
 		set := a.Settings
-		if look := fmt.Sprint(a.look.name, "|", a.look.text, "|", set.TerminalFont, "|", set.TerminalFontSize); look != p.look && a.theme != nil {
+		if look := fmt.Sprint(a.look.name, "|", a.look.stamp, "|", a.look.text, "|", set.TerminalFont, "|", set.TerminalFontSize); look != p.look && a.theme != nil {
 			p.look = look
 			th := terminalTheme(a.theme)
 			p.term.SetTheme(th, th)

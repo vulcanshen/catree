@@ -14,10 +14,16 @@ import (
 
 // stash puts the uncommitted changes away.
 func (a *App) applyStash(name string) {
+	if !a.settled() {
+		return
+	}
 	a.operate("", "", "", func() error { return stopped(a.repo.ApplyStash(name)) })
 }
 
 func (a *App) popStash(name string) {
+	if !a.settled() {
+		return
+	}
 	a.operate("", "", "", func() error { return stopped(a.repo.PopStash(name)) })
 }
 

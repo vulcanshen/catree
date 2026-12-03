@@ -406,3 +406,13 @@ func snapshotLocale(t *testing.T) {
 		t.Cleanup(func() { i18n.SetLocaleFunc(nil) })
 	}
 }
+
+// mustFind is where a text shows, which it must.
+func mustFind(t *testing.T, tt *ui.Tester, text string) ui.Rect {
+	t.Helper()
+	r, ok := tt.Find(text)
+	if !ok {
+		t.Fatalf("%q does not show\ntexts: %q", text, tt.Texts())
+	}
+	return r
+}

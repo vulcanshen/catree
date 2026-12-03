@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -34,6 +35,9 @@ func (a *App) show(screen string) {
 	case screenPulls:
 		a.pullList, a.pullAt = ui.ListState{}, -1
 		a.pullsChanged() // asked again: the user looks at them now
+		// Those open no longer are read anew as well, when they show.
+		a.past, a.pastOf = [2]past{}, a.pastOf+1
+		a.loadPast()
 	case screenReflog:
 		a.reflogList, a.reflogAt = ui.ListState{}, -1
 		a.loadReflog()
@@ -63,7 +67,7 @@ func (a *App) pullsButton() string {
 // what the screen is of.
 func (a *App) screenBar(c *ui.Context, title, about string, more func()) {
 	ui.Row(c).Padding(6, 12).Gap(12).AlignItems(ui.Center).FillWidth().Children(func() {
-		if ui.Button(c, locales.DiffBack()).Clicked() {
+		if ui.Button(c, a.backWord()).Clicked() {
 			a.later(func() { a.screen = "" })
 		}
 		ui.Column(c).Grow(1).Shrink(1).Children(func() {
@@ -88,8 +92,27 @@ func (a *App) pullsView(c *ui.Context) {
 		about = a.forge.Host + "/" + a.forge.Path()
 	}
 	ui.Column(c).Fill().Children(func() {
-		a.screenBar(c, locales.SidebarPulls(kind), about, func() {
-			if len(a.pulls) > 0 {
+		shown := a.pullsShown()
+		title := locales.SidebarPulls(kind)
+		switch a.pullsTab {
+		case pullsMerged:
+			title = locales.PullsTitleMerged(kind)
+		case pullsClosed:
+			title = locales.PullsTitleClosed(kind)
+		}
+		a.screenBar(c, title, about, func() {
+			// Which of them: those open, or those that are no longer.
+			if a.Accounts != nil && a.Accounts.Past != nil && a.forge.Host != "" {
+				if chooseWords(c.Key("pulls-tab"), &a.pullsTab, locales.PullsTabs(kind), locales.ReviewOpen(), locales.ReviewMerged(), locales.ReviewClosed()) {
+					a.later(func() {
+						a.pullList, a.pullAt, a.viewing = ui.ListState{}, -1, nil
+						a.loadPast()
+					})
+				}
+			}
+			// The search is there whether or not any is read yet: it does not
+			// come and go as they are.
+			if a.forge.Host != "" {
 				a.finderField(c, &a.pullFind, "find-pulls", locales.PullsFind(kind), a.pullsFound, a.pullAt, func(row int) {
 					a.pullAt = row
 					a.pullFind.goTo(&a.pullList, a.pullsFound(), row)
@@ -121,26 +144,50 @@ func (a *App) pullsView(c *ui.Context) {
 			})
 			ui.Divider(c)
 		}
+		// Of those open no longer, a page of the host is read at a time:
+		// the next when the last of them shows.
+		var old *past
+		if a.pullsTab != pullsOpen {
+			old = &a.past[a.pullsTab-1]
+		}
 		switch {
-		case len(a.pulls) == 0 && (a.pullsAsking || a.pullsAt.IsZero()) && !a.signedOut():
+		case old != nil && old.err != nil && len(shown) == 0:
+			message(c, a.forgeError(old.err), t.Danger)
+			return
+		case old != nil && len(shown) == 0 && (old.asking || !old.asked):
+			waiting(c, locales.PullsLoadingPast(kind))
+			return
+		case old != nil && len(shown) == 0 && a.pullsTab == pullsMerged:
+			message(c, locales.PullsNoneMerged(kind), t.TextMuted)
+			return
+		case old != nil && len(shown) == 0:
+			message(c, locales.PullsNoneClosed(kind), t.TextMuted)
+			return
+		case len(shown) == 0 && (a.pullsAsking || a.pullsAt.IsZero()) && !a.signedOut():
 			waiting(c, locales.PullsLoading(kind))
 			return
-		case len(a.pulls) == 0:
+		case len(shown) == 0:
 			message(c, locales.PullsNone(kind), t.TextMuted)
 			return
 		}
-		rows, real, took := a.pullFind.show(&a.pullList, &a.pullAt, a.pullsFound(), len(a.pulls))
+		rows, real, took := a.pullFind.show(&a.pullList, &a.pullAt, a.pullsFound(), len(shown))
 		if rows == 0 {
 			message(c, locales.FindNone(), t.TextMuted)
 			return
 		}
 		a.inList(c).Grow(1).FillWidth().Children(func() {
-			a.pullList.Key = func(i int) any { return a.pulls[real(i)].Number }
-			a.pullList.Label = func(i int) string { return a.pulls[real(i)].Title }
+			a.pullList.Key = func(i int) any { return shown[real(i)].Number }
+			a.pullList.Label = func(i int) string { return shown[real(i)].Title }
 			list := ui.List(c.Key("pulls"), &a.pullList, rows).Fill().Padding(2, listInset).Label(locales.SidebarPulls(kind))
 			took()
 			width := a.widthOf(c, list, "pulls")
-			list.Rows(func(row ui.ListRow) { a.pullRow(row, &a.pulls[real(row.Index)], width) })
+			list.Rows(func(row ui.ListRow) {
+				at := real(row.Index)
+				a.pullRow(row, &shown[at], width)
+				if old != nil && at == len(shown)-1 && old.more && !old.asking {
+					a.later(a.loadPast)
+				}
+			})
 		})
 	})
 }
@@ -150,10 +197,15 @@ func (a *App) pullsView(c *ui.Context) {
 func (a *App) pullsFound() []int {
 	words := a.pullFind.words()
 	var rows []int
-	for i, p := range a.pulls {
+	for i, p := range a.pullsShown() {
 		// What it is can be searched for too, as its row says it.
 		is := locales.ReviewOpen()
-		if p.Draft {
+		switch {
+		case p.State == forge.Merged:
+			is = locales.ReviewMerged()
+		case p.State == forge.Closed:
+			is = locales.ReviewClosed()
+		case p.Draft:
 			is = locales.ReviewDraft()
 		}
 		if p.Fork {

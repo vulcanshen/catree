@@ -548,13 +548,36 @@ func twoWays(c *ui.Context, filter *bool, fill bool) bool {
 	return changed
 }
 
-// chooseOf is a choice between two ways, in a segmented control as the
-// toolkit's own, the one chosen filled: seg draws what is in each, in
-// the color it is given. fill has the two share the room they are given.
-// It reports a change.
+// chooseWords is a choice among ways told by a word each, the one chosen
+// filled and its word bold, as in every such choice of the app. It
+// reports a change.
+func chooseWords(c *ui.Context, mode *int, label string, words ...string) bool {
+	return chooseAmong(c, mode, len(words), label, false, func(i int, on bool, ink ui.Color) {
+		// Each has the room of its word in bold whether it is chosen or
+		// not: the others do not move as the choice does.
+		ui.Box(c).Children(func() {
+			ui.Text(c, words[i]).Bold().SingleLine().Opacity(0).PassThrough()
+			word := ui.Text(c.Key("word"), words[i]).TextColor(ink).SingleLine().TextAlign(ui.Center).
+				Absolute().Top(0).Bottom(0).Left(0).Right(0)
+			if on {
+				word.Bold()
+			}
+		})
+	})
+}
+
+// chooseOf is a choice between two ways: chooseAmong, of two.
 func chooseOf(c *ui.Context, mode *int, label string, fill bool, seg func(i int, on bool, ink ui.Color)) bool {
+	return chooseAmong(c, mode, 2, label, fill, seg)
+}
+
+// chooseAmong is a choice among n ways, in a segmented control as the
+// toolkit's own, the one chosen filled: seg draws what is in each, in
+// the color it is given. fill has them share the room they are given.
+// It reports a change.
+func chooseAmong(c *ui.Context, mode *int, n int, label string, fill bool, seg func(i int, on bool, ink ui.Color)) bool {
 	t := c.Theme()
-	parts := ui.SegmentedBase(c, mode, 2)
+	parts := ui.SegmentedBase(c, mode, n)
 	track := parts.Track
 	if fill {
 		track.Grow(1).Basis(0)
@@ -562,7 +585,7 @@ func chooseOf(c *ui.Context, mode *int, label string, fill bool, seg func(i int,
 	track.AlignItems(ui.Stretch).Padding(t.Space(0.5)).Gap(t.Space(0.5)).Radius(t.Radius).Background(t.Surface).Border(1, t.Border).
 		Label(label).Shrink(0)
 	track.Children(func() {
-		for i := range 2 {
+		for i := range n {
 			on := i == *mode
 			part := parts.Segment(i).Padding(t.Space(1), t.Space(2.5)).Radius(max(t.Radius-t.Space(0.5), 0)).Center().Cursor(ui.CursorPointer)
 			if fill {

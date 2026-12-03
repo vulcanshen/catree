@@ -10,11 +10,24 @@ import (
 // to be resolved: Progress says what is under way.
 var ErrConflicts = errors.New("the changes conflict")
 
+// ErrUnderWay: a merge, a cherry-pick, a revert or a rebase is stopped
+// halfway, and nothing of the kind begins before it is concluded or given
+// up.
+var ErrUnderWay = errors.New("an operation is under way")
+
 // A Progress is an operation stopped halfway, which a commit concludes
 // and Abort gives up.
 type Progress struct {
 	Kind    string // "merge", "cherry-pick", "revert" or "rebase"; "" when nothing is under way
 	Message string // the message git prepared for the commit that concludes it
+	// Theirs names what is merged, a branch when one is there: "" when
+	// it is not a merge, or nothing names it.
+	Theirs string
+	// Commits are what it brings: those merged that the branch has not,
+	// the newest first, or the one picked, reverted or stopped at.
+	Commits []Commit
+	// Clashed are the files git found in conflict, resolved since or not.
+	Clashed []string
 }
 
 var states = []struct{ ref, kind string }{
@@ -28,11 +41,22 @@ func (r *Repo) Progress() Progress {
 			continue
 		}
 		p := Progress{Kind: s.kind}
+		p.Commits = r.brought(s.kind, s.ref)
+		if s.kind == "merge" {
+			if out, err := r.run("for-each-ref", "--points-at", s.ref, "--format=%(refname:short)", "refs/heads", "refs/remotes"); err == nil {
+				p.Theirs, _, _ = strings.Cut(strings.TrimSpace(string(out)), "\n")
+			}
+		}
 		if path, err := r.Git("rev-parse", "--path-format=absolute", "--git-path", "MERGE_MSG"); err == nil {
 			if data, err := os.ReadFile(path); err == nil {
 				// Without the lines git comments out.
+				// Among them, the files it found in conflict, a tab before
+				// each.
 				var lines []string
 				for _, line := range strings.Split(string(data), "\n") {
+					if file, ok := strings.CutPrefix(line, "#\t"); ok {
+						p.Clashed = append(p.Clashed, file)
+					}
 					if !strings.HasPrefix(line, "#") {
 						lines = append(lines, line)
 					}
@@ -43,9 +67,30 @@ func (r *Repo) Progress() Progress {
 		return p
 	}
 	if r.rebasing() {
-		return Progress{Kind: "rebase"}
+		return Progress{Kind: "rebase", Commits: r.brought("rebase", "REBASE_HEAD")}
 	}
 	return Progress{}
+}
+
+// brought lists the commits an operation stopped halfway brings: for a
+// merge, those of what is merged that HEAD has not, two hundred at most;
+// for the others, the one it stopped at.
+func (r *Repo) brought(kind, ref string) []Commit {
+	args := []string{"log", "--format=" + logFormat, "-n", "1", ref}
+	if kind == "merge" {
+		args = []string{"log", "--format=" + logFormat, "-n", "200", "HEAD.." + ref}
+	}
+	out, err := r.run(args...)
+	if err != nil {
+		return nil
+	}
+	var commits []Commit
+	for _, line := range strings.Split(string(out), "\n") {
+		if c, ok := parseCommit(line); ok {
+			commits = append(commits, c)
+		}
+	}
+	return commits
 }
 
 // rebasing reports whether a rebase is stopped halfway.
@@ -126,8 +171,14 @@ func (r *Repo) TakeSide(path string, theirs bool) error {
 // attempt runs an operation that may stop halfway, as a merge does at
 // conflicts, leaving the ref named by state behind. Stopped at conflicts
 // it stays so, and the error is ErrConflicts; stopped by anything else,
-// as a cherry-pick that changes nothing, it is aborted.
+// as a cherry-pick that changes nothing, it is aborted. Only what it
+// began is aborted: one that was under way before, as a merge whose
+// conflicts are resolved and that waits for its commit, is left as it is,
+// and the error is ErrUnderWay.
 func (r *Repo) attempt(state string, args ...string) error {
+	if p := r.Progress(); p.Kind != "" {
+		return ErrUnderWay
+	}
 	_, err := r.run(args...)
 	if err == nil {
 		return nil
@@ -135,7 +186,11 @@ func (r *Repo) attempt(state string, args ...string) error {
 	if _, stopped := r.run("rev-parse", "-q", "--verify", state); stopped != nil {
 		return err // refused before it began
 	}
-	if unmerged, _ := r.run("diff", "--name-only", "--diff-filter=U"); strings.TrimSpace(string(unmerged)) != "" {
+	unmerged, asked := r.run("diff", "--name-only", "--diff-filter=U")
+	if asked != nil {
+		return err // not known to be without conflicts: nothing is given up
+	}
+	if strings.TrimSpace(string(unmerged)) != "" {
 		return ErrConflicts
 	}
 	if _, abortErr := r.run(args[0], "--abort"); abortErr != nil {

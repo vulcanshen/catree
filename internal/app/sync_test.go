@@ -1,6 +1,8 @@
 package app
 
 import (
+	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -267,5 +269,88 @@ func TestPullAndPushABranchNotCheckedOut(t *testing.T) {
 	choose(t, tt, "feature", locales.MenuPush("feature"))
 	if a.notice != locales.SyncBranchRejected() {
 		t.Errorf("push: notice %q", a.notice)
+	}
+}
+
+// A branch that follows one of another name is not pushed by git before
+// it is told where: the name of the remote's branch is asked, its own
+// offered, and it follows from then on the one it went to.
+func TestPushOfABranchThatFollowsAnotherName(t *testing.T) {
+	for _, to := range []string{"mine", "theirs", "third"} {
+		s := gittest.WithRemote(t)
+		s.Git("push", "-q", "origin", "main:refs/heads/theirs")
+		s.Git("fetch", "-q")
+		s.Git("checkout", "-q", "-b", "mine", "--track", "origin/theirs")
+		made := s.Commit("Mine", "mine.txt", "m\n")
+		a, tt := open(t, s)
+
+		click(t, tt, locales.PushButton())
+		tt.Frame()
+		if a.notice != "" {
+			t.Fatal(a.notice)
+		}
+		wantTexts(t, tt, locales.PushAskTitle("mine"), locales.PushAskBody("mine", "origin/theirs", "origin"))
+		if a.pushAsk.name != "mine" {
+			t.Fatalf("the name offered is %q", a.pushAsk.name)
+		}
+		if got := s.Git("ls-remote", "origin"); strings.Contains(got, made) {
+			t.Fatalf("pushed before the answer: %q", got)
+		}
+		a.pushAsk.name = to
+		tt.Frame()
+		click(t, tt, locales.PushAskConfirm("origin"))
+		tt.Frame()
+		if a.notice != "" || a.pushAsk.open {
+			t.Fatalf("notice %q, still asking %v", a.notice, a.pushAsk.open)
+		}
+		if got := s.Git("ls-remote", "origin", "refs/heads/"+to); !strings.HasPrefix(got, made) {
+			t.Errorf("the remote's %s has %q, want %s", to, got, made)
+		}
+		if got := s.Git("rev-parse", "--abbrev-ref", "mine@{upstream}"); got != "origin/"+to {
+			t.Errorf("mine follows %q, want origin/%s", got, to)
+		}
+		// Following one of its own name, it is pushed without a question.
+		if to == "mine" {
+			next := s.Commit("More", "more.txt", "m\n")
+			a.Refresh()
+			tt.Frame()
+			click(t, tt, locales.PushButton())
+			tt.Frame()
+			if got := s.Git("ls-remote", "origin", "refs/heads/mine"); !strings.HasPrefix(got, next) || a.pushAsk.open {
+				t.Errorf("the remote's mine has %q, want %s; asking %v", got, next, a.pushAsk.open)
+			}
+		}
+	}
+}
+
+// A fetch that fails is told where it is seen until one succeeds: on the
+// button that fetches, which says why and is pressed to try again, and
+// beside the remote it did not reach, whose branches may be old.
+func TestAFetchThatFailsIsTold(t *testing.T) {
+	s := gittest.WithRemote(t)
+	url := s.Git("remote", "get-url", "origin")
+	a, tt := open(t, s)
+	if a.fetchFailed || a.unfetched("origin") {
+		t.Fatal("told before any fetch")
+	}
+	s.Git("remote", "set-url", "origin", filepath.Join(t.TempDir(), "gone.git"))
+	click(t, tt, locales.FetchButton())
+	tt.Frame()
+	if !a.fetchFailed || a.fetchErr == "" || !a.unfetched("origin") {
+		t.Fatalf("failed %v, why %q", a.fetchFailed, a.fetchErr)
+	}
+	wantTexts(t, tt, locales.TabFetchFailed(a.fetchErr)) // beside the remote
+
+	// Among several, git names those it could not reach.
+	a.fetchEnded(errors.New("git fetch: error: could not fetch other"))
+	if a.unfetched("origin") || !a.unfetched("other") {
+		t.Errorf("failed for %q", a.fetchOf)
+	}
+
+	s.Git("remote", "set-url", "origin", url)
+	click(t, tt, locales.FetchButton())
+	tt.Frame()
+	if a.fetchFailed || tt.HasText(locales.TabFetchFailed(a.fetchErr)) {
+		t.Errorf("still told: failed %v", a.fetchFailed)
 	}
 }

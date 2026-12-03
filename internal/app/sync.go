@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -19,7 +20,33 @@ func (a *App) fetch() {
 	// What the host has is asked again too: its requests, and the one shown.
 	a.pullsChanged()
 	a.refreshPull()
-	a.operate("fetch", "", a.chosenHash(), a.repo.Fetch)
+	a.operate("fetch", "", a.chosenHash(), func() error {
+		err := a.repo.Fetch()
+		a.Post(func() { a.fetchEnded(err) })
+		return err
+	})
+}
+
+// couldNotFetch is how git names a remote it could not fetch, among all.
+var couldNotFetch = regexp.MustCompile(`could not fetch (\S+)`)
+
+// fetchEnded keeps how the last fetch ended, asked for or not: failed, it is
+// told where it is seen, on the tab, on the button that fetches and on
+// the remotes it failed for, until one succeeds.
+func (a *App) fetchEnded(err error) {
+	a.fetchFailed, a.fetchErr, a.fetchOf = err != nil, "", nil
+	if err == nil {
+		return
+	}
+	a.fetchErr = a.explain(err)
+	for _, m := range couldNotFetch.FindAllStringSubmatch(err.Error(), -1) {
+		a.fetchOf = append(a.fetchOf, m[1])
+	}
+}
+
+// unfetched reports whether the last fetch failed for a remote.
+func (a *App) unfetched(remote string) bool {
+	return a.fetchFailed && (len(a.fetchOf) == 0 || slices.Contains(a.fetchOf, remote))
 }
 
 // fetchQuietly fetches in the background: nothing shows but what the
@@ -31,10 +58,8 @@ func (a *App) fetchQuietly() {
 	a.Go(func() {
 		err := a.repo.Fetch()
 		a.Post(func() {
-			a.fetchFailed, a.fetchErr = err != nil, ""
-			if err != nil {
-				a.fetchErr = a.explain(err)
-			} else {
+			a.fetchEnded(err)
+			if err == nil {
 				// What the host has is asked again with it, as with a
 				// fetch asked for.
 				a.pullsChanged()
@@ -43,6 +68,21 @@ func (a *App) fetchQuietly() {
 			a.Refresh()
 		})
 	})
+}
+
+// apart is how many commits there are to pull, and to push, in all the
+// branches of the repository together, as of the last fetch: those their
+// upstreams have that they have not, and those they have that their
+// upstreams have not. It is of them all, not of the one checked out alone:
+// the buttons of the toolbar tell that something is left to pull or to
+// push somewhere, and the sidebar in which branch.
+func (a *App) apart() (behind, ahead int) {
+	for _, ref := range a.refs {
+		if ref.Kind == git.Branch {
+			behind, ahead = behind+ref.Behind, ahead+ref.Ahead
+		}
+	}
+	return behind, ahead
 }
 
 // behind is how many commits the upstream of the branch checked out has
@@ -59,6 +99,9 @@ func (a *App) behind() int {
 // pull brings the upstream's commits into the branch checked out. With
 // commits on both sides it asks how, moving nothing yet.
 func (a *App) pull() {
+	if !a.settled() {
+		return
+	}
 	a.working = locales.Pulling()
 	a.operate("pull", a.repo.Branch(), "", func() error {
 		err := a.repo.Pull()
@@ -73,6 +116,9 @@ func (a *App) pull() {
 // pullMerge merges the upstream in, after a pull found commits on both
 // sides.
 func (a *App) pullMerge() {
+	if !a.settled() {
+		return
+	}
 	a.working = locales.Pulling()
 	a.operate("pull", a.repo.Branch(), "", func() error { return stopped(a.repo.PullMerge()) })
 }
@@ -110,7 +156,65 @@ func (a *App) push() {
 			a.Post(func() { a.forcing = true })
 			return nil
 		}
+		if errors.Is(err, git.ErrOtherName) {
+			// Asked too: git will not choose between the branch it
+			// follows and one of its own name.
+			branch := a.repo.Branch()
+			if remote, name, ok := a.repo.Follows(branch); ok {
+				a.Post(func() { a.pushAsk = pushAsk{true, branch, remote, remote + "/" + name, branch} })
+				return nil
+			}
+		}
 		return err
+	})
+}
+
+// pushAsk asks where a branch that follows one of another name is pushed:
+// the name of the branch of the remote is written, its own offered. There
+// is the branch it follows now, said and not offered: written, it goes
+// there as before.
+type pushAsk struct {
+	open                        bool
+	branch, remote, there, name string
+}
+
+// pushAskView asks it, after git refused the push.
+func (a *App) pushAskView(c *ui.Context) {
+	d := &a.pushAsk
+	submit := func() {
+		branch, name := d.branch, strings.TrimSpace(d.name)
+		if name == "" {
+			return
+		}
+		d.open = false
+		a.later(func() {
+			a.working = locales.Pushing()
+			a.operate("", "", a.chosenHash(), func() error {
+				err := a.repo.PushAs(branch, name)
+				if errors.Is(err, git.ErrRejected) {
+					a.Post(func() { a.forcing = true })
+					return nil
+				}
+				return err
+			})
+		})
+	}
+	ui.Modal(c, &d.open, func() {
+		ui.Column(c).Gap(12).Width(fs(420)).Children(func() {
+			ui.Text(c, locales.PushAskTitle(d.branch)).FontSize(fs(15)).Bold()
+			ui.Text(c, locales.PushAskBody(d.branch, d.there, d.remote)).FontSize(fs(12)).TextColor(c.Theme().TextMuted)
+			if ui.TextInput(c, &d.name).Label(locales.PushAskName(d.remote)).Placeholder(locales.PushAskName(d.remote)).AutoFocus().FillWidth().Submitted() {
+				submit()
+			}
+			ui.Row(c).Gap(8).Justify(ui.End).FillWidth().Children(func() {
+				if ui.Button(c, locales.DialogCancel()).Clicked() {
+					d.open = false
+				}
+				if unless(c, ui.PrimaryButton(c, locales.PushAskConfirm(d.remote)), why(strings.TrimSpace(d.name) == "", locales.OffNoName())).Clicked() {
+					submit()
+				}
+			})
+		})
 	})
 }
 
@@ -193,6 +297,8 @@ func (a *App) explain(err error) string {
 		return locales.ForceStale()
 	case errors.Is(err, git.ErrDiverged):
 		return locales.SyncBranchDiverged()
+	case errors.Is(err, git.ErrUnderWay):
+		return locales.OffUnderWay(a.repo.Progress().Kind)
 	}
 	if said, ok := err.(told); ok {
 		return string(said)

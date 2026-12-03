@@ -142,6 +142,15 @@ func (a *App) sideRows(c *ui.Context, t *ui.Theme) {
 					if r.host != "" {
 						ui.Text(rc, r.host).FontSize(fs(10)).Bold().TextColor(a.hostColor(t, r.host)).Shrink(0).SingleLine()
 					}
+					if a.unfetched(r.remote) {
+						// What shows of it may be old: the last fetch did
+						// not reach it. Why, under the pointer.
+						why := locales.TabFetchFailed(a.fetchErr)
+						ui.Row(rc).Width(fs(15)).Height(fs(15)).Radius(fs(7.5)).Center().Shrink(0).Background(t.Danger).
+							Role(ui.RoleImage).Label(why).Tooltip(why).Children(func() {
+							ui.Text(rc, "!").FontSize(fs(11)).Bold().TextColor(theme.Over(t.Danger, t)).SingleLine()
+						})
+					}
 					ui.Text(rc, strconv.Itoa(r.count)).FontSize(fs(10)).TextColor(t.TextMuted).Shrink(0).SingleLine()
 				})
 				return
@@ -247,7 +256,7 @@ func (a *App) sideRows(c *ui.Context, t *ui.Theme) {
 				// commits to push: in the orange and the green of the theme.
 				if r.ref.Ahead > 0 || r.ref.Behind > 0 {
 					ui.Spacer(rc)
-					pull, push := a.pullColor(t), t.Success
+					pull, push := a.pullColor(t), a.pushColor(t)
 					// The arrow alone moves while the branch is pulled or
 					// pushed: the number stays to be read.
 					count := func(working, arrow string, n int, color ui.Color, far float32) {
@@ -444,6 +453,19 @@ func (a *App) hostColor(t *ui.Theme, host string) ui.Color {
 	return plain
 }
 
+// pushColor is the color of what there is to push: the green of the
+// theme.
+func (a *App) pushColor(t *ui.Theme) ui.Color { return t.Success }
+
+// markColor is a color of the theme's palette for the mark of a count on
+// a button of the toolbar, the accent without a theme.
+func (a *App) markColor(name string) ui.Color {
+	if a.theme != nil {
+		return a.theme.Color(name)
+	}
+	return ui.Color{}
+}
+
 // pullColor is the color of what there is to pull: the orange of the
 // theme.
 func (a *App) pullColor(t *ui.Theme) ui.Color {
@@ -491,7 +513,7 @@ func (a *App) graphBar(c *ui.Context) {
 		if a.all {
 			scope = 1
 		}
-		if ui.Segmented(c, &scope, locales.GraphCurrent(), locales.GraphAll()).Label(locales.GraphScope()).Changed() {
+		if chooseWords(c.Key("scope"), &scope, locales.GraphScope(), locales.GraphCurrent(), locales.GraphAll()) {
 			a.setAll(scope == 1)
 		}
 		// Which way it runs: down, or across, with the files of each commit.
@@ -654,6 +676,7 @@ func (a *App) graphView(c *ui.Context) {
 	// A row is as wide as the list, whatever it holds: what ends the rows
 	// is one under the other, and what has no room is cut short.
 	listW := a.widthOf(c, list, "graph")
+	a.graphBuiltW = listW
 	rowW := listW - 2*listInset
 	author, date, tight := columns(listW - graphW)
 	// A row pressed that is chosen already changes nothing of the list,
@@ -750,10 +773,31 @@ func (a *App) graphView(c *ui.Context) {
 // which is what there is to go by while it is built. When that is not
 // what it was built with the last time, as while the window is resized,
 // the view is built once more, with the width it has come to.
+//
+// What is between the panels at the sides is as much wider or narrower
+// than the last time as they moved since, which is known as they are
+// built: its lists go by the width they are to have, not by the one they
+// had, and their rows are not cut by a panel on its way.
+//
+// An element built for the first time was not laid out yet, as what is
+// between the panels is each time one of them begins to slide or comes to
+// rest, set out by other means then: it is taken to be as wide as it was
+// under that name, not to have no width, which showed for a frame.
 func (a *App) widthOf(c *ui.Context, e ui.Element, name string) float32 {
-	w := e.Bounds().W
 	if a.widths == nil {
 		a.widths = map[string]float32{}
+	}
+	// A list that has all the room between the panels is as wide as that
+	// room, which is known as they are built: not as wide as it was the
+	// frame before, while one of them slides.
+	if a.middle > 0 && midst[name] {
+		a.widths[name] = a.middle
+		return a.middle
+	}
+	w := e.Bounds().W
+	if w <= 0 {
+		c.AnimationFrame() // measured once it is laid out
+		return a.widths[name]
 	}
 	if a.widths[name] != w {
 		a.widths[name] = w
@@ -761,6 +805,10 @@ func (a *App) widthOf(c *ui.Context, e ui.Element, name string) float32 {
 	}
 	return w
 }
+
+// midst are the elements measured that are between the panels at the
+// sides and have all the room these leave: the lists that are alone there.
+var midst = map[string]bool{"graph": true, "pulls": true, "reflog": true}
 
 // columns says which of the author and the date a row of commits has
 // room for, in that width, after its subject and its hash, and whether
@@ -1252,6 +1300,7 @@ func (a *App) statusColor(t *ui.Theme, status byte) ui.Color {
 func (a *App) progressBanner(c *ui.Context) {
 	t := c.Theme()
 	if a.doing.Kind == "" {
+		a.clashMost = 0
 		// Conflicts with nothing under way: a stash that did not apply
 		// cleanly. There is nothing to conclude, nor to abort.
 		if n := a.conflicts(); n > 0 {
@@ -1263,18 +1312,12 @@ func (a *App) progressBanner(c *ui.Context) {
 		}
 		return
 	}
-	title, abort := locales.ProgressMerge(), locales.AbortMerge()
-	switch a.doing.Kind {
-	case "cherry-pick":
-		title, abort = locales.ProgressCherryPick(), locales.AbortCherryPick()
-	case "revert":
-		title, abort = locales.ProgressRevert(), locales.AbortRevert()
-	case "rebase":
-		title, abort = locales.ProgressRebase(), locales.AbortRebase()
-	}
-	how := locales.ProgressResolved()
-	if n := a.conflicts(); n > 0 {
-		how = locales.ProgressConflicts(n)
+	title, abort := a.doingWords()
+	left := a.conflicts()
+	a.clashMost = max(a.clashMost, left)
+	how, ink := locales.ProgressResolved(), t.Success
+	if left > 0 {
+		how, ink = locales.ProgressConflicts(left), t.Warning
 	}
 	if a.doing.Kind == "rebase" {
 		// Each commit keeps its message: there is none to write.
@@ -1284,11 +1327,15 @@ func (a *App) progressBanner(c *ui.Context) {
 		}
 	}
 	ui.Column(c).Padding(10, 12).Gap(6).FillWidth().Children(func() {
-		ui.Text(c, title).Bold().TextColor(t.Warning)
+		ui.Text(c, title).Bold().TextColor(ink)
 		ui.Text(c, how).FontSize(fs(12)).TextColor(t.TextMuted)
-		if unless(c, ui.Button(c, abort), why(a.busy, locales.OffBusy())).Clicked() {
-			a.later(a.abort)
-		}
+		// The commit that concludes it is the one button under the message,
+		// which says so: here it is only given up.
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
+			if unless(c, ui.Button(c, abort), why(a.busy, locales.OffBusy())).Clicked() {
+				a.later(a.askAbort)
+			}
+		})
 	})
 	ui.Divider(c)
 }
@@ -1297,9 +1344,14 @@ func (a *App) progressBanner(c *ui.Context) {
 // not staged, what is, the message and the button that commits.
 func (a *App) stagingView(c *ui.Context) {
 	t := c.Theme()
-	var unstaged, staged []git.StatusEntry
+	// The files in conflict are apart from the others not staged: they
+	// are what is to be done, one by one, before anything is committed.
+	var clashing, unstaged, staged []git.StatusEntry
 	for _, e := range a.status {
-		if e.Unstaged != 0 {
+		switch {
+		case e.Unstaged == 'U':
+			clashing = append(clashing, e)
+		case e.Unstaged != 0:
 			unstaged = append(unstaged, e)
 		}
 		if e.Staged != 0 {
@@ -1336,45 +1388,82 @@ func (a *App) stagingView(c *ui.Context) {
 				a.later(func() { a.discard("", nil) })
 			}
 		}
-		section(locales.StagingUnstaged(len(unstaged)), locales.StagingStageAll(), "+", why(len(unstaged) == 0, locales.OffNoUnstaged()),
-			func() { a.change(a.repo.StageAll) }).ContextMenu(discardAll)
-		a.unstaged.Selected = &a.unstagedRow
-		a.unstaged.Key = func(i int) any { return unstaged[i].Path }
-		a.unstaged.Label = func(i int) string { return unstaged[i].Path }
-		a.inList(c).Grow(1).FillWidth().ContextMenu(discardAll).Children(func() {
-			ui.List(c.Key("unstaged"), &a.unstaged, len(unstaged)).Fill().Padding(0, listInset).Label(locales.StagingUnstaged(len(unstaged))).
-				Rows(func(row ui.ListRow) {
-					e := unstaged[row.Index]
-					line := a.fileLine(row, e.Unstaged, e.Path, func() {
-						if unless(row.Context, ui.Button(row.Context, "+").Shrink(0).Label(locales.StagingStage(e.Path)), why(a.busy, locales.OffBusy())).Clicked() {
-							a.change(func() error { return a.repo.Stage(e.Path) })
+		if len(clashing) > 0 {
+			ui.Row(c).AlignItems(ui.Center).Padding(6, 8, 6, 12).MinHeight(fs(40)).FillWidth().Children(func() {
+				ui.Text(c, locales.StagingClashing(len(clashing))).FontSize(fs(11)).Bold().TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(1)
+			})
+			a.clashes.Selected = &a.clashRow
+			a.clashes.Key = func(i int) any { return clashing[i].Path }
+			a.clashes.Label = func(i int) string { return clashing[i].Path }
+			a.inList(c).Grow(1).FillWidth().Children(func() {
+				ui.List(c.Key("clashing"), &a.clashes, len(clashing)).Fill().Padding(0, listInset).Label(locales.StagingClashing(len(clashing))).
+					Rows(func(row ui.ListRow) {
+						e := clashing[row.Index]
+						line := a.fileLine(row, e.Unstaged, e.Path, nil)
+						if line.RowClicked() {
+							a.unstagedRow, a.stagedRow = -1, -1
+							a.openChange(e, false)
 						}
-					})
-					if line.RowClicked() {
-						a.stagedRow = -1
-						a.openChange(e, false)
-					}
-					line.ContextMenu(func(m *ui.Menu) {
-						if e.Unstaged == 'U' {
-							// In conflict: one side or the other, whole.
+						line.ContextMenu(func(m *ui.Menu) {
+							// One side or the other, whole.
 							if m.Item(locales.MenuTakeOurs()).Chosen() {
 								a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, false) }) })
 							}
 							if m.Item(locales.MenuTakeTheirs()).Chosen() {
 								a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, true) }) })
 							}
-							return
-						}
-						if m.Item(locales.MenuDiscard(e.Path)).Chosen() {
-							a.later(func() { a.discard(e.Path, []string{e.Path}) })
-						}
-						m.Separator()
-						a.fileMenu(m, changedFile(e))
+						})
 					})
-				})
-		})
-		ui.Divider(c)
-		section(locales.StagingStaged(len(staged)), locales.StagingUnstageAll(), "−", why(len(staged) == 0, locales.OffNoStaged()),
+			})
+			ui.Divider(c)
+		}
+		// In the middle of a merge or the like, what is not in conflict
+		// is told so, and the files not staged show only if there are any.
+		stagedTitle := locales.StagingStaged(len(staged))
+		if a.doing.Kind != "" {
+			stagedTitle = locales.StagingSettled(len(staged))
+		}
+		if a.doing.Kind == "" || len(unstaged) > 0 {
+			section(locales.StagingUnstaged(len(unstaged)), locales.StagingStageAll(), "+", why(len(unstaged) == 0, locales.OffNoUnstaged()),
+				func() { a.change(a.repo.StageAll) }).ContextMenu(discardAll)
+			a.unstaged.Selected = &a.unstagedRow
+			a.unstaged.Key = func(i int) any { return unstaged[i].Path }
+			a.unstaged.Label = func(i int) string { return unstaged[i].Path }
+			a.inList(c).Grow(1).FillWidth().ContextMenu(discardAll).Children(func() {
+				ui.List(c.Key("unstaged"), &a.unstaged, len(unstaged)).Fill().Padding(0, listInset).Label(locales.StagingUnstaged(len(unstaged))).
+					Rows(func(row ui.ListRow) {
+						e := unstaged[row.Index]
+						line := a.fileLine(row, e.Unstaged, e.Path, func() {
+							if unless(row.Context, ui.Button(row.Context, "+").Shrink(0).Label(locales.StagingStage(e.Path)), why(a.busy, locales.OffBusy())).Clicked() {
+								a.change(func() error { return a.repo.Stage(e.Path) })
+							}
+						})
+						if line.RowClicked() {
+							a.stagedRow, a.clashRow = -1, -1
+							a.openChange(e, false)
+						}
+						line.ContextMenu(func(m *ui.Menu) {
+							if e.Unstaged == 'U' {
+								// In conflict: one side or the other, whole.
+								if m.Item(locales.MenuTakeOurs()).Chosen() {
+									a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, false) }) })
+								}
+								if m.Item(locales.MenuTakeTheirs()).Chosen() {
+									a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, true) }) })
+								}
+								return
+							}
+							if m.Item(locales.MenuDiscard(e.Path)).Chosen() {
+								a.later(func() { a.discard(e.Path, []string{e.Path}) })
+							}
+							m.Separator()
+							a.fileMenu(m, changedFile(e))
+						})
+					})
+			})
+			ui.Divider(c)
+		}
+		section(stagedTitle, locales.StagingUnstageAll(), "−", why(len(staged) == 0, locales.OffNoStaged()),
 			func() { a.change(a.repo.UnstageAll) })
 		a.staged.Selected = &a.stagedRow
 		a.staged.Key = func(i int) any { return staged[i].Path }
@@ -1389,7 +1478,7 @@ func (a *App) stagingView(c *ui.Context) {
 						}
 					})
 					if line.RowClicked() {
-						a.unstagedRow = -1
+						a.unstagedRow, a.clashRow = -1, -1
 						a.openChange(e, true)
 					}
 				})
@@ -1440,7 +1529,13 @@ func (a *App) stagingView(c *ui.Context) {
 			// As large as the button that comments on a request, with
 			// the way to read what is written beside it.
 			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-				if unless(c, ui.PrimaryButton(c, locales.CommitButton()), a.cannotCommit()).Clicked() {
+				// With a merge or the like stopped halfway and no conflict
+				// left, the commit is what concludes it, and says so.
+				commit := locales.CommitButton()
+				if a.doing.Kind != "" && a.doing.Kind != "rebase" && a.conflicts() == 0 {
+					commit = locales.ProgressCommit()
+				}
+				if unless(c, ui.PrimaryButton(c, commit), a.cannotCommit()).Clicked() {
 					a.commit()
 				}
 				a.messageFromAI(c)

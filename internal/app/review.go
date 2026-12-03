@@ -396,7 +396,7 @@ func (a *App) pullView(c *ui.Context) {
 				ui.Text(c, kind+" #"+strconv.Itoa(p.Number)).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0)
 				switch {
 				case d != nil && d.State == "merged":
-					chip(c, locales.ReviewMerged(), t.Accent)
+					chip(c, locales.ReviewMerged(), a.look.ui.Accent)
 				case d != nil && d.State == "closed":
 					chip(c, locales.ReviewClosed(), t.Danger)
 				case p.Draft:
@@ -417,15 +417,24 @@ func (a *App) pullView(c *ui.Context) {
 				a.face(c, p.Author, a.accountKey(p.Author), a.pictureOf(p), fs(20))
 				ui.Text(c, p.Author).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).SingleLine()
 			})
-			// From which branch into which: a label each, as branches have
-			// in the graph, so that they are not read as what is written.
-			ui.Row(c).Gap(6).AlignItems(ui.Center).FillWidth().Wrap().Label(p.Branch + " → " + p.Base).Children(func() {
+			// From which branch into which: each on a line of its own, after
+			// the mark branches have in the sidebar and in the color it has in
+			// the graph, an arrow from the one to the other. One beside the
+			// other broke in two where the panel was narrow; a long name is
+			// cut short at the edge instead, and said whole under the pointer.
+			ui.Column(c).Gap(1).FillWidth().Label(p.Branch + " → " + p.Base).Children(func() {
 				for i, name := range []string{p.Branch, p.Base} {
 					if i > 0 {
-						ui.Text(c, "→").TextColor(t.TextMuted).Shrink(0)
+						ui.Text(c, "↓").FontSize(fs(11)).TextColor(t.TextMuted).Width(fs(14)).TextAlign(ui.Center)
 					}
-					ui.Text(c.Key(i), name).Font(mono()).FontSize(fs(11)).Padding(2, 7).Radius(4).Shrink(1).SingleLine().
-						Background(theme.Mix(t.Background, t.Accent, 0.22))
+					color := a.branchColor(name)
+					ui.Row(c.Key(i)).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
+						ui.Box(c).Size(fs(14), fs(14)).Shrink(0).Draw(func(p *ui.Painter, b ui.Rect) {
+							drawTrail(p, b.X+b.W/2, b.Y+b.H/2, b.W, color)
+						})
+						ui.Text(c, name).Font(mono()).FontSize(fs(11)).Padding(2, 7).Radius(4).Shrink(1).SingleLine().Tooltip(name).
+							Border(1, color).TextColor(color).Background(theme.Mix(t.Background, color, 0.12))
+					})
 				}
 			})
 			if v.err != "" {
@@ -462,7 +471,7 @@ func (a *App) pullView(c *ui.Context) {
 				talk = locales.ReviewTabTalkOf(strconv.Itoa(n))
 			}
 			ui.Row(c).Padding(8, 12, 0, 12).FillWidth().Children(func() {
-				ui.Segmented(c, &v.tab, locales.ReviewTabFiles(), talk).Label(locales.ReviewTabs())
+				chooseWords(c.Key("pull-tab"), &v.tab, locales.ReviewTabs(), locales.ReviewTabFiles(), talk)
 			})
 		}
 		switch {
@@ -620,46 +629,64 @@ func (a *App) pullChecks(c *ui.Context, d *forge.PullDetail) {
 	if len(d.Checks) == 0 && len(d.Reviews) == 0 {
 		return
 	}
-	// Named, so that the list is not taken for more of what is written.
-	ui.Text(c, locales.ReviewChecks()).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
-	ui.Scroll(c).MaxHeight(fs(132)).FillWidth().Children(func() {
-		ui.Column(c).Gap(1).FillWidth().Children(func() {
-			for _, r := range d.Reviews {
-				mark, color, text := "✓", t.Success, locales.ReviewApprovedBy(r.User)
-				if r.State == forge.ReviewChanges {
-					mark, color, text = "±", t.Danger, locales.ReviewChangesBy(r.User)
-				}
-				ui.Row(c.Key("review "+r.User)).Gap(8).Padding(2, 4).AlignItems(ui.Center).FillWidth().Children(func() {
-					ui.Text(c, mark).Bold().TextColor(color).Width(fs(12)).Shrink(0).TextAlign(ui.Center)
-					ui.Text(c, text).SingleLine().Grow(1).Shrink(1).Basis(0)
-				})
-			}
-			for i, ck := range d.Checks {
-				mark, color := "•", t.Warning
-				switch ck.State {
-				case forge.CheckPassed:
-					mark, color = "✓", t.Success
-				case forge.CheckFailed:
-					mark, color = "✕", t.Danger
-				case forge.CheckSkipped:
-					mark, color = "–", t.TextMuted
-				}
-				line := ui.Row(c.Key("check "+strconv.Itoa(i))).Gap(8).Padding(2, 4).Radius(4).AlignItems(ui.Center).FillWidth()
-				if ck.URL != "" {
-					line.Cursor(ui.CursorPointer).Tooltip(locales.ReviewCheckBrowse())
-					if line.Hovered() {
-						line.Background(theme.Mix(t.Background, t.Text, 0.08))
-					}
-					if line.Clicked() {
-						a.browse(ck.URL)
-					}
-				}
-				line.Children(func() {
-					ui.Text(c, mark).Bold().TextColor(color).Width(fs(12)).Shrink(0).TextAlign(ui.Center)
-					ui.Text(c, ck.Name).SingleLine().Grow(1).Shrink(1).Basis(0)
-				})
-			}
+	// Who reviewed it and what was run on it are two things, side by
+	// side, each under its name: alone, either has all the width.
+	part := func(key, name string, rows func()) {
+		ui.Column(c.Key(key)).Grow(1).Shrink(1).Basis(0).MinWidth(0).Gap(4).Children(func() {
+			// Named, so that the list is not taken for more of what is written.
+			ui.Text(c, name).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
+			ui.Scroll(c).MaxHeight(fs(132)).FillWidth().Children(func() {
+				ui.Column(c).Gap(1).FillWidth().Children(rows)
+			})
 		})
+	}
+	ui.Row(c.Key("reviews-checks")).Gap(12).AlignItems(ui.Start).FillWidth().Children(func() {
+		if len(d.Reviews) > 0 {
+			part("reviews", locales.ReviewReviews(), func() {
+				for _, r := range d.Reviews {
+					mark, color, text := "✓", t.Success, locales.ReviewApprovedBy(r.User)
+					if r.State == forge.ReviewChanges {
+						mark, color, text = "±", t.Danger, locales.ReviewChangesBy(r.User)
+					}
+					ui.Row(c.Key("review "+r.User)).Gap(8).Padding(2, 4).AlignItems(ui.Center).FillWidth().Tooltip(text).Children(func() {
+						ui.Text(c, mark).Bold().TextColor(color).Width(fs(12)).Shrink(0).TextAlign(ui.Center)
+						ui.Text(c, text).SingleLine().Grow(1).Shrink(1).Basis(0)
+					})
+				}
+			})
+		}
+		if len(d.Reviews) > 0 && len(d.Checks) > 0 {
+			ui.Box(c).Width(1).AlignSelf(ui.Stretch).Shrink(0).Background(t.Border)
+		}
+		if len(d.Checks) > 0 {
+			part("checks", locales.ReviewChecks(), func() {
+				for i, ck := range d.Checks {
+					mark, color := "•", t.Warning
+					switch ck.State {
+					case forge.CheckPassed:
+						mark, color = "✓", t.Success
+					case forge.CheckFailed:
+						mark, color = "✕", t.Danger
+					case forge.CheckSkipped:
+						mark, color = "–", t.TextMuted
+					}
+					line := ui.Row(c.Key("check "+strconv.Itoa(i))).Gap(8).Padding(2, 4).Radius(4).AlignItems(ui.Center).FillWidth()
+					if ck.URL != "" {
+						line.Cursor(ui.CursorPointer).Tooltip(locales.ReviewCheckBrowse())
+						if line.Hovered() {
+							line.Background(theme.Mix(t.Background, t.Text, 0.08))
+						}
+						if line.Clicked() {
+							a.browse(ck.URL)
+						}
+					}
+					line.Children(func() {
+						ui.Text(c, mark).Bold().TextColor(color).Width(fs(12)).Shrink(0).TextAlign(ui.Center)
+						ui.Text(c, ck.Name).SingleLine().Grow(1).Shrink(1).Basis(0)
+					})
+				}
+			})
+		}
 	})
 }
 

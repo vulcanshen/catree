@@ -74,6 +74,9 @@ func (r *Repo) Pull() error {
 	if r.Branch() == "" {
 		return ErrDetached
 	}
+	if r.Progress().Kind != "" {
+		return ErrUnderWay // before it asks how to bring the two together
+	}
 	if _, err := r.run("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"); err != nil {
 		return ErrNoUpstream
 	}
@@ -138,9 +141,38 @@ func (r *Repo) Push() error {
 		return ErrDetached
 	}
 	if _, err := r.run("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"); err == nil {
-		return rejected(r.network("push", "--quiet"))
+		err := r.network("push", "--quiet")
+		if err != nil && strings.Contains(err.Error(), "does not match") {
+			if _, _, ok := r.Follows(branch); ok {
+				return ErrOtherName
+			}
+		}
+		return rejected(err)
 	}
 	return r.PushNew(branch)
+}
+
+// ErrOtherName is a push git refused because the branch follows a branch
+// of the remote that has another name: where it goes is to be chosen,
+// and PushAs sends it there.
+var ErrOtherName = errors.New("the branch follows one of another name")
+
+// Follows is what a branch follows, when that is a branch of a remote:
+// the remote, and the name of the branch there.
+func (r *Repo) Follows(branch string) (remote, name string, ok bool) {
+	remote, ref, ok := r.upstreamOf(branch)
+	return remote, strings.TrimPrefix(ref, "refs/heads/"), ok
+}
+
+// PushAs pushes a branch to the remote it follows, to the branch named
+// there, which it follows from then on: the one it follows already, one
+// of its own name, or any other.
+func (r *Repo) PushAs(branch, name string) error {
+	remote, _, ok := r.upstreamOf(branch)
+	if !ok {
+		return r.PushNew(branch)
+	}
+	return rejected(r.network("push", "--quiet", "--set-upstream", remote, "refs/heads/"+branch+":refs/heads/"+name))
 }
 
 // PushNew pushes a branch that has no upstream to origin, or to the only

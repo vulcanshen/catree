@@ -101,6 +101,10 @@ func (s *Shell) updatePill(c *ui.Context, themed *App, bar ui.Color) {
 	}
 }
 
+// updateSaidW is the room what asking for updates came to has after the
+// button, and the button before it, to stand in the middle.
+func updateSaidW() float32 { return fs(215) }
+
 // OpenAbout shows the page of the preferences that says what the app is.
 func (a *App) OpenAbout() { a.settingsUI, a.settingsTab = true, settingsAbout }
 
@@ -115,12 +119,10 @@ func (a *App) aboutUpdates(c *ui.Context) {
 	t := c.Theme()
 	ui.Column(c.Key("updates")).AlignItems(ui.Center).Gap(6).Margin(8, 0, 0, 0).Children(func() {
 		newer := newerVersion(a.Version, a.Settings)
-		switch {
-		case u.checking:
-			ui.Text(c, locales.UpdateChecking()).FontSize(fs(12)).TextColor(t.TextMuted)
-		case newer != "":
+		if newer != "" {
 			// On a line: that there is one, what is new in it, and where to
-			// have it.
+			// have it. It stays while the app asks again: the page keeps its
+			// height.
 			ui.Row(c).Gap(12).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 				ui.Text(c, locales.UpdateNewer(newer)).Bold().TextColor(t.Accent)
 				if a.Settings.UpdatePage != "" {
@@ -131,24 +133,40 @@ func (a *App) aboutUpdates(c *ui.Context) {
 				}
 			})
 			ui.Text(c, locales.UpdateHow()).FontSize(fs(11)).TextColor(t.TextMuted).TextAlign(ui.Center).Selectable()
-		case u.err != nil:
-			ui.Text(c, locales.UpdateFailed()).FontSize(fs(12)).TextColor(t.Danger).TextAlign(ui.Center)
-		case u.asked:
-			ui.Text(c, locales.UpdateCurrent()).FontSize(fs(12)).TextColor(t.Success)
 		}
-		// The button that asks, and whether the app asks by itself, on a line.
-		ui.Row(c).Gap(14).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-			if unless(c, ui.Button(c, locales.UpdateCheck()), why(u.checking, locales.OffBusy())).Clicked() && u.Check != nil {
+		// What asking came to, said after the button that asks.
+		said, color := "", t.TextMuted
+		switch {
+		case u.checking:
+			said = locales.UpdateChecking()
+		case newer != "":
+		case u.err != nil:
+			said, color = locales.UpdateFailed(), t.Danger
+		case u.asked:
+			said, color = locales.UpdateCurrent(), t.Success
+		}
+		// The button that asks, in the middle of a line, and what asking
+		// came to after it: with as much room before it as after, it stays
+		// where it is when the answer comes.
+		ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
+			ui.Box(c.Key("before")).Width(updateSaidW()).Shrink(1)
+			if unless(c, ui.Button(c, locales.UpdateCheck()).Shrink(0), why(u.checking, locales.OffBusy())).Clicked() && u.Check != nil {
 				a.later(u.Check)
 			}
-			auto := a.Settings.Updates != settings.UpdatesOff
-			if ui.Checkbox(c, &auto, locales.UpdateAuto()).Tooltip(locales.UpdateAutoHint()).Changed() {
-				a.Settings.Updates = ""
-				if !auto {
-					a.Settings.Updates = settings.UpdatesOff
+			ui.Row(c.Key("said")).Width(updateSaidW()).Shrink(1).AlignItems(ui.Center).Children(func() {
+				if said != "" {
+					ui.Text(c, said).FontSize(fs(12)).TextColor(color).MaxLines(2).Shrink(1).Tooltip(said)
 				}
-				a.changed()
-			}
+			})
 		})
+		// Whether the app asks by itself, under it.
+		auto := a.Settings.Updates != settings.UpdatesOff
+		if ui.Checkbox(c, &auto, locales.UpdateAuto()).Tooltip(locales.UpdateAutoHint()).Changed() {
+			a.Settings.Updates = ""
+			if !auto {
+				a.Settings.Updates = settings.UpdatesOff
+			}
+			a.changed()
+		}
 	})
 }

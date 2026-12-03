@@ -92,12 +92,18 @@ type App struct {
 	messageIn   *writer
 	messageWas  string
 	messageRead bool
-	writing     bool     // a field the user writes in has the keys, as the frame found so far
-	openPull    int      // the request the file shown is of, 0 for none
-	pullsOf     int      // counts the times they changed on the host, as far as the app knows
-	progress    string   // how far git says what is under way is
-	viewing     *viewing // the request shown in the right panel, nil for none
-	markdown    markdown.Options
+	writing     bool // a field the user writes in has the keys, as the frame found so far
+	openPull    int  // the request the file shown is of, 0 for none
+	pullsOf     int  // counts the times they changed on the host, as far as the app knows
+	// pullsTab is which of them the screen shows, and past those open no
+	// longer that were read for it, merged and closed; pastOf counts the
+	// times they were set aside to be read anew.
+	pullsTab int
+	past     [2]past
+	pastOf   int
+	progress string   // how far git says what is under way is
+	viewing  *viewing // the request shown in the right panel, nil for none
+	markdown markdown.Options
 	// codeMarkdown is how lines of code are shown in their colors where
 	// no diff shows them.
 	codeMarkdown markdown.Options
@@ -109,6 +115,15 @@ type App struct {
 	// and after them the user's.
 	Themes []theme.Theme
 	look   look // the theme in use, as the window draws with it
+	// ThemesDir is where the user's themes are kept, "" when nowhere;
+	// OnThemes is called when one is added or taken away. PickFile asks
+	// the user for a theme's file to read, and SaveFile for one to write,
+	// of a name offered: "" when none is chosen.
+	ThemesDir string
+	OnThemes  func([]theme.Theme)
+	PickFile  func() string
+	SaveFile  func(name string) string
+	profiles  profiles // the theme changed in the settings
 
 	repo   *git.Repo
 	err    error      // of reading the repository
@@ -143,6 +158,8 @@ type App struct {
 	// picks are the rows chosen when several are, with Cmd or Shift, by
 	// their commits: what their menu acts on together.
 	picks ui.Selection[string]
+	// noticeWhole: all of what went wrong shows, over the window.
+	noticeWhole bool
 	// over tells the next Load to leave what shows until all is read.
 	// glide is the rows of the graph moving to their places rather than
 	// leaping there: from when another history is asked for (gliding),
@@ -166,9 +183,12 @@ type App struct {
 	fetched     time.Time
 	fetchFailed bool
 	fetchErr    string // why, as explain says it
-	refreshing  bool   // Refresh is reading the repository
-	stale       bool   // files changed while it could not read it
-	unwatch     func() // stops the watch of its files, nil without one
+	// The remotes git said it could not fetch: all of them when it named
+	// none.
+	fetchOf    []string
+	refreshing bool   // Refresh is reading the repository
+	stale      bool   // files changed while it could not read it
+	unwatch    func() // stops the watch of its files, nil without one
 	// doing is the merge, or the like, stopped at conflicts; it has the
 	// row of the changes too, where it is concluded or given up.
 	doing git.Progress
@@ -231,15 +251,21 @@ type App struct {
 
 	unstaged, staged       ui.ListState
 	unstagedRow, stagedRow int
-	message                string
-	commitErr              string // what git, or a hook, said of a commit that failed
-	busy                   bool   // staging or committing
-	working                string // what a slow operation is doing, for the toolbar
-	workingOn              string // the branch it is pulling or pushing, "" for the one checked out
-	amend, amendWas        bool   // the next commit replaces the last; as of the frame before
-	rewording              reword
-	resetting              hardReset
-	rebasing               *rebaseStep // of the rebase stopped at conflicts
+	// The files in conflict, apart from the others not staged, and
+	// whether the first of them is to be shown: a merge or the like has
+	// just stopped at them, or was found stopped.
+	clashes         ui.ListState
+	clashRow        int
+	toClash         bool
+	message         string
+	commitErr       string // what git, or a hook, said of a commit that failed
+	busy            bool   // staging or committing
+	working         string // what a slow operation is doing, for the toolbar
+	workingOn       string // the branch it is pulling or pushing, "" for the one checked out
+	amend, amendWas bool   // the next commit replaces the last; as of the frame before
+	rewording       reword
+	resetting       hardReset
+	rebasing        *rebaseStep // of the rebase stopped at conflicts
 
 	dialog     branchDialog
 	treeDialog treeDialog
@@ -267,7 +293,10 @@ type App struct {
 
 	copied    string // the commit whose hash the detail's button copied last
 	forcing   bool   // asking whether to push over what the remote has
-	diverged  bool   // asking how to pull, with commits on both sides
+	pushAsk   pushAsk
+	aborting  bool // asking whether to give up what is stopped halfway
+	clashMost int  // the most files that were in conflict in it, as far as seen
+	diverged  bool // asking how to pull, with commits on both sides
 	reworking rework
 	summing   summing
 	ids       identities
@@ -288,6 +317,11 @@ type App struct {
 	sidebarW  float32
 	terminal  termPane
 	centerPct float32
+	// middle is how wide what is between the panels at the sides is in
+	// this frame, known as they are built.
+	middle float32
+	// graphBuiltW is the width the rows of the graph were last built for.
+	graphBuiltW float32
 }
 
 // An openFile is the file a diff shows, and where it is seen from.
@@ -305,7 +339,7 @@ func New(repo *git.Repo) *App {
 		ops: ops, Themes: theme.Builtin(),
 		Go: func(f func()) { f() }, Post: func(f func()) { f() },
 		repo: repo, rowOf: map[string]int{}, refsAt: map[string][]git.Ref{},
-		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1,
+		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1, clashRow: -1,
 		sidebarW: defaultSidebarW, centerPct: defaultCenterPct, historyPct: defaultHistoryPct, terminal: termPane{pct: defaultTerminalPct},
 	}
 	a.recall()
@@ -401,6 +435,7 @@ func (a *App) Load(then ...func()) {
 			a.ids.now, a.ids.own, a.ids.global = by, own, global
 			if a.forge != hosted {
 				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
+				a.past, a.pastOf = [2]past{}, a.pastOf+1
 			}
 			a.loadPulls()
 			if a.Accounts != nil {
@@ -421,6 +456,9 @@ func (a *App) Load(then ...func()) {
 			a.head, a.status, a.wip = head, status, len(status) > 0 || doing.Kind != ""
 			a.setDoing(doing)
 			a.layout()
+			if a.toClash {
+				a.toConflict()
+			}
 			if a.screen == screenReflog {
 				a.loadReflog()
 			}
@@ -1031,7 +1069,36 @@ func (a *App) closeDiff() {
 	a.openEntry = nil
 	a.resolve, a.history, a.blame = nil, nil, nil
 	a.resolveLoad++
-	a.fileRow, a.unstagedRow, a.stagedRow = -1, -1, -1
+	a.fileRow, a.unstagedRow, a.stagedRow, a.clashRow = -1, -1, -1, -1
+}
+
+// toConflict shows the first file still in conflict of what is stopped
+// halfway, in place of the graph, with the files beside it: what there is
+// to do next, without it being looked for.
+func (a *App) toConflict() {
+	a.toClash = false
+	if a.doing.Kind == "" {
+		return
+	}
+	for _, e := range a.status {
+		if e.Unstaged != 'U' {
+			continue
+		}
+		a.screen = ""
+		if a.chosen != 0 {
+			a.choose(0)
+			a.showDetail()
+		}
+		a.openConflict(e)
+		a.clashRow = 0
+		a.clashes.Choose(0)
+		return
+	}
+	// None left: what is told of it shows, with what is to commit beside.
+	if a.screen == "" && a.chosen != 0 {
+		a.choose(0)
+		a.showDetail()
+	}
 }
 
 // change runs a git command that changes the index, then shows the
@@ -1055,6 +1122,8 @@ func (a *App) change(do func() error) {
 			}
 			a.setDoing(doing)
 			a.setStatus(status)
+			// One resolved, the next shows.
+			a.toConflict()
 		})
 	})
 }
@@ -1098,6 +1167,18 @@ func (a *App) held() string {
 	return why(a.doing.Kind != "", locales.OffUnderWay(a.doing.Kind))
 }
 
+// settled reports whether nothing is stopped halfway, so that what
+// changes what is checked out may begin. In the middle of a merge, a
+// rebase or the like it may not, and the toolbar says what to do first:
+// conclude it with a commit, or give it up.
+func (a *App) settled() bool {
+	if a.doing.Kind == "" {
+		return true
+	}
+	a.notice = locales.OffUnderWay(a.doing.Kind)
+	return false
+}
+
 // conflicts counts the files still in conflict.
 func (a *App) conflicts() int {
 	n := 0
@@ -1115,7 +1196,83 @@ func (a *App) setDoing(doing git.Progress) {
 	if doing.Kind != "" && a.doing.Kind == "" && strings.TrimSpace(a.message) == "" {
 		a.message = doing.Message
 	}
+	a.toClash = a.toClash || (doing.Kind != "" && a.doing.Kind == "")
 	a.doing = doing
+}
+
+// askAbort gives up what is stopped halfway: asking first when conflicts
+// were resolved, which giving up throws away.
+func (a *App) askAbort() {
+	if n := a.conflicts(); n == 0 || n < a.clashMost {
+		a.aborting = true
+		return
+	}
+	a.abort()
+}
+
+// abortView asks it.
+func (a *App) abortView(c *ui.Context) {
+	_, abort := a.doingWords()
+	if ui.AlertDialog(c, &a.aborting, abort, locales.AbortAskBody(), locales.DialogCancel(), locales.AbortAskConfirm()) == 1 {
+		a.later(a.abort)
+	}
+}
+
+// doingWords are what says that something is stopped halfway, and what
+// gives it up, in the words of its kind.
+func (a *App) doingWords() (title, abort string) {
+	switch a.doing.Kind {
+	case "cherry-pick":
+		return locales.ProgressCherryPick(), locales.AbortCherryPick()
+	case "revert":
+		return locales.ProgressRevert(), locales.AbortRevert()
+	case "rebase":
+		return locales.ProgressRebase(), locales.AbortRebase()
+	}
+	return locales.ProgressMerge(), locales.AbortMerge()
+}
+
+// doingButton is in the toolbar only while a merge, a rebase or the like
+// is stopped halfway, whatever shows under it: it counts the files still
+// in conflict, in the color of what is wrong, and is in that of what is well,
+// counting nothing, once none is, when a commit concludes it. Pressed, it shows the
+// first of them to resolve, or where the commit is made.
+func (a *App) doingButton(c *ui.Context) {
+	if a.doing.Kind == "" {
+		return
+	}
+	t := c.Theme()
+	rebase := a.doing.Kind == "rebase"
+	// Resolved, its icon is a check.
+	sign := iconDone
+	count, tip := counted{color: t.Success}, locales.ProgressResolved()
+	if rebase {
+		tip = locales.ProgressRebaseResolved()
+	}
+	if n := a.conflicts(); n > 0 {
+		count, tip = counted{n: n, color: t.Danger}, locales.ProgressConflicts(n)
+		sign = iconResolve
+		if rebase {
+			tip = locales.ProgressRebaseConflicts(n)
+		}
+	}
+	// Its outline, its icon and its word are in the color of its mark: it
+	// is there because something is to be done, and says so whole.
+	if tool(c, sign, locales.ResolveButton(), tip, true, a.screen == "" && a.onWIP(), count.color, count) {
+		a.later(a.toResolve)
+	}
+}
+
+// toResolve goes to what is stopped halfway, from wherever: the first
+// file in conflict, or the changes to commit when none is left.
+func (a *App) toResolve() {
+	a.closeDiff()
+	if a.screen != "" {
+		a.show(a.screen) // back to the graph
+	}
+	a.choose(0)
+	a.showDetail()
+	a.toConflict()
 }
 
 // abort gives up what is stopped halfway.
@@ -1314,7 +1471,13 @@ func (a *App) toolbar(c *ui.Context) {
 			a.Redo()
 		}
 		ui.Divider(c).Vertical()
-		if toolButton(c, iconFetch, locales.FetchButton(), locales.FetchTooltip(), why(a.busy, locales.OffBusy()), a.moving(locales.Fetching(), moveTurn)) {
+		// The last fetch failed: it is in the color of what is wrong, and
+		// says why, until one succeeds.
+		fetchTip, fetchTint := locales.FetchTooltip(), ui.Color{}
+		if a.fetchFailed {
+			fetchTip, fetchTint = locales.FetchRetry(a.fetchErr), c.Theme().Danger
+		}
+		if countButton(c, iconFetch, locales.FetchButton(), fetchTip, why(a.busy, locales.OffBusy()), fetchTint, counted{}, a.moving(locales.Fetching(), moveTurn)) {
 			a.fetch()
 		}
 		// Pulled, the branch checked out would not go through by itself:
@@ -1324,10 +1487,20 @@ func (a *App) toolbar(c *ui.Context) {
 		if files := a.clash[a.current()]; len(files) > 0 {
 			pulls, warns = locales.ClashWarning(clashFiles(files)), c.Theme().Danger
 		}
-		if warnButton(c, iconPull, locales.PullButton(), pulls, why(a.busy, locales.OffBusy()), warns, a.moving(locales.Pulling(), moveDown)) {
+		// How many commits there are to pull, and to push, in all the
+		// branches together, at the corner of their icons, in the colors
+		// they have beside each branch in the sidebar: pulled or pushed,
+		// the branch checked out leaves what the others have, and the
+		// sidebar tells which.
+		behind, ahead := a.apart()
+		// Not in the middle of a merge or the like: a pull would be
+		// another, over the one that waits for its commit.
+		if countButton(c, iconPull, locales.PullButton(), pulls, a.held(), warns,
+			counted{n: behind, color: a.pullColor(t)}, a.moving(locales.Pulling(), moveDown)) {
 			a.pull()
 		}
-		if toolButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), why(a.busy, locales.OffBusy()), a.moving(locales.Pushing(), moveUp)) {
+		if countButton(c, iconPush, locales.PushButton(), locales.PushTooltip(), why(a.busy, locales.OffBusy()), ui.Color{},
+			counted{n: ahead, color: a.pushColor(t)}, a.moving(locales.Pushing(), moveUp)) {
 			a.push()
 		}
 		ui.Divider(c).Vertical()
@@ -1335,26 +1508,38 @@ func (a *App) toolbar(c *ui.Context) {
 			a.askStash()
 		}
 		last := a.lastStash()
-		if toolButton(c, iconPop, locales.PopButton(), locales.PopTooltip(), either(why(last == "", locales.OffNoStash()), why(a.busy, locales.OffBusy()))) {
+		if toolButton(c, iconPop, locales.PopButton(), locales.PopTooltip(), either(why(last == "", locales.OffNoStash()), a.held())) {
 			a.popStash(last)
 		}
 		ui.Divider(c).Vertical()
 		// What shows in place of the graph, and the graph again.
-		reading := ""
-		if a.pullsAsking {
-			reading = a.pullsName()
-		}
-		if screenButton(c, iconPull2, a.pullsButton(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls, reading) {
+		// How many requests are open, and how many commits are picked to
+		// be compared, are told at the corner of their icons: the buttons
+		// are as wide whatever the count, and while it is read.
+		if screenButton(c, iconPull2, a.pullsButton(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls,
+			counted{word: a.pullsName(), n: len(a.pulls), reading: a.pullsAsking, color: a.markColor("pink")}) {
 			a.later(func() { a.show(screenPulls) })
 		}
-		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog, "") {
+		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog, counted{}) {
 			a.later(func() { a.show(screenReflog) })
 		}
-		if screenButton(c, iconCompare, a.compareButton(), locales.CompareTooltip(), a.screen == screenCompare, "") {
+		if screenButton(c, iconCompare, a.compareButton(), locales.CompareTooltip(), a.screen == screenCompare,
+			counted{word: locales.CompareButton(), n: len(a.compare.picked), color: a.markColor("lavender")}) {
 			a.later(func() { a.show(screenCompare) })
 		}
+		a.doingButton(c)
 		if a.notice != "" {
-			ui.Text(c, a.notice).TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(2)
+			// What went wrong, in the room there is: two lines of it, the
+			// rest cut short. Pressed, all of it shows, to be read and
+			// copied.
+			said := ui.Text(c, a.notice).TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(2).
+				Tooltip(locales.NoticeWhole()).Cursor(ui.CursorPointer)
+			if said.Hovered() {
+				said.Underline()
+			}
+			if said.Clicked() {
+				a.noticeWhole = true
+			}
 		} else if a.working != "" {
 			// What is under way, and how far git says it is.
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).Shrink(1).Basis(0).Children(func() {
@@ -1416,6 +1601,7 @@ func (a *App) OpenSettings() { a.settingsUI = true }
 // A look is a theme as the window draws with it.
 type look struct {
 	name    string
+	stamp   int           // the changes made to the theme when it was made
 	text    string        // the font, the size and the font of code it was made for
 	ui      *ui.Theme     // of the widgets
 	list    *ui.Theme     // of the lists, whose chosen row is filled lightly
@@ -1436,11 +1622,13 @@ func (a *App) useTheme(c *ui.Context) {
 	}
 	set := a.Settings
 	text := fmt.Sprint(set.Font, "|", set.FontSize, "|", set.CodeFont)
-	if th.Name != a.look.name || text != a.look.text {
-		if th.Name != a.look.name {
+	// Another theme, or the same one changed since.
+	other := th != a.theme || th.Name != a.look.name || th.Stamp != a.look.stamp
+	if other || text != a.look.text {
+		if other {
 			a.theme, a.lanes = th, nil
 		}
-		a.look = look{name: th.Name, text: text, ui: th.UI(), list: th.List(), editor: th.Editor(), sidebar: th.Sidebar()}
+		a.look = look{name: th.Name, stamp: th.Stamp, text: text, ui: th.UI(), list: th.List(), editor: th.Editor(), sidebar: th.Sidebar()}
 		// The text of the settings, in the widgets and the lists; what
 		// the app sizes itself follows by the same measure.
 		base := a.look.ui.FontSize
@@ -1461,6 +1649,9 @@ func (a *App) useTheme(c *ui.Context) {
 			codeFamily = set.CodeFont
 		}
 		a.styleDiff()
+	}
+	if a.theme != nil {
+		underWay = a.theme.Color("teal")
 	}
 	c.SetTheme(a.look.ui)
 }
@@ -1539,6 +1730,7 @@ func (a *App) body(c *ui.Context) {
 			a.panels(c).Grow(1).FillWidth()
 		}
 	})
+	a.noticeView(c)
 	a.branchDialogView(c)
 	a.treeDialogView(c)
 	a.deletionView(c)
@@ -1547,6 +1739,8 @@ func (a *App) body(c *ui.Context) {
 	a.splitView(c)
 	a.acrossWord(c)
 	a.forceView(c)
+	a.pushAskView(c)
+	a.abortView(c)
 	a.divergedView(c)
 	a.draftView(c)
 	a.rewordView(c)
@@ -1560,59 +1754,125 @@ func (a *App) body(c *ui.Context) {
 	a.runPending()
 }
 
-// panels are the sidebar, the graph or a diff, and the right panel, which
-// goes away, as a drawer is shut, where the screen has nothing to show in
-// it, and comes back as one is drawn.
+// panels are the sidebar, the graph or a diff, and the right panel. The
+// two at the sides go away, each as a drawer is shut, where the screen has
+// no use for them, and come back as one is drawn: one of them, the other,
+// or both at once, by the one means.
+//
+// They are set out here the one way whether they rest or slide, so that
+// nothing in them is made anew when one begins to move or comes to rest:
+// what goes by where it was laid out the frame before, as much of the app
+// does, would find itself nowhere then, and show so for a frame, or until
+// the pointer moved. The sidebar is as wide as the user left it, which
+// shutting it does not change, and the right panel has its share of what
+// is beside the sidebar when the sidebar is there; each is laid out once,
+// as wide as it is when it shows, and cut by the edge it slides under. What is between
+// them has the room that is left, known as it is built.
 func (a *App) panels(c *ui.Context) ui.Element {
-	return ui.Split(c, &a.sidebarW,
-		func() {
-			a.inList(c).Fill().Background(a.look.sidebar).Children(func() {
-				if a.compareNamed() {
-					a.compareNames(c)
-				} else {
-					a.sidebar(c)
-				}
-			})
-		},
-		func() {
-			box := ui.Row(c.Key("center-right")).Fill().AlignItems(ui.Stretch)
-			target := float32(0)
-			if a.rightHidden() {
-				target = 1
-			}
-			gone := box.Animate("right", target, 200*time.Millisecond)
-			box.Clip()
-			box.Children(func() {
-				width := a.widths["right"]
-				switch {
-				case gone <= 0:
-					ui.SplitPercent(c, &a.centerPct,
-						func() { a.centerPane(c) },
-						func() {
-							// How wide it is, for when it goes: it keeps
-							// that width then, and is not laid out anew at
-							// every one it passes.
-							right := ui.Column(c.Key("right")).Fill()
-							a.widthOf(c, right, "right")
-							right.Children(func() { a.rightPane(c) })
-						},
-					).SplitReset(defaultCenterPct).Fill()
-				case gone >= 1 || width <= 0:
-					ui.Column(c.Key("center")).Fill().Children(func() { a.centerPane(c) })
-				default:
-					// On its way: the panel is as wide as it was, whole,
-					// and cut by the edge of the window it slides under;
-					// what is beside it has the room that is left, and
-					// grows or shrinks with it, the two moving together.
-					ui.Column(c.Key("center")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(func() { a.centerPane(c) })
-					ui.Box(c).Width(1).Shrink(0).Background(c.Theme().Border)
-					ui.Row(c.Key("drawer")).Width(width * (1 - gone)).Shrink(0).AlignItems(ui.Stretch).Clip().Children(func() {
-						ui.Column(c.Key("right")).Width(width).Shrink(0).Children(func() { a.rightPane(c) })
+	box := ui.Row(c.Key("panels")).AlignItems(ui.Stretch)
+	shut := func(hidden bool) float32 {
+		if hidden {
+			return 1
+		}
+		return 0
+	}
+	// How far each is shut, from 0 to 1.
+	l := box.Animate("left", shut(a.leftHidden()), 200*time.Millisecond)
+	r := box.Animate("right", shut(a.rightHidden()), 200*time.Millisecond)
+	box.Clip()
+	whole := a.widthOf(c, box, "panels")
+	if whole <= 0 {
+		whole = 1400 // not laid out yet: as the window is at first
+	}
+	// The room beside the sidebar, as wide as the sidebar shows, and the
+	// right panel's share of it.
+	beside := func(left float32) float32 {
+		if left > 0 {
+			return max(whole-left-panelGrip, 0)
+		}
+		return whole
+	}
+	// The right panel is as wide whether the sidebar shows or not: what
+	// the sidebar leaves when it goes is for what is between them, and
+	// the panel is not set out anew for it.
+	share := 1 - min(max(a.centerPct, 20), 90)/100
+	left := a.sidebarW * (1 - l)
+	rightWhole := share * beside(a.sidebarW)
+	right := rightWhole * (1 - r)
+	a.middle = beside(left)
+	if right > 0 {
+		a.middle = max(a.middle-right-panelGrip, 0)
+	}
+	a.widths["right"] = rightWhole
+	box.Children(func() {
+		if left > 0 {
+			ui.Row(c.Key("side-drawer")).Width(left).Shrink(0).AlignItems(ui.Stretch).Clip().Children(func() {
+				ui.Column(c.Key("side")).Width(a.sidebarW).Shrink(0).Translate(left-a.sidebarW, 0).Children(func() {
+					a.inList(c).Fill().Background(a.look.sidebar).Children(func() {
+						if a.compareNamed() {
+							a.compareNames(c)
+						} else {
+							a.sidebar(c)
+						}
 					})
-				}
+				})
 			})
-		},
-	).SplitReset(defaultSidebarW)
+			// Dragged, the sidebar is as wide as it is dragged to; pressed
+			// twice, as wide as it was at first.
+			if dx, again := a.panelGrip(c, "grip-left"); again {
+				a.sidebarW = defaultSidebarW
+			} else if dx != 0 && l <= 0 {
+				a.sidebarW = min(max(a.sidebarW+dx, 120), max(whole*0.6, 120))
+			}
+		}
+		// Cut at its edges: what has no room in it is not over the panels.
+		ui.Column(c.Key("center")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Clip().Children(func() { a.centerPane(c) })
+		if right > 0 {
+			// Dragged, the right panel has the share it is dragged to.
+			if dx, again := a.panelGrip(c, "grip-right"); again {
+				a.centerPct = defaultCenterPct
+			} else if room := beside(a.sidebarW); dx != 0 && r <= 0 && room > 0 {
+				a.centerPct = min(max(a.centerPct+dx/room*100, 20), 90)
+			}
+			ui.Row(c.Key("drawer")).Width(right).Shrink(0).AlignItems(ui.Stretch).Clip().Children(func() {
+				ui.Column(c.Key("right")).Width(rightWhole).Shrink(0).Children(func() { a.rightPane(c) })
+			})
+		}
+	})
+	return box
+}
+
+// panelGrip is how wide the line between two panels is: it is dragged.
+const panelGrip = 1
+
+// panelGrip is the line between two panels, which is dragged to give one
+// more room and the other less: it tells how far it was dragged since the
+// last frame, and whether it was pressed twice, which is to have them as
+// they were at first. It is as thin as a line, and taken hold of from a
+// little either side of it.
+func (a *App) panelGrip(c *ui.Context, key string) (dx float32, again bool) {
+	t := c.Theme()
+	line := ui.Box(c.Key(key)).Width(panelGrip).Shrink(0).Background(t.Border)
+	// What takes the pointer is wider than the line, over what is beside it.
+	var hold ui.Element
+	line.Children(func() {
+		hold = ui.Box(c.Key(key + "-hold")).Absolute().Top(0).Bottom(0).Left(-3).Width(panelGrip + 6).
+			Cursor(ui.CursorResizeEW).Role(ui.RoleSeparator)
+	})
+	if hold.Hovered() || hold.Pressed() {
+		line.Background(a.look.ui.Accent)
+	}
+	dx, _, _ = hold.Dragged()
+	return dx, hold.DoubleClicked()
+}
+
+// leftHidden tells whether the screen has no use for the sidebar: the
+// requests to merge are of the host, not of the branches here.
+// Nor has the graph while a merge or the like is stopped halfway: the
+// room is for the file in conflict and those beside it, and nothing of
+// the branches is done before it is concluded or given up.
+func (a *App) leftHidden() bool {
+	return a.screen == screenPulls || (a.screen == "" && a.doing.Kind != "")
 }
 
 // rightHidden tells whether the screen has nothing to show in the right
@@ -1644,7 +1904,7 @@ func (a *App) centerPane(c *ui.Context) {
 		a.blameView(c)
 	case a.compareShows():
 		a.compareView(c) // the file it shows is under its own files
-	case a.open != nil && a.sideways && a.screen == "":
+	case a.open != nil && a.sideways && a.screen == "" && a.doing.Kind == "":
 		// Under the graph laid across, which stays: the file is looked at
 		// in the commit beside, and the one after, without leaving it.
 		ui.Column(c).Fill().Children(func() {
@@ -1665,6 +1925,10 @@ func (a *App) centerPane(c *ui.Context) {
 		a.reflogView(c)
 	case a.screen == screenCompare:
 		a.compareView(c)
+	case a.doing.Kind != "":
+		// Until it is concluded or given up, what is stopped halfway is
+		// what shows, not the commits: nothing of them is done meanwhile.
+		a.doingView(c)
 	default:
 		ui.Column(c).Fill().Children(func() {
 			a.graphBar(c)
@@ -1703,5 +1967,37 @@ func (a *App) rightPane(c *ui.Context) {
 	default:
 		a.betweenDrop()
 		a.detailView(c)
+	}
+}
+
+// noticeView is all of what went wrong, over the window: the toolbar has
+// room for two lines of it, and git may say more, which is the part that
+// tells what to do. It can be selected, to be copied.
+func (a *App) noticeView(c *ui.Context) {
+	if !a.noticeWhole || a.notice == "" {
+		a.noticeWhole = false
+		return
+	}
+	t := c.Theme()
+	open := true
+	ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
+		w, h := c.Size()
+		backdrop.Background(ui.RGBA(0, 0, 0, 0.4))
+		panel.Width(560).MaxWidth(w-40).MaxHeight(h-40).Padding(16).Gap(12).Radius(10).Background(t.Background).Border(1, t.Border).
+			Label(locales.NoticeTitle())
+		panel.Children(func() {
+			ui.Text(c, locales.NoticeTitle()).Bold().FontSize(fs(15))
+			ui.Scroll(c.Key("notice")).Grow(1).Shrink(1).MaxHeight(fs(320)).FillWidth().Children(func() {
+				ui.Text(c, a.notice).Selectable().TextColor(t.Danger)
+			})
+			ui.Row(c).Justify(ui.End).FillWidth().Children(func() {
+				if ui.PrimaryButton(c, locales.SettingsDone()).Clicked() {
+					open = false
+				}
+			})
+		})
+	})
+	if !open {
+		a.noticeWhole = false
 	}
 }

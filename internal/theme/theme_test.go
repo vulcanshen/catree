@@ -1,6 +1,7 @@
 package theme
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -126,5 +127,59 @@ func TestFollowing(t *testing.T) {
 	}
 	if Named(themes, "Frappé") == nil || Named(themes, "") != nil {
 		t.Error("Named finds what is not, or not what is")
+	}
+}
+
+// What is written over a fill is what is read over it: white over the
+// deep red and green of the light theme, the dark over the pale ones of
+// the dark theme.
+func TestOverAFill(t *testing.T) {
+	white := ui.RGB(255, 255, 255)
+	for _, th := range Builtin() {
+		u := th.UI()
+		for _, fill := range []ui.Color{u.Danger, u.Success} {
+			got := Over(fill, u)
+			if th.Name == Light && got != white {
+				t.Errorf("%s: over %v, %v", th.Name, fill, got)
+			}
+			if th.Name == Dark && got != u.Background {
+				t.Errorf("%s: over %v, %v, not the background", th.Name, fill, got)
+			}
+		}
+	}
+}
+
+// A theme copied is the user's: written, it is read back as it was, from
+// a file of its own, under a name no other has.
+func TestCopyWriteAndRead(t *testing.T) {
+	dir := t.TempDir()
+	all := Builtin()
+	mocha := Named(all, "Mocha")
+	name := Free(all, "Mocha")
+	if name != "Mocha 2" {
+		t.Fatalf("the free name is %q", name)
+	}
+	mine := mocha.Copy(name)
+	mine.Colors["red"] = "#d20f39"
+	if mocha.Colors["red"] == "#d20f39" {
+		t.Fatal("the copy has the colors of the theme it is of")
+	}
+	file := FileFor(dir, "Mocha 2 — mine!")
+	if filepath.Base(file) != "mocha-2-mine.json" {
+		t.Errorf("the file is %s", filepath.Base(file))
+	}
+	if err := mine.Write(file); err != nil {
+		t.Fatal(err)
+	}
+	if again := FileFor(dir, "Mocha 2 — mine!"); filepath.Base(again) != "mocha-2-mine-2.json" {
+		t.Errorf("the next file is %s", filepath.Base(again))
+	}
+	themes, problems := Load(dir)
+	if len(problems) != 0 || len(themes) != 1 {
+		t.Fatalf("%d themes, problems %v", len(themes), problems)
+	}
+	got := themes[0]
+	if got.Name != name || !got.Dark || got.Accent != mocha.Accent || got.File != file || !maps.Equal(got.Colors, mine.Colors) {
+		t.Errorf("read back: %+v", got)
 	}
 }

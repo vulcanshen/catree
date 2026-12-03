@@ -64,6 +64,10 @@
   "@diffBack": {
     "description": "Button that closes a file's diff and shows the graph again. Esc does the same."
   },
+  "doingBack": "Back to the summary",
+  "@doingBack": {
+    "description": "Button that leaves a file shown while a merge, rebase, cherry-pick or revert is stopped halfway: goes back to the page that sums it up, which shows in place of the commit graph until it is finished or aborted."
+  },
   "diffBinary": "Binary file: nothing to show",
   "@diffBinary": {
     "description": "Shown in place of a diff for a binary file."
@@ -99,6 +103,26 @@
   "stagingUnstaged": "Unstaged ({count})",
   "@stagingUnstaged": {
     "description": "Heading of the files with changes not staged; also the list's name for screen readers.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "stagingClashing": "In conflict ({count})",
+  "@stagingClashing": {
+    "description": "Heading of the files still in conflict, during a merge, rebase, cherry-pick or revert, above the other lists of changed files; also the list's name for screen readers.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "stagingSettled": "No conflict ({count})",
+  "@stagingSettled": {
+    "description": "Heading, during a merge, rebase, cherry-pick or revert, of the files that are staged: those that merged without a conflict and those whose conflicts are resolved. Replaces the heading Staged.",
     "placeholders": {
       "count": {
         "type": "int",
@@ -271,6 +295,14 @@
   "branchRename": "Rename",
   "@branchRename": {
     "description": "Button of the dialog that renames a branch."
+  },
+  "noticeWhole": "Show all of it",
+  "@noticeWhole": {
+    "description": "Tooltip and accessible name of the error message in the toolbar, which is cut to two lines there: a click shows the whole message in a dialog."
+  },
+  "noticeTitle": "What went wrong",
+  "@noticeTitle": {
+    "description": "Title of the dialog that shows the whole of an error message, as git or the host said it."
   },
   "dialogCancel": "Cancel",
   "@dialogCancel": {
@@ -960,9 +992,13 @@
   "@tabCopyPath": {
     "description": "Menu item of a tab: copy the directory of its repository."
   },
-  "tabFetchFailed": "The last background fetch failed: {reason}",
+  "tabFetchFailed": "The last fetch failed: {reason}",
   "@tabFetchFailed": {
-    "description": "Tooltip of the mark on a tab whose background fetch failed."
+    "description": "Tooltip of the mark, on a tab and beside a remote's name in the sidebar, that says the last fetch (asked for or done in the background) failed. {reason} is why, a whole sentence or git's own words."
+  },
+  "fetchRetry": "The last fetch failed: {reason} Click to try again.",
+  "@fetchRetry": {
+    "description": "Tooltip of the Fetch button of the toolbar after a fetch failed, in place of its usual one. {reason} is why, a whole sentence or git's own words."
   },
   "settingsFetch": "Fetch in the background",
   "@settingsFetch": {
@@ -1201,6 +1237,38 @@
   "amendPushed": "This commit is already pushed. Once changed, it takes a force push to send it again.",
   "@amendPushed": {
     "description": "Warning under the amend checkbox, and in the dialog that changes the last message, when the last commit is already on the remote."
+  },
+  "pushAskTitle": "{branch} follows a remote branch with another name",
+  "@pushAskTitle": {
+    "description": "Title of the dialog shown when Push finds that the branch checked out tracks a remote branch whose name differs from its own, which git refuses to push without being told where. {branch} is the local branch."
+  },
+  "pushAskBody": "{branch} follows {there}, so Git won’t pick where to push it. Name the branch on {remote} it goes to: it will follow that one from now on.",
+  "@pushAskBody": {
+    "description": "Body of that dialog, over a text field that holds the name of the remote branch to push to, filled in with the local branch's own name. {branch} is the local branch, {there} the remote branch it tracks now (as origin/other-name), {remote} the remote (as origin)."
+  },
+  "pushAskName": "Branch on {remote}",
+  "@pushAskName": {
+    "description": "Label of the text field of that dialog: the name of the branch on the remote to push to. {remote} is the remote, as origin."
+  },
+  "pushAskConfirm": "Push to {remote}",
+  "@pushAskConfirm": {
+    "description": "Button of that dialog: push to the branch named in the field. {remote} is the remote, as origin."
+  },
+  "abortAskBody": "The conflicts you have resolved are thrown away, and everything goes back to how it was before it began.",
+  "@abortAskBody": {
+    "description": "Body of the dialog that asks before a merge, rebase, cherry-pick or revert stopped halfway is aborted, when conflicts were already resolved. Its title is the name of the abort button, as Abort the merge."
+  },
+  "abortAskConfirm": "Abort",
+  "@abortAskConfirm": {
+    "description": "Button of that dialog: abort the operation. Verb, short."
+  },
+  "progressCommit": "Commit and finish",
+  "@progressCommit": {
+    "description": "Button shown once every conflict of a merge, cherry-pick or revert is resolved: commits with the message in the field below, which concludes the operation."
+  },
+  "resolveButton": "Conflict",
+  "@resolveButton": {
+    "description": "Button of the toolbar that is there only while a merge, rebase, cherry-pick or revert is stopped halfway: goes to the files in conflict, to resolve them. Noun, short: conflicts also come of a rebase, a cherry-pick or a revert, so not Merge."
   },
   "forceAskTitle": "The remote refused the push of {branch}",
   "@forceAskTitle": {
@@ -1770,6 +1838,30 @@
   "@pullsLoading": {
     "description": "Shown while the list of open pull or merge requests is being fetched. {kind} is PR or MR."
   },
+  "pullsTitleMerged": "Merged {kind}s",
+  "@pullsTitleMerged": {
+    "description": "Title of the screen that lists pull or merge requests, while it shows those that were merged. {kind} is PR or MR."
+  },
+  "pullsTitleClosed": "Closed {kind}s",
+  "@pullsTitleClosed": {
+    "description": "Title of the screen that lists pull or merge requests, while it shows those closed without being merged. {kind} is PR or MR."
+  },
+  "pullsTabs": "Which {kind}s show",
+  "@pullsTabs": {
+    "description": "Accessible name of the control that chooses which pull or merge requests the list shows: open, merged or closed. {kind} is PR or MR."
+  },
+  "pullsLoadingPast": "Asking for the {kind}s…",
+  "@pullsLoadingPast": {
+    "description": "Shown in place of the list while the merged or the closed pull or merge requests are read from the host. {kind} is PR or MR."
+  },
+  "pullsNoneMerged": "No {kind} was merged yet",
+  "@pullsNoneMerged": {
+    "description": "Shown in place of the list when the repository has no merged pull or merge request. {kind} is PR or MR."
+  },
+  "pullsNoneClosed": "No {kind} was closed without being merged",
+  "@pullsNoneClosed": {
+    "description": "Shown in place of the list when the repository has no pull or merge request that was closed without being merged. {kind} is PR or MR."
+  },
   "pullsNone": "No {kind} is open",
   "@pullsNone": {
     "description": "Shown in place of the list when the repository has no open pull or merge request. {kind} is PR or MR."
@@ -1862,9 +1954,13 @@
   "@reviewChanging": {
     "description": "On the button that makes a PR or MR a draft or ready, disabled, while the host is asked to."
   },
-  "reviewChecks": "Reviews and checks",
+  "reviewChecks": "Checks",
   "@reviewChecks": {
-    "description": "Heading over the list of who approved a pull request and of the CI checks that ran on it."
+    "description": "Heading over the list of the CI checks that ran on a pull request, beside the list of who reviewed it."
+  },
+  "reviewReviews": "Reviews",
+  "@reviewReviews": {
+    "description": "Heading over the list of who approved a pull request or asked for changes, beside the list of its CI checks."
   },
   "cloneYours": "Your repositories",
   "@cloneYours": {
@@ -3509,5 +3605,125 @@
   "acrossMessageTooltip": "Click to read it larger",
   "@acrossMessageTooltip": {
     "description": "Tooltip of the framed box holding a commit's message: a click opens the whole message in a window over the app."
+  },
+  "themeDuplicate": "Duplicate",
+  "@themeDuplicate": {
+    "description": "Button under the list of themes: makes a copy of the chosen theme that the user can change, and switches to it."
+  },
+  "themeImport": "Import…",
+  "@themeImport": {
+    "description": "Button under the list of themes: opens a file dialog to add a theme from a JSON file."
+  },
+  "themeExport": "Export…",
+  "@themeExport": {
+    "description": "Button under the list of themes: opens a file dialog to write the chosen theme to a JSON file."
+  },
+  "themeDelete": "Delete",
+  "@themeDelete": {
+    "description": "Button under the list of themes, only for a theme the user made, and the confirming button of the dialog it opens."
+  },
+  "themeBuiltinHint": "The themes that come with Catree can't be changed. Duplicate one to change its colors.",
+  "@themeBuiltinHint": {
+    "description": "Hint under the buttons when the chosen theme is one of the built-in ones."
+  },
+  "themeName": "Name",
+  "@themeName": {
+    "description": "Name of the text field holding the name of the user's theme being edited."
+  },
+  "themeNameTaken": "Give it a name no other theme has.",
+  "@themeNameTaken": {
+    "description": "Error under the theme buttons when the name typed for a theme is empty or already used."
+  },
+  "themeKind": "Kind",
+  "@themeKind": {
+    "description": "Name of the setting that says whether the user's theme is a light or a dark one."
+  },
+  "themeKindLight": "Light",
+  "@themeKindLight": {
+    "description": "Choice of the Kind setting of a theme: a light theme."
+  },
+  "themeKindDark": "Dark",
+  "@themeKindDark": {
+    "description": "Choice of the Kind setting of a theme: a dark theme."
+  },
+  "themeAccent": "Accent color",
+  "@themeAccent": {
+    "description": "Name of the setting that chooses which of the theme's colors is used for what is selected and for main buttons."
+  },
+  "themeColors": "Colors",
+  "@themeColors": {
+    "description": "Name of the group of color swatches and color-code fields of the theme being edited."
+  },
+  "themeColorCode": "Code of {name}",
+  "@themeColorCode": {
+    "description": "Accessible name of the text field holding the #rrggbb code of one color of the theme. {name} is the color's name in the theme, such as red or surface0."
+  },
+  "themeCopyName": "{name} copy",
+  "@themeCopyName": {
+    "description": "Name given to the copy made of a theme. {name} is the name of the theme copied, such as Mocha."
+  },
+  "themeDeleteAsk": "Delete the theme “{name}”?",
+  "@themeDeleteAsk": {
+    "description": "Title of the dialog that confirms deleting a theme the user made. {name} is the theme's name."
+  },
+  "themeDeleteBody": "Its file is deleted too. This can't be undone.",
+  "@themeDeleteBody": {
+    "description": "Body of the dialog that confirms deleting a theme."
+  },
+  "themeImportFailed": "This file can't be used as a theme: {why}",
+  "@themeImportFailed": {
+    "description": "Error under the theme buttons when the file chosen to import is not a theme. {why} is the technical reason, in English."
+  },
+  "themeSaveFailed": "The theme couldn't be saved: {why}",
+  "@themeSaveFailed": {
+    "description": "Error under the theme buttons when a theme's file can't be written or deleted. {why} is the system's reason."
+  },
+  "doingMerge": "Merging {theirs} into {branch}",
+  "@doingMerge": {
+    "description": "Title of the page shown in place of the commit graph while a merge is stopped halfway. {theirs} is the branch being merged and {branch} the branch checked out."
+  },
+  "doingPick": "Cherry-picking {commit} onto {branch}",
+  "@doingPick": {
+    "description": "Title of the page shown in place of the commit graph while a cherry-pick is stopped halfway. {commit} is the short hash of the commit picked and {branch} the branch checked out."
+  },
+  "doingRevert": "Reverting {commit} on {branch}",
+  "@doingRevert": {
+    "description": "Title of the page shown in place of the commit graph while a revert is stopped halfway. {commit} is the short hash of the commit reverted and {branch} the branch checked out."
+  },
+  "doingCommit": "The commit being applied",
+  "@doingCommit": {
+    "description": "Heading, on the page of a cherry-pick, revert or rebase stopped halfway, above the one commit it stopped at."
+  },
+  "doingFileClash": "In conflict",
+  "@doingFileClash": {
+    "description": "State of a file on the page of a merge or the like stopped halfway: its conflict is not resolved yet."
+  },
+  "doingFileResolved": "Conflict resolved",
+  "@doingFileResolved": {
+    "description": "State of a file on the page of a merge or the like stopped halfway: git found a conflict in it, which the user has resolved."
+  },
+  "doingFileMerged": "No conflict",
+  "@doingFileMerged": {
+    "description": "State of a file on the page of a merge or the like stopped halfway: git merged it by itself."
+  },
+  "doingCommits": "Commits this brings in ({count})",
+  "@doingCommits": {
+    "description": "Heading, on the page of a merge stopped halfway, above the commits of the branch being merged that the current branch does not have yet.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "doingFiles": "Files ({count})",
+  "@doingFiles": {
+    "description": "Heading, on the page of a merge or the like stopped halfway, above the files it changes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
   }
 }

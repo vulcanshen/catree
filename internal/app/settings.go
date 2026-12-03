@@ -197,7 +197,7 @@ func (a *App) either(c *ui.Context, name string, second bool, first, other strin
 		if second {
 			chosen = 1
 		}
-		if ui.Segmented(c, &chosen, first, other).Label(name).AlignSelf(ui.Start).Changed() {
+		if chooseWords(c.Key("either "+name), &chosen, name, first, other) {
 			set(chosen == 1)
 			a.changed()
 		}
@@ -288,6 +288,7 @@ func (a *App) appearanceSettings(c *ui.Context) {
 		kind(locales.SettingsThemeLight(), theme.Light, false, &a.Settings.ThemeLight)
 		kind(locales.SettingsThemeDark(), theme.Dark, true, &a.Settings.ThemeDark)
 	}
+	a.themeSettings(c)
 	group(c)
 	all, code := a.families()
 	a.among(c, locales.SettingsFont(), locales.SettingsFontSystem(), all, &a.Settings.Font, true)

@@ -41,6 +41,9 @@ func (a *App) submitReword() {
 		return
 	}
 	d.open = false
+	if !a.settled() {
+		return
+	}
 	subject, _, _ := strings.Cut(strings.TrimSpace(message), "\n")
 	a.operate("amend", subject, "", func() error { return a.repo.Amend(message, true) })
 }
