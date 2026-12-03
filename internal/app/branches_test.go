@@ -1265,63 +1265,99 @@ func TestThePanelsAtTheSidesSlide(t *testing.T) {
 	}
 }
 
-// While a panel at the side slides, the rows of the graph are built for
-// the room there is in that frame, not for what there was the frame
-// before: a window shows what was built first in a frame, where the last
-// of a row, its hash, would be under the panel coming over it. Here the
-// view is built until it asks for no more, so that what is built first at
-// each time is what is looked at.
-func TestTheRowsAreBuiltForTheRoomAPanelLeaves(t *testing.T) {
+// The rows of the graph are built as wide as the list is in the frame
+// they show in, whatever the panels at the sides do: as the room known
+// while one slides, and as the list was found to be once they rest. A
+// window shows what is built first in a frame, and builds no other unless
+// it is asked to: rows built for the width of the frame before, for none
+// at all as when the list was set out anew, or for a width that was of
+// another place, showed their ends cut by a panel, or not at all, and
+// stayed so until the pointer moved. Here the view is built until it asks
+// for no more, so what is built first at each time is what is looked at,
+// and what is built last is what stays.
+func TestTheRowsAreAsWideAsTheListWhateverThePanelsDo(t *testing.T) {
 	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "https://github.com/ada/engine.git")
 	repo, err := git.Open(s.Dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	a := New(repo)
 	a.Go = func(f func()) { f() }
+	a.Accounts = &Accounts{Pulls: func(forge.Repo, func([]forge.Pull)) ([]forge.Pull, error) {
+		return []forge.Pull{{Number: 12, Title: "Parse it all", Author: "grace", Branch: "feature", Base: "main"}}, nil
+	}}
 	a.Load()
 	type built struct {
-		at            time.Time
-		room, rows    float32
-		across, first bool
+		at           time.Time
+		room, rows   float32
+		graph, first bool
 	}
 	var builds []built
 	tt := ui.NewTester(func(c *ui.Context) {
+		a.graphBuiltW = -1
 		a.View(c)
 		first := len(builds) == 0 || !builds[len(builds)-1].at.Equal(c.Now())
-		builds = append(builds, built{c.Now(), a.centerWas, a.graphBuiltW, a.sideways, first})
+		builds = append(builds, built{c.Now(), a.sliding, a.graphBuiltW, a.graphBuiltW >= 0, first})
 	}, 1400, 860)
 	rest := func() {
-		for range 20 {
+		for range 30 {
 			tt.Advance(16 * time.Millisecond)
 			tt.Frame()
 		}
 	}
 	rest()
-	// At rest the rows are as much narrower than the room as the list is.
-	inset := a.centerWas - a.graphBuiltW
+	// How wide the list of the graph is, as it shows.
+	list := func() float32 {
+		t.Helper()
+		l, ok := tt.Access(locales.GraphLabel())
+		if !ok {
+			t.Fatal("the graph does not show")
+		}
+		return l.Bounds.W
+	}
 	for _, step := range []struct {
 		what string
 		do   func()
 	}{
 		{"the right panel shutting", func() { a.setAcross(true) }},
 		{"the right panel opening", func() { a.setAcross(false) }},
+		{"the sidebar shutting", func() { a.show(screenPulls) }},
+		{"the sidebar opening", func() { a.show(screenPulls) }},
+		{"both, one shutting as the other opens", func() { a.setAcross(true); a.show(screenPulls) }},
+		{"both, back", func() { a.show(screenPulls); a.setAcross(false) }},
 	} {
 		step.do()
 		builds = nil
 		rest()
-		moved := false
+		if a.sideways || a.screen != "" {
+			continue // the graph laid down does not show
+		}
+		// What stays is as wide as the list.
+		is := list()
+		if last := builds[len(builds)-1]; !last.graph || abs(last.rows-is) > 0.5 {
+			t.Errorf("%s: the list is %.0f wide, and its rows were built last for %.0f", step.what, is, last.rows)
+		}
+		slid := false
 		for _, b := range builds {
-			if b.across || !b.first {
+			if !b.first || !b.graph {
 				continue
 			}
-			moved = moved || b.room != builds[len(builds)-1].room
-			if abs(b.room-b.rows-inset) > 1 {
-				t.Errorf("%s: with room for %.0f, the rows were built %.0f wide, not %.0f", step.what, b.room, b.rows, b.room-inset)
+			switch {
+			case b.room > 0:
+				// On the way: as the room there is in that frame.
+				slid = true
+				if abs(b.rows-b.room) > 1 {
+					t.Errorf("%s: with room for %.0f, the rows were built %.0f wide", step.what, b.room, b.rows)
+				}
+			case abs(b.rows-is) > 12:
+				// At rest: as the list, but for what the toolkit keeps
+				// for its dividers, known a frame after.
+				t.Errorf("%s: at rest, the list %.0f wide, the rows were built %.0f wide", step.what, is, b.rows)
 			}
 		}
-		if step.what == "the right panel opening" && !moved {
-			t.Errorf("%s: the room was the same all the way", step.what)
+		if !slid {
+			t.Errorf("%s: nothing slid", step.what)
 		}
 	}
 }

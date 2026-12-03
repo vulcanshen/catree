@@ -762,32 +762,24 @@ func (a *App) graphView(c *ui.Context) {
 // rest, set out by other means then: it is taken to be as wide as it was
 // under that name, not to have no width, which showed for a frame.
 func (a *App) widthOf(c *ui.Context, e ui.Element, name string) float32 {
-	w := e.Bounds().W
 	if a.widths == nil {
 		a.widths = map[string]float32{}
 	}
-	laid := w > 0
-	if !laid {
-		w = a.widths[name]
+	// A list that has all the room between the panels is as wide as that
+	// room, known while one of them slides: it is kept, for the frame in
+	// which they come to rest and the list is not laid out yet.
+	if a.sliding > 0 && midst[name] {
+		a.widths[name] = a.sliding
+		return a.sliding
+	}
+	w := e.Bounds().W
+	if w <= 0 {
 		c.AnimationFrame() // measured once it is laid out
-	} else if a.widths[name] != w {
+		return a.widths[name]
+	}
+	if a.widths[name] != w {
 		a.widths[name] = w
 		c.AnimationFrame()
-	}
-	if !midst[name] || a.centerWas <= 0 {
-		return w
-	}
-	// As much narrower than the room between the panels as it was found
-	// to be when it was laid out, in the room there was then: the room
-	// there is now is known, whether or not it was laid out in it.
-	if a.insets == nil {
-		a.insets = map[string]float32{}
-	}
-	if laid {
-		a.insets[name] = a.centerWas - a.centerMoved - w
-	}
-	if inset, known := a.insets[name]; known {
-		return max(a.centerWas-inset, 0)
 	}
 	return w
 }
