@@ -275,7 +275,8 @@ type App struct {
 
 	copied    string // the commit whose hash the detail's button copied last
 	forcing   bool   // asking whether to push over what the remote has
-	diverged  bool   // asking how to pull, with commits on both sides
+	pushAsk   pushAsk
+	diverged  bool // asking how to pull, with commits on both sides
 	reworking rework
 	summing   summing
 	ids       identities
@@ -1586,6 +1587,7 @@ func (a *App) body(c *ui.Context) {
 	a.splitView(c)
 	a.acrossWord(c)
 	a.forceView(c)
+	a.pushAskView(c)
 	a.divergedView(c)
 	a.draftView(c)
 	a.rewordView(c)

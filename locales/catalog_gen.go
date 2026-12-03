@@ -3392,6 +3392,76 @@ func (msgs Messages) AmendPushed() string {
 	return Catalog.Format(msgs.locale, "amendPushed", nil)
 }
 
+// PushAskTitle says "{branch} follows a remote branch with another name"
+// in the language the app shows.
+//
+// Title of the dialog shown when Push finds that the branch checked out
+// tracks a remote branch whose name differs from its own, which git refuses
+// to push without being told where. {branch} is the local branch.
+func PushAskTitle(branch string) string { return In(i18n.Locale()).PushAskTitle(branch) }
+
+// PushAskTitle says "{branch} follows a remote branch with another name"
+// in the language of msgs.
+//
+// Title of the dialog shown when Push finds that the branch checked out
+// tracks a remote branch whose name differs from its own, which git refuses
+// to push without being told where. {branch} is the local branch.
+func (msgs Messages) PushAskTitle(branch string) string {
+	return Catalog.Format(msgs.locale, "pushAskTitle", map[string]any{"branch": branch})
+}
+
+// PushAskBody says "{branch} follows {there}. You can push its commits there, or publish it as {own}, a new remote branch that {branch} f…"
+// in the language the app shows.
+//
+// Body of that dialog: what each of its two buttons does. {branch} is the
+// local branch, {there} the remote branch it tracks (as origin/other-name),
+// {own} the remote branch of its own name (as origin/branch).
+func PushAskBody(branch string, there string, own string) string {
+	return In(i18n.Locale()).PushAskBody(branch, there, own)
+}
+
+// PushAskBody says "{branch} follows {there}. You can push its commits there, or publish it as {own}, a new remote branch that {branch} f…"
+// in the language of msgs.
+//
+// Body of that dialog: what each of its two buttons does. {branch} is the
+// local branch, {there} the remote branch it tracks (as origin/other-name),
+// {own} the remote branch of its own name (as origin/branch).
+func (msgs Messages) PushAskBody(branch string, there string, own string) string {
+	return Catalog.Format(msgs.locale, "pushAskBody", map[string]any{"branch": branch, "there": there, "own": own})
+}
+
+// PushAskThere says "Push to {there}"
+// in the language the app shows.
+//
+// Button of that dialog: push to the remote branch the local one tracks.
+// {there} is that branch, as origin/other-name.
+func PushAskThere(there string) string { return In(i18n.Locale()).PushAskThere(there) }
+
+// PushAskThere says "Push to {there}"
+// in the language of msgs.
+//
+// Button of that dialog: push to the remote branch the local one tracks.
+// {there} is that branch, as origin/other-name.
+func (msgs Messages) PushAskThere(there string) string {
+	return Catalog.Format(msgs.locale, "pushAskThere", map[string]any{"there": there})
+}
+
+// PushAskOwn says "Publish as {own}"
+// in the language the app shows.
+//
+// Button of that dialog: push to a new remote branch named as the local
+// one, and track it from now on. {own} is that branch, as origin/branch.
+func PushAskOwn(own string) string { return In(i18n.Locale()).PushAskOwn(own) }
+
+// PushAskOwn says "Publish as {own}"
+// in the language of msgs.
+//
+// Button of that dialog: push to a new remote branch named as the local
+// one, and track it from now on. {own} is that branch, as origin/branch.
+func (msgs Messages) PushAskOwn(own string) string {
+	return Catalog.Format(msgs.locale, "pushAskOwn", map[string]any{"own": own})
+}
+
 // ForceAskTitle says "The remote refused the push of {branch}"
 // in the language the app shows.
 //

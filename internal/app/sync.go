@@ -125,7 +125,51 @@ func (a *App) push() {
 			a.Post(func() { a.forcing = true })
 			return nil
 		}
+		if errors.Is(err, git.ErrOtherName) {
+			// Asked too: git will not choose between the branch it
+			// follows and one of its own name.
+			branch := a.repo.Branch()
+			if remote, name, ok := a.repo.Follows(branch); ok {
+				a.Post(func() { a.pushAsk = pushAsk{true, branch, remote + "/" + name, remote + "/" + branch} })
+				return nil
+			}
+		}
 		return err
+	})
+}
+
+// pushAsk asks where a branch that follows one of another name is pushed:
+// to the branch it follows, there, or to one of its own name, own, which
+// it follows from then on.
+type pushAsk struct {
+	open               bool
+	branch, there, own string
+}
+
+// pushAskView asks it, after git refused the push.
+func (a *App) pushAskView(c *ui.Context) {
+	ask := a.pushAsk
+	answer := ui.AlertDialog(c, &a.pushAsk.open, locales.PushAskTitle(ask.branch), locales.PushAskBody(ask.branch, ask.there, ask.own),
+		locales.DialogCancel(), locales.PushAskOwn(ask.own), locales.PushAskThere(ask.there))
+	var to func(string) error
+	switch answer {
+	case 1:
+		to = a.repo.PushUnderItsName
+	case 2:
+		to = a.repo.PushBranch
+	default:
+		return
+	}
+	a.later(func() {
+		a.working = locales.Pushing()
+		a.operate("", "", a.chosenHash(), func() error {
+			err := to(ask.branch)
+			if errors.Is(err, git.ErrRejected) {
+				a.Post(func() { a.forcing = true })
+				return nil
+			}
+			return err
+		})
 	})
 }
 

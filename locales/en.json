@@ -1210,6 +1210,22 @@
   "@amendPushed": {
     "description": "Warning under the amend checkbox, and in the dialog that changes the last message, when the last commit is already on the remote."
   },
+  "pushAskTitle": "{branch} follows a remote branch with another name",
+  "@pushAskTitle": {
+    "description": "Title of the dialog shown when Push finds that the branch checked out tracks a remote branch whose name differs from its own, which git refuses to push without being told where. {branch} is the local branch."
+  },
+  "pushAskBody": "{branch} follows {there}. You can push its commits there, or publish it as {own}, a new remote branch that {branch} follows from now on.",
+  "@pushAskBody": {
+    "description": "Body of that dialog: what each of its two buttons does. {branch} is the local branch, {there} the remote branch it tracks (as origin/other-name), {own} the remote branch of its own name (as origin/branch)."
+  },
+  "pushAskThere": "Push to {there}",
+  "@pushAskThere": {
+    "description": "Button of that dialog: push to the remote branch the local one tracks. {there} is that branch, as origin/other-name."
+  },
+  "pushAskOwn": "Publish as {own}",
+  "@pushAskOwn": {
+    "description": "Button of that dialog: push to a new remote branch named as the local one, and track it from now on. {own} is that branch, as origin/branch."
+  },
   "forceAskTitle": "The remote refused the push of {branch}",
   "@forceAskTitle": {
     "description": "Title of the dialog shown after a push was refused. branch is the branch pushed."
