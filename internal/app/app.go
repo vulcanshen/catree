@@ -239,15 +239,21 @@ type App struct {
 
 	unstaged, staged       ui.ListState
 	unstagedRow, stagedRow int
-	message                string
-	commitErr              string // what git, or a hook, said of a commit that failed
-	busy                   bool   // staging or committing
-	working                string // what a slow operation is doing, for the toolbar
-	workingOn              string // the branch it is pulling or pushing, "" for the one checked out
-	amend, amendWas        bool   // the next commit replaces the last; as of the frame before
-	rewording              reword
-	resetting              hardReset
-	rebasing               *rebaseStep // of the rebase stopped at conflicts
+	// The files in conflict, apart from the others not staged, and
+	// whether the first of them is to be shown: a merge or the like has
+	// just stopped at them, or was found stopped.
+	clashes         ui.ListState
+	clashRow        int
+	toClash         bool
+	message         string
+	commitErr       string // what git, or a hook, said of a commit that failed
+	busy            bool   // staging or committing
+	working         string // what a slow operation is doing, for the toolbar
+	workingOn       string // the branch it is pulling or pushing, "" for the one checked out
+	amend, amendWas bool   // the next commit replaces the last; as of the frame before
+	rewording       reword
+	resetting       hardReset
+	rebasing        *rebaseStep // of the rebase stopped at conflicts
 
 	dialog     branchDialog
 	treeDialog treeDialog
@@ -321,7 +327,7 @@ func New(repo *git.Repo) *App {
 		ops: ops, Themes: theme.Builtin(),
 		Go: func(f func()) { f() }, Post: func(f func()) { f() },
 		repo: repo, rowOf: map[string]int{}, refsAt: map[string][]git.Ref{},
-		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1,
+		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1, clashRow: -1,
 		sidebarW: defaultSidebarW, centerPct: defaultCenterPct, historyPct: defaultHistoryPct, terminal: termPane{pct: defaultTerminalPct},
 	}
 	a.recall()
@@ -438,6 +444,9 @@ func (a *App) Load(then ...func()) {
 			a.head, a.status, a.wip = head, status, len(status) > 0 || doing.Kind != ""
 			a.setDoing(doing)
 			a.layout()
+			if a.toClash {
+				a.toConflict()
+			}
 			if a.screen == screenReflog {
 				a.loadReflog()
 			}
@@ -1048,7 +1057,31 @@ func (a *App) closeDiff() {
 	a.openEntry = nil
 	a.resolve, a.history, a.blame = nil, nil, nil
 	a.resolveLoad++
-	a.fileRow, a.unstagedRow, a.stagedRow = -1, -1, -1
+	a.fileRow, a.unstagedRow, a.stagedRow, a.clashRow = -1, -1, -1, -1
+}
+
+// toConflict shows the first file still in conflict of what is stopped
+// halfway, in place of the graph, with the files beside it: what there is
+// to do next, without it being looked for.
+func (a *App) toConflict() {
+	a.toClash = false
+	if a.doing.Kind == "" {
+		return
+	}
+	for _, e := range a.status {
+		if e.Unstaged != 'U' {
+			continue
+		}
+		a.screen = ""
+		if a.chosen != 0 {
+			a.choose(0)
+			a.showDetail()
+		}
+		a.openConflict(e)
+		a.clashRow = 0
+		a.clashes.Choose(0)
+		return
+	}
 }
 
 // change runs a git command that changes the index, then shows the
@@ -1072,6 +1105,8 @@ func (a *App) change(do func() error) {
 			}
 			a.setDoing(doing)
 			a.setStatus(status)
+			// One resolved, the next shows.
+			a.toConflict()
 		})
 	})
 }
@@ -1144,6 +1179,7 @@ func (a *App) setDoing(doing git.Progress) {
 	if doing.Kind != "" && a.doing.Kind == "" && strings.TrimSpace(a.message) == "" {
 		a.message = doing.Message
 	}
+	a.toClash = a.toClash || (doing.Kind != "" && a.doing.Kind == "")
 	a.doing = doing
 }
 
@@ -1182,8 +1218,8 @@ func (a *App) doingWords() (title, abort string) {
 // doingMark says in the toolbar, whatever shows under it, that a merge, a
 // rebase or the like is stopped halfway: in the color of a warning while
 // files are in conflict, with how many, and in that of what is well once
-// none is, when a commit concludes it. Pressed, it shows the changes not
-// committed, where it is concluded or given up.
+// none is, when a commit concludes it. It says, and is not pressed: no
+// frame, no answer to the pointer.
 func (a *App) doingMark(c *ui.Context) {
 	if a.doing.Kind == "" {
 		return
@@ -1201,23 +1237,10 @@ func (a *App) doingMark(c *ui.Context) {
 			tip = locales.ProgressRebaseConflicts(n)
 		}
 	}
-	mark := ui.Row(c.Key("doing")).AlignItems(ui.Center).Padding(4, 10).Radius(fs(12)).Border(1, ink).Shrink(1).
-		Role(ui.RoleButton).Label(title).Tooltip(tip).Cursor(ui.CursorPointer)
-	if mark.Hovered() {
-		mark.Background(t.Surface)
-	}
-	mark.Children(func() {
+	ui.Row(c.Key("doing")).AlignItems(ui.Center).Gap(6).Padding(0, 6).Shrink(1).Tooltip(tip).Children(func() {
+		ui.Row(c).Width(fs(8)).Height(fs(8)).Radius(fs(4)).Background(ink).Shrink(0)
 		ui.Text(c, title).FontSize(fs(12)).Bold().TextColor(ink).SingleLine()
 	})
-	if mark.Clicked() {
-		a.later(func() {
-			if a.screen != "" {
-				a.show(a.screen) // back to the graph
-			}
-			a.choose(0)
-			a.showDetail()
-		})
-	}
 }
 
 // abort gives up what is stopped halfway.
@@ -1804,7 +1827,12 @@ func (a *App) panelGrip(c *ui.Context, key string) (dx float32, again bool) {
 
 // leftHidden tells whether the screen has no use for the sidebar: the
 // requests to merge are of the host, not of the branches here.
-func (a *App) leftHidden() bool { return a.screen == screenPulls }
+// Nor has the graph while a merge or the like is stopped halfway: the
+// room is for the file in conflict and those beside it, and nothing of
+// the branches is done before it is concluded or given up.
+func (a *App) leftHidden() bool {
+	return a.screen == screenPulls || (a.screen == "" && a.doing.Kind != "")
+}
 
 // rightHidden tells whether the screen has nothing to show in the right
 // panel: the commits compared, with the file of them that is looked at.

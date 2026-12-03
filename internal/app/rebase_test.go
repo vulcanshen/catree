@@ -50,7 +50,7 @@ func TestARebaseStopsAtConflictsAndGoesOn(t *testing.T) {
 		t.Error("a commit button, or a step, in the middle of a rebase")
 	}
 
-	menu(t, tt, "README.md", locales.MenuTakeTheirs())
+	menuOf(t, tt, "README.md", locales.MenuTakeTheirs())
 	click(t, tt, locales.RebaseContinue())
 	if a.notice != "" || a.doing.Kind != "" || current(s) != "clash" {
 		t.Fatalf("notice %q, doing %+v, on %s", a.notice, a.doing, current(s))

@@ -306,6 +306,42 @@ func (msgs Messages) StagingUnstaged(count int) string {
 	return Catalog.Format(msgs.locale, "stagingUnstaged", map[string]any{"count": count})
 }
 
+// StagingClashing says "In conflict ({count})"
+// in the language the app shows.
+//
+// Heading of the files still in conflict, during a merge, rebase,
+// cherry-pick or revert, above the other lists of changed files; also the
+// list's name for screen readers.
+func StagingClashing(count int) string { return In(i18n.Locale()).StagingClashing(count) }
+
+// StagingClashing says "In conflict ({count})"
+// in the language of msgs.
+//
+// Heading of the files still in conflict, during a merge, rebase,
+// cherry-pick or revert, above the other lists of changed files; also the
+// list's name for screen readers.
+func (msgs Messages) StagingClashing(count int) string {
+	return Catalog.Format(msgs.locale, "stagingClashing", map[string]any{"count": count})
+}
+
+// StagingSettled says "No conflict ({count})"
+// in the language the app shows.
+//
+// Heading, during a merge, rebase, cherry-pick or revert, of the files that
+// are staged: those that merged without a conflict and those whose
+// conflicts are resolved. Replaces the heading Staged.
+func StagingSettled(count int) string { return In(i18n.Locale()).StagingSettled(count) }
+
+// StagingSettled says "No conflict ({count})"
+// in the language of msgs.
+//
+// Heading, during a merge, rebase, cherry-pick or revert, of the files that
+// are staged: those that merged without a conflict and those whose
+// conflicts are resolved. Replaces the heading Staged.
+func (msgs Messages) StagingSettled(count int) string {
+	return Catalog.Format(msgs.locale, "stagingSettled", map[string]any{"count": count})
+}
+
 // StagingStaged says "Staged ({count})"
 // in the language the app shows.
 //

@@ -1340,9 +1340,14 @@ func (a *App) progressBanner(c *ui.Context) {
 // not staged, what is, the message and the button that commits.
 func (a *App) stagingView(c *ui.Context) {
 	t := c.Theme()
-	var unstaged, staged []git.StatusEntry
+	// The files in conflict are apart from the others not staged: they
+	// are what is to be done, one by one, before anything is committed.
+	var clashing, unstaged, staged []git.StatusEntry
 	for _, e := range a.status {
-		if e.Unstaged != 0 {
+		switch {
+		case e.Unstaged == 'U':
+			clashing = append(clashing, e)
+		case e.Unstaged != 0:
 			unstaged = append(unstaged, e)
 		}
 		if e.Staged != 0 {
@@ -1379,45 +1384,82 @@ func (a *App) stagingView(c *ui.Context) {
 				a.later(func() { a.discard("", nil) })
 			}
 		}
-		section(locales.StagingUnstaged(len(unstaged)), locales.StagingStageAll(), "+", why(len(unstaged) == 0, locales.OffNoUnstaged()),
-			func() { a.change(a.repo.StageAll) }).ContextMenu(discardAll)
-		a.unstaged.Selected = &a.unstagedRow
-		a.unstaged.Key = func(i int) any { return unstaged[i].Path }
-		a.unstaged.Label = func(i int) string { return unstaged[i].Path }
-		a.inList(c).Grow(1).FillWidth().ContextMenu(discardAll).Children(func() {
-			ui.List(c.Key("unstaged"), &a.unstaged, len(unstaged)).Fill().Padding(0, listInset).Label(locales.StagingUnstaged(len(unstaged))).
-				Rows(func(row ui.ListRow) {
-					e := unstaged[row.Index]
-					line := a.fileLine(row, e.Unstaged, e.Path, func() {
-						if unless(row.Context, ui.Button(row.Context, "+").Shrink(0).Label(locales.StagingStage(e.Path)), why(a.busy, locales.OffBusy())).Clicked() {
-							a.change(func() error { return a.repo.Stage(e.Path) })
+		if len(clashing) > 0 {
+			ui.Row(c).AlignItems(ui.Center).Padding(6, 8, 6, 12).MinHeight(fs(40)).FillWidth().Children(func() {
+				ui.Text(c, locales.StagingClashing(len(clashing))).FontSize(fs(11)).Bold().TextColor(t.Warning).Grow(1).Shrink(1).MaxLines(1)
+			})
+			a.clashes.Selected = &a.clashRow
+			a.clashes.Key = func(i int) any { return clashing[i].Path }
+			a.clashes.Label = func(i int) string { return clashing[i].Path }
+			a.inList(c).Grow(1).FillWidth().Children(func() {
+				ui.List(c.Key("clashing"), &a.clashes, len(clashing)).Fill().Padding(0, listInset).Label(locales.StagingClashing(len(clashing))).
+					Rows(func(row ui.ListRow) {
+						e := clashing[row.Index]
+						line := a.fileLine(row, e.Unstaged, e.Path, nil)
+						if line.RowClicked() {
+							a.unstagedRow, a.stagedRow = -1, -1
+							a.openChange(e, false)
 						}
-					})
-					if line.RowClicked() {
-						a.stagedRow = -1
-						a.openChange(e, false)
-					}
-					line.ContextMenu(func(m *ui.Menu) {
-						if e.Unstaged == 'U' {
-							// In conflict: one side or the other, whole.
+						line.ContextMenu(func(m *ui.Menu) {
+							// One side or the other, whole.
 							if m.Item(locales.MenuTakeOurs()).Chosen() {
 								a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, false) }) })
 							}
 							if m.Item(locales.MenuTakeTheirs()).Chosen() {
 								a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, true) }) })
 							}
-							return
-						}
-						if m.Item(locales.MenuDiscard(e.Path)).Chosen() {
-							a.later(func() { a.discard(e.Path, []string{e.Path}) })
-						}
-						m.Separator()
-						a.fileMenu(m, changedFile(e))
+						})
 					})
-				})
-		})
-		ui.Divider(c)
-		section(locales.StagingStaged(len(staged)), locales.StagingUnstageAll(), "−", why(len(staged) == 0, locales.OffNoStaged()),
+			})
+			ui.Divider(c)
+		}
+		// In the middle of a merge or the like, what is not in conflict
+		// is told so, and the files not staged show only if there are any.
+		stagedTitle := locales.StagingStaged(len(staged))
+		if a.doing.Kind != "" {
+			stagedTitle = locales.StagingSettled(len(staged))
+		}
+		if a.doing.Kind == "" || len(unstaged) > 0 {
+			section(locales.StagingUnstaged(len(unstaged)), locales.StagingStageAll(), "+", why(len(unstaged) == 0, locales.OffNoUnstaged()),
+				func() { a.change(a.repo.StageAll) }).ContextMenu(discardAll)
+			a.unstaged.Selected = &a.unstagedRow
+			a.unstaged.Key = func(i int) any { return unstaged[i].Path }
+			a.unstaged.Label = func(i int) string { return unstaged[i].Path }
+			a.inList(c).Grow(1).FillWidth().ContextMenu(discardAll).Children(func() {
+				ui.List(c.Key("unstaged"), &a.unstaged, len(unstaged)).Fill().Padding(0, listInset).Label(locales.StagingUnstaged(len(unstaged))).
+					Rows(func(row ui.ListRow) {
+						e := unstaged[row.Index]
+						line := a.fileLine(row, e.Unstaged, e.Path, func() {
+							if unless(row.Context, ui.Button(row.Context, "+").Shrink(0).Label(locales.StagingStage(e.Path)), why(a.busy, locales.OffBusy())).Clicked() {
+								a.change(func() error { return a.repo.Stage(e.Path) })
+							}
+						})
+						if line.RowClicked() {
+							a.stagedRow, a.clashRow = -1, -1
+							a.openChange(e, false)
+						}
+						line.ContextMenu(func(m *ui.Menu) {
+							if e.Unstaged == 'U' {
+								// In conflict: one side or the other, whole.
+								if m.Item(locales.MenuTakeOurs()).Chosen() {
+									a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, false) }) })
+								}
+								if m.Item(locales.MenuTakeTheirs()).Chosen() {
+									a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, true) }) })
+								}
+								return
+							}
+							if m.Item(locales.MenuDiscard(e.Path)).Chosen() {
+								a.later(func() { a.discard(e.Path, []string{e.Path}) })
+							}
+							m.Separator()
+							a.fileMenu(m, changedFile(e))
+						})
+					})
+			})
+			ui.Divider(c)
+		}
+		section(stagedTitle, locales.StagingUnstageAll(), "−", why(len(staged) == 0, locales.OffNoStaged()),
 			func() { a.change(a.repo.UnstageAll) })
 		a.staged.Selected = &a.stagedRow
 		a.staged.Key = func(i int) any { return staged[i].Path }
@@ -1432,7 +1474,7 @@ func (a *App) stagingView(c *ui.Context) {
 						}
 					})
 					if line.RowClicked() {
-						a.unstagedRow = -1
+						a.unstagedRow, a.clashRow = -1, -1
 						a.openChange(e, true)
 					}
 				})

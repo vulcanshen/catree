@@ -106,6 +106,26 @@
       }
     }
   },
+  "stagingClashing": "In conflict ({count})",
+  "@stagingClashing": {
+    "description": "Heading of the files still in conflict, during a merge, rebase, cherry-pick or revert, above the other lists of changed files; also the list's name for screen readers.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "stagingSettled": "No conflict ({count})",
+  "@stagingSettled": {
+    "description": "Heading, during a merge, rebase, cherry-pick or revert, of the files that are staged: those that merged without a conflict and those whose conflicts are resolved. Replaces the heading Staged.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
   "stagingStaged": "Staged ({count})",
   "@stagingStaged": {
     "description": "Heading of the files with staged changes, which the next commit takes.",

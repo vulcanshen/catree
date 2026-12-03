@@ -76,6 +76,17 @@ func (a *App) openConflict(e git.StatusEntry) {
 			}
 			if err != nil || binary || !ok {
 				a.openChangeDiff(e, false)
+				// Its row stays the one chosen among those in conflict.
+				row := 0
+				for _, other := range a.status {
+					if other.Path == e.Path {
+						a.clashRow = row
+						a.clashes.Choose(row)
+					}
+					if other.Unstaged == 'U' {
+						row++
+					}
+				}
 				return
 			}
 			n := 0

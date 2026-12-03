@@ -1486,3 +1486,26 @@ func TestTheCountsOfPullAndPushAreOfEveryBranch(t *testing.T) {
 		t.Errorf("with %d branches beside the one checked out: %d to pull, %d to push", n, behind, ahead)
 	}
 }
+
+// menuOf is menu for a text that shows more than once: it chooses the
+// item in the menu of the one that has it, as a file in the list of those
+// in conflict, which is named over what resolves it too.
+func menuOf(t *testing.T, tt *ui.Tester, text, item string) {
+	t.Helper()
+	for _, e := range tt.AccessAll() {
+		if e.Name != text {
+			continue
+		}
+		tt.RightClickAt(e.Bounds.X+e.Bounds.W/2, e.Bounds.Y+e.Bounds.H/2)
+		if slices.Contains(tt.Menu(), item) {
+			if err := tt.ChooseMenuItem(item); err != nil {
+				t.Fatal(err)
+			}
+			tt.Frame()
+			return
+		}
+		tt.Key(0, ui.KeyEscape)
+		tt.Frame()
+	}
+	t.Fatalf("no %q with %q in its menu", text, item)
+}

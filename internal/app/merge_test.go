@@ -55,7 +55,7 @@ func TestAMergeStopsAtConflictsAndIsConcluded(t *testing.T) {
 		t.Fatalf("message %q, can commit %v", a.message, a.canCommit())
 	}
 
-	menu(t, tt, "README.md", locales.MenuTakeTheirs())
+	menuOf(t, tt, "README.md", locales.MenuTakeTheirs())
 	wantTexts(t, tt, locales.ProgressResolved())
 	click(t, tt, locales.CommitButton())
 	if got := s.Git("rev-parse", "main^1"); got != old || a.doing.Kind != "" || a.notice != "" {
@@ -128,7 +128,7 @@ func TestAPullLeavesAMergeThatWaitsForItsCommit(t *testing.T) {
 	s.Commit("Say more", "README.md", "# Sample, and more\n")
 	a, tt := open(t, s)
 	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
-	menu(t, tt, "README.md", locales.MenuTakeTheirs())
+	menuOf(t, tt, "README.md", locales.MenuTakeTheirs())
 	wantTexts(t, tt, locales.ProgressResolved())
 	staged := s.Git("diff", "--cached", "--stat")
 
@@ -173,6 +173,13 @@ func TestAMergeUnderWayIsKeptAndHolds(t *testing.T) {
 		t.Fatalf("opened again: doing %+v", a.doing)
 	}
 	wantTexts(t, tt, locales.ProgressMerge()+" · "+locales.DoingLeft(1))
+	// The file in conflict shows by itself, in place of the graph, with
+	// the files beside it and the branches out of the way.
+	tt.Frame()
+	if a.resolve == nil || a.resolve.path != "README.md" || !a.leftHidden() || !a.onWIP() || a.clashRow != 0 {
+		t.Fatalf("resolving %+v, sidebar hidden %v, on the changes %v, row %d", a.resolve, a.leftHidden(), a.onWIP(), a.clashRow)
+	}
+	wantTexts(t, tt, locales.StagingClashing(1), locales.ConflictSave())
 
 	// Nothing else begins.
 	for name, do := range map[string]func(){
@@ -205,7 +212,7 @@ func TestAMergeUnderWayIsKeptAndHolds(t *testing.T) {
 	a.choose(0)
 	a.showDetail()
 	tt.Frame()
-	menu(t, tt, "README.md", locales.MenuTakeTheirs())
+	menuOf(t, tt, "README.md", locales.MenuTakeTheirs())
 	wantTexts(t, tt, locales.ProgressResolved(), locales.ProgressCommit())
 	if tt.HasText(locales.DoingLeft(1)) {
 		t.Error("still counts a conflict")

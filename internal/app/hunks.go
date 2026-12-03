@@ -306,16 +306,26 @@ func (a *App) changeKeeping(path string, staged bool, do func() error) {
 // row in the list of its side.
 func (a *App) reopen(path string, staged bool) {
 	row := 0
+	clash := false
+	for _, e := range a.status {
+		if !staged && e.Path == path {
+			clash = e.Unstaged == 'U'
+		}
+	}
 	for _, e := range a.status {
 		side := e.Unstaged
 		if staged {
 			side = e.Staged
 		}
-		if side == 0 {
+		// The files in conflict are a list of their own.
+		if side == 0 || (!staged && (side == 'U') != clash) {
 			continue
 		}
 		if e.Path == path {
-			if staged {
+			if clash {
+				a.clashRow = row
+				a.clashes.Choose(row)
+			} else if staged {
 				a.stagedRow = row
 				a.staged.Choose(row)
 			} else {

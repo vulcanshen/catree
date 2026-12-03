@@ -19,6 +19,8 @@
   "wipTitle": "還沒 commit 的修改",
   "wipFiles": "{count, plural, other {# 個檔案}}",
   "stagingUnstaged": "還沒 stage（{count}）",
+  "stagingClashing": "有衝突（{count}）",
+  "stagingSettled": "沒有衝突（{count}）",
   "stagingStaged": "已經 stage（{count}）",
   "stagingStageAll": "全部 stage",
   "stagingUnstageAll": "全部取消",
