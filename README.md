@@ -1,10 +1,14 @@
+<p align="right">English · <a href="README.zh-Hant.md">繁體中文</a></p>
+
 <p align="center"><img src="docs/images/icon.png" alt="" width="128"></p>
 
 <h1 align="center">Catree</h1>
 
 <p align="center">Your git history, side by side.<br>An open-source git GUI for macOS, Windows and Linux, with paw prints in its graph.</p>
 
-<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>Download the beta</b></a> · <a href="#ai-does-the-work-you-make-the-call">AI</a> · <a href="README.zh-Hant.md">繁體中文</a></p>
+<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>Download the beta</b></a></p>
+
+<p align="center"><a href="#download">Install</a> · <a href="#what-it-does">What it does</a> · <a href="#ai-does-the-work-you-make-the-call">AI</a> · <a href="#what-catree-keeps-to-itself">Privacy</a> · <a href="#feedback">Feedback</a></p>
 
 <p align="center"><img src="docs/images/across-dark.png" alt="The graph of Catree turned on its side: each commit is a column, with its message and the files it changed under it" width="820"></p>
 
