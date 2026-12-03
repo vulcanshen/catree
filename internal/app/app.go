@@ -1094,6 +1094,11 @@ func (a *App) toConflict() {
 		a.clashes.Choose(0)
 		return
 	}
+	// None left: what is told of it shows, with what is to commit beside.
+	if a.screen == "" && a.chosen != 0 {
+		a.choose(0)
+		a.showDetail()
+	}
 }
 
 // change runs a git command that changes the index, then shows the
@@ -1899,7 +1904,7 @@ func (a *App) centerPane(c *ui.Context) {
 		a.blameView(c)
 	case a.compareShows():
 		a.compareView(c) // the file it shows is under its own files
-	case a.open != nil && a.sideways && a.screen == "":
+	case a.open != nil && a.sideways && a.screen == "" && a.doing.Kind == "":
 		// Under the graph laid across, which stays: the file is looked at
 		// in the commit beside, and the one after, without leaving it.
 		ui.Column(c).Fill().Children(func() {
@@ -1920,6 +1925,10 @@ func (a *App) centerPane(c *ui.Context) {
 		a.reflogView(c)
 	case a.screen == screenCompare:
 		a.compareView(c)
+	case a.doing.Kind != "":
+		// Until it is concluded or given up, what is stopped halfway is
+		// what shows, not the commits: nothing of them is done meanwhile.
+		a.doingView(c)
 	default:
 		ui.Column(c).Fill().Children(func() {
 			a.graphBar(c)

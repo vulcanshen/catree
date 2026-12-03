@@ -67,7 +67,7 @@ func (a *App) pullsButton() string {
 // what the screen is of.
 func (a *App) screenBar(c *ui.Context, title, about string, more func()) {
 	ui.Row(c).Padding(6, 12).Gap(12).AlignItems(ui.Center).FillWidth().Children(func() {
-		if ui.Button(c, locales.DiffBack()).Clicked() {
+		if ui.Button(c, a.backWord()).Clicked() {
 			a.later(func() { a.screen = "" })
 		}
 		ui.Column(c).Grow(1).Shrink(1).Children(func() {

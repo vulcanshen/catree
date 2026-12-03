@@ -157,7 +157,7 @@ func (a *App) pick(hash string) {
 // what the view is of, and what more builds at its end.
 func (a *App) viewBar(c *ui.Context, title, about string, more func()) {
 	ui.Row(c).Padding(6, 12).Gap(12).AlignItems(ui.Center).FillWidth().Children(func() {
-		if ui.Button(c, locales.DiffBack()).Clicked() {
+		if ui.Button(c, a.backWord()).Clicked() {
 			a.later(a.closeDiff)
 		}
 		ui.Column(c).Grow(1).Shrink(1).Children(func() {

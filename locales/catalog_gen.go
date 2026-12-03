@@ -218,6 +218,24 @@ func (msgs Messages) DiffBack() string {
 	return Catalog.Format(msgs.locale, "diffBack", nil)
 }
 
+// DoingBack says "Back to the summary"
+// in the language the app shows.
+//
+// Button that leaves a file shown while a merge, rebase, cherry-pick or
+// revert is stopped halfway: goes back to the page that sums it up, which
+// shows in place of the commit graph until it is finished or aborted.
+func DoingBack() string { return In(i18n.Locale()).DoingBack() }
+
+// DoingBack says "Back to the summary"
+// in the language of msgs.
+//
+// Button that leaves a file shown while a merge, rebase, cherry-pick or
+// revert is stopped halfway: goes back to the page that sums it up, which
+// shows in place of the commit graph until it is finished or aborted.
+func (msgs Messages) DoingBack() string {
+	return Catalog.Format(msgs.locale, "doingBack", nil)
+}
+
 // DiffBinary says "Binary file: nothing to show"
 // in the language the app shows.
 //
@@ -12716,4 +12734,160 @@ func ThemeSaveFailed(why string) string { return In(i18n.Locale()).ThemeSaveFail
 // deleted. {why} is the system's reason.
 func (msgs Messages) ThemeSaveFailed(why string) string {
 	return Catalog.Format(msgs.locale, "themeSaveFailed", map[string]any{"why": why})
+}
+
+// DoingMerge says "Merging {theirs} into {branch}"
+// in the language the app shows.
+//
+// Title of the page shown in place of the commit graph while a merge is
+// stopped halfway. {theirs} is the branch being merged and {branch} the
+// branch checked out.
+func DoingMerge(theirs string, branch string) string {
+	return In(i18n.Locale()).DoingMerge(theirs, branch)
+}
+
+// DoingMerge says "Merging {theirs} into {branch}"
+// in the language of msgs.
+//
+// Title of the page shown in place of the commit graph while a merge is
+// stopped halfway. {theirs} is the branch being merged and {branch} the
+// branch checked out.
+func (msgs Messages) DoingMerge(theirs string, branch string) string {
+	return Catalog.Format(msgs.locale, "doingMerge", map[string]any{"theirs": theirs, "branch": branch})
+}
+
+// DoingPick says "Cherry-picking {commit} onto {branch}"
+// in the language the app shows.
+//
+// Title of the page shown in place of the commit graph while a cherry-pick
+// is stopped halfway. {commit} is the short hash of the commit picked and
+// {branch} the branch checked out.
+func DoingPick(commit string, branch string) string {
+	return In(i18n.Locale()).DoingPick(commit, branch)
+}
+
+// DoingPick says "Cherry-picking {commit} onto {branch}"
+// in the language of msgs.
+//
+// Title of the page shown in place of the commit graph while a cherry-pick
+// is stopped halfway. {commit} is the short hash of the commit picked and
+// {branch} the branch checked out.
+func (msgs Messages) DoingPick(commit string, branch string) string {
+	return Catalog.Format(msgs.locale, "doingPick", map[string]any{"commit": commit, "branch": branch})
+}
+
+// DoingRevert says "Reverting {commit} on {branch}"
+// in the language the app shows.
+//
+// Title of the page shown in place of the commit graph while a revert is
+// stopped halfway. {commit} is the short hash of the commit reverted and
+// {branch} the branch checked out.
+func DoingRevert(commit string, branch string) string {
+	return In(i18n.Locale()).DoingRevert(commit, branch)
+}
+
+// DoingRevert says "Reverting {commit} on {branch}"
+// in the language of msgs.
+//
+// Title of the page shown in place of the commit graph while a revert is
+// stopped halfway. {commit} is the short hash of the commit reverted and
+// {branch} the branch checked out.
+func (msgs Messages) DoingRevert(commit string, branch string) string {
+	return Catalog.Format(msgs.locale, "doingRevert", map[string]any{"commit": commit, "branch": branch})
+}
+
+// DoingCommit says "The commit being applied"
+// in the language the app shows.
+//
+// Heading, on the page of a cherry-pick, revert or rebase stopped halfway,
+// above the one commit it stopped at.
+func DoingCommit() string { return In(i18n.Locale()).DoingCommit() }
+
+// DoingCommit says "The commit being applied"
+// in the language of msgs.
+//
+// Heading, on the page of a cherry-pick, revert or rebase stopped halfway,
+// above the one commit it stopped at.
+func (msgs Messages) DoingCommit() string {
+	return Catalog.Format(msgs.locale, "doingCommit", nil)
+}
+
+// DoingFileClash says "In conflict"
+// in the language the app shows.
+//
+// State of a file on the page of a merge or the like stopped halfway: its
+// conflict is not resolved yet.
+func DoingFileClash() string { return In(i18n.Locale()).DoingFileClash() }
+
+// DoingFileClash says "In conflict"
+// in the language of msgs.
+//
+// State of a file on the page of a merge or the like stopped halfway: its
+// conflict is not resolved yet.
+func (msgs Messages) DoingFileClash() string {
+	return Catalog.Format(msgs.locale, "doingFileClash", nil)
+}
+
+// DoingFileResolved says "Conflict resolved"
+// in the language the app shows.
+//
+// State of a file on the page of a merge or the like stopped halfway: git
+// found a conflict in it, which the user has resolved.
+func DoingFileResolved() string { return In(i18n.Locale()).DoingFileResolved() }
+
+// DoingFileResolved says "Conflict resolved"
+// in the language of msgs.
+//
+// State of a file on the page of a merge or the like stopped halfway: git
+// found a conflict in it, which the user has resolved.
+func (msgs Messages) DoingFileResolved() string {
+	return Catalog.Format(msgs.locale, "doingFileResolved", nil)
+}
+
+// DoingFileMerged says "No conflict"
+// in the language the app shows.
+//
+// State of a file on the page of a merge or the like stopped halfway: git
+// merged it by itself.
+func DoingFileMerged() string { return In(i18n.Locale()).DoingFileMerged() }
+
+// DoingFileMerged says "No conflict"
+// in the language of msgs.
+//
+// State of a file on the page of a merge or the like stopped halfway: git
+// merged it by itself.
+func (msgs Messages) DoingFileMerged() string {
+	return Catalog.Format(msgs.locale, "doingFileMerged", nil)
+}
+
+// DoingCommits says "Commits this brings in ({count})"
+// in the language the app shows.
+//
+// Heading, on the page of a merge stopped halfway, above the commits of the
+// branch being merged that the current branch does not have yet.
+func DoingCommits(count int) string { return In(i18n.Locale()).DoingCommits(count) }
+
+// DoingCommits says "Commits this brings in ({count})"
+// in the language of msgs.
+//
+// Heading, on the page of a merge stopped halfway, above the commits of the
+// branch being merged that the current branch does not have yet.
+func (msgs Messages) DoingCommits(count int) string {
+	return Catalog.Format(msgs.locale, "doingCommits", map[string]any{"count": count})
+}
+
+// DoingFiles says "Files ({count})"
+// in the language the app shows.
+//
+// Heading, on the page of a merge or the like stopped halfway, above the
+// files it changes.
+func DoingFiles(count int) string { return In(i18n.Locale()).DoingFiles(count) }
+
+// DoingFiles says "Files ({count})"
+// in the language of msgs.
+//
+// Heading, on the page of a merge or the like stopped halfway, above the
+// files it changes.
+func (msgs Messages) DoingFiles(count int) string {
+	return Catalog.Format(msgs.locale, "doingFiles", map[string]any{"count": count})
 }

@@ -20,6 +20,14 @@ var ErrUnderWay = errors.New("an operation is under way")
 type Progress struct {
 	Kind    string // "merge", "cherry-pick", "revert" or "rebase"; "" when nothing is under way
 	Message string // the message git prepared for the commit that concludes it
+	// Theirs names what is merged, a branch when one is there: "" when
+	// it is not a merge, or nothing names it.
+	Theirs string
+	// Commits are what it brings: those merged that the branch has not,
+	// the newest first, or the one picked, reverted or stopped at.
+	Commits []Commit
+	// Clashed are the files git found in conflict, resolved since or not.
+	Clashed []string
 }
 
 var states = []struct{ ref, kind string }{
@@ -33,11 +41,22 @@ func (r *Repo) Progress() Progress {
 			continue
 		}
 		p := Progress{Kind: s.kind}
+		p.Commits = r.brought(s.kind, s.ref)
+		if s.kind == "merge" {
+			if out, err := r.run("for-each-ref", "--points-at", s.ref, "--format=%(refname:short)", "refs/heads", "refs/remotes"); err == nil {
+				p.Theirs, _, _ = strings.Cut(strings.TrimSpace(string(out)), "\n")
+			}
+		}
 		if path, err := r.Git("rev-parse", "--path-format=absolute", "--git-path", "MERGE_MSG"); err == nil {
 			if data, err := os.ReadFile(path); err == nil {
 				// Without the lines git comments out.
+				// Among them, the files it found in conflict, a tab before
+				// each.
 				var lines []string
 				for _, line := range strings.Split(string(data), "\n") {
+					if file, ok := strings.CutPrefix(line, "#\t"); ok {
+						p.Clashed = append(p.Clashed, file)
+					}
 					if !strings.HasPrefix(line, "#") {
 						lines = append(lines, line)
 					}
@@ -48,9 +67,30 @@ func (r *Repo) Progress() Progress {
 		return p
 	}
 	if r.rebasing() {
-		return Progress{Kind: "rebase"}
+		return Progress{Kind: "rebase", Commits: r.brought("rebase", "REBASE_HEAD")}
 	}
 	return Progress{}
+}
+
+// brought lists the commits an operation stopped halfway brings: for a
+// merge, those of what is merged that HEAD has not, two hundred at most;
+// for the others, the one it stopped at.
+func (r *Repo) brought(kind, ref string) []Commit {
+	args := []string{"log", "--format=" + logFormat, "-n", "1", ref}
+	if kind == "merge" {
+		args = []string{"log", "--format=" + logFormat, "-n", "200", "HEAD.." + ref}
+	}
+	out, err := r.run(args...)
+	if err != nil {
+		return nil
+	}
+	var commits []Commit
+	for _, line := range strings.Split(string(out), "\n") {
+		if c, ok := parseCommit(line); ok {
+			commits = append(commits, c)
+		}
+	}
+	return commits
 }
 
 // rebasing reports whether a rebase is stopped halfway.

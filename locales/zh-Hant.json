@@ -13,6 +13,7 @@
   "detailFilesLabel": "改到的檔案",
   "detailParents": "{count, plural, other {上一個 commit}}",
   "diffBack": "回到線圖",
+  "doingBack": "回到摘要",
   "diffBinary": "這是二進位檔，沒有內容可以顯示",
   "diffRenamedFrom": "原本的檔名：{path}",
   "errorOpen": "打不開這個 repo",
@@ -835,5 +836,14 @@
   "themeDeleteAsk": "要刪除主題「{name}」嗎？",
   "themeDeleteBody": "主題檔會一起刪除，無法復原。",
   "themeImportFailed": "這個檔案不能當主題用：{why}",
-  "themeSaveFailed": "主題存不起來：{why}"
+  "themeSaveFailed": "主題存不起來：{why}",
+  "doingMerge": "把 {theirs} 合併進 {branch}",
+  "doingPick": "把 {commit} cherry-pick 到 {branch}",
+  "doingRevert": "在 {branch} 上 revert {commit}",
+  "doingCommit": "正在處理的 commit",
+  "doingFileClash": "有衝突",
+  "doingFileResolved": "衝突已解決",
+  "doingFileMerged": "沒有衝突",
+  "doingCommits": "這次會帶進來的 commit（{count}）",
+  "doingFiles": "檔案（{count}）"
 }

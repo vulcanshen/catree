@@ -182,7 +182,14 @@ func TestAMergeUnderWayIsKeptAndHolds(t *testing.T) {
 	wantTexts(t, tt, locales.StagingClashing(1), locales.ConflictSave())
 	// Left, it is gone back to with the button of the toolbar, from
 	// another screen too.
-	click(t, tt, locales.DiffBack())
+	click(t, tt, locales.DoingBack())
+	tt.Frame()
+	// Left, what is told of the merge shows, not the commits: what it
+	// brings, and its files, the one in conflict told so.
+	wantTexts(t, tt, locales.DoingMerge("clash", "main"), locales.DoingCommits(1), "Say something else", locales.DoingFileClash())
+	if tt.HasText("Say more") {
+		t.Error("the commits show while the merge is stopped")
+	}
 	click(t, tt, locales.ReflogButton())
 	tt.Frame()
 	if a.resolve != nil || a.screen != screenReflog {
@@ -227,6 +234,11 @@ func TestAMergeUnderWayIsKeptAndHolds(t *testing.T) {
 	tt.Frame()
 	menuOf(t, tt, "README.md", locales.MenuTakeTheirs())
 	wantTexts(t, tt, locales.ProgressResolved(), locales.ProgressCommit())
+	// Nor do the commits show now: the merge is not concluded yet.
+	wantTexts(t, tt, locales.DoingMerge("clash", "main"), locales.DoingFileResolved())
+	if tt.HasText("Say more") || tt.HasText(locales.DoingFileClash()) {
+		t.Error("resolved, the commits show, or a file is told in conflict")
+	}
 
 	// Given up now, it asks first: what was resolved would be lost.
 	click(t, tt, locales.AbortMerge())
@@ -239,6 +251,7 @@ func TestAMergeUnderWayIsKeptAndHolds(t *testing.T) {
 	}
 	click(t, tt, locales.ProgressCommit())
 	tt.Frame()
+	wantTexts(t, tt, "Say more") // concluded, the commits again
 	if got := s.Git("rev-parse", "main^1"); got != old || a.doing.Kind != "" || tt.HasText(locales.ProgressMerge()) || tt.HasText(locales.ResolveButton()) {
 		t.Errorf("first parent %s, want %s; doing %+v", got, old, a.doing)
 	}

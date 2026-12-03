@@ -64,6 +64,10 @@
   "@diffBack": {
     "description": "Button that closes a file's diff and shows the graph again. Esc does the same."
   },
+  "doingBack": "Back to the summary",
+  "@doingBack": {
+    "description": "Button that leaves a file shown while a merge, rebase, cherry-pick or revert is stopped halfway: goes back to the page that sums it up, which shows in place of the commit graph until it is finished or aborted."
+  },
   "diffBinary": "Binary file: nothing to show",
   "@diffBinary": {
     "description": "Shown in place of a diff for a binary file."
@@ -3673,5 +3677,53 @@
   "themeSaveFailed": "The theme couldn't be saved: {why}",
   "@themeSaveFailed": {
     "description": "Error under the theme buttons when a theme's file can't be written or deleted. {why} is the system's reason."
+  },
+  "doingMerge": "Merging {theirs} into {branch}",
+  "@doingMerge": {
+    "description": "Title of the page shown in place of the commit graph while a merge is stopped halfway. {theirs} is the branch being merged and {branch} the branch checked out."
+  },
+  "doingPick": "Cherry-picking {commit} onto {branch}",
+  "@doingPick": {
+    "description": "Title of the page shown in place of the commit graph while a cherry-pick is stopped halfway. {commit} is the short hash of the commit picked and {branch} the branch checked out."
+  },
+  "doingRevert": "Reverting {commit} on {branch}",
+  "@doingRevert": {
+    "description": "Title of the page shown in place of the commit graph while a revert is stopped halfway. {commit} is the short hash of the commit reverted and {branch} the branch checked out."
+  },
+  "doingCommit": "The commit being applied",
+  "@doingCommit": {
+    "description": "Heading, on the page of a cherry-pick, revert or rebase stopped halfway, above the one commit it stopped at."
+  },
+  "doingFileClash": "In conflict",
+  "@doingFileClash": {
+    "description": "State of a file on the page of a merge or the like stopped halfway: its conflict is not resolved yet."
+  },
+  "doingFileResolved": "Conflict resolved",
+  "@doingFileResolved": {
+    "description": "State of a file on the page of a merge or the like stopped halfway: git found a conflict in it, which the user has resolved."
+  },
+  "doingFileMerged": "No conflict",
+  "@doingFileMerged": {
+    "description": "State of a file on the page of a merge or the like stopped halfway: git merged it by itself."
+  },
+  "doingCommits": "Commits this brings in ({count})",
+  "@doingCommits": {
+    "description": "Heading, on the page of a merge stopped halfway, above the commits of the branch being merged that the current branch does not have yet.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "doingFiles": "Files ({count})",
+  "@doingFiles": {
+    "description": "Heading, on the page of a merge or the like stopped halfway, above the files it changes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
   }
 }
