@@ -2,6 +2,7 @@ package app
 
 import (
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -124,7 +125,7 @@ func toolButton(c *ui.Context, icon *ui.SVG, label, tooltip, off string, moving 
 	if off != "" {
 		tooltip = off
 	}
-	return tool(c, icon, label, tooltip, off == "", false, ui.Color{}, "", moving...)
+	return tool(c, icon, label, tooltip, off == "", false, ui.Color{}, counted{}, moving...)
 }
 
 // warnButton is toolButton in a color that warns of what pressing it
@@ -133,18 +134,30 @@ func warnButton(c *ui.Context, icon *ui.SVG, label, tooltip, off string, tint ui
 	if off != "" {
 		tooltip = off
 	}
-	return tool(c, icon, label, tooltip, off == "", false, tint, "", moving...)
+	return tool(c, icon, label, tooltip, off == "", false, tint, counted{}, moving...)
 }
 
 // screenButton is a button of the toolbar that shows a screen in place
 // of the graph, and the graph again: it is filled while its screen shows.
-// While what it counts is being read, reading is its name alone, and the
-// icon of Fetch turns where the count will be.
-func screenButton(c *ui.Context, icon *ui.SVG, label, tooltip string, on bool, reading string) bool {
-	return tool(c, icon, label, tooltip, true, on, ui.Color{}, reading)
+// It may count something, which it tells in a mark at the corner of its
+// icon, and be reading what it counts.
+func screenButton(c *ui.Context, icon *ui.SVG, label, tooltip string, on bool, count counted) bool {
+	return tool(c, icon, label, tooltip, true, on, ui.Color{}, count)
 }
 
-func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, tint ui.Color, reading string, moving ...string) bool {
+// counted is what a button of the toolbar counts: the word under its
+// icon, when that is not its label, which tells the count to who cannot
+// see the mark; how many, 0 for no mark; and whether they are being read,
+// when the icon of Fetch turns in its place, in the accent, the count
+// staying as it was. The button is as wide whatever it counts, and
+// whether or not it reads: those beside it do not move.
+type counted struct {
+	word    string
+	n       int
+	reading bool
+}
+
+func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, tint ui.Color, count counted, moving ...string) bool {
 	t := c.Theme()
 	fill := func(b ui.Element) ui.Element {
 		if on {
@@ -158,9 +171,29 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 	// The icon itself moves: it says what is under way, not only that
 	// something is.
 	mark := func() {
-		e := ui.Icon(c, icon).FontSize(fs(18))
+		if count.reading {
+			// What it counts is being read: the arrows of a fetch, turning.
+			icon, moving = iconFetch, []string{moveTurn}
+		}
+		var e ui.Element
+		ui.Box(c).Children(func() {
+			e = ui.Icon(c, icon).FontSize(fs(18))
+			if count.n > 0 {
+				// How many, at the corner of the icon, over the button: it
+				// takes no room of it.
+				said := strconv.Itoa(count.n)
+				ui.Row(c.Key("count")).Absolute().Top(-fs(5)).Left(fs(11)).Width(fs(9) + fs(5.5)*float32(len(said))).Height(fs(14)).
+					Radius(fs(7)).Center().Background(t.Accent).PassThrough().Children(func() {
+					ui.Text(c, said).FontSize(fs(9)).Bold().TextColor(t.AccentText).SingleLine()
+				})
+			}
+		})
 		if len(moving) == 0 || moving[0] == "" {
 			return
+		}
+		// Under way, it is in the accent: it is not as it rests.
+		if tint.A == 0 {
+			e.TextColor(t.Accent)
 		}
 		switch moving[0] {
 		case moveTurn:
@@ -193,20 +226,11 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 	b := fill(ui.Button(c, "").Label(label).Padding(5, 10).MinWidth(58).Shrink(0)).Children(func() {
 		ui.Column(c).AlignItems(ui.Center).Gap(2).Grow(1).Children(func() {
 			mark()
-			if reading == "" {
-				ui.Text(c, label).FontSize(fs(11)).SingleLine()
-				return
+			word := label
+			if count.word != "" {
+				word = count.word
 			}
-			ui.Row(c).Gap(1).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, reading+" (").FontSize(fs(11)).SingleLine()
-				// Lowered to the middle of the brackets around it, which
-				// reach under the line the letters stand on.
-				ui.Row(c).Padding(fs(2), 0, 0, 0).Children(func() {
-					e := ui.Icon(c, iconFetch).FontSize(fs(10))
-					e.Rotate(-e.Loop("turn", time.Second, ui.Linear) * 360)
-				})
-				ui.Text(c, ")").FontSize(fs(11)).SingleLine()
-			})
+			ui.Text(c, word).FontSize(fs(11)).SingleLine()
 		})
 	})
 	if tint.A > 0 && enabled {

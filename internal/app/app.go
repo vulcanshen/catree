@@ -1352,17 +1352,18 @@ func (a *App) toolbar(c *ui.Context) {
 		}
 		ui.Divider(c).Vertical()
 		// What shows in place of the graph, and the graph again.
-		reading := ""
-		if a.pullsAsking {
-			reading = a.pullsName()
-		}
-		if screenButton(c, iconPull2, a.pullsButton(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls, reading) {
+		// How many requests are open, and how many commits are picked to
+		// be compared, are told at the corner of their icons: the buttons
+		// are as wide whatever the count, and while it is read.
+		if screenButton(c, iconPull2, a.pullsButton(), locales.PullsTooltip(a.pullsName()), a.screen == screenPulls,
+			counted{a.pullsName(), len(a.pulls), a.pullsAsking}) {
 			a.later(func() { a.show(screenPulls) })
 		}
-		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog, "") {
+		if screenButton(c, iconReflog, locales.ReflogButton(), locales.ReflogTooltip(), a.screen == screenReflog, counted{}) {
 			a.later(func() { a.show(screenReflog) })
 		}
-		if screenButton(c, iconCompare, a.compareButton(), locales.CompareTooltip(), a.screen == screenCompare, "") {
+		if screenButton(c, iconCompare, a.compareButton(), locales.CompareTooltip(), a.screen == screenCompare,
+			counted{locales.CompareButton(), len(a.compare.picked), false}) {
 			a.later(func() { a.show(screenCompare) })
 		}
 		if a.notice != "" {
