@@ -1326,6 +1326,24 @@ func (msgs Messages) Pushing() string {
 	return Catalog.Format(msgs.locale, "pushing", nil)
 }
 
+// SyncSilent says "A remote stopped answering, so the fetch was given up. It will be tried again."
+// in the language the app shows.
+//
+// Why a fetch in the background failed: a remote took the connection and
+// then sent nothing for a long while, so Catree stopped waiting. Shown in
+// the tooltip of the tab's warning mark.
+func SyncSilent() string { return In(i18n.Locale()).SyncSilent() }
+
+// SyncSilent says "A remote stopped answering, so the fetch was given up. It will be tried again."
+// in the language of msgs.
+//
+// Why a fetch in the background failed: a remote took the connection and
+// then sent nothing for a long while, so Catree stopped waiting. Shown in
+// the tooltip of the tab's warning mark.
+func (msgs Messages) SyncSilent() string {
+	return Catalog.Format(msgs.locale, "syncSilent", nil)
+}
+
 // SyncNoRemote says "This repository has no remote to push to."
 // in the language the app shows.
 //

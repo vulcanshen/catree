@@ -229,11 +229,14 @@ func main() {
 			}
 		}
 		// The tabs are the title bar: the window has none of its own.
+		// As large the first time as the display has room for, at most:
+		// on a small one it would reach past the foot of the screen.
+		width, height := firstSize(mygo.Screen.Displays())
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:         "Catree",
 			TitleBarStyle: mygo.TitleBarHidden,
-			Width:         1400,
-			Height:        860,
+			Width:         width,
+			Height:        height,
 			MinWidth:      800,
 			MinHeight:     480,
 			StateKey:      "main",
@@ -313,4 +316,17 @@ func main() {
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// firstSize is how large the window is the first time it opens: 1400 by
+// 860, or as much of that as the primary display has room for beside its
+// menu bar, Dock and taskbar. It is no smaller than the window may be made.
+func firstSize(displays []mygo.Display) (width, height int) {
+	width, height = 1400, 860
+	for _, d := range displays {
+		if d.Primary && d.WorkArea.Width > 0 && d.WorkArea.Height > 0 {
+			width, height = min(width, d.WorkArea.Width), min(height, d.WorkArea.Height)
+		}
+	}
+	return max(width, 800), max(height, 480)
 }

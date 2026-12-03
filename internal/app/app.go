@@ -165,6 +165,7 @@ type App struct {
 	// it failed, as for want of a password, which it does not ask for.
 	fetched     time.Time
 	fetchFailed bool
+	fetching    bool   // one in the background has not ended
 	fetchErr    string // why, as explain says it
 	refreshing  bool   // Refresh is reading the repository
 	stale       bool   // files changed while it could not read it

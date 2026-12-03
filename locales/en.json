@@ -492,6 +492,10 @@
   "@pushing": {
     "description": "Shown in the toolbar while a push runs."
   },
+  "syncSilent": "A remote stopped answering, so the fetch was given up. It will be tried again.",
+  "@syncSilent": {
+    "description": "Why a fetch in the background failed: a remote took the connection and then sent nothing for a long while, so Catree stopped waiting. Shown in the tooltip of the tab's warning mark."
+  },
   "syncNoRemote": "This repository has no remote to push to.",
   "@syncNoRemote": {
     "description": "Shown in the toolbar when Push finds no remote."

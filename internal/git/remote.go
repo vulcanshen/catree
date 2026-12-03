@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"github.com/vulcanshen/catree/internal/git/bundled"
 )
@@ -51,6 +53,37 @@ func (r *Repo) network(args ...string) error {
 // Fetch fetches every remote, and drops the branches they no longer have.
 func (r *Repo) Fetch() error {
 	return r.network("fetch", "--all", "--prune", "--quiet")
+}
+
+// ErrSilent is a remote that said nothing for too long: it was given up.
+var ErrSilent = errors.New("a remote stopped answering")
+
+// FetchUnlessSilent is Fetch for when nobody waits for it, as in the
+// background: it is given up, with ErrSilent, once git has said nothing
+// for as long as silent, as it does of a remote that takes the connection
+// and never answers. A fetch that brings much is not given up for taking
+// long: git tells how far it is all the while.
+func (r *Repo) FetchUnlessSilent(silent time.Duration) error {
+	cmd := r.command("fetch", "--all", "--prune", "--progress")
+	var creds []Cred
+	if r.Auth != nil {
+		creds = r.Auth()
+	}
+	cmd.Env = withCreds(bundled.Environ(), creds)
+	var gave atomic.Bool
+	wait := time.AfterFunc(silent, func() {
+		gave.Store(true)
+		bundled.Stop(cmd)
+	})
+	defer wait.Stop()
+	said, err := followHeard(cmd, nil, func() { wait.Reset(silent) })
+	switch {
+	case gave.Load():
+		return ErrSilent
+	case err != nil && said != "":
+		return fmt.Errorf("git fetch: %s", said)
+	}
+	return err
 }
 
 // Branch is the branch checked out, "" when HEAD is detached.
