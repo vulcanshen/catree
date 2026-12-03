@@ -417,15 +417,24 @@ func (a *App) pullView(c *ui.Context) {
 				a.face(c, p.Author, a.accountKey(p.Author), a.pictureOf(p), fs(20))
 				ui.Text(c, p.Author).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).SingleLine()
 			})
-			// From which branch into which: a label each, as branches have
-			// in the graph, so that they are not read as what is written.
-			ui.Row(c).Gap(6).AlignItems(ui.Center).FillWidth().Wrap().Label(p.Branch + " → " + p.Base).Children(func() {
+			// From which branch into which: each on a line of its own, after
+			// the mark branches have in the sidebar and in the color it has in
+			// the graph, an arrow from the one to the other. One beside the
+			// other broke in two where the panel was narrow; a long name is
+			// cut short at the edge instead, and said whole under the pointer.
+			ui.Column(c).Gap(1).FillWidth().Label(p.Branch + " → " + p.Base).Children(func() {
 				for i, name := range []string{p.Branch, p.Base} {
 					if i > 0 {
-						ui.Text(c, "→").TextColor(t.TextMuted).Shrink(0)
+						ui.Text(c, "↓").FontSize(fs(11)).TextColor(t.TextMuted).Width(fs(14)).TextAlign(ui.Center)
 					}
-					ui.Text(c.Key(i), name).Font(mono()).FontSize(fs(11)).Padding(2, 7).Radius(4).Shrink(1).SingleLine().
-						Background(theme.Mix(t.Background, t.Accent, 0.22))
+					color := a.branchColor(name)
+					ui.Row(c.Key(i)).Gap(6).AlignItems(ui.Center).FillWidth().Children(func() {
+						ui.Box(c).Size(fs(14), fs(14)).Shrink(0).Draw(func(p *ui.Painter, b ui.Rect) {
+							drawTrail(p, b.X+b.W/2, b.Y+b.H/2, b.W, color)
+						})
+						ui.Text(c, name).Font(mono()).FontSize(fs(11)).Padding(2, 7).Radius(4).Shrink(1).SingleLine().Tooltip(name).
+							Border(1, color).TextColor(color).Background(theme.Mix(t.Background, color, 0.12))
+					})
 				}
 			})
 			if v.err != "" {
