@@ -191,9 +191,14 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 		if len(moving) == 0 || moving[0] == "" {
 			return
 		}
-		// Under way, it is in the accent: it is not as it rests.
+		// Under way, it is in a color of its own: not as it rests, nor as
+		// the mark of a count beside it, which is in the accent.
 		if tint.A == 0 {
-			e.TextColor(t.Accent)
+			ink := underWay
+			if ink.A == 0 {
+				ink = t.Success
+			}
+			e.TextColor(ink)
 		}
 		switch moving[0] {
 		case moveTurn:
@@ -238,6 +243,10 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 	}
 	return unlessTip(c, b, tooltip, why(!enabled, tooltip)).Clicked()
 }
+
+// underWay is the color of the icon of what is under way, of the theme
+// in use: the teal of its palette.
+var underWay ui.Color
 
 // compactTools: the window is too narrow for the words of the toolbar's
 // buttons, as the toolbar last found.

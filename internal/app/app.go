@@ -1475,6 +1475,9 @@ func (a *App) useTheme(c *ui.Context) {
 		}
 		a.styleDiff()
 	}
+	if a.theme != nil {
+		underWay = a.theme.Color("teal")
+	}
 	c.SetTheme(a.look.ui)
 }
 
