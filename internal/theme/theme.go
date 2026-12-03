@@ -10,6 +10,7 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -192,6 +193,41 @@ func (t *Theme) accent() ui.Color {
 func Mix(a, b ui.Color, amount float32) ui.Color {
 	mix := func(x, y uint8) uint8 { return uint8(float32(x) + (float32(y)-float32(x))*amount + 0.5) }
 	return ui.RGB(mix(a.R, b.R), mix(a.G, b.G), mix(a.B, b.B))
+}
+
+// Over returns the color of what is written over a fill: white, or the
+// darker of the window's background and its text, whichever is read
+// better over it. A deep red takes white, a pale one the dark.
+func Over(fill ui.Color, t *ui.Theme) ui.Color {
+	dark := t.Background
+	if luminance(t.Text) < luminance(dark) {
+		dark = t.Text
+	}
+	white := ui.RGB(255, 255, 255)
+	if contrast(white, fill) >= contrast(dark, fill) {
+		return white
+	}
+	return dark
+}
+
+// luminance and contrast are those of WCAG 2.
+func luminance(c ui.Color) float64 {
+	lin := func(v uint8) float64 {
+		x := float64(v) / 255
+		if x <= 0.03928 {
+			return x / 12.92
+		}
+		return math.Pow((x+0.055)/1.055, 2.4)
+	}
+	return 0.2126*lin(c.R) + 0.7152*lin(c.G) + 0.0722*lin(c.B)
+}
+
+func contrast(a, b ui.Color) float64 {
+	la, lb := luminance(a), luminance(b)
+	if la < lb {
+		la, lb = lb, la
+	}
+	return (la + 0.05) / (lb + 0.05)
 }
 
 // UI returns the theme of the window's widgets.

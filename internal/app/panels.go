@@ -1386,7 +1386,7 @@ func (a *App) stagingView(c *ui.Context) {
 		}
 		if len(clashing) > 0 {
 			ui.Row(c).AlignItems(ui.Center).Padding(6, 8, 6, 12).MinHeight(fs(40)).FillWidth().Children(func() {
-				ui.Text(c, locales.StagingClashing(len(clashing))).FontSize(fs(11)).Bold().TextColor(t.Warning).Grow(1).Shrink(1).MaxLines(1)
+				ui.Text(c, locales.StagingClashing(len(clashing))).FontSize(fs(11)).Bold().TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(1)
 			})
 			a.clashes.Selected = &a.clashRow
 			a.clashes.Key = func(i int) any { return clashing[i].Path }

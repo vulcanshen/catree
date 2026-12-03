@@ -107,7 +107,9 @@ var (
 	iconAI      = icon(`<path d="M11 4l1.8 4.7L17.5 10.5l-4.7 1.8L11 17l-1.8-4.7L4.5 10.5l4.7-1.8z"/><path d="M18 15l.8 2.2 2.2.8-2.2.8L18 21l-.8-2.2-2.2-.8 2.2-.8z"/>`)
 	iconAccount = icon(`<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>`)
 	// A sheet over another, and a tick.
-	iconCopy  = icon(`<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>`)
+	iconCopy = icon(`<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>`)
+	// A check in a circle: done, where a check alone would be a mark.
+	iconDone  = icon(`<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.8"/>`)
 	iconCheck = icon(`<path d="M20 6 9 17l-5-5"/>`)
 	// Arrows to the corners, and from them.
 	iconMaximize = icon(`<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="M9 21H3v-6"/><path d="m3 21 7-7"/>`)
@@ -160,7 +162,6 @@ type counted struct {
 	n       int
 	reading bool
 	color   ui.Color // of the mark: the accent when none is given
-	done    bool     // nothing is left to count: the mark is a check
 }
 
 // countButton is toolButton for a button that counts something: how many
@@ -175,10 +176,17 @@ func countButton(c *ui.Context, icon *ui.SVG, label, tooltip, off string, tint u
 func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, tint ui.Color, count counted, moving ...string) bool {
 	t := c.Theme()
 	fill := func(b ui.Element) ui.Element {
-		if on {
-			b.Background(theme.Mix(t.Background, t.Accent, 0.28))
-		}
+		// Its screen showing, it is the other way round: filled with the
+		// color of its icon and its word, which are in that of the window,
+		// or in what is read over the color it has of its own.
+		ink, over := t.Text, t.Background
 		if tint.A > 0 {
+			ink, over = tint, theme.Over(tint, t)
+		}
+		switch {
+		case on:
+			b.Background(ink).BorderColor(ink).TextColor(over)
+		case tint.A > 0:
 			b.TextColor(tint).BorderColor(tint)
 		}
 		return b
@@ -193,7 +201,7 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 		var e ui.Element
 		ui.Box(c).Children(func() {
 			e = ui.Icon(c, icon).FontSize(fs(18))
-			if count.n > 0 || count.done {
+			if count.n > 0 {
 				// How many, at the corner of the icon, over the button: it
 				// takes no room of it.
 				said := strconv.Itoa(count.n)
@@ -201,13 +209,15 @@ func tool(c *ui.Context, icon *ui.SVG, label, tooltip string, enabled, on bool, 
 				if ground.A == 0 {
 					ground = t.Accent
 				}
+				// On a button filled with its color, the mark is the other
+				// way round too.
+				inside := t.Background
+				if on && ground == tint {
+					ground, inside = theme.Over(tint, t), tint
+				}
 				ui.Row(c.Key("count")).Absolute().Top(-fs(5)).Left(fs(11)).Width(fs(9) + fs(5.5)*float32(len(said))).Height(fs(14)).
 					Radius(fs(7)).Center().Background(ground).PassThrough().Children(func() {
-					if count.done {
-						ui.Icon(c, iconCheck).FontSize(fs(9)).TextColor(t.Background)
-						return
-					}
-					ui.Text(c, said).FontSize(fs(9)).Bold().TextColor(t.Background).SingleLine()
+					ui.Text(c, said).FontSize(fs(9)).Bold().TextColor(inside).SingleLine()
 				})
 			}
 		})

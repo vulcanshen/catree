@@ -128,3 +128,22 @@ func TestFollowing(t *testing.T) {
 		t.Error("Named finds what is not, or not what is")
 	}
 }
+
+// What is written over a fill is what is read over it: white over the
+// deep red and green of the light theme, the dark over the pale ones of
+// the dark theme.
+func TestOverAFill(t *testing.T) {
+	white := ui.RGB(255, 255, 255)
+	for _, th := range Builtin() {
+		u := th.UI()
+		for _, fill := range []ui.Color{u.Danger, u.Success} {
+			got := Over(fill, u)
+			if th.Name == Light && got != white {
+				t.Errorf("%s: over %v, %v", th.Name, fill, got)
+			}
+			if th.Name == Dark && got != u.Background {
+				t.Errorf("%s: over %v, %v, not the background", th.Name, fill, got)
+			}
+		}
+	}
+}
