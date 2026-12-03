@@ -3550,20 +3550,22 @@ func (msgs Messages) ProgressCommit() string {
 	return Catalog.Format(msgs.locale, "progressCommit", nil)
 }
 
-// ResolveButton says "Resolve"
+// ResolveButton says "Conflict"
 // in the language the app shows.
 //
 // Button of the toolbar that is there only while a merge, rebase,
 // cherry-pick or revert is stopped halfway: goes to the files in conflict,
-// to resolve them. Verb, short.
+// to resolve them. Noun, short: conflicts also come of a rebase, a
+// cherry-pick or a revert, so not Merge.
 func ResolveButton() string { return In(i18n.Locale()).ResolveButton() }
 
-// ResolveButton says "Resolve"
+// ResolveButton says "Conflict"
 // in the language of msgs.
 //
 // Button of the toolbar that is there only while a merge, rebase,
 // cherry-pick or revert is stopped halfway: goes to the files in conflict,
-// to resolve them. Verb, short.
+// to resolve them. Noun, short: conflicts also come of a rebase, a
+// cherry-pick or a revert, so not Merge.
 func (msgs Messages) ResolveButton() string {
 	return Catalog.Format(msgs.locale, "resolveButton", nil)
 }

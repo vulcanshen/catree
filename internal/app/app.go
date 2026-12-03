@@ -1217,7 +1217,7 @@ func (a *App) doingWords() (title, abort string) {
 
 // doingButton is in the toolbar only while a merge, a rebase or the like
 // is stopped halfway, whatever shows under it: it counts the files still
-// in conflict, in the color of a warning, and has a check in that of what
+// in conflict, in the color of what is wrong, and has a check in that of what
 // is well once none is, when a commit concludes it. Pressed, it shows the
 // first of them to resolve, or where the commit is made.
 func (a *App) doingButton(c *ui.Context) {
@@ -1231,7 +1231,7 @@ func (a *App) doingButton(c *ui.Context) {
 		tip = locales.ProgressRebaseResolved()
 	}
 	if n := a.conflicts(); n > 0 {
-		count, tip = counted{n: n, color: t.Warning}, locales.ProgressConflicts(n)
+		count, tip = counted{n: n, color: t.Danger}, locales.ProgressConflicts(n)
 		if rebase {
 			tip = locales.ProgressRebaseConflicts(n)
 		}

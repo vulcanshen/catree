@@ -98,9 +98,10 @@ var (
 	// A clock that an arrow turns back: where HEAD has been.
 	// Two arrows, one each way: one thing beside another.
 	iconCompare = icon(`<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>`)
-	// Two lines that come into one: what is stopped halfway, to resolve.
-	iconResolve = icon(`<circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/>` +
-		`<path d="M6 7.5v2a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-2"/><path d="M12 13.5v3"/>`)
+	// Two arrows that meet head on, and what breaks between them: a conflict,
+	// of a merge or of anything else that stops at one.
+	iconResolve = icon(`<path d="M2 12h6"/><path d="m5.5 9 3 3-3 3"/><path d="M22 12h-6"/><path d="m18.5 9-3 3 3 3"/>` +
+		`<path d="M13 3 11 10.5h2L11 21"/>`)
 	iconReflog = icon(`<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>`)
 	// A head and shoulders.
 	iconAI      = icon(`<path d="M11 4l1.8 4.7L17.5 10.5l-4.7 1.8L11 17l-1.8-4.7L4.5 10.5l4.7-1.8z"/><path d="M18 15l.8 2.2 2.2.8-2.2.8L18 21l-.8-2.2-2.2-.8 2.2-.8z"/>`)
