@@ -27,12 +27,9 @@ func TestAThemeOfOnesOwn(t *testing.T) {
 	a.OpenSettings()
 	tt.Frame()
 	click(t, tt, locales.SettingsAppearance())
-	// They are the last of the page.
-	tt.Scroll(700, 450, 0, 600)
-	tt.Frame()
 
 	// Those of the app are not changed.
-	wantTexts(t, tt, locales.ThemeEdit(), locales.ThemeBuiltinHint(), locales.ThemeDuplicate())
+	wantTexts(t, tt, locales.ThemeBuiltinHint(), locales.ThemeDuplicate())
 	if tt.HasText(locales.ThemeDelete()) || tt.HasText(locales.ThemeColors()) {
 		t.Fatal("a theme of the app is to delete or to change")
 	}
@@ -74,7 +71,7 @@ func TestAThemeOfOnesOwn(t *testing.T) {
 	}
 
 	// Written where the user says, and read from there under a name of
-	// its own: the one in use stays.
+	// its own, as the one in use: what is taken shows.
 	click(t, tt, locales.ThemeExport())
 	tt.Frame()
 	if given, err := theme.Read(out); err != nil || offered != "mine.json" || given.Name != "Mine" || given.Colors["red"] != "#112233" {
@@ -82,8 +79,8 @@ func TestAThemeOfOnesOwn(t *testing.T) {
 	}
 	click(t, tt, locales.ThemeImport())
 	tt.Frame()
-	if theme.Named(a.Themes, "Mine 2") == nil || a.profiles.name != "Mine 2" || a.Settings.Theme != "Mine" {
-		t.Fatalf("shown %q, setting %q", a.profiles.name, a.Settings.Theme)
+	if theme.Named(a.Themes, "Mine 2") == nil || a.Settings.Theme != "Mine 2" || a.look.name != "Mine 2" {
+		t.Fatalf("setting %q, in use %q", a.Settings.Theme, a.look.name)
 	}
 	// What is no theme is told, and added nowhere.
 	os.WriteFile(out, []byte(`{"name": "Half"}`), 0o644)
@@ -102,6 +99,10 @@ func TestAThemeOfOnesOwn(t *testing.T) {
 	wantTexts(t, tt, locales.ThemeDeleteAsk("Mine 2"))
 	a.profiles.asking = false
 	a.deleteTheme("Mine 2")
+	tt.Frame()
+	if a.Settings.Theme != "" || a.look.name != "Latte" {
+		t.Errorf("the one in use deleted: setting %q, in use %q", a.Settings.Theme, a.look.name)
+	}
 	a.deleteTheme("Mine")
 	a.deleteTheme("Latte") // not the user's
 	tt.Frame()

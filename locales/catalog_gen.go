@@ -12418,24 +12418,6 @@ func (msgs Messages) AcrossMessageTooltip() string {
 	return Catalog.Format(msgs.locale, "acrossMessageTooltip", nil)
 }
 
-// ThemeEdit says "Edit a theme"
-// in the language the app shows.
-//
-// Name of the setting, in the Appearance tab of the preferences, that
-// chooses which theme (a named set of colors) the buttons and fields below
-// it copy, export, delete or change. Also the accessible name of its list.
-func ThemeEdit() string { return In(i18n.Locale()).ThemeEdit() }
-
-// ThemeEdit says "Edit a theme"
-// in the language of msgs.
-//
-// Name of the setting, in the Appearance tab of the preferences, that
-// chooses which theme (a named set of colors) the buttons and fields below
-// it copy, export, delete or change. Also the accessible name of its list.
-func (msgs Messages) ThemeEdit() string {
-	return Catalog.Format(msgs.locale, "themeEdit", nil)
-}
-
 // ThemeDuplicate says "Duplicate"
 // in the language the app shows.
 //

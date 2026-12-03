@@ -12,11 +12,11 @@ import (
 	"github.com/vulcanshen/catree/locales"
 )
 
-// profiles is what the settings show of the theme that is changed there:
-// a theme is a set of colors of the user's as much as of the app's, to
-// copy, to change color by color, to give away and to take from others.
+// profiles is what the settings show of the theme in use, which is the
+// one changed there: a theme is a set of colors of the user's as much as
+// of the app's, to copy, to change color by color, to give away and to
+// take from others.
 type profiles struct {
-	name    string            // the theme shown: the one in use at first
 	of      string            // the theme, and the state of it, that what is typed is of
 	title   string            // its name, as typed
 	hex     map[string]string // its colors, as typed
@@ -26,19 +26,17 @@ type profiles struct {
 
 func hexOf(c ui.Color) string { return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B) }
 
-// themeSettings are the themes themselves: one is chosen, copied, taken
-// from a file or written to one, and, when it is the user's, changed.
+// themeSettings are what is done with the theme in use, under the setting
+// that chooses it: it is copied, written to a file, or another taken from
+// one, and, when it is the user's, changed. There is one theme to think
+// of: what is chosen is what shows, and what shows is what is changed.
 func (a *App) themeSettings(c *ui.Context) {
 	t := c.Theme()
 	p := &a.profiles
-	th := theme.Named(a.Themes, p.name)
-	if th == nil {
-		th = a.theme
-	}
+	th := theme.Named(a.Themes, a.look.name)
 	if th == nil {
 		return
 	}
-	p.name = th.Name
 	if of := fmt.Sprint(th.Name, "|", th.Stamp); of != p.of {
 		p.of, p.title, p.hex = of, th.Name, map[string]string{}
 		for _, name := range slices.Concat(theme.Neutrals, theme.Hues) {
@@ -49,14 +47,7 @@ func (a *App) themeSettings(c *ui.Context) {
 	own := th.File != ""
 	name := th.Name
 
-	setting(c, locales.ThemeEdit(), func() {
-		var names []string
-		for _, other := range a.Themes {
-			names = append(names, other.Name)
-		}
-		if ui.Select(c, &p.name, names).Label(locales.ThemeEdit()).FillWidth().Changed() {
-			p.problem = ""
-		}
+	setting(c, "", func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			if unless(c, ui.Button(c, locales.ThemeDuplicate()), why(a.ThemesDir == "", locales.OffUnavailable())).Clicked() {
 				a.later(func() { a.duplicateTheme(name) })
@@ -174,28 +165,29 @@ func (a *App) renameTheme(th *theme.Theme, name string) {
 			*set = name
 		}
 	}
-	th.Name, p.name = name, name
+	th.Name = name
 	// What is typed stays as it is typed, spaces at its ends too.
 	p.of = fmt.Sprint(name, "|", th.Stamp+1)
 	a.keepTheme(th)
 	a.changed()
 }
 
-// addTheme puts a theme among the user's, in a file of its own, and shows
-// it in the settings.
-func (a *App) addTheme(th theme.Theme) bool {
+// addTheme puts a theme among the user's, in a file of its own, and makes
+// it the one in use.
+func (a *App) addTheme(th theme.Theme) {
 	th.Name = theme.Free(a.Themes, th.Name)
 	th.File = theme.FileFor(a.ThemesDir, th.Name)
 	if err := th.Write(th.File); err != nil {
 		a.profiles.problem = locales.ThemeSaveFailed(err.Error())
-		return false
+		return
 	}
 	a.Themes = append(a.Themes, th)
 	if a.OnThemes != nil {
 		a.OnThemes(a.Themes)
 	}
-	a.profiles.name, a.profiles.problem = th.Name, ""
-	return true
+	a.profiles.problem = ""
+	a.Settings.Theme = th.Name
+	a.changed()
 }
 
 // duplicateTheme copies a theme into one of the user's, which becomes the
@@ -205,14 +197,11 @@ func (a *App) duplicateTheme(name string) {
 	if th == nil || a.ThemesDir == "" {
 		return
 	}
-	if a.addTheme(th.Copy(locales.ThemeCopyName(name))) {
-		a.Settings.Theme = a.profiles.name
-		a.changed()
-	}
+	a.addTheme(th.Copy(locales.ThemeCopyName(name)))
 }
 
 // importTheme takes a theme from a file the user chooses, which is copied
-// among theirs.
+// among theirs and is the one in use.
 func (a *App) importTheme() {
 	if a.PickFile == nil || a.ThemesDir == "" {
 		return

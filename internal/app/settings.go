@@ -288,6 +288,7 @@ func (a *App) appearanceSettings(c *ui.Context) {
 		kind(locales.SettingsThemeLight(), theme.Light, false, &a.Settings.ThemeLight)
 		kind(locales.SettingsThemeDark(), theme.Dark, true, &a.Settings.ThemeDark)
 	}
+	a.themeSettings(c)
 	group(c)
 	all, code := a.families()
 	a.among(c, locales.SettingsFont(), locales.SettingsFontSystem(), all, &a.Settings.Font, true)
@@ -308,9 +309,6 @@ func (a *App) appearanceSettings(c *ui.Context) {
 				a.Settings.GraphLine = settings.LineLine
 			}
 		})
-	// Last, as it is the longest: the themes themselves, to copy and change.
-	group(c)
-	a.themeSettings(c)
 }
 
 // terminalSettings are the terminal's text and the program it runs.

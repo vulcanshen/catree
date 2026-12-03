@@ -3598,10 +3598,6 @@
   "@acrossMessageTooltip": {
     "description": "Tooltip of the framed box holding a commit's message: a click opens the whole message in a window over the app."
   },
-  "themeEdit": "Edit a theme",
-  "@themeEdit": {
-    "description": "Name of the setting, in the Appearance tab of the preferences, that chooses which theme (a named set of colors) the buttons and fields below it copy, export, delete or change. Also the accessible name of its list."
-  },
   "themeDuplicate": "Duplicate",
   "@themeDuplicate": {
     "description": "Button under the list of themes: makes a copy of the chosen theme that the user can change, and switches to it."
