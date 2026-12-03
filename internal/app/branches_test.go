@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -311,11 +312,18 @@ func TestTheRequestsToMerge(t *testing.T) {
 	choose(t, tt, "Parse it all", locales.MenuPullBrowse("PR", "12"))
 	// The screen of the requests has no sidebar: they are of the host, and
 	// have all the width. Back at the graph, it is there again.
+	slid := func() {
+		for range 20 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+	}
+	slid()
 	if _, ok := tt.Access(locales.SidebarLabel()); ok {
 		t.Error("the sidebar shows beside the requests")
 	}
 	a.show(screenPulls)
-	tt.Frame()
+	slid()
 	if _, ok := tt.Access(locales.SidebarLabel()); !ok {
 		t.Error("back at the graph, the sidebar does not show")
 	}
@@ -1167,5 +1175,91 @@ func TestTheRequestsOpenNoLonger(t *testing.T) {
 	wantTexts(t, tt, "Parse it all")
 	if len(asked) != 4 {
 		t.Errorf("shown again, the host was asked for %q", asked)
+	}
+}
+
+// The panels at the sides shut and open as drawers, by the one means: the
+// sidebar alone, the right panel alone, or both at once. Each slides
+// without a leap, and the sidebar is as wide after as the user left it.
+func TestThePanelsAtTheSidesSlide(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "https://github.com/ada/engine.git")
+	a, tt := open(t, s)
+	a.Accounts = &Accounts{Pulls: func(forge.Repo, func([]forge.Pull)) ([]forge.Pull, error) {
+		return []forge.Pull{{Number: 12, Title: "Parse it all", Author: "grace", Branch: "feature", Base: "main"}}, nil
+	}}
+	a.Load()
+	a.sidebarW = 260 // as the user dragged it
+	for range 20 {
+		tt.Advance(16 * time.Millisecond)
+		tt.Frame()
+	}
+	// Where the panels end along a line across the window: the sidebar's
+	// right edge, and the right panel's left one, 0 and the width of the
+	// window for one that is shut.
+	edges := func() (left, right int) {
+		img := tt.Image()
+		y, w := img.Bounds().Dy()/2, img.Bounds().Dx()
+		left, right = 0, w
+		at := img.RGBAAt(0, y)
+		for x := 1; x < w; x++ {
+			if next := img.RGBAAt(x, y); next != at {
+				if x < w/2 && left == 0 {
+					left = x
+				}
+				if x > w/2 {
+					right = x
+					break
+				}
+				at = next
+			}
+		}
+		return left, right
+	}
+	// Over the frames of a step, an edge goes one way, never back, and
+	// not far in a frame; wantRight is -1 where the right panel is as wide
+	// as its share of the room makes it.
+	slide := func(what string, do func(), wantLeft, wantRight int) {
+		t.Helper()
+		do()
+		lp, rp := edges()
+		way := [2]int{}
+		for range 30 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+			l, r := edges()
+			for k, step := range [2]int{l - lp, r - rp} {
+				if way[k] == 0 {
+					way[k] = step
+				}
+				if step*way[k] < 0 || step > 160 || step < -160 {
+					t.Errorf("%s: an edge went by %d in a frame, the sidebar to %d and the right panel to %d", what, step, l, r)
+				}
+			}
+			lp, rp = l, r
+		}
+		if lp != wantLeft || wantRight >= 0 && rp != wantRight {
+			t.Errorf("%s: the sidebar ends at %d and the right panel begins at %d, not at %d and %d", what, lp, rp, wantLeft, wantRight)
+		}
+	}
+	l0, r0 := edges()
+	if l0 != 260 {
+		t.Fatalf("the sidebar ends at %d", l0)
+	}
+	// The sidebar alone: the right panel has its share of the room there
+	// is then.
+	slide("to the requests", func() { a.show(screenPulls) }, 0, -1)
+	_, wide := edges()
+	if wide >= r0 {
+		t.Errorf("with the room of the sidebar, the right panel begins at %d, as before at %d", wide, r0)
+	}
+	slide("back to the graph", func() { a.show(screenPulls) }, 260, r0)
+	// The right panel alone.
+	slide("laid across", func() { a.setAcross(true) }, 260, 1400)
+	// Both at once, one shutting as the other opens, and back.
+	slide("laid across, to the requests", func() { a.show(screenPulls) }, 0, wide)
+	slide("from the requests, laid across", func() { a.show(screenPulls) }, 260, 1400)
+	if a.sidebarW != 260 {
+		t.Errorf("the sidebar is %.0f wide after", a.sidebarW)
 	}
 }

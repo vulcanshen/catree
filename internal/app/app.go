@@ -294,6 +294,10 @@ type App struct {
 	sidebarW  float32
 	terminal  termPane
 	centerPct float32
+	// rightShare is how much of the room beside the sidebar the right
+	// panel has, as it was last laid out at rest: what it is laid out by
+	// while a panel slides.
+	rightShare float32
 }
 
 // An openFile is the file a diff shows, and where it is seen from.
@@ -1567,66 +1571,116 @@ func (a *App) body(c *ui.Context) {
 	a.runPending()
 }
 
-// panels are the sidebar, the graph or a diff, and the right panel, which
-// goes away, as a drawer is shut, where the screen has nothing to show in
-// it, and comes back as one is drawn.
+// panels are the sidebar, the graph or a diff, and the right panel. The
+// two at the sides go away, each as a drawer is shut, where the screen has
+// no use for them, and come back as one is drawn: one of them, the other,
+// or both at once, by the one means.
+//
+// At rest they are laid out with dividers that are dragged: the sidebar
+// as wide as the user left it, which shutting it does not change, and the
+// right panel a share of what is beside the sidebar. On their way they
+// are drawers: each is laid out once, as wide as it is to be when it is
+// there, and cut by the edge it slides under, so that nothing in it is
+// set out anew at every width it passes. What is between them has the
+// room that is left.
 func (a *App) panels(c *ui.Context) ui.Element {
-	beside := func() {
-		box := ui.Row(c.Key("center-right")).Fill().AlignItems(ui.Stretch)
-		target := float32(0)
-		if a.rightHidden() {
-			target = 1
+	t := c.Theme()
+	box := ui.Row(c.Key("panels")).AlignItems(ui.Stretch)
+	shut := func(hidden bool) float32 {
+		if hidden {
+			return 1
 		}
-		gone := box.Animate("right", target, 200*time.Millisecond)
-		box.Clip()
-		box.Children(func() {
-			width := a.widths["right"]
-			switch {
-			case gone <= 0:
-				ui.SplitPercent(c, &a.centerPct,
-					func() { a.centerPane(c) },
-					func() {
-						// How wide it is, for when it goes: it keeps
-						// that width then, and is not laid out anew at
-						// every one it passes.
-						right := ui.Column(c.Key("right")).Fill()
-						a.widthOf(c, right, "right")
-						right.Children(func() { a.rightPane(c) })
-					},
-				).SplitReset(defaultCenterPct).Fill()
-			case gone >= 1 || width <= 0:
-				ui.Column(c.Key("center")).Fill().Children(func() { a.centerPane(c) })
-			default:
-				// On its way: the panel is as wide as it was, whole,
-				// and cut by the edge of the window it slides under;
-				// what is beside it has the room that is left, and
-				// grows or shrinks with it, the two moving together.
-				ui.Column(c.Key("center")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(func() { a.centerPane(c) })
-				ui.Box(c).Width(1).Shrink(0).Background(c.Theme().Border)
-				ui.Row(c.Key("drawer")).Width(width * (1 - gone)).Shrink(0).AlignItems(ui.Stretch).Clip().Children(func() {
-					ui.Column(c.Key("right")).Width(width).Shrink(0).Children(func() { a.rightPane(c) })
-				})
+		return 0
+	}
+	// How far each is shut, from 0 to 1.
+	l := box.Animate("left", shut(a.leftHidden()), 200*time.Millisecond)
+	r := box.Animate("right", shut(a.rightHidden()), 200*time.Millisecond)
+	box.Clip()
+	whole := a.widthOf(c, box, "panels")
+	side := func() {
+		a.inList(c).Fill().Background(a.look.sidebar).Children(func() {
+			if a.compareNamed() {
+				a.compareNames(c)
+			} else {
+				a.sidebar(c)
 			}
 		})
 	}
-	// The requests to merge are of the host, not of the branches here:
-	// the sidebar has nothing to say of them, and gives them its room.
-	if a.screen == screenPulls {
-		return ui.Column(c.Key("no-sidebar")).Fill().Children(beside)
+	center := func() { a.centerPane(c) }
+	// The room beside the sidebar, as wide as the sidebar shows.
+	beside := func(left float32) float32 {
+		if left > 0 {
+			return whole - left - 1 // and the line between them
+		}
+		return whole
 	}
-	return ui.Split(c, &a.sidebarW,
-		func() {
-			a.inList(c).Fill().Background(a.look.sidebar).Children(func() {
-				if a.compareNamed() {
-					a.compareNames(c)
-				} else {
-					a.sidebar(c)
+	resting := (l <= 0 || l >= 1) && (r <= 0 || r >= 1)
+	// Without what the drawers go by, there is none to slide: the width
+	// of it all, and the share of the right panel, known once it is drawn.
+	if whole <= 0 || a.rightShare <= 0 {
+		resting = true
+	}
+	box.Children(func() {
+		if resting {
+			besides := func() {
+				if r >= 1 {
+					ui.Column(c.Key("center")).Fill().Children(center)
+					return
 				}
+				ui.SplitPercent(c, &a.centerPct, center, func() {
+					// How wide it is, and what share of the room beside the
+					// sidebar: what it is laid out by while a drawer moves.
+					right := ui.Column(c.Key("right")).Fill()
+					if w := a.widthOf(c, right, "right"); w > 0 && whole > 0 {
+						left := float32(0)
+						if l <= 0 {
+							left = a.sidebarW
+						}
+						if room := beside(left); room > 0 {
+							a.rightShare = w / room
+						}
+					}
+					right.Children(func() { a.rightPane(c) })
+				}).SplitReset(defaultCenterPct).Fill()
+			}
+			if l >= 1 {
+				besides()
+				return
+			}
+			ui.Split(c, &a.sidebarW, side, besides).SplitReset(defaultSidebarW).Fill()
+			return
+		}
+		// On their way. The sidebar is as wide as the user left it, and
+		// slides under the left edge.
+		if left := a.sidebarW * (1 - l); left > 0 {
+			ui.Row(c.Key("side-drawer")).Width(left).Shrink(0).AlignItems(ui.Stretch).Clip().Children(func() {
+				ui.Column(c.Key("side")).Width(a.sidebarW).Shrink(0).Translate(left-a.sidebarW, 0).Children(side)
 			})
-		},
-		beside,
-	).SplitReset(defaultSidebarW)
+			ui.Box(c).Width(1).Shrink(0).Background(t.Border)
+		}
+		ui.Column(c.Key("center")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(center)
+		// The right panel has its share of the room beside the sidebar,
+		// which changes as the sidebar goes: it is laid out as wide as it
+		// is to be once the sidebar is where it is going, and shows as
+		// much of that as there is room for now.
+		now := a.rightShare * beside(a.sidebarW*(1-l)) * (1 - r)
+		if now > 0 {
+			final := float32(0)
+			if !a.leftHidden() {
+				final = a.sidebarW
+			}
+			ui.Box(c).Width(1).Shrink(0).Background(t.Border)
+			ui.Row(c.Key("drawer")).Width(now).Shrink(0).AlignItems(ui.Stretch).Clip().Children(func() {
+				ui.Column(c.Key("right")).Width(a.rightShare * beside(final)).Shrink(0).Children(func() { a.rightPane(c) })
+			})
+		}
+	})
+	return box
 }
+
+// leftHidden tells whether the screen has no use for the sidebar: the
+// requests to merge are of the host, not of the branches here.
+func (a *App) leftHidden() bool { return a.screen == screenPulls }
 
 // rightHidden tells whether the screen has nothing to show in the right
 // panel: the commits compared, with the file of them that is looked at.
