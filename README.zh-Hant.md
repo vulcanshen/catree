@@ -1,10 +1,14 @@
+<p align="right"><a href="README.md">English</a> · 繁體中文</p>
+
 <p align="center"><img src="docs/images/icon.png" alt="" width="128"></p>
 
 <h1 align="center">Catree</h1>
 
 <p align="center">你的 git 歷史，並排攤開。<br>開源的 git 圖形介面，支援 macOS、Windows 和 Linux，線圖上還有貓腳印。</p>
 
-<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>下載 beta 版</b></a> · <a href="#ai-幫你做不幫你決定">AI</a> · <a href="README.md">English</a></p>
+<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>下載 beta 版</b></a></p>
+
+<p align="center"><a href="#下載">安裝</a> · <a href="#功能">功能</a> · <a href="#ai-幫你做不幫你決定">AI</a> · <a href="#catree-不碰的東西">隱私</a> · <a href="#回報問題">回報問題</a></p>
 
 <p align="center"><img src="docs/images/across-dark.png" alt="Catree 的線圖轉成橫的：每個 commit 是一欄，下面是它的訊息和改到的檔案" width="820"></p>
 
