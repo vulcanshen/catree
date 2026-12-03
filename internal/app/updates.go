@@ -101,6 +101,10 @@ func (s *Shell) updatePill(c *ui.Context, themed *App, bar ui.Color) {
 	}
 }
 
+// updateSaidW is the room what asking for updates came to has after the
+// button, and the button before it, to stand in the middle.
+func updateSaidW() float32 { return fs(215) }
+
 // OpenAbout shows the page of the preferences that says what the app is.
 func (a *App) OpenAbout() { a.settingsUI, a.settingsTab = true, settingsAbout }
 
@@ -141,28 +145,28 @@ func (a *App) aboutUpdates(c *ui.Context) {
 		case u.asked:
 			said, color = locales.UpdateCurrent(), t.Success
 		}
-		// On a line: whether the app asks by itself, the button that asks,
-		// and what asking came to. The button is in the middle, with as much
-		// room each side: nothing moves when the answer comes.
-		ui.Row(c).Gap(14).AlignItems(ui.Center).FillWidth().Children(func() {
-			ui.Row(c.Key("auto")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
-				auto := a.Settings.Updates != settings.UpdatesOff
-				if ui.Checkbox(c, &auto, locales.UpdateAuto()).Tooltip(locales.UpdateAutoHint()).Changed() {
-					a.Settings.Updates = ""
-					if !auto {
-						a.Settings.Updates = settings.UpdatesOff
-					}
-					a.changed()
-				}
-			})
+		// The button that asks, in the middle of a line, and what asking
+		// came to after it: with as much room before it as after, it stays
+		// where it is when the answer comes.
+		ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
+			ui.Box(c.Key("before")).Width(updateSaidW()).Shrink(1)
 			if unless(c, ui.Button(c, locales.UpdateCheck()).Shrink(0), why(u.checking, locales.OffBusy())).Clicked() && u.Check != nil {
 				a.later(u.Check)
 			}
-			ui.Row(c.Key("said")).Grow(1).Shrink(1).Basis(0).MinWidth(0).AlignItems(ui.Center).Children(func() {
+			ui.Row(c.Key("said")).Width(updateSaidW()).Shrink(1).AlignItems(ui.Center).Children(func() {
 				if said != "" {
-					ui.Text(c, said).FontSize(fs(12)).TextColor(color).SingleLine().Shrink(1).Tooltip(said)
+					ui.Text(c, said).FontSize(fs(12)).TextColor(color).MaxLines(2).Shrink(1).Tooltip(said)
 				}
 			})
 		})
+		// Whether the app asks by itself, under it.
+		auto := a.Settings.Updates != settings.UpdatesOff
+		if ui.Checkbox(c, &auto, locales.UpdateAuto()).Tooltip(locales.UpdateAutoHint()).Changed() {
+			a.Settings.Updates = ""
+			if !auto {
+				a.Settings.Updates = settings.UpdatesOff
+			}
+			a.changed()
+		}
 	})
 }
