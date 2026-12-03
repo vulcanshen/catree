@@ -156,6 +156,11 @@ func main() {
 			defer cancel()
 			return forge.Pulls(ctx, nil, repo, token(repo.Host), sofar)
 		}
+		s.Accounts.Past = func(repo forge.Repo, state string, page int) ([]forge.Pull, bool, error) {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			return forge.Past(ctx, nil, repo, token(repo.Host), state, page)
+		}
 		s.Accounts.Repos = func(kind forge.Kind, host string, sofar func([]forge.Listed)) ([]forge.Listed, error) {
 			tok := token(host)
 			if tok == "" {

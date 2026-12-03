@@ -189,7 +189,7 @@ func Detail(ctx context.Context, client *http.Client, repo Repo, token string, n
 	}
 	d := &PullDetail{
 		Pull: Pull{p.Number, p.Title, p.User.Login, p.Head.Ref, p.Base.Ref, p.URL, p.Draft,
-			p.Head.Repo == nil || !strings.EqualFold(p.Head.Repo.FullName, repo.Path()), p.User.Avatar},
+			p.Head.Repo == nil || !strings.EqualFold(p.Head.Repo.FullName, repo.Path()), p.User.Avatar, ""},
 		Body: p.Body, State: p.State, Head: p.Head.SHA, Created: p.Created, Merge: MergeUnknown, ID: p.ID,
 	}
 	if p.Merged {
@@ -336,7 +336,7 @@ func detailLab(ctx context.Context, client *http.Client, repo Repo, token string
 		return nil, err
 	}
 	d := &PullDetail{
-		Pull: Pull{p.Number, p.Title, p.Author.Username, p.Branch, p.Base, p.URL, p.Draft, p.From != p.Into, p.Author.Avatar},
+		Pull: Pull{p.Number, p.Title, p.Author.Username, p.Branch, p.Base, p.URL, p.Draft, p.From != p.Into, p.Author.Avatar, ""},
 		Body: p.Body, State: p.State, Head: p.SHA, Created: p.Created, Merge: MergeUnknown,
 		Denied: p.User != nil && !p.User.CanMerge,
 	}
@@ -425,7 +425,7 @@ func Open(ctx context.Context, client *http.Client, repo Repo, token string, n N
 		if err != nil {
 			return nil, err
 		}
-		return &Pull{made.Number, n.Title, made.Author.Username, n.Branch, n.Base, made.URL, n.Draft, false, ""}, nil
+		return &Pull{made.Number, n.Title, made.Author.Username, n.Branch, n.Base, made.URL, n.Draft, false, "", ""}, nil
 	}
 	var made struct {
 		Number int    `json:"number"`
@@ -439,7 +439,7 @@ func Open(ctx context.Context, client *http.Client, repo Repo, token string, n N
 	if err != nil {
 		return nil, err
 	}
-	return &Pull{made.Number, n.Title, made.User.Login, n.Branch, n.Base, made.URL, n.Draft, false, ""}, nil
+	return &Pull{made.Number, n.Title, made.User.Login, n.Branch, n.Base, made.URL, n.Draft, false, "", ""}, nil
 }
 
 // What GitLab starts the title of a draft with, in lower case.

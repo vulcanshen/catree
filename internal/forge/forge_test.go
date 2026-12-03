@@ -286,6 +286,14 @@ func TestPulls(t *testing.T) {
 			w.Write([]byte(`[{"iid": 7, "title": "Fix it", "web_url": "https://gitlab.com/group/sub/engine/-/merge_requests/7",
 				"author": {"username": "ada"}, "source_branch": "hotfix", "target_branch": "main", "source_project_id": 3, "target_project_id": 3},
 				{"iid": 8, "title": "From a fork", "web_url": "u", "author": {"username": "eve"}, "source_branch": "main", "target_branch": "main", "source_project_id": 9, "target_project_id": 3}]`))
+		case "api.github.com/repos/ada/engine/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=1":
+			// Merged or not, GitHub has them closed: told apart once read.
+			w.Write([]byte(`[{"number": 9, "title": "Was merged", "html_url": "u9", "merged_at": "2026-01-02T03:04:05Z", "user": {"login": "grace"}, "head": {"ref": "done", "repo": {"full_name": "ada/engine"}}, "base": {"ref": "main"}},
+				{"number": 8, "title": "Was dropped", "html_url": "u8", "merged_at": null, "user": {"login": "eve"}, "head": {"ref": "dropped", "repo": {"full_name": "ada/engine"}}, "base": {"ref": "main"}}]`))
+		case "gitlab.com/api/v4/projects/group%2Fsub%2Fengine/merge_requests?state=merged&order_by=updated_at&sort=desc&per_page=100&page=1":
+			w.Write([]byte(`[{"iid": 5, "title": "Was merged", "web_url": "u5", "author": {"username": "ada"}, "source_branch": "done", "target_branch": "main", "source_project_id": 3, "target_project_id": 3}]`))
+		case "gitlab.com/api/v4/projects/group%2Fsub%2Fengine/merge_requests?state=closed&order_by=updated_at&sort=desc&per_page=100&page=1":
+			w.Write([]byte(`[]`))
 		default:
 			http.NotFound(w, r)
 		}
@@ -296,12 +304,30 @@ func TestPulls(t *testing.T) {
 	hub := Repo{GitHub, "github.com", "ada", "engine"}
 	lab := Repo{GitLab, "gitlab.com", "group/sub", "engine"}
 	got, err := Pulls(context.Background(), client, hub, "", nil)
-	if want := (Pull{12, "Add the parser", "grace", "feature", "main", "https://github.com/ada/engine/pull/12", true, false, "https://avatars.githubusercontent.com/u/7?v=4"}); err != nil || len(got) != 2 || got[0] != want || !got[1].Fork {
+	if want := (Pull{12, "Add the parser", "grace", "feature", "main", "https://github.com/ada/engine/pull/12", true, false, "https://avatars.githubusercontent.com/u/7?v=4", ""}); err != nil || len(got) != 2 || got[0] != want || !got[1].Fork {
 		t.Errorf("GitHub: %+v, %v", got, err)
 	}
 	got, err = Pulls(context.Background(), client, lab, "", nil)
-	if want := (Pull{7, "Fix it", "ada", "hotfix", "main", "https://gitlab.com/group/sub/engine/-/merge_requests/7", false, false, ""}); err != nil || len(got) != 2 || got[0] != want || !got[1].Fork {
+	if want := (Pull{7, "Fix it", "ada", "hotfix", "main", "https://gitlab.com/group/sub/engine/-/merge_requests/7", false, false, "", ""}); err != nil || len(got) != 2 || got[0] != want || !got[1].Fork {
 		t.Errorf("GitLab: %+v, %v", got, err)
+	}
+	// Those open no longer: merged, or closed without it.
+	for _, c := range []struct {
+		repo   Repo
+		state  string
+		titles string
+	}{{hub, Merged, "Was merged"}, {hub, Closed, "Was dropped"}, {lab, Merged, "Was merged"}, {lab, Closed, ""}} {
+		got, more, err := Past(context.Background(), client, c.repo, "", c.state, 1)
+		var titles []string
+		for _, p := range got {
+			titles = append(titles, p.Title)
+			if p.State != c.state {
+				t.Errorf("%s, %s: %q is %q", c.repo.Host, c.state, p.Title, p.State)
+			}
+		}
+		if err != nil || more || strings.Join(titles, ",") != c.titles {
+			t.Errorf("%s, %s: %q, more %v, %v", c.repo.Host, c.state, titles, more, err)
+		}
 	}
 	if got := hub.NewPull("fix/a b"); got != "https://github.com/ada/engine/compare/fix%2Fa%20b?expand=1" {
 		t.Error(got)

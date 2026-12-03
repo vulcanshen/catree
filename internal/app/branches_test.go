@@ -1095,3 +1095,68 @@ func TestARequestInTheApp(t *testing.T) {
 		t.Errorf("the remote has it at %s", got)
 	}
 }
+
+// The screen of the requests shows those open, those merged, or those
+// closed without it: the last two are read from the host when they are
+// asked for, a page at a time, the next when the last of them shows, and
+// a page with none of them, which GitHub may give, is followed by the next.
+func TestTheRequestsOpenNoLonger(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "https://github.com/ada/engine.git")
+	a, tt := open(t, s)
+	var asked []string
+	a.Accounts = &Accounts{
+		Pulls: func(forge.Repo, func([]forge.Pull)) ([]forge.Pull, error) {
+			return []forge.Pull{{Number: 12, Title: "Parse it all", Author: "grace", Branch: "feature", Base: "main"}}, nil
+		},
+		Past: func(repo forge.Repo, state string, page int) ([]forge.Pull, bool, error) {
+			asked = append(asked, fmt.Sprintf("%s %d", state, page))
+			switch asked[len(asked)-1] {
+			case "merged 1":
+				return []forge.Pull{{Number: 9, Title: "Was merged", State: state}, {Number: 7, Title: "Merged before", State: state}}, true, nil
+			case "merged 2":
+				return []forge.Pull{{Number: 3, Title: "Merged long ago", State: state}}, false, nil
+			case "closed 2":
+				return []forge.Pull{{Number: 8, Title: "Was dropped", State: state}}, false, nil
+			}
+			return nil, true, nil // a page of GitHub with none of them
+		},
+	}
+	a.Load()
+	tt.Frame()
+	click(t, tt, "PR (1)")
+	tt.Frame()
+	wantTexts(t, tt, "Parse it all")
+	if len(asked) != 0 {
+		t.Errorf("those open showing, the host was asked for %q", asked)
+	}
+	settle := func() {
+		for range 6 {
+			tt.Frame()
+		}
+	}
+	click(t, tt, locales.ReviewMerged())
+	settle()
+	wantTexts(t, tt, "Was merged", "Merged before", "Merged long ago")
+	if tt.HasText("Parse it all") {
+		t.Error("the one that is open shows among those merged")
+	}
+	click(t, tt, locales.ReviewClosed())
+	settle()
+	wantTexts(t, tt, "Was dropped")
+	if tt.HasText("Was merged") {
+		t.Error("one merged shows among those closed")
+	}
+	if want := []string{"merged 1", "merged 2", "closed 1", "closed 2"}; !slices.Equal(asked, want) {
+		t.Errorf("the host was asked for %q", asked)
+	}
+	// Shown again, they are not asked for again; those open are there.
+	click(t, tt, locales.ReviewMerged())
+	settle()
+	click(t, tt, locales.ReviewOpen())
+	settle()
+	wantTexts(t, tt, "Parse it all")
+	if len(asked) != 4 {
+		t.Errorf("shown again, the host was asked for %q", asked)
+	}
+}

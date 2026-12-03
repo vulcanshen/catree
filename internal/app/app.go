@@ -92,12 +92,18 @@ type App struct {
 	messageIn   *writer
 	messageWas  string
 	messageRead bool
-	writing     bool     // a field the user writes in has the keys, as the frame found so far
-	openPull    int      // the request the file shown is of, 0 for none
-	pullsOf     int      // counts the times they changed on the host, as far as the app knows
-	progress    string   // how far git says what is under way is
-	viewing     *viewing // the request shown in the right panel, nil for none
-	markdown    markdown.Options
+	writing     bool // a field the user writes in has the keys, as the frame found so far
+	openPull    int  // the request the file shown is of, 0 for none
+	pullsOf     int  // counts the times they changed on the host, as far as the app knows
+	// pullsTab is which of them the screen shows, and past those open no
+	// longer that were read for it, merged and closed; pastOf counts the
+	// times they were set aside to be read anew.
+	pullsTab int
+	past     [2]past
+	pastOf   int
+	progress string   // how far git says what is under way is
+	viewing  *viewing // the request shown in the right panel, nil for none
+	markdown markdown.Options
 	// codeMarkdown is how lines of code are shown in their colors where
 	// no diff shows them.
 	codeMarkdown markdown.Options
@@ -401,6 +407,7 @@ func (a *App) Load(then ...func()) {
 			a.ids.now, a.ids.own, a.ids.global = by, own, global
 			if a.forge != hosted {
 				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
+				a.past, a.pastOf = [2]past{}, a.pastOf+1
 			}
 			a.loadPulls()
 			if a.Accounts != nil {

@@ -80,6 +80,75 @@ func (a *App) loadPulls() {
 	})
 }
 
+// Which requests the screen shows: those open, those merged, or those
+// closed without it.
+const (
+	pullsOpen = iota
+	pullsMerged
+	pullsClosed
+)
+
+// past are the requests open no longer that were read, of those merged or
+// of those closed: a page of the host after another, as the list is
+// scrolled to its end.
+type past struct {
+	pulls  []forge.Pull
+	page   int  // the last one read
+	asked  bool // one was, at least
+	more   bool // the host has more after it
+	asking bool
+	err    error
+}
+
+// pullsShown are the requests of the list the screen shows.
+func (a *App) pullsShown() []forge.Pull {
+	if a.pullsTab == pullsOpen {
+		return a.pulls
+	}
+	return a.past[a.pullsTab-1].pulls
+}
+
+// loadPast asks the host for the next page of the requests open no
+// longer that the screen shows, unless it is asking or has no more. A
+// page with none of them, which GitHub may give, is followed by the next.
+func (a *App) loadPast() {
+	acc, tab := a.Accounts, a.pullsTab
+	if tab == pullsOpen || a.forge.Host == "" || acc == nil || acc.Past == nil {
+		return
+	}
+	p := &a.past[tab-1]
+	if p.asking || p.asked && !p.more {
+		return
+	}
+	p.asking = true
+	repo, of, page := a.forge, a.pastOf, p.page+1
+	state := forge.Merged
+	if tab == pullsClosed {
+		state = forge.Closed
+	}
+	a.Go(func() {
+		pulls, more, err := acc.Past(repo, state, page)
+		a.Post(func() {
+			if of != a.pastOf || repo != a.forge {
+				return // read for a list that is shown no longer
+			}
+			p.asking, p.asked, p.err = false, true, err
+			if err != nil {
+				p.more = false
+				return
+			}
+			p.pulls, p.page, p.more = append(p.pulls, pulls...), page, more
+			if len(pulls) == 0 && more && page%pastEmpty != 0 {
+				a.loadPast()
+			}
+		})
+	})
+}
+
+// pastEmpty is how many pages with none of those asked for are read one
+// after another before the user is left to ask for more.
+const pastEmpty = 10
+
 // pullOf is the request that would merge a branch, nil for none.
 func (a *App) pullOf(ref git.Ref) *forge.Pull {
 	name := ref.Name
@@ -145,9 +214,14 @@ func (a *App) pullRow(row ui.ListRow, p *forge.Pull, width float32) {
 		// open or a draft, and whether its branch is of another
 		// repository, a copy of this one.
 		ui.Row(rc).Width(fs(96)).Shrink(0).Gap(4).AlignItems(ui.Center).Children(func() {
-			if p.Draft {
+			switch {
+			case p.State == forge.Merged:
+				chipOf(rc, found(rc, locales.ReviewMerged(), words, false, swell), a.look.ui.Accent)
+			case p.State == forge.Closed:
+				chipOf(rc, found(rc, locales.ReviewClosed(), words, false, swell), t.Danger)
+			case p.Draft:
 				chipOf(rc, found(rc, locales.ReviewDraft(), words, false, swell), t.Warning)
-			} else {
+			default:
 				chipOf(rc, found(rc, locales.ReviewOpen(), words, false, swell), t.Success)
 			}
 			if p.Fork {

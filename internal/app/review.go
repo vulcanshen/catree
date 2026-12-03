@@ -396,7 +396,7 @@ func (a *App) pullView(c *ui.Context) {
 				ui.Text(c, kind+" #"+strconv.Itoa(p.Number)).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0)
 				switch {
 				case d != nil && d.State == "merged":
-					chip(c, locales.ReviewMerged(), t.Accent)
+					chip(c, locales.ReviewMerged(), a.look.ui.Accent)
 				case d != nil && d.State == "closed":
 					chip(c, locales.ReviewClosed(), t.Danger)
 				case p.Draft:

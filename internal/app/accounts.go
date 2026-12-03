@@ -42,6 +42,9 @@ type Accounts struct {
 	// Read a page after another, those there are so far are given to
 	// sofar before each further page.
 	Pulls func(repo forge.Repo, sofar func([]forge.Pull)) ([]forge.Pull, error)
+	// Past returns a page of those open no longer, merged or closed as
+	// state says, and whether there are more after it.
+	Past func(repo forge.Repo, state string, page int) ([]forge.Pull, bool, error)
 	// Detail reads one of them, Open opens one, and Merge merges one, in
 	// one of the ways of forge.
 	Detail func(repo forge.Repo, number int) (*forge.PullDetail, error)

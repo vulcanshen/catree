@@ -1770,6 +1770,30 @@
   "@pullsLoading": {
     "description": "Shown while the list of open pull or merge requests is being fetched. {kind} is PR or MR."
   },
+  "pullsTitleMerged": "Merged {kind}s",
+  "@pullsTitleMerged": {
+    "description": "Title of the screen that lists pull or merge requests, while it shows those that were merged. {kind} is PR or MR."
+  },
+  "pullsTitleClosed": "Closed {kind}s",
+  "@pullsTitleClosed": {
+    "description": "Title of the screen that lists pull or merge requests, while it shows those closed without being merged. {kind} is PR or MR."
+  },
+  "pullsTabs": "Which {kind}s show",
+  "@pullsTabs": {
+    "description": "Accessible name of the control that chooses which pull or merge requests the list shows: open, merged or closed. {kind} is PR or MR."
+  },
+  "pullsLoadingPast": "Asking for the {kind}s…",
+  "@pullsLoadingPast": {
+    "description": "Shown in place of the list while the merged or the closed pull or merge requests are read from the host. {kind} is PR or MR."
+  },
+  "pullsNoneMerged": "No {kind} was merged yet",
+  "@pullsNoneMerged": {
+    "description": "Shown in place of the list when the repository has no merged pull or merge request. {kind} is PR or MR."
+  },
+  "pullsNoneClosed": "No {kind} was closed without being merged",
+  "@pullsNoneClosed": {
+    "description": "Shown in place of the list when the repository has no pull or merge request that was closed without being merged. {kind} is PR or MR."
+  },
   "pullsNone": "No {kind} is open",
   "@pullsNone": {
     "description": "Shown in place of the list when the repository has no open pull or merge request. {kind} is PR or MR."

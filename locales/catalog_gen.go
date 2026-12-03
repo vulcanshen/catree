@@ -5554,6 +5554,102 @@ func (msgs Messages) PullsLoading(kind string) string {
 	return Catalog.Format(msgs.locale, "pullsLoading", map[string]any{"kind": kind})
 }
 
+// PullsTitleMerged says "Merged {kind}s"
+// in the language the app shows.
+//
+// Title of the screen that lists pull or merge requests, while it shows
+// those that were merged. {kind} is PR or MR.
+func PullsTitleMerged(kind string) string { return In(i18n.Locale()).PullsTitleMerged(kind) }
+
+// PullsTitleMerged says "Merged {kind}s"
+// in the language of msgs.
+//
+// Title of the screen that lists pull or merge requests, while it shows
+// those that were merged. {kind} is PR or MR.
+func (msgs Messages) PullsTitleMerged(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsTitleMerged", map[string]any{"kind": kind})
+}
+
+// PullsTitleClosed says "Closed {kind}s"
+// in the language the app shows.
+//
+// Title of the screen that lists pull or merge requests, while it shows
+// those closed without being merged. {kind} is PR or MR.
+func PullsTitleClosed(kind string) string { return In(i18n.Locale()).PullsTitleClosed(kind) }
+
+// PullsTitleClosed says "Closed {kind}s"
+// in the language of msgs.
+//
+// Title of the screen that lists pull or merge requests, while it shows
+// those closed without being merged. {kind} is PR or MR.
+func (msgs Messages) PullsTitleClosed(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsTitleClosed", map[string]any{"kind": kind})
+}
+
+// PullsTabs says "Which {kind}s show"
+// in the language the app shows.
+//
+// Accessible name of the control that chooses which pull or merge requests
+// the list shows: open, merged or closed. {kind} is PR or MR.
+func PullsTabs(kind string) string { return In(i18n.Locale()).PullsTabs(kind) }
+
+// PullsTabs says "Which {kind}s show"
+// in the language of msgs.
+//
+// Accessible name of the control that chooses which pull or merge requests
+// the list shows: open, merged or closed. {kind} is PR or MR.
+func (msgs Messages) PullsTabs(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsTabs", map[string]any{"kind": kind})
+}
+
+// PullsLoadingPast says "Asking for the {kind}s…"
+// in the language the app shows.
+//
+// Shown in place of the list while the merged or the closed pull or merge
+// requests are read from the host. {kind} is PR or MR.
+func PullsLoadingPast(kind string) string { return In(i18n.Locale()).PullsLoadingPast(kind) }
+
+// PullsLoadingPast says "Asking for the {kind}s…"
+// in the language of msgs.
+//
+// Shown in place of the list while the merged or the closed pull or merge
+// requests are read from the host. {kind} is PR or MR.
+func (msgs Messages) PullsLoadingPast(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsLoadingPast", map[string]any{"kind": kind})
+}
+
+// PullsNoneMerged says "No {kind} was merged yet"
+// in the language the app shows.
+//
+// Shown in place of the list when the repository has no merged pull or
+// merge request. {kind} is PR or MR.
+func PullsNoneMerged(kind string) string { return In(i18n.Locale()).PullsNoneMerged(kind) }
+
+// PullsNoneMerged says "No {kind} was merged yet"
+// in the language of msgs.
+//
+// Shown in place of the list when the repository has no merged pull or
+// merge request. {kind} is PR or MR.
+func (msgs Messages) PullsNoneMerged(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsNoneMerged", map[string]any{"kind": kind})
+}
+
+// PullsNoneClosed says "No {kind} was closed without being merged"
+// in the language the app shows.
+//
+// Shown in place of the list when the repository has no pull or merge
+// request that was closed without being merged. {kind} is PR or MR.
+func PullsNoneClosed(kind string) string { return In(i18n.Locale()).PullsNoneClosed(kind) }
+
+// PullsNoneClosed says "No {kind} was closed without being merged"
+// in the language of msgs.
+//
+// Shown in place of the list when the repository has no pull or merge
+// request that was closed without being merged. {kind} is PR or MR.
+func (msgs Messages) PullsNoneClosed(kind string) string {
+	return Catalog.Format(msgs.locale, "pullsNoneClosed", map[string]any{"kind": kind})
+}
+
 // PullsNone says "No {kind} is open"
 // in the language the app shows.
 //

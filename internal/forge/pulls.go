@@ -24,7 +24,15 @@ type Pull struct {
 	Fork bool
 	// Avatar is where the host has the picture of its author, "" for none.
 	Avatar string
+	// State is "" for one that is open, else Merged or Closed.
+	State string
 }
+
+// What a request that is open no longer is.
+const (
+	Merged = "merged"
+	Closed = "closed" // without being merged
+)
 
 // As many pages of requests as are read: a hundred requests a page.
 const pullPages = 30
@@ -36,7 +44,7 @@ const pullPages = 30
 func Pulls(ctx context.Context, client *http.Client, repo Repo, token string, sofar func([]Pull)) ([]Pull, error) {
 	var pulls []Pull
 	for page := 1; page <= pullPages; page++ {
-		more, n, err := pullsPage(ctx, client, repo, token, page)
+		more, n, err := pullsPage(ctx, client, repo, token, "", page)
 		if err != nil {
 			return nil, err
 		}
@@ -51,8 +59,19 @@ func Pulls(ctx context.Context, client *http.Client, repo Repo, token string, so
 	return pulls, nil
 }
 
-// pullsPage reads a page of them, and tells how many the host gave.
-func pullsPage(ctx context.Context, client *http.Client, repo Repo, token string, page int) (pulls []Pull, n int, err error) {
+// Past returns a page of the requests of a repository that are open no
+// longer, those merged or those closed without it as state says, the last
+// changed first, and whether the host has more after it. GitHub tells the
+// two apart only once read: a page of it may hold few of those asked for,
+// or none, with more after.
+func Past(ctx context.Context, client *http.Client, repo Repo, token, state string, page int) (pulls []Pull, more bool, err error) {
+	pulls, n, err := pullsPage(ctx, client, repo, token, state, page)
+	return pulls, n >= 100, err
+}
+
+// pullsPage reads a page of them, and tells how many the host gave: those
+// open for the state "", else those merged or those closed.
+func pullsPage(ctx context.Context, client *http.Client, repo Repo, token, state string, page int) (pulls []Pull, n int, err error) {
 	switch repo.Kind {
 	case GitHub:
 		var found []struct {
@@ -73,14 +92,22 @@ func pullsPage(ctx context.Context, client *http.Client, repo Repo, token string
 			Base struct {
 				Ref string `json:"ref"`
 			} `json:"base"`
+			Merged *string `json:"merged_at"`
 		}
 		address := fmt.Sprintf("%s/repos/%s/pulls?state=open&per_page=100&page=%d", repo.api(), repo.Path(), page)
+		if state != "" {
+			// Merged or not, GitHub has them closed.
+			address = fmt.Sprintf("%s/repos/%s/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=%d", repo.api(), repo.Path(), page)
+		}
 		if err := request(ctx, client, address, token, &found); err != nil {
 			return nil, 0, err
 		}
 		for _, p := range found {
+			if state != "" && (p.Merged != nil) != (state == Merged) {
+				continue
+			}
 			fork := p.Head.Repo == nil || !strings.EqualFold(p.Head.Repo.FullName, repo.Path())
-			pulls = append(pulls, Pull{p.Number, p.Title, p.User.Login, p.Head.Ref, p.Base.Ref, p.URL, p.Draft, fork, p.User.Avatar})
+			pulls = append(pulls, Pull{p.Number, p.Title, p.User.Login, p.Head.Ref, p.Base.Ref, p.URL, p.Draft, fork, p.User.Avatar, state})
 		}
 		n = len(found)
 	case GitLab:
@@ -99,11 +126,14 @@ func pullsPage(ctx context.Context, client *http.Client, repo Repo, token string
 			Into   int    `json:"target_project_id"`
 		}
 		address := fmt.Sprintf("%s/projects/%s/merge_requests?state=opened&per_page=100&page=%d", repo.api(), url.PathEscape(repo.Path()), page)
+		if state != "" {
+			address = fmt.Sprintf("%s/projects/%s/merge_requests?state=%s&order_by=updated_at&sort=desc&per_page=100&page=%d", repo.api(), url.PathEscape(repo.Path()), state, page)
+		}
 		if err := request(ctx, client, address, token, &found); err != nil {
 			return nil, 0, err
 		}
 		for _, p := range found {
-			pulls = append(pulls, Pull{p.Number, p.Title, p.Author.Username, p.Branch, p.Base, p.URL, p.Draft, p.From != p.Into, p.Author.Avatar})
+			pulls = append(pulls, Pull{p.Number, p.Title, p.Author.Username, p.Branch, p.Base, p.URL, p.Draft, p.From != p.Into, p.Author.Avatar, state})
 		}
 		n = len(found)
 	}
