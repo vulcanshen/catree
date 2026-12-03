@@ -231,6 +231,13 @@ func (a *App) acrossView(c *ui.Context) {
 	w.was = w.scroll.X
 	first := max(int(w.scroll.X/cw)-1, 0)
 	last := min(first+int(w.width/cw)+3, n)
+	// The old are to the left: near the oldest commit read, more are, and
+	// all of them for what is searched.
+	if a.more && (a.searching() || a.awaited()) {
+		a.wantAll()
+	} else if a.more && first < a.commitsNear() {
+		a.wantMore()
+	}
 	// A notch of a wheel glides there, as it does down the graph, a notch
 	// more going on from where the last was going; a touchpad's moves
 	// follow the fingers already.

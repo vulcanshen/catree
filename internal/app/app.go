@@ -143,6 +143,14 @@ type App struct {
 	// picks are the rows chosen when several are, with Cmd or Shift, by
 	// their commits: what their menu acts on together.
 	picks ui.Selection[string]
+	// AtOnce is how many commits are read before git is left to wait, 0
+	// for commitsAtOnce. reading is the history being read, more whether
+	// there are commits of it not read yet, and seek one of them to go to
+	// when it is.
+	AtOnce  int
+	reading *reading
+	more    bool
+	seek    string
 	// over tells the next Load to leave what shows until all is read.
 	// glide is the rows of the graph moving to their places rather than
 	// leaping there: from when another history is asked for (gliding),
@@ -328,6 +336,13 @@ func New(repo *git.Repo) *App {
 func (a *App) Load(then ...func()) {
 	a.loading++
 	load := a.loading
+	// What was being read is read no more, and the git that waited with
+	// it is ended. Of this history so many are read for now.
+	if a.reading != nil {
+		a.reading.end()
+	}
+	rd := newReading(a.firstCommits())
+	a.reading, a.more, a.seek = rd, false, ""
 	a.lfs = lfsKept{} // the attributes may say otherwise since
 	// Over what shows, the commits read take its place at once, when they
 	// are all there: until then it shows, and what was read is held.
@@ -426,6 +441,44 @@ func (a *App) Load(then ...func()) {
 				a.loadReflog()
 			}
 		})
+		// The graph is there once enough of its commits are, all of them
+		// or as many as are wanted for now: what waited for it is done
+		// then, once, and what was read over what showed takes its place.
+		settled := false
+		settle := func(more bool) {
+			if settled {
+				return
+			}
+			settled = true
+			post(func() {
+				if load != a.loading {
+					return
+				}
+				a.loaded, a.more = true, more
+				// The commits picked to be compared are in the order of
+				// the graph, which is known now.
+				if a.compareSort() {
+					a.comparePicked()
+				}
+				for _, fn := range then {
+					fn()
+				}
+			})
+			if over {
+				all := held
+				a.Post(func() {
+					if load != a.loading {
+						return
+					}
+					empty()
+					for _, fn := range all {
+						fn()
+					}
+				})
+				post = a.Post // those read after are added as they come
+			}
+		}
+		sent := 0
 		err = a.repo.LogOf(only, without, func(cs []git.Commit) bool {
 			post(func() {
 				if load != a.loading {
@@ -436,37 +489,38 @@ func (a *App) Load(then ...func()) {
 					a.commits = append(a.commits, c)
 					a.addToGraph(c)
 				}
+				// Laid across, the old are to the left: those that come
+				// are before what shows, which stays where it is.
+				if a.more && a.sideways && a.wide.placed {
+					if _, alone := a.shown(); !alone {
+						a.wide.scroll.X += float32(len(cs)) * acrossW()
+						a.wide.was = a.wide.scroll.X
+					}
+				}
+				a.sought()
 			})
+			sent += len(cs)
+			if rd.enough(sent) {
+				// Enough for now: git waits with this, until more are
+				// wanted or the history is read anew.
+				settle(true)
+				return rd.wait(sent)
+			}
 			return load == a.loading
 		})
+		settle(false)
 		post(func() {
 			if load != a.loading {
 				return
 			}
-			a.loaded = true
+			a.more, a.seek = false, ""
 			if err != nil {
 				a.err = err
 			}
-			// The commits picked to be compared are in the order of the
-			// graph, which is known now.
 			if a.compareSort() {
 				a.comparePicked()
 			}
-			for _, fn := range then {
-				fn()
-			}
 		})
-		if over {
-			a.Post(func() {
-				if load != a.loading {
-					return
-				}
-				empty()
-				for _, fn := range held {
-					fn()
-				}
-			})
-		}
 	})
 }
 
@@ -862,6 +916,11 @@ func (a *App) choose(row int) {
 func (a *App) reveal(hash string) {
 	i, ok := a.rowOf[hash]
 	if !ok {
+		// Not read yet, it is read for, and gone to when it comes.
+		if a.more && hash != "" {
+			a.seek = hash
+			a.wantAll()
+		}
 		return
 	}
 	a.closeDiff()
@@ -1182,6 +1241,10 @@ func (a *App) reload(keep string) {
 	a.detailFor, a.notice = "", ""
 	a.Load(func() {
 		if _, ok := a.rowOf[keep]; ok {
+			a.reveal(keep)
+		} else if a.more && keep != "" {
+			// Further than was read: HEAD until it is.
+			a.reveal(a.head)
 			a.reveal(keep)
 		} else if a.wip {
 			a.choose(0)
