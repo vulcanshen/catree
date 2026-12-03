@@ -185,7 +185,7 @@ func (r *Repo) LogOf(only, without []string, emit func([]Commit) bool) error {
 		}
 	}
 	if stopped {
-		cmd.Process.Kill()
+		bundled.Stop(cmd)
 		cmd.Wait()
 		return nil
 	}
@@ -193,7 +193,7 @@ func (r *Repo) LogOf(only, without []string, emit func([]Commit) bool) error {
 		emit(cs)
 	}
 	if err := sc.Err(); err != nil {
-		cmd.Process.Kill()
+		bundled.Stop(cmd)
 		cmd.Wait()
 		return err
 	}

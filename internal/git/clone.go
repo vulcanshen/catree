@@ -72,6 +72,9 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 		return ErrExists
 	}
 	cmd := exec.CommandContext(ctx, bundled.Git(), "clone", "--progress", "--", address, dir)
+	// Given up, the git that does the work is ended with the one that
+	// started it.
+	cmd.Cancel = func() error { return bundled.Stop(cmd) }
 	cmd.Env = withCreds(bundled.Environ(), creds)
 	bundled.Quiet(cmd)
 	all, err := follow(cmd, progress)
