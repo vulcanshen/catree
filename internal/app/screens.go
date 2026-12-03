@@ -110,7 +110,9 @@ func (a *App) pullsView(c *ui.Context) {
 					})
 				}
 			}
-			if len(shown) > 0 {
+			// The search is there whether or not any is read yet: it does not
+			// come and go as they are.
+			if a.forge.Host != "" {
 				a.finderField(c, &a.pullFind, "find-pulls", locales.PullsFind(kind), a.pullsFound, a.pullAt, func(row int) {
 					a.pullAt = row
 					a.pullFind.goTo(&a.pullList, a.pullsFound(), row)

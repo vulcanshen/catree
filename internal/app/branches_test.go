@@ -1144,6 +1144,15 @@ func TestTheRequestsOpenNoLonger(t *testing.T) {
 	click(t, tt, locales.ReviewClosed())
 	settle()
 	wantTexts(t, tt, "Was dropped")
+	// The search is there whatever shows, none read yet too: it does not
+	// come and go as they are read.
+	a.past[pullsClosed-1] = past{asking: true}
+	tt.Frame()
+	if _, ok := tt.Access(locales.PullsFind("PR")); !ok {
+		t.Error("while they are read, the search is gone")
+	}
+	a.past[pullsClosed-1] = past{pulls: []forge.Pull{{Number: 8, Title: "Was dropped", State: forge.Closed}}, asked: true, page: 2}
+	tt.Frame()
 	if tt.HasText("Was merged") {
 		t.Error("one merged shows among those closed")
 	}

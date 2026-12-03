@@ -129,37 +129,40 @@ func (a *App) aboutUpdates(c *ui.Context) {
 				}
 			})
 			ui.Text(c, locales.UpdateHow()).FontSize(fs(11)).TextColor(t.TextMuted).TextAlign(ui.Center).Selectable()
-		} else {
-			// What asking came to has a line of its own, there before it is
-			// asked: nothing moves when the answer comes.
-			said, color := "", t.TextMuted
-			switch {
-			case u.checking:
-				said = locales.UpdateChecking()
-			case u.err != nil:
-				said, color = locales.UpdateFailed(), t.Danger
-			case u.asked:
-				said, color = locales.UpdateCurrent(), t.Success
-			}
-			ui.Row(c.Key("said")).Height(fs(18)).AlignItems(ui.Center).Justify(ui.Center).FillWidth().Children(func() {
-				if said != "" {
-					ui.Text(c, said).FontSize(fs(12)).TextColor(color).SingleLine().Tooltip(said)
+		}
+		// What asking came to, said after the button that asks.
+		said, color := "", t.TextMuted
+		switch {
+		case u.checking:
+			said = locales.UpdateChecking()
+		case newer != "":
+		case u.err != nil:
+			said, color = locales.UpdateFailed(), t.Danger
+		case u.asked:
+			said, color = locales.UpdateCurrent(), t.Success
+		}
+		// On a line: whether the app asks by itself, the button that asks,
+		// and what asking came to. The button is in the middle, with as much
+		// room each side: nothing moves when the answer comes.
+		ui.Row(c).Gap(14).AlignItems(ui.Center).FillWidth().Children(func() {
+			ui.Row(c.Key("auto")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
+				auto := a.Settings.Updates != settings.UpdatesOff
+				if ui.Checkbox(c, &auto, locales.UpdateAuto()).Tooltip(locales.UpdateAutoHint()).Changed() {
+					a.Settings.Updates = ""
+					if !auto {
+						a.Settings.Updates = settings.UpdatesOff
+					}
+					a.changed()
 				}
 			})
-		}
-		// The button that asks, and whether the app asks by itself, on a line.
-		ui.Row(c).Gap(14).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-			if unless(c, ui.Button(c, locales.UpdateCheck()), why(u.checking, locales.OffBusy())).Clicked() && u.Check != nil {
+			if unless(c, ui.Button(c, locales.UpdateCheck()).Shrink(0), why(u.checking, locales.OffBusy())).Clicked() && u.Check != nil {
 				a.later(u.Check)
 			}
-			auto := a.Settings.Updates != settings.UpdatesOff
-			if ui.Checkbox(c, &auto, locales.UpdateAuto()).Tooltip(locales.UpdateAutoHint()).Changed() {
-				a.Settings.Updates = ""
-				if !auto {
-					a.Settings.Updates = settings.UpdatesOff
+			ui.Row(c.Key("said")).Grow(1).Shrink(1).Basis(0).MinWidth(0).AlignItems(ui.Center).Children(func() {
+				if said != "" {
+					ui.Text(c, said).FontSize(fs(12)).TextColor(color).SingleLine().Shrink(1).Tooltip(said)
 				}
-				a.changed()
-			}
+			})
 		})
 	})
 }
