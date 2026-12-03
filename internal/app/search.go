@@ -549,10 +549,20 @@ func twoWays(c *ui.Context, filter *bool, fill bool) bool {
 }
 
 // chooseWords is a choice among ways told by a word each, the one chosen
-// filled as in every such choice of the app. It reports a change.
+// filled and its word bold, as in every such choice of the app. It
+// reports a change.
 func chooseWords(c *ui.Context, mode *int, label string, words ...string) bool {
 	return chooseAmong(c, mode, len(words), label, false, func(i int, on bool, ink ui.Color) {
-		ui.Text(c, words[i]).TextColor(ink).SingleLine()
+		// Each has the room of its word in bold whether it is chosen or
+		// not: the others do not move as the choice does.
+		ui.Box(c).Children(func() {
+			ui.Text(c, words[i]).Bold().SingleLine().Opacity(0).PassThrough()
+			word := ui.Text(c.Key("word"), words[i]).TextColor(ink).SingleLine().TextAlign(ui.Center).
+				Absolute().Top(0).Bottom(0).Left(0).Right(0)
+			if on {
+				word.Bold()
+			}
+		})
 	})
 }
 

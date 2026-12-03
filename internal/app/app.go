@@ -1643,7 +1643,8 @@ func (a *App) panels(c *ui.Context) ui.Element {
 				a.sidebarW = min(max(a.sidebarW+dx, 120), max(whole*0.6, 120))
 			}
 		}
-		ui.Column(c.Key("center")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(func() { a.centerPane(c) })
+		// Cut at its edges: what has no room in it is not over the panels.
+		ui.Column(c.Key("center")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Clip().Children(func() { a.centerPane(c) })
 		if right > 0 {
 			// Dragged, the right panel has the share it is dragged to.
 			if dx, again := a.panelGrip(c, "grip-right"); again {
