@@ -80,11 +80,17 @@ func TestTheAppTellsOfANewerVersion(t *testing.T) {
 	s.Settings.UpdateLatest = ""
 	tt.Frame()
 	wantTexts(t, tt, locales.UpdateFailed())
+	// What asking comes to has its line already: the button stays where
+	// it is as the answer comes.
+	was, _ := tt.Find(locales.UpdateCheck())
 	fails, latest = nil, "0.1.0-beta.4"
 	click(t, tt, locales.UpdateCheck())
 	tt.Frame()
 	tt.Frame()
 	wantTexts(t, tt, locales.UpdateCurrent())
+	if at, _ := tt.Find(locales.UpdateCheck()); at.Y != was.Y {
+		t.Errorf("the button to ask was at %.0f and is at %.0f", was.Y, at.Y)
+	}
 	if tt.HasText(locales.UpdateFailed()) {
 		t.Error("it says still that it could not ask")
 	}

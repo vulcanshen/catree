@@ -309,6 +309,16 @@ func TestTheRequestsToMerge(t *testing.T) {
 		t.Errorf("chosen %s", got)
 	}
 	choose(t, tt, "Parse it all", locales.MenuPullBrowse("PR", "12"))
+	// The screen of the requests has no sidebar: they are of the host, and
+	// have all the width. Back at the graph, it is there again.
+	if _, ok := tt.Access(locales.SidebarLabel()); ok {
+		t.Error("the sidebar shows beside the requests")
+	}
+	a.show(screenPulls)
+	tt.Frame()
+	if _, ok := tt.Access(locales.SidebarLabel()); !ok {
+		t.Error("back at the graph, the sidebar does not show")
+	}
 	// The branch has nothing of it in its menu; one without a request, on
 	// the remote, has the page that opens one; one not there has neither.
 	if err := tt.RightClick("feature"); err != nil {
@@ -489,6 +499,10 @@ func TestARequestInTheApp(t *testing.T) {
 	}
 	wantTexts(t, tt, "PR #12", locales.ReviewOpen(), "grace", "topic/remote-only → main", "Because it must.",
 		locales.ReviewCanMerge(), "unit tests", "lint", locales.ReviewApprovedBy("ada"), locales.DetailFiles(1), "remote.txt")
+	// Who reviewed it and what ran on it are side by side, each named.
+	if reviews, checks := mustFind(t, tt, locales.ReviewReviews()), mustFind(t, tt, locales.ReviewChecks()); reviews.Y != checks.Y || reviews.X >= checks.X {
+		t.Errorf("the reviews are at %.0f,%.0f and the checks at %.0f,%.0f", reviews.X, reviews.Y, checks.X, checks.Y)
+	}
 	// A file of it shows what the request changes in it.
 	click(t, tt, "remote.txt")
 	tt.Frame()

@@ -1564,6 +1564,49 @@ func (a *App) body(c *ui.Context) {
 // goes away, as a drawer is shut, where the screen has nothing to show in
 // it, and comes back as one is drawn.
 func (a *App) panels(c *ui.Context) ui.Element {
+	beside := func() {
+		box := ui.Row(c.Key("center-right")).Fill().AlignItems(ui.Stretch)
+		target := float32(0)
+		if a.rightHidden() {
+			target = 1
+		}
+		gone := box.Animate("right", target, 200*time.Millisecond)
+		box.Clip()
+		box.Children(func() {
+			width := a.widths["right"]
+			switch {
+			case gone <= 0:
+				ui.SplitPercent(c, &a.centerPct,
+					func() { a.centerPane(c) },
+					func() {
+						// How wide it is, for when it goes: it keeps
+						// that width then, and is not laid out anew at
+						// every one it passes.
+						right := ui.Column(c.Key("right")).Fill()
+						a.widthOf(c, right, "right")
+						right.Children(func() { a.rightPane(c) })
+					},
+				).SplitReset(defaultCenterPct).Fill()
+			case gone >= 1 || width <= 0:
+				ui.Column(c.Key("center")).Fill().Children(func() { a.centerPane(c) })
+			default:
+				// On its way: the panel is as wide as it was, whole,
+				// and cut by the edge of the window it slides under;
+				// what is beside it has the room that is left, and
+				// grows or shrinks with it, the two moving together.
+				ui.Column(c.Key("center")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(func() { a.centerPane(c) })
+				ui.Box(c).Width(1).Shrink(0).Background(c.Theme().Border)
+				ui.Row(c.Key("drawer")).Width(width * (1 - gone)).Shrink(0).AlignItems(ui.Stretch).Clip().Children(func() {
+					ui.Column(c.Key("right")).Width(width).Shrink(0).Children(func() { a.rightPane(c) })
+				})
+			}
+		})
+	}
+	// The requests to merge are of the host, not of the branches here:
+	// the sidebar has nothing to say of them, and gives them its room.
+	if a.screen == screenPulls {
+		return ui.Column(c.Key("no-sidebar")).Fill().Children(beside)
+	}
 	return ui.Split(c, &a.sidebarW,
 		func() {
 			a.inList(c).Fill().Background(a.look.sidebar).Children(func() {
@@ -1574,44 +1617,7 @@ func (a *App) panels(c *ui.Context) ui.Element {
 				}
 			})
 		},
-		func() {
-			box := ui.Row(c.Key("center-right")).Fill().AlignItems(ui.Stretch)
-			target := float32(0)
-			if a.rightHidden() {
-				target = 1
-			}
-			gone := box.Animate("right", target, 200*time.Millisecond)
-			box.Clip()
-			box.Children(func() {
-				width := a.widths["right"]
-				switch {
-				case gone <= 0:
-					ui.SplitPercent(c, &a.centerPct,
-						func() { a.centerPane(c) },
-						func() {
-							// How wide it is, for when it goes: it keeps
-							// that width then, and is not laid out anew at
-							// every one it passes.
-							right := ui.Column(c.Key("right")).Fill()
-							a.widthOf(c, right, "right")
-							right.Children(func() { a.rightPane(c) })
-						},
-					).SplitReset(defaultCenterPct).Fill()
-				case gone >= 1 || width <= 0:
-					ui.Column(c.Key("center")).Fill().Children(func() { a.centerPane(c) })
-				default:
-					// On its way: the panel is as wide as it was, whole,
-					// and cut by the edge of the window it slides under;
-					// what is beside it has the room that is left, and
-					// grows or shrinks with it, the two moving together.
-					ui.Column(c.Key("center")).Grow(1).Shrink(1).Basis(0).MinWidth(0).Children(func() { a.centerPane(c) })
-					ui.Box(c).Width(1).Shrink(0).Background(c.Theme().Border)
-					ui.Row(c.Key("drawer")).Width(width * (1 - gone)).Shrink(0).AlignItems(ui.Stretch).Clip().Children(func() {
-						ui.Column(c.Key("right")).Width(width).Shrink(0).Children(func() { a.rightPane(c) })
-					})
-				}
-			})
-		},
+		beside,
 	).SplitReset(defaultSidebarW)
 }
 

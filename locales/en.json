@@ -1862,9 +1862,13 @@
   "@reviewChanging": {
     "description": "On the button that makes a PR or MR a draft or ready, disabled, while the host is asked to."
   },
-  "reviewChecks": "Reviews and checks",
+  "reviewChecks": "Checks",
   "@reviewChecks": {
-    "description": "Heading over the list of who approved a pull request and of the CI checks that ran on it."
+    "description": "Heading over the list of the CI checks that ran on a pull request, beside the list of who reviewed it."
+  },
+  "reviewReviews": "Reviews",
+  "@reviewReviews": {
+    "description": "Heading over the list of who approved a pull request or asked for changes, beside the list of its CI checks."
   },
   "cloneYours": "Your repositories",
   "@cloneYours": {

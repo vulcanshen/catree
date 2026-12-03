@@ -115,12 +115,10 @@ func (a *App) aboutUpdates(c *ui.Context) {
 	t := c.Theme()
 	ui.Column(c.Key("updates")).AlignItems(ui.Center).Gap(6).Margin(8, 0, 0, 0).Children(func() {
 		newer := newerVersion(a.Version, a.Settings)
-		switch {
-		case u.checking:
-			ui.Text(c, locales.UpdateChecking()).FontSize(fs(12)).TextColor(t.TextMuted)
-		case newer != "":
+		if newer != "" {
 			// On a line: that there is one, what is new in it, and where to
-			// have it.
+			// have it. It stays while the app asks again: the page keeps its
+			// height.
 			ui.Row(c).Gap(12).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 				ui.Text(c, locales.UpdateNewer(newer)).Bold().TextColor(t.Accent)
 				if a.Settings.UpdatePage != "" {
@@ -131,10 +129,23 @@ func (a *App) aboutUpdates(c *ui.Context) {
 				}
 			})
 			ui.Text(c, locales.UpdateHow()).FontSize(fs(11)).TextColor(t.TextMuted).TextAlign(ui.Center).Selectable()
-		case u.err != nil:
-			ui.Text(c, locales.UpdateFailed()).FontSize(fs(12)).TextColor(t.Danger).TextAlign(ui.Center)
-		case u.asked:
-			ui.Text(c, locales.UpdateCurrent()).FontSize(fs(12)).TextColor(t.Success)
+		} else {
+			// What asking came to has a line of its own, there before it is
+			// asked: nothing moves when the answer comes.
+			said, color := "", t.TextMuted
+			switch {
+			case u.checking:
+				said = locales.UpdateChecking()
+			case u.err != nil:
+				said, color = locales.UpdateFailed(), t.Danger
+			case u.asked:
+				said, color = locales.UpdateCurrent(), t.Success
+			}
+			ui.Row(c.Key("said")).Height(fs(18)).AlignItems(ui.Center).Justify(ui.Center).FillWidth().Children(func() {
+				if said != "" {
+					ui.Text(c, said).FontSize(fs(12)).TextColor(color).SingleLine().Tooltip(said)
+				}
+			})
 		}
 		// The button that asks, and whether the app asks by itself, on a line.
 		ui.Row(c).Gap(14).AlignItems(ui.Center).Justify(ui.Center).Children(func() {

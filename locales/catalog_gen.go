@@ -5922,20 +5922,36 @@ func (msgs Messages) ReviewChanging() string {
 	return Catalog.Format(msgs.locale, "reviewChanging", nil)
 }
 
-// ReviewChecks says "Reviews and checks"
+// ReviewChecks says "Checks"
 // in the language the app shows.
 //
-// Heading over the list of who approved a pull request and of the CI checks
-// that ran on it.
+// Heading over the list of the CI checks that ran on a pull request, beside
+// the list of who reviewed it.
 func ReviewChecks() string { return In(i18n.Locale()).ReviewChecks() }
 
-// ReviewChecks says "Reviews and checks"
+// ReviewChecks says "Checks"
 // in the language of msgs.
 //
-// Heading over the list of who approved a pull request and of the CI checks
-// that ran on it.
+// Heading over the list of the CI checks that ran on a pull request, beside
+// the list of who reviewed it.
 func (msgs Messages) ReviewChecks() string {
 	return Catalog.Format(msgs.locale, "reviewChecks", nil)
+}
+
+// ReviewReviews says "Reviews"
+// in the language the app shows.
+//
+// Heading over the list of who approved a pull request or asked for
+// changes, beside the list of its CI checks.
+func ReviewReviews() string { return In(i18n.Locale()).ReviewReviews() }
+
+// ReviewReviews says "Reviews"
+// in the language of msgs.
+//
+// Heading over the list of who approved a pull request or asked for
+// changes, beside the list of its CI checks.
+func (msgs Messages) ReviewReviews() string {
+	return Catalog.Format(msgs.locale, "reviewReviews", nil)
 }
 
 // CloneYours says "Your repositories"
