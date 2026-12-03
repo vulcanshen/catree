@@ -142,6 +142,15 @@ func (a *App) sideRows(c *ui.Context, t *ui.Theme) {
 					if r.host != "" {
 						ui.Text(rc, r.host).FontSize(fs(10)).Bold().TextColor(a.hostColor(t, r.host)).Shrink(0).SingleLine()
 					}
+					if a.unfetched(r.remote) {
+						// What shows of it may be old: the last fetch did
+						// not reach it. Why, under the pointer.
+						why := locales.TabFetchFailed(a.fetchErr)
+						ui.Row(rc).Width(fs(15)).Height(fs(15)).Radius(fs(7.5)).Center().Shrink(0).Background(t.Danger).
+							Role(ui.RoleImage).Label(why).Tooltip(why).Children(func() {
+							ui.Text(rc, "!").FontSize(fs(11)).Bold().TextColor(theme.Over(t.Danger, t)).SingleLine()
+						})
+					}
 					ui.Text(rc, strconv.Itoa(r.count)).FontSize(fs(10)).TextColor(t.TextMuted).Shrink(0).SingleLine()
 				})
 				return

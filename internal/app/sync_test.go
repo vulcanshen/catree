@@ -1,6 +1,8 @@
 package app
 
 import (
+	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -318,5 +320,37 @@ func TestPushOfABranchThatFollowsAnotherName(t *testing.T) {
 				t.Errorf("the remote's mine has %q, want %s; asking %v", got, next, a.pushAsk.open)
 			}
 		}
+	}
+}
+
+// A fetch that fails is told where it is seen until one succeeds: on the
+// button that fetches, which says why and is pressed to try again, and
+// beside the remote it did not reach, whose branches may be old.
+func TestAFetchThatFailsIsTold(t *testing.T) {
+	s := gittest.WithRemote(t)
+	url := s.Git("remote", "get-url", "origin")
+	a, tt := open(t, s)
+	if a.fetchFailed || a.unfetched("origin") {
+		t.Fatal("told before any fetch")
+	}
+	s.Git("remote", "set-url", "origin", filepath.Join(t.TempDir(), "gone.git"))
+	click(t, tt, locales.FetchButton())
+	tt.Frame()
+	if !a.fetchFailed || a.fetchErr == "" || !a.unfetched("origin") {
+		t.Fatalf("failed %v, why %q", a.fetchFailed, a.fetchErr)
+	}
+	wantTexts(t, tt, locales.TabFetchFailed(a.fetchErr)) // beside the remote
+
+	// Among several, git names those it could not reach.
+	a.fetchEnded(errors.New("git fetch: error: could not fetch other"))
+	if a.unfetched("origin") || !a.unfetched("other") {
+		t.Errorf("failed for %q", a.fetchOf)
+	}
+
+	s.Git("remote", "set-url", "origin", url)
+	click(t, tt, locales.FetchButton())
+	tt.Frame()
+	if a.fetchFailed || tt.HasText(locales.TabFetchFailed(a.fetchErr)) {
+		t.Errorf("still told: failed %v", a.fetchFailed)
 	}
 }

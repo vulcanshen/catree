@@ -2572,18 +2572,38 @@ func (msgs Messages) TabCopyPath() string {
 	return Catalog.Format(msgs.locale, "tabCopyPath", nil)
 }
 
-// TabFetchFailed says "The last background fetch failed: {reason}"
+// TabFetchFailed says "The last fetch failed: {reason}"
 // in the language the app shows.
 //
-// Tooltip of the mark on a tab whose background fetch failed.
+// Tooltip of the mark, on a tab and beside a remote's name in the sidebar,
+// that says the last fetch (asked for or done in the background) failed.
+// {reason} is why, a whole sentence or git's own words.
 func TabFetchFailed(reason string) string { return In(i18n.Locale()).TabFetchFailed(reason) }
 
-// TabFetchFailed says "The last background fetch failed: {reason}"
+// TabFetchFailed says "The last fetch failed: {reason}"
 // in the language of msgs.
 //
-// Tooltip of the mark on a tab whose background fetch failed.
+// Tooltip of the mark, on a tab and beside a remote's name in the sidebar,
+// that says the last fetch (asked for or done in the background) failed.
+// {reason} is why, a whole sentence or git's own words.
 func (msgs Messages) TabFetchFailed(reason string) string {
 	return Catalog.Format(msgs.locale, "tabFetchFailed", map[string]any{"reason": reason})
+}
+
+// FetchRetry says "The last fetch failed: {reason} Click to try again."
+// in the language the app shows.
+//
+// Tooltip of the Fetch button of the toolbar after a fetch failed, in place
+// of its usual one. {reason} is why, a whole sentence or git's own words.
+func FetchRetry(reason string) string { return In(i18n.Locale()).FetchRetry(reason) }
+
+// FetchRetry says "The last fetch failed: {reason} Click to try again."
+// in the language of msgs.
+//
+// Tooltip of the Fetch button of the toolbar after a fetch failed, in place
+// of its usual one. {reason} is why, a whole sentence or git's own words.
+func (msgs Messages) FetchRetry(reason string) string {
+	return Catalog.Format(msgs.locale, "fetchRetry", map[string]any{"reason": reason})
 }
 
 // SettingsFetch says "Fetch in the background"

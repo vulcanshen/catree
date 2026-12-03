@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -19,7 +20,33 @@ func (a *App) fetch() {
 	// What the host has is asked again too: its requests, and the one shown.
 	a.pullsChanged()
 	a.refreshPull()
-	a.operate("fetch", "", a.chosenHash(), a.repo.Fetch)
+	a.operate("fetch", "", a.chosenHash(), func() error {
+		err := a.repo.Fetch()
+		a.Post(func() { a.fetchEnded(err) })
+		return err
+	})
+}
+
+// couldNotFetch is how git names a remote it could not fetch, among all.
+var couldNotFetch = regexp.MustCompile(`could not fetch (\S+)`)
+
+// fetchEnded keeps how the last fetch ended, asked for or not: failed, it is
+// told where it is seen, on the tab, on the button that fetches and on
+// the remotes it failed for, until one succeeds.
+func (a *App) fetchEnded(err error) {
+	a.fetchFailed, a.fetchErr, a.fetchOf = err != nil, "", nil
+	if err == nil {
+		return
+	}
+	a.fetchErr = a.explain(err)
+	for _, m := range couldNotFetch.FindAllStringSubmatch(err.Error(), -1) {
+		a.fetchOf = append(a.fetchOf, m[1])
+	}
+}
+
+// unfetched reports whether the last fetch failed for a remote.
+func (a *App) unfetched(remote string) bool {
+	return a.fetchFailed && (len(a.fetchOf) == 0 || slices.Contains(a.fetchOf, remote))
 }
 
 // fetchQuietly fetches in the background: nothing shows but what the
@@ -31,10 +58,8 @@ func (a *App) fetchQuietly() {
 	a.Go(func() {
 		err := a.repo.Fetch()
 		a.Post(func() {
-			a.fetchFailed, a.fetchErr = err != nil, ""
-			if err != nil {
-				a.fetchErr = a.explain(err)
-			} else {
+			a.fetchEnded(err)
+			if err == nil {
 				// What the host has is asked again with it, as with a
 				// fetch asked for.
 				a.pullsChanged()

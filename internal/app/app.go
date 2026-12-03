@@ -183,9 +183,12 @@ type App struct {
 	fetched     time.Time
 	fetchFailed bool
 	fetchErr    string // why, as explain says it
-	refreshing  bool   // Refresh is reading the repository
-	stale       bool   // files changed while it could not read it
-	unwatch     func() // stops the watch of its files, nil without one
+	// The remotes git said it could not fetch: all of them when it named
+	// none.
+	fetchOf    []string
+	refreshing bool   // Refresh is reading the repository
+	stale      bool   // files changed while it could not read it
+	unwatch    func() // stops the watch of its files, nil without one
 	// doing is the merge, or the like, stopped at conflicts; it has the
 	// row of the changes too, where it is concluded or given up.
 	doing git.Progress
@@ -1463,7 +1466,13 @@ func (a *App) toolbar(c *ui.Context) {
 			a.Redo()
 		}
 		ui.Divider(c).Vertical()
-		if toolButton(c, iconFetch, locales.FetchButton(), locales.FetchTooltip(), why(a.busy, locales.OffBusy()), a.moving(locales.Fetching(), moveTurn)) {
+		// The last fetch failed: it is in the color of what is wrong, and
+		// says why, until one succeeds.
+		fetchTip, fetchTint := locales.FetchTooltip(), ui.Color{}
+		if a.fetchFailed {
+			fetchTip, fetchTint = locales.FetchRetry(a.fetchErr), c.Theme().Danger
+		}
+		if countButton(c, iconFetch, locales.FetchButton(), fetchTip, why(a.busy, locales.OffBusy()), fetchTint, counted{}, a.moving(locales.Fetching(), moveTurn)) {
 			a.fetch()
 		}
 		// Pulled, the branch checked out would not go through by itself:

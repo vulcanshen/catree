@@ -988,9 +988,13 @@
   "@tabCopyPath": {
     "description": "Menu item of a tab: copy the directory of its repository."
   },
-  "tabFetchFailed": "The last background fetch failed: {reason}",
+  "tabFetchFailed": "The last fetch failed: {reason}",
   "@tabFetchFailed": {
-    "description": "Tooltip of the mark on a tab whose background fetch failed."
+    "description": "Tooltip of the mark, on a tab and beside a remote's name in the sidebar, that says the last fetch (asked for or done in the background) failed. {reason} is why, a whole sentence or git's own words."
+  },
+  "fetchRetry": "The last fetch failed: {reason} Click to try again.",
+  "@fetchRetry": {
+    "description": "Tooltip of the Fetch button of the toolbar after a fetch failed, in place of its usual one. {reason} is why, a whole sentence or git's own words."
   },
   "settingsFetch": "Fetch in the background",
   "@settingsFetch": {
