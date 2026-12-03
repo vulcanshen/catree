@@ -710,6 +710,38 @@ func (msgs Messages) BranchRename() string {
 	return Catalog.Format(msgs.locale, "branchRename", nil)
 }
 
+// NoticeWhole says "Show all of it"
+// in the language the app shows.
+//
+// Tooltip and accessible name of the error message in the toolbar, which is
+// cut to two lines there: a click shows the whole message in a dialog.
+func NoticeWhole() string { return In(i18n.Locale()).NoticeWhole() }
+
+// NoticeWhole says "Show all of it"
+// in the language of msgs.
+//
+// Tooltip and accessible name of the error message in the toolbar, which is
+// cut to two lines there: a click shows the whole message in a dialog.
+func (msgs Messages) NoticeWhole() string {
+	return Catalog.Format(msgs.locale, "noticeWhole", nil)
+}
+
+// NoticeTitle says "What went wrong"
+// in the language the app shows.
+//
+// Title of the dialog that shows the whole of an error message, as git or
+// the host said it.
+func NoticeTitle() string { return In(i18n.Locale()).NoticeTitle() }
+
+// NoticeTitle says "What went wrong"
+// in the language of msgs.
+//
+// Title of the dialog that shows the whole of an error message, as git or
+// the host said it.
+func (msgs Messages) NoticeTitle() string {
+	return Catalog.Format(msgs.locale, "noticeTitle", nil)
+}
+
 // DialogCancel says "Cancel"
 // in the language the app shows.
 //

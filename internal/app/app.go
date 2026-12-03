@@ -149,6 +149,8 @@ type App struct {
 	// picks are the rows chosen when several are, with Cmd or Shift, by
 	// their commits: what their menu acts on together.
 	picks ui.Selection[string]
+	// noticeWhole: all of what went wrong shows, over the window.
+	noticeWhole bool
 	// over tells the next Load to leave what shows until all is read.
 	// glide is the rows of the graph moving to their places rather than
 	// leaping there: from when another history is asked for (gliding),
@@ -1375,7 +1377,17 @@ func (a *App) toolbar(c *ui.Context) {
 			a.later(func() { a.show(screenCompare) })
 		}
 		if a.notice != "" {
-			ui.Text(c, a.notice).TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(2)
+			// What went wrong, in the room there is: two lines of it, the
+			// rest cut short. Pressed, all of it shows, to be read and
+			// copied.
+			said := ui.Text(c, a.notice).TextColor(t.Danger).Grow(1).Shrink(1).MaxLines(2).
+				Tooltip(locales.NoticeWhole()).Cursor(ui.CursorPointer)
+			if said.Hovered() {
+				said.Underline()
+			}
+			if said.Clicked() {
+				a.noticeWhole = true
+			}
 		} else if a.working != "" {
 			// What is under way, and how far git says it is.
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).Shrink(1).Basis(0).Children(func() {
@@ -1563,6 +1575,7 @@ func (a *App) body(c *ui.Context) {
 			a.panels(c).Grow(1).FillWidth()
 		}
 	})
+	a.noticeView(c)
 	a.branchDialogView(c)
 	a.treeDialogView(c)
 	a.deletionView(c)
@@ -1788,5 +1801,37 @@ func (a *App) rightPane(c *ui.Context) {
 	default:
 		a.betweenDrop()
 		a.detailView(c)
+	}
+}
+
+// noticeView is all of what went wrong, over the window: the toolbar has
+// room for two lines of it, and git may say more, which is the part that
+// tells what to do. It can be selected, to be copied.
+func (a *App) noticeView(c *ui.Context) {
+	if !a.noticeWhole || a.notice == "" {
+		a.noticeWhole = false
+		return
+	}
+	t := c.Theme()
+	open := true
+	ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
+		w, h := c.Size()
+		backdrop.Background(ui.RGBA(0, 0, 0, 0.4))
+		panel.Width(560).MaxWidth(w-40).MaxHeight(h-40).Padding(16).Gap(12).Radius(10).Background(t.Background).Border(1, t.Border).
+			Label(locales.NoticeTitle())
+		panel.Children(func() {
+			ui.Text(c, locales.NoticeTitle()).Bold().FontSize(fs(15))
+			ui.Scroll(c.Key("notice")).Grow(1).Shrink(1).MaxHeight(fs(320)).FillWidth().Children(func() {
+				ui.Text(c, a.notice).Selectable().TextColor(t.Danger)
+			})
+			ui.Row(c).Justify(ui.End).FillWidth().Children(func() {
+				if ui.PrimaryButton(c, locales.SettingsDone()).Clicked() {
+					open = false
+				}
+			})
+		})
+	})
+	if !open {
+		a.noticeWhole = false
 	}
 }

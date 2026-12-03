@@ -47,6 +47,8 @@
   "branchCreateCheckout": "開好就切換過去",
   "branchCreate": "建立",
   "branchRename": "改名",
+  "noticeWhole": "顯示完整訊息",
+  "noticeTitle": "發生了什麼問題",
   "dialogCancel": "取消",
   "branchNameInvalid": "git 不接受這個分支名稱。",
   "branchNameTaken": "已經有同名的分支了。",

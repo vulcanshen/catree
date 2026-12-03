@@ -272,6 +272,14 @@
   "@branchRename": {
     "description": "Button of the dialog that renames a branch."
   },
+  "noticeWhole": "Show all of it",
+  "@noticeWhole": {
+    "description": "Tooltip and accessible name of the error message in the toolbar, which is cut to two lines there: a click shows the whole message in a dialog."
+  },
+  "noticeTitle": "What went wrong",
+  "@noticeTitle": {
+    "description": "Title of the dialog that shows the whole of an error message, as git or the host said it."
+  },
   "dialogCancel": "Cancel",
   "@dialogCancel": {
     "description": "Button that closes a dialog without doing anything."
