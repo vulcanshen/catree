@@ -3597,5 +3597,81 @@
   "acrossMessageTooltip": "Click to read it larger",
   "@acrossMessageTooltip": {
     "description": "Tooltip of the framed box holding a commit's message: a click opens the whole message in a window over the app."
+  },
+  "themeEdit": "Edit a theme",
+  "@themeEdit": {
+    "description": "Name of the setting, in the Appearance tab of the preferences, that chooses which theme (a named set of colors) the buttons and fields below it copy, export, delete or change. Also the accessible name of its list."
+  },
+  "themeDuplicate": "Duplicate",
+  "@themeDuplicate": {
+    "description": "Button under the list of themes: makes a copy of the chosen theme that the user can change, and switches to it."
+  },
+  "themeImport": "Import…",
+  "@themeImport": {
+    "description": "Button under the list of themes: opens a file dialog to add a theme from a JSON file."
+  },
+  "themeExport": "Export…",
+  "@themeExport": {
+    "description": "Button under the list of themes: opens a file dialog to write the chosen theme to a JSON file."
+  },
+  "themeDelete": "Delete",
+  "@themeDelete": {
+    "description": "Button under the list of themes, only for a theme the user made, and the confirming button of the dialog it opens."
+  },
+  "themeBuiltinHint": "The themes that come with Catree can't be changed. Duplicate one to change its colors.",
+  "@themeBuiltinHint": {
+    "description": "Hint under the buttons when the chosen theme is one of the built-in ones."
+  },
+  "themeName": "Name",
+  "@themeName": {
+    "description": "Name of the text field holding the name of the user's theme being edited."
+  },
+  "themeNameTaken": "Give it a name no other theme has.",
+  "@themeNameTaken": {
+    "description": "Error under the theme buttons when the name typed for a theme is empty or already used."
+  },
+  "themeKind": "Kind",
+  "@themeKind": {
+    "description": "Name of the setting that says whether the user's theme is a light or a dark one."
+  },
+  "themeKindLight": "Light",
+  "@themeKindLight": {
+    "description": "Choice of the Kind setting of a theme: a light theme."
+  },
+  "themeKindDark": "Dark",
+  "@themeKindDark": {
+    "description": "Choice of the Kind setting of a theme: a dark theme."
+  },
+  "themeAccent": "Accent color",
+  "@themeAccent": {
+    "description": "Name of the setting that chooses which of the theme's colors is used for what is selected and for main buttons."
+  },
+  "themeColors": "Colors",
+  "@themeColors": {
+    "description": "Name of the group of color swatches and color-code fields of the theme being edited."
+  },
+  "themeColorCode": "Code of {name}",
+  "@themeColorCode": {
+    "description": "Accessible name of the text field holding the #rrggbb code of one color of the theme. {name} is the color's name in the theme, such as red or surface0."
+  },
+  "themeCopyName": "{name} copy",
+  "@themeCopyName": {
+    "description": "Name given to the copy made of a theme. {name} is the name of the theme copied, such as Mocha."
+  },
+  "themeDeleteAsk": "Delete the theme “{name}”?",
+  "@themeDeleteAsk": {
+    "description": "Title of the dialog that confirms deleting a theme the user made. {name} is the theme's name."
+  },
+  "themeDeleteBody": "Its file is deleted too. This can't be undone.",
+  "@themeDeleteBody": {
+    "description": "Body of the dialog that confirms deleting a theme."
+  },
+  "themeImportFailed": "This file can't be used as a theme: {why}",
+  "@themeImportFailed": {
+    "description": "Error under the theme buttons when the file chosen to import is not a theme. {why} is the technical reason, in English."
+  },
+  "themeSaveFailed": "The theme couldn't be saved: {why}",
+  "@themeSaveFailed": {
+    "description": "Error under the theme buttons when a theme's file can't be written or deleted. {why} is the system's reason."
   }
 }

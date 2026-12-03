@@ -34,6 +34,12 @@ type Shell struct {
 	OnSettings func(settings.Settings)
 	SetLocale  func(tag string)
 	Themes     []theme.Theme
+	// ThemesDir is where the user's themes are kept; PickTheme asks for
+	// the file of one to read and SaveTheme for one to write, of a name
+	// offered, "" when none is chosen. They are called on the UI thread.
+	ThemesDir string
+	PickTheme func() string
+	SaveTheme func(name string) string
 
 	// PickFolder asks the user for a directory, "" when none is chosen.
 	// It is called on the UI thread.
@@ -391,6 +397,8 @@ func (s *Shell) View(c *ui.Context) {
 		themed = tab
 	}
 	themed.Themes, themed.Settings = s.Themes, s.Settings
+	themed.ThemesDir, themed.PickFile, themed.SaveFile = s.ThemesDir, s.PickTheme, s.SaveTheme
+	themed.OnThemes = func(themes []theme.Theme) { s.Themes = themes }
 	themed.Version, themed.FromSource, themed.Updates = s.Version, s.FromSource, &s.Updates
 	themed.useTheme(c)
 

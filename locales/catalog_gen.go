@@ -12417,3 +12417,301 @@ func AcrossMessageTooltip() string { return In(i18n.Locale()).AcrossMessageToolt
 func (msgs Messages) AcrossMessageTooltip() string {
 	return Catalog.Format(msgs.locale, "acrossMessageTooltip", nil)
 }
+
+// ThemeEdit says "Edit a theme"
+// in the language the app shows.
+//
+// Name of the setting, in the Appearance tab of the preferences, that
+// chooses which theme (a named set of colors) the buttons and fields below
+// it copy, export, delete or change. Also the accessible name of its list.
+func ThemeEdit() string { return In(i18n.Locale()).ThemeEdit() }
+
+// ThemeEdit says "Edit a theme"
+// in the language of msgs.
+//
+// Name of the setting, in the Appearance tab of the preferences, that
+// chooses which theme (a named set of colors) the buttons and fields below
+// it copy, export, delete or change. Also the accessible name of its list.
+func (msgs Messages) ThemeEdit() string {
+	return Catalog.Format(msgs.locale, "themeEdit", nil)
+}
+
+// ThemeDuplicate says "Duplicate"
+// in the language the app shows.
+//
+// Button under the list of themes: makes a copy of the chosen theme that
+// the user can change, and switches to it.
+func ThemeDuplicate() string { return In(i18n.Locale()).ThemeDuplicate() }
+
+// ThemeDuplicate says "Duplicate"
+// in the language of msgs.
+//
+// Button under the list of themes: makes a copy of the chosen theme that
+// the user can change, and switches to it.
+func (msgs Messages) ThemeDuplicate() string {
+	return Catalog.Format(msgs.locale, "themeDuplicate", nil)
+}
+
+// ThemeImport says "Import…"
+// in the language the app shows.
+//
+// Button under the list of themes: opens a file dialog to add a theme from
+// a JSON file.
+func ThemeImport() string { return In(i18n.Locale()).ThemeImport() }
+
+// ThemeImport says "Import…"
+// in the language of msgs.
+//
+// Button under the list of themes: opens a file dialog to add a theme from
+// a JSON file.
+func (msgs Messages) ThemeImport() string {
+	return Catalog.Format(msgs.locale, "themeImport", nil)
+}
+
+// ThemeExport says "Export…"
+// in the language the app shows.
+//
+// Button under the list of themes: opens a file dialog to write the chosen
+// theme to a JSON file.
+func ThemeExport() string { return In(i18n.Locale()).ThemeExport() }
+
+// ThemeExport says "Export…"
+// in the language of msgs.
+//
+// Button under the list of themes: opens a file dialog to write the chosen
+// theme to a JSON file.
+func (msgs Messages) ThemeExport() string {
+	return Catalog.Format(msgs.locale, "themeExport", nil)
+}
+
+// ThemeDelete says "Delete"
+// in the language the app shows.
+//
+// Button under the list of themes, only for a theme the user made, and the
+// confirming button of the dialog it opens.
+func ThemeDelete() string { return In(i18n.Locale()).ThemeDelete() }
+
+// ThemeDelete says "Delete"
+// in the language of msgs.
+//
+// Button under the list of themes, only for a theme the user made, and the
+// confirming button of the dialog it opens.
+func (msgs Messages) ThemeDelete() string {
+	return Catalog.Format(msgs.locale, "themeDelete", nil)
+}
+
+// ThemeBuiltinHint says "The themes that come with Catree can't be changed. Duplicate one to change its colors."
+// in the language the app shows.
+//
+// Hint under the buttons when the chosen theme is one of the built-in ones.
+func ThemeBuiltinHint() string { return In(i18n.Locale()).ThemeBuiltinHint() }
+
+// ThemeBuiltinHint says "The themes that come with Catree can't be changed. Duplicate one to change its colors."
+// in the language of msgs.
+//
+// Hint under the buttons when the chosen theme is one of the built-in ones.
+func (msgs Messages) ThemeBuiltinHint() string {
+	return Catalog.Format(msgs.locale, "themeBuiltinHint", nil)
+}
+
+// ThemeName says "Name"
+// in the language the app shows.
+//
+// Name of the text field holding the name of the user's theme being edited.
+func ThemeName() string { return In(i18n.Locale()).ThemeName() }
+
+// ThemeName says "Name"
+// in the language of msgs.
+//
+// Name of the text field holding the name of the user's theme being edited.
+func (msgs Messages) ThemeName() string {
+	return Catalog.Format(msgs.locale, "themeName", nil)
+}
+
+// ThemeNameTaken says "Give it a name no other theme has."
+// in the language the app shows.
+//
+// Error under the theme buttons when the name typed for a theme is empty or
+// already used.
+func ThemeNameTaken() string { return In(i18n.Locale()).ThemeNameTaken() }
+
+// ThemeNameTaken says "Give it a name no other theme has."
+// in the language of msgs.
+//
+// Error under the theme buttons when the name typed for a theme is empty or
+// already used.
+func (msgs Messages) ThemeNameTaken() string {
+	return Catalog.Format(msgs.locale, "themeNameTaken", nil)
+}
+
+// ThemeKind says "Kind"
+// in the language the app shows.
+//
+// Name of the setting that says whether the user's theme is a light or a
+// dark one.
+func ThemeKind() string { return In(i18n.Locale()).ThemeKind() }
+
+// ThemeKind says "Kind"
+// in the language of msgs.
+//
+// Name of the setting that says whether the user's theme is a light or a
+// dark one.
+func (msgs Messages) ThemeKind() string {
+	return Catalog.Format(msgs.locale, "themeKind", nil)
+}
+
+// ThemeKindLight says "Light"
+// in the language the app shows.
+//
+// Choice of the Kind setting of a theme: a light theme.
+func ThemeKindLight() string { return In(i18n.Locale()).ThemeKindLight() }
+
+// ThemeKindLight says "Light"
+// in the language of msgs.
+//
+// Choice of the Kind setting of a theme: a light theme.
+func (msgs Messages) ThemeKindLight() string {
+	return Catalog.Format(msgs.locale, "themeKindLight", nil)
+}
+
+// ThemeKindDark says "Dark"
+// in the language the app shows.
+//
+// Choice of the Kind setting of a theme: a dark theme.
+func ThemeKindDark() string { return In(i18n.Locale()).ThemeKindDark() }
+
+// ThemeKindDark says "Dark"
+// in the language of msgs.
+//
+// Choice of the Kind setting of a theme: a dark theme.
+func (msgs Messages) ThemeKindDark() string {
+	return Catalog.Format(msgs.locale, "themeKindDark", nil)
+}
+
+// ThemeAccent says "Accent color"
+// in the language the app shows.
+//
+// Name of the setting that chooses which of the theme's colors is used for
+// what is selected and for main buttons.
+func ThemeAccent() string { return In(i18n.Locale()).ThemeAccent() }
+
+// ThemeAccent says "Accent color"
+// in the language of msgs.
+//
+// Name of the setting that chooses which of the theme's colors is used for
+// what is selected and for main buttons.
+func (msgs Messages) ThemeAccent() string {
+	return Catalog.Format(msgs.locale, "themeAccent", nil)
+}
+
+// ThemeColors says "Colors"
+// in the language the app shows.
+//
+// Name of the group of color swatches and color-code fields of the theme
+// being edited.
+func ThemeColors() string { return In(i18n.Locale()).ThemeColors() }
+
+// ThemeColors says "Colors"
+// in the language of msgs.
+//
+// Name of the group of color swatches and color-code fields of the theme
+// being edited.
+func (msgs Messages) ThemeColors() string {
+	return Catalog.Format(msgs.locale, "themeColors", nil)
+}
+
+// ThemeColorCode says "Code of {name}"
+// in the language the app shows.
+//
+// Accessible name of the text field holding the #rrggbb code of one color
+// of the theme. {name} is the color's name in the theme, such as red or
+// surface0.
+func ThemeColorCode(name string) string { return In(i18n.Locale()).ThemeColorCode(name) }
+
+// ThemeColorCode says "Code of {name}"
+// in the language of msgs.
+//
+// Accessible name of the text field holding the #rrggbb code of one color
+// of the theme. {name} is the color's name in the theme, such as red or
+// surface0.
+func (msgs Messages) ThemeColorCode(name string) string {
+	return Catalog.Format(msgs.locale, "themeColorCode", map[string]any{"name": name})
+}
+
+// ThemeCopyName says "{name} copy"
+// in the language the app shows.
+//
+// Name given to the copy made of a theme. {name} is the name of the theme
+// copied, such as Mocha.
+func ThemeCopyName(name string) string { return In(i18n.Locale()).ThemeCopyName(name) }
+
+// ThemeCopyName says "{name} copy"
+// in the language of msgs.
+//
+// Name given to the copy made of a theme. {name} is the name of the theme
+// copied, such as Mocha.
+func (msgs Messages) ThemeCopyName(name string) string {
+	return Catalog.Format(msgs.locale, "themeCopyName", map[string]any{"name": name})
+}
+
+// ThemeDeleteAsk says "Delete the theme “{name}”?"
+// in the language the app shows.
+//
+// Title of the dialog that confirms deleting a theme the user made. {name}
+// is the theme's name.
+func ThemeDeleteAsk(name string) string { return In(i18n.Locale()).ThemeDeleteAsk(name) }
+
+// ThemeDeleteAsk says "Delete the theme “{name}”?"
+// in the language of msgs.
+//
+// Title of the dialog that confirms deleting a theme the user made. {name}
+// is the theme's name.
+func (msgs Messages) ThemeDeleteAsk(name string) string {
+	return Catalog.Format(msgs.locale, "themeDeleteAsk", map[string]any{"name": name})
+}
+
+// ThemeDeleteBody says "Its file is deleted too. This can't be undone."
+// in the language the app shows.
+//
+// Body of the dialog that confirms deleting a theme.
+func ThemeDeleteBody() string { return In(i18n.Locale()).ThemeDeleteBody() }
+
+// ThemeDeleteBody says "Its file is deleted too. This can't be undone."
+// in the language of msgs.
+//
+// Body of the dialog that confirms deleting a theme.
+func (msgs Messages) ThemeDeleteBody() string {
+	return Catalog.Format(msgs.locale, "themeDeleteBody", nil)
+}
+
+// ThemeImportFailed says "This file can't be used as a theme: {why}"
+// in the language the app shows.
+//
+// Error under the theme buttons when the file chosen to import is not a
+// theme. {why} is the technical reason, in English.
+func ThemeImportFailed(why string) string { return In(i18n.Locale()).ThemeImportFailed(why) }
+
+// ThemeImportFailed says "This file can't be used as a theme: {why}"
+// in the language of msgs.
+//
+// Error under the theme buttons when the file chosen to import is not a
+// theme. {why} is the technical reason, in English.
+func (msgs Messages) ThemeImportFailed(why string) string {
+	return Catalog.Format(msgs.locale, "themeImportFailed", map[string]any{"why": why})
+}
+
+// ThemeSaveFailed says "The theme couldn't be saved: {why}"
+// in the language the app shows.
+//
+// Error under the theme buttons when a theme's file can't be written or
+// deleted. {why} is the system's reason.
+func ThemeSaveFailed(why string) string { return In(i18n.Locale()).ThemeSaveFailed(why) }
+
+// ThemeSaveFailed says "The theme couldn't be saved: {why}"
+// in the language of msgs.
+//
+// Error under the theme buttons when a theme's file can't be written or
+// deleted. {why} is the system's reason.
+func (msgs Messages) ThemeSaveFailed(why string) string {
+	return Catalog.Format(msgs.locale, "themeSaveFailed", map[string]any{"why": why})
+}

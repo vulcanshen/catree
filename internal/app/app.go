@@ -115,6 +115,15 @@ type App struct {
 	// and after them the user's.
 	Themes []theme.Theme
 	look   look // the theme in use, as the window draws with it
+	// ThemesDir is where the user's themes are kept, "" when nowhere;
+	// OnThemes is called when one is added or taken away. PickFile asks
+	// the user for a theme's file to read, and SaveFile for one to write,
+	// of a name offered: "" when none is chosen.
+	ThemesDir string
+	OnThemes  func([]theme.Theme)
+	PickFile  func() string
+	SaveFile  func(name string) string
+	profiles  profiles // the theme changed in the settings
 
 	repo   *git.Repo
 	err    error      // of reading the repository
@@ -1578,6 +1587,7 @@ func (a *App) OpenSettings() { a.settingsUI = true }
 // A look is a theme as the window draws with it.
 type look struct {
 	name    string
+	stamp   int           // the changes made to the theme when it was made
 	text    string        // the font, the size and the font of code it was made for
 	ui      *ui.Theme     // of the widgets
 	list    *ui.Theme     // of the lists, whose chosen row is filled lightly
@@ -1598,11 +1608,13 @@ func (a *App) useTheme(c *ui.Context) {
 	}
 	set := a.Settings
 	text := fmt.Sprint(set.Font, "|", set.FontSize, "|", set.CodeFont)
-	if th.Name != a.look.name || text != a.look.text {
-		if th.Name != a.look.name {
+	// Another theme, or the same one changed since.
+	other := th != a.theme || th.Name != a.look.name || th.Stamp != a.look.stamp
+	if other || text != a.look.text {
+		if other {
 			a.theme, a.lanes = th, nil
 		}
-		a.look = look{name: th.Name, text: text, ui: th.UI(), list: th.List(), editor: th.Editor(), sidebar: th.Sidebar()}
+		a.look = look{name: th.Name, stamp: th.Stamp, text: text, ui: th.UI(), list: th.List(), editor: th.Editor(), sidebar: th.Sidebar()}
 		// The text of the settings, in the widgets and the lists; what
 		// the app sizes itself follows by the same measure.
 		base := a.look.ui.FontSize

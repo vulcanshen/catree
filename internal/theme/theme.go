@@ -10,6 +10,7 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -29,6 +30,11 @@ type Theme struct {
 	Accent string `json:"accent,omitempty"`
 	// Colors are "#rrggbb" by name. Neutrals has those a theme must have.
 	Colors map[string]string `json:"colors"`
+	// File is where a theme of the user's is kept, "" for one that comes
+	// with the app, which is not changed. Stamp counts the changes made
+	// to it since it was read: what is drawn with it is drawn again.
+	File  string `json:"-"`
+	Stamp int    `json:"-"`
 }
 
 // Neutrals are the colors every theme has: the text, the lighter texts,
@@ -77,18 +83,88 @@ func Load(dir string) (themes []Theme, problems []error) {
 	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
 	slices.Sort(files)
 	for _, file := range files {
-		data, err := os.ReadFile(file)
-		if err == nil {
-			var t Theme
-			if t, err = parse(data); err == nil {
-				themes = append(themes, t)
-				continue
-			}
+		t, err := Read(file)
+		if err != nil {
+			problems = append(problems, fmt.Errorf("%s: %w", filepath.Base(file), err))
+			continue
 		}
-		problems = append(problems, fmt.Errorf("%s: %w", filepath.Base(file), err))
+		t.File = file
+		themes = append(themes, t)
 	}
 	return themes, problems
 }
+
+// Read reads the theme of a file, which is kept nowhere yet.
+func Read(file string) (Theme, error) {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return Theme{}, err
+	}
+	return parse(data)
+}
+
+// Write keeps the theme in a file, as Read reads it.
+func (t *Theme) Write(file string) error {
+	data, err := json.MarshalIndent(t, "", "\t")
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(file, append(data, '\n'), 0o644)
+}
+
+// Copy returns the theme under another name, with colors of its own and
+// no file: the user's to change.
+func (t *Theme) Copy(name string) Theme {
+	return Theme{Name: name, Dark: t.Dark, Accent: t.Accent, Colors: maps.Clone(t.Colors)}
+}
+
+// Free returns a name no theme has: the one given, or it with the first
+// number that makes it so.
+func Free(themes []Theme, name string) string {
+	free := name
+	for n := 2; Named(themes, free) != nil; n++ {
+		free = fmt.Sprintf("%s %d", name, n)
+	}
+	return free
+}
+
+// FileName returns the name of a file for a theme of a name: the name in
+// small letters and digits.
+func FileName(name string) string {
+	file := FileFor("\x00", name) // a directory that is none: nothing is there
+	return filepath.Base(file)
+}
+
+// FileFor returns a file of a directory that is not there yet, for a
+// theme of a name, named as FileName names it.
+func FileFor(dir, name string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(name) {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
+			b.WriteRune(r)
+		case b.Len() > 0 && !strings.HasSuffix(b.String(), "-"):
+			b.WriteByte('-')
+		}
+	}
+	base := strings.Trim(b.String(), "-")
+	if base == "" {
+		base = "theme"
+	}
+	file := filepath.Join(dir, base+".json")
+	for n := 2; ; n++ {
+		if _, err := os.Stat(file); err != nil {
+			return file
+		}
+		file = filepath.Join(dir, fmt.Sprintf("%s-%d.json", base, n))
+	}
+}
+
+// ValidHex tells whether a color is written "#rrggbb".
+func ValidHex(s string) bool { return validHex(s) }
 
 func parse(data []byte) (Theme, error) {
 	var t Theme

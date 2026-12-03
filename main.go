@@ -60,7 +60,8 @@ func main() {
 			file := filepath.Join(dir, "settings.json")
 			s.Settings = settings.Load(file)
 			// And the themes the user added, beside those that come with it.
-			themes, problems := theme.Load(filepath.Join(dir, "themes"))
+			s.ThemesDir = filepath.Join(dir, "themes")
+			themes, problems := theme.Load(s.ThemesDir)
 			s.Themes = append(s.Themes, themes...)
 			for _, err := range problems {
 				log.Print("theme ", err)
@@ -293,6 +294,21 @@ func main() {
 				return ""
 			}
 			return paths[0]
+		}
+		themeFiles := []mygo.FileFilter{{Name: "JSON", Extensions: []string{"json"}}}
+		s.PickTheme = func() string {
+			paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: win, Filters: themeFiles})
+			if err != nil || len(paths) == 0 {
+				return ""
+			}
+			return paths[0]
+		}
+		s.SaveTheme = func(name string) string {
+			path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{Parent: win, DefaultPath: name, Filters: themeFiles})
+			if err != nil {
+				return ""
+			}
+			return path
 		}
 		s.Watch = func(dir string, changed func(still bool)) func() {
 			return watch(dir, func(still bool) { win.Update(func() { changed(still) }) })

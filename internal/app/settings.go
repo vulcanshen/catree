@@ -308,6 +308,9 @@ func (a *App) appearanceSettings(c *ui.Context) {
 				a.Settings.GraphLine = settings.LineLine
 			}
 		})
+	// Last, as it is the longest: the themes themselves, to copy and change.
+	group(c)
+	a.themeSettings(c)
 }
 
 // terminalSettings are the terminal's text and the program it runs.
