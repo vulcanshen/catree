@@ -1336,9 +1336,11 @@ func (a *App) toolbar(c *ui.Context) {
 		if files := a.clash[a.current()]; len(files) > 0 {
 			pulls, warns = locales.ClashWarning(clashFiles(files)), c.Theme().Danger
 		}
-		// How many commits there are to pull, and to push, of the branch
-		// checked out, at the corner of their icons, in the colors they
-		// have beside the branch in the sidebar.
+		// How many commits there are to pull, and to push, in all the
+		// branches together, at the corner of their icons, in the colors
+		// they have beside each branch in the sidebar: pulled or pushed,
+		// the branch checked out leaves what the others have, and the
+		// sidebar tells which.
 		behind, ahead := a.apart()
 		if countButton(c, iconPull, locales.PullButton(), pulls, why(a.busy, locales.OffBusy()), warns,
 			counted{n: behind, color: a.pullColor(t)}, a.moving(locales.Pulling(), moveDown)) {

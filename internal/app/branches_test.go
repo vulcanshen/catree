@@ -1460,3 +1460,29 @@ func TestTheBaseOfTheCommitsComparedKeepsItsPlace(t *testing.T) {
 		}
 	}
 }
+
+// Pull and Push tell how many commits there are to pull and to push in
+// all the branches together, not in the one checked out alone: what is
+// left on them after it is pulled or pushed is of the others, which the
+// sidebar tells.
+func TestTheCountsOfPullAndPushAreOfEveryBranch(t *testing.T) {
+	a, _ := open(t, gittest.Sample(t))
+	n := 0
+	for i := range a.refs {
+		if a.refs[i].Kind != git.Branch {
+			continue
+		}
+		if a.refs[i].Head {
+			a.refs[i].Behind, a.refs[i].Ahead = 0, 1
+		} else {
+			a.refs[i].Behind, a.refs[i].Ahead = 2, 3
+			n++
+		}
+	}
+	if n == 0 {
+		t.Fatal("there is one branch alone")
+	}
+	if behind, ahead := a.apart(); behind != 2*n || ahead != 1+3*n {
+		t.Errorf("with %d branches beside the one checked out: %d to pull, %d to push", n, behind, ahead)
+	}
+}

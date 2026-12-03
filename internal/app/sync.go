@@ -45,16 +45,19 @@ func (a *App) fetchQuietly() {
 	})
 }
 
-// apart is how many commits the upstream of the branch checked out has
-// that it has not, and how many it has that its upstream has not, as of
-// the last fetch: what there is to pull, and to push.
+// apart is how many commits there are to pull, and to push, in all the
+// branches of the repository together, as of the last fetch: those their
+// upstreams have that they have not, and those they have that their
+// upstreams have not. It is of them all, not of the one checked out alone:
+// the buttons of the toolbar tell that something is left to pull or to
+// push somewhere, and the sidebar in which branch.
 func (a *App) apart() (behind, ahead int) {
 	for _, ref := range a.refs {
-		if ref.Kind == git.Branch && ref.Head {
-			return ref.Behind, ref.Ahead
+		if ref.Kind == git.Branch {
+			behind, ahead = behind+ref.Behind, ahead+ref.Ahead
 		}
 	}
-	return 0, 0
+	return behind, ahead
 }
 
 // behind is how many commits the upstream of the branch checked out has
