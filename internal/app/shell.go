@@ -132,7 +132,9 @@ func (s *Shell) Open(dir string) error {
 		a.PickFolder = func() string { return s.PickFolder() }
 	}
 	a.Commands = s.commands
-	a.fetched = s.Now() // the first fetch comes after the time between two
+	// Never fetched: the first fetch comes with the first tick, so that
+	// what shows of the remotes is not old from the start, and a remote
+	// that cannot be reached is told at once.
 	if s.Watch != nil {
 		// Its files, and what git keeps of it elsewhere: a linked worktree
 		// has its branches with the repository it was added to.
