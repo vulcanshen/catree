@@ -298,6 +298,9 @@ type App struct {
 	// the last time it was laid out, in a window wholeWas wide, and
 	// centerMoved by how much it is wider now.
 	centerWas, wholeWas, centerMoved float32
+	// insets are how much narrower than that room each list alone in
+	// it is.
+	insets map[string]float32
 	// graphBuiltW is the width the rows of the graph were last built for.
 	graphBuiltW float32
 	// rightShare is how much of the room beside the sidebar the right

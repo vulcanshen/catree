@@ -491,7 +491,7 @@ func (a *App) graphBar(c *ui.Context) {
 		if a.all {
 			scope = 1
 		}
-		if ui.Segmented(c, &scope, locales.GraphCurrent(), locales.GraphAll()).Label(locales.GraphScope()).Changed() {
+		if chooseWords(c.Key("scope"), &scope, locales.GraphScope(), locales.GraphCurrent(), locales.GraphAll()) {
 			a.setAll(scope == 1)
 		}
 		// Which way it runs: down, or across, with the files of each commit.
@@ -756,24 +756,45 @@ func (a *App) graphView(c *ui.Context) {
 // than the last time as they moved since, which is known as they are
 // built: its lists go by the width they are to have, not by the one they
 // had, and their rows are not cut by a panel on its way.
+//
+// An element built for the first time was not laid out yet, as what is
+// between the panels is each time one of them begins to slide or comes to
+// rest, set out by other means then: it is taken to be as wide as it was
+// under that name, not to have no width, which showed for a frame.
 func (a *App) widthOf(c *ui.Context, e ui.Element, name string) float32 {
 	w := e.Bounds().W
 	if a.widths == nil {
 		a.widths = map[string]float32{}
 	}
-	if a.widths[name] != w {
+	laid := w > 0
+	if !laid {
+		w = a.widths[name]
+		c.AnimationFrame() // measured once it is laid out
+	} else if a.widths[name] != w {
 		a.widths[name] = w
 		c.AnimationFrame()
 	}
-	if w > 0 && midst[name] {
-		w = max(w+a.centerMoved, 0)
+	if !midst[name] || a.centerWas <= 0 {
+		return w
+	}
+	// As much narrower than the room between the panels as it was found
+	// to be when it was laid out, in the room there was then: the room
+	// there is now is known, whether or not it was laid out in it.
+	if a.insets == nil {
+		a.insets = map[string]float32{}
+	}
+	if laid {
+		a.insets[name] = a.centerWas - a.centerMoved - w
+	}
+	if inset, known := a.insets[name]; known {
+		return max(a.centerWas-inset, 0)
 	}
 	return w
 }
 
 // midst are the elements measured that are between the panels at the
-// sides, as wide as the room these leave.
-var midst = map[string]bool{"graph": true, "pulls": true, "reflog": true, "history": true, "blame": true}
+// sides and have all the room these leave: the lists that are alone there.
+var midst = map[string]bool{"graph": true, "pulls": true, "reflog": true}
 
 // columns says which of the author and the date a row of commits has
 // room for, in that width, after its subject and its hash, and whether

@@ -471,7 +471,7 @@ func (a *App) pullView(c *ui.Context) {
 				talk = locales.ReviewTabTalkOf(strconv.Itoa(n))
 			}
 			ui.Row(c).Padding(8, 12, 0, 12).FillWidth().Children(func() {
-				ui.Segmented(c, &v.tab, locales.ReviewTabFiles(), talk).Label(locales.ReviewTabs())
+				chooseWords(c.Key("pull-tab"), &v.tab, locales.ReviewTabs(), locales.ReviewTabFiles(), talk)
 			})
 		}
 		switch {

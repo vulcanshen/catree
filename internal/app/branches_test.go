@@ -1312,7 +1312,7 @@ func TestTheRowsAreBuiltForTheRoomAPanelLeaves(t *testing.T) {
 		rest()
 		moved := false
 		for _, b := range builds {
-			if b.across || !b.first || b.rows <= 0 {
+			if b.across || !b.first {
 				continue
 			}
 			moved = moved || b.room != builds[len(builds)-1].room

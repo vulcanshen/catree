@@ -197,7 +197,7 @@ func (a *App) either(c *ui.Context, name string, second bool, first, other strin
 		if second {
 			chosen = 1
 		}
-		if ui.Segmented(c, &chosen, first, other).Label(name).AlignSelf(ui.Start).Changed() {
+		if chooseWords(c.Key("either "+name), &chosen, name, first, other) {
 			set(chosen == 1)
 			a.changed()
 		}

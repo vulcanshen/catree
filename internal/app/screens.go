@@ -103,7 +103,7 @@ func (a *App) pullsView(c *ui.Context) {
 		a.screenBar(c, title, about, func() {
 			// Which of them: those open, or those that are no longer.
 			if a.Accounts != nil && a.Accounts.Past != nil && a.forge.Host != "" {
-				if ui.Segmented(c, &a.pullsTab, locales.ReviewOpen(), locales.ReviewMerged(), locales.ReviewClosed()).Label(locales.PullsTabs(kind)).Shrink(0).Changed() {
+				if chooseWords(c.Key("pulls-tab"), &a.pullsTab, locales.PullsTabs(kind), locales.ReviewOpen(), locales.ReviewMerged(), locales.ReviewClosed()) {
 					a.later(func() {
 						a.pullList, a.pullAt, a.viewing = ui.ListState{}, -1, nil
 						a.loadPast()
