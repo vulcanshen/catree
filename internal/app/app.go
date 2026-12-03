@@ -276,6 +276,8 @@ type App struct {
 	copied    string // the commit whose hash the detail's button copied last
 	forcing   bool   // asking whether to push over what the remote has
 	pushAsk   pushAsk
+	aborting  bool // asking whether to give up what is stopped halfway
+	clashMost int  // the most files that were in conflict in it, as far as seen
 	diverged  bool // asking how to pull, with commits on both sides
 	reworking rework
 	summing   summing
@@ -1113,6 +1115,18 @@ func (a *App) held() string {
 	return why(a.doing.Kind != "", locales.OffUnderWay(a.doing.Kind))
 }
 
+// settled reports whether nothing is stopped halfway, so that what
+// changes what is checked out may begin. In the middle of a merge, a
+// rebase or the like it may not, and the toolbar says what to do first:
+// conclude it with a commit, or give it up.
+func (a *App) settled() bool {
+	if a.doing.Kind == "" {
+		return true
+	}
+	a.notice = locales.OffUnderWay(a.doing.Kind)
+	return false
+}
+
 // conflicts counts the files still in conflict.
 func (a *App) conflicts() int {
 	n := 0
@@ -1131,6 +1145,79 @@ func (a *App) setDoing(doing git.Progress) {
 		a.message = doing.Message
 	}
 	a.doing = doing
+}
+
+// askAbort gives up what is stopped halfway: asking first when conflicts
+// were resolved, which giving up throws away.
+func (a *App) askAbort() {
+	if n := a.conflicts(); n == 0 || n < a.clashMost {
+		a.aborting = true
+		return
+	}
+	a.abort()
+}
+
+// abortView asks it.
+func (a *App) abortView(c *ui.Context) {
+	_, abort := a.doingWords()
+	if ui.AlertDialog(c, &a.aborting, abort, locales.AbortAskBody(), locales.DialogCancel(), locales.AbortAskConfirm()) == 1 {
+		a.later(a.abort)
+	}
+}
+
+// doingWords are what says that something is stopped halfway, and what
+// gives it up, in the words of its kind.
+func (a *App) doingWords() (title, abort string) {
+	switch a.doing.Kind {
+	case "cherry-pick":
+		return locales.ProgressCherryPick(), locales.AbortCherryPick()
+	case "revert":
+		return locales.ProgressRevert(), locales.AbortRevert()
+	case "rebase":
+		return locales.ProgressRebase(), locales.AbortRebase()
+	}
+	return locales.ProgressMerge(), locales.AbortMerge()
+}
+
+// doingMark says in the toolbar, whatever shows under it, that a merge, a
+// rebase or the like is stopped halfway: in the color of a warning while
+// files are in conflict, with how many, and in that of what is well once
+// none is, when a commit concludes it. Pressed, it shows the changes not
+// committed, where it is concluded or given up.
+func (a *App) doingMark(c *ui.Context) {
+	if a.doing.Kind == "" {
+		return
+	}
+	t := c.Theme()
+	title, _ := a.doingWords()
+	ink, tip := t.Success, locales.ProgressResolved()
+	if a.doing.Kind == "rebase" {
+		tip = locales.ProgressRebaseResolved()
+	}
+	if n := a.conflicts(); n > 0 {
+		ink, title = t.Warning, title+" · "+locales.DoingLeft(n)
+		tip = locales.ProgressConflicts(n)
+		if a.doing.Kind == "rebase" {
+			tip = locales.ProgressRebaseConflicts(n)
+		}
+	}
+	mark := ui.Row(c.Key("doing")).AlignItems(ui.Center).Padding(4, 10).Radius(fs(12)).Border(1, ink).Shrink(1).
+		Role(ui.RoleButton).Label(title).Tooltip(tip).Cursor(ui.CursorPointer)
+	if mark.Hovered() {
+		mark.Background(t.Surface)
+	}
+	mark.Children(func() {
+		ui.Text(c, title).FontSize(fs(12)).Bold().TextColor(ink).SingleLine()
+	})
+	if mark.Clicked() {
+		a.later(func() {
+			if a.screen != "" {
+				a.show(a.screen) // back to the graph
+			}
+			a.choose(0)
+			a.showDetail()
+		})
+	}
 }
 
 // abort gives up what is stopped halfway.
@@ -1360,7 +1447,7 @@ func (a *App) toolbar(c *ui.Context) {
 			a.askStash()
 		}
 		last := a.lastStash()
-		if toolButton(c, iconPop, locales.PopButton(), locales.PopTooltip(), either(why(last == "", locales.OffNoStash()), why(a.busy, locales.OffBusy()))) {
+		if toolButton(c, iconPop, locales.PopButton(), locales.PopTooltip(), either(why(last == "", locales.OffNoStash()), a.held())) {
 			a.popStash(last)
 		}
 		ui.Divider(c).Vertical()
@@ -1379,6 +1466,7 @@ func (a *App) toolbar(c *ui.Context) {
 			counted{locales.CompareButton(), len(a.compare.picked), false, a.markColor("lavender")}) {
 			a.later(func() { a.show(screenCompare) })
 		}
+		a.doingMark(c)
 		if a.notice != "" {
 			// What went wrong, in the room there is: two lines of it, the
 			// rest cut short. Pressed, all of it shows, to be read and
@@ -1588,6 +1676,7 @@ func (a *App) body(c *ui.Context) {
 	a.acrossWord(c)
 	a.forceView(c)
 	a.pushAskView(c)
+	a.abortView(c)
 	a.divergedView(c)
 	a.draftView(c)
 	a.rewordView(c)

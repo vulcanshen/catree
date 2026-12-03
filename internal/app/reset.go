@@ -19,6 +19,9 @@ func (a *App) reset(mode string, cm git.Commit) {
 }
 
 func (a *App) reallyReset(mode string, cm git.Commit) {
+	if !a.settled() {
+		return
+	}
 	if mode == "hard" && a.ops != nil {
 		// The log's own, which keeps what the reset throws away.
 		a.operate("", "", "", func() error { return a.ops.HardReset(cm.Hash[:7], cm.Hash) })

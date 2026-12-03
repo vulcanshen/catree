@@ -271,10 +271,10 @@ func TestPullAndPushABranchNotCheckedOut(t *testing.T) {
 }
 
 // A branch that follows one of another name is not pushed by git before
-// it is told where: it is asked, and goes to the branch it follows or to
-// one of its own name, which it follows from then on.
+// it is told where: the name of the remote's branch is asked, its own
+// offered, and it follows from then on the one it went to.
 func TestPushOfABranchThatFollowsAnotherName(t *testing.T) {
-	for _, own := range []bool{false, true} {
+	for _, to := range []string{"mine", "theirs", "third"} {
 		s := gittest.WithRemote(t)
 		s.Git("push", "-q", "origin", "main:refs/heads/theirs")
 		s.Git("fetch", "-q")
@@ -287,26 +287,36 @@ func TestPushOfABranchThatFollowsAnotherName(t *testing.T) {
 		if a.notice != "" {
 			t.Fatal(a.notice)
 		}
-		wantTexts(t, tt, locales.PushAskTitle("mine"), locales.PushAskBody("mine", "origin/theirs", "origin/mine"))
-		if got := s.Git("ls-remote", "origin", "refs/heads/theirs", "refs/heads/mine"); strings.Contains(got, made) {
+		wantTexts(t, tt, locales.PushAskTitle("mine"), locales.PushAskBody("mine", "origin/theirs", "origin"))
+		if a.pushAsk.name != "mine" {
+			t.Fatalf("the name offered is %q", a.pushAsk.name)
+		}
+		if got := s.Git("ls-remote", "origin"); strings.Contains(got, made) {
 			t.Fatalf("pushed before the answer: %q", got)
 		}
-		to, follows := "theirs", "origin/theirs"
-		if own {
-			to, follows = "mine", "origin/mine"
-			click(t, tt, locales.PushAskOwn("origin/mine"))
-		} else {
-			click(t, tt, locales.PushAskThere("origin/theirs"))
-		}
+		a.pushAsk.name = to
 		tt.Frame()
-		if a.notice != "" {
-			t.Fatal(a.notice)
+		click(t, tt, locales.PushAskConfirm("origin"))
+		tt.Frame()
+		if a.notice != "" || a.pushAsk.open {
+			t.Fatalf("notice %q, still asking %v", a.notice, a.pushAsk.open)
 		}
 		if got := s.Git("ls-remote", "origin", "refs/heads/"+to); !strings.HasPrefix(got, made) {
-			t.Errorf("own %v: the remote's %s has %q, want %s", own, to, got, made)
+			t.Errorf("the remote's %s has %q, want %s", to, got, made)
 		}
-		if got := s.Git("rev-parse", "--abbrev-ref", "mine@{upstream}"); got != follows {
-			t.Errorf("own %v: mine follows %q, want %s", own, got, follows)
+		if got := s.Git("rev-parse", "--abbrev-ref", "mine@{upstream}"); got != "origin/"+to {
+			t.Errorf("mine follows %q, want origin/%s", got, to)
+		}
+		// Following one of its own name, it is pushed without a question.
+		if to == "mine" {
+			next := s.Commit("More", "more.txt", "m\n")
+			a.Refresh()
+			tt.Frame()
+			click(t, tt, locales.PushButton())
+			tt.Frame()
+			if got := s.Git("ls-remote", "origin", "refs/heads/mine"); !strings.HasPrefix(got, next) || a.pushAsk.open {
+				t.Errorf("the remote's mine has %q, want %s; asking %v", got, next, a.pushAsk.open)
+			}
 		}
 	}
 }

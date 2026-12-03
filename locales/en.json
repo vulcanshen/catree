@@ -1214,17 +1214,33 @@
   "@pushAskTitle": {
     "description": "Title of the dialog shown when Push finds that the branch checked out tracks a remote branch whose name differs from its own, which git refuses to push without being told where. {branch} is the local branch."
   },
-  "pushAskBody": "{branch} follows {there}. You can push its commits there, or publish it as {own}, a new remote branch that {branch} follows from now on.",
+  "pushAskBody": "{branch} follows {there}, so Git won’t pick where to push it. Name the branch on {remote} it goes to: it will follow that one from now on.",
   "@pushAskBody": {
-    "description": "Body of that dialog: what each of its two buttons does. {branch} is the local branch, {there} the remote branch it tracks (as origin/other-name), {own} the remote branch of its own name (as origin/branch)."
+    "description": "Body of that dialog, over a text field that holds the name of the remote branch to push to, filled in with the local branch's own name. {branch} is the local branch, {there} the remote branch it tracks now (as origin/other-name), {remote} the remote (as origin)."
   },
-  "pushAskThere": "Push to {there}",
-  "@pushAskThere": {
-    "description": "Button of that dialog: push to the remote branch the local one tracks. {there} is that branch, as origin/other-name."
+  "pushAskName": "Branch on {remote}",
+  "@pushAskName": {
+    "description": "Label of the text field of that dialog: the name of the branch on the remote to push to. {remote} is the remote, as origin."
   },
-  "pushAskOwn": "Publish as {own}",
-  "@pushAskOwn": {
-    "description": "Button of that dialog: push to a new remote branch named as the local one, and track it from now on. {own} is that branch, as origin/branch."
+  "pushAskConfirm": "Push to {remote}",
+  "@pushAskConfirm": {
+    "description": "Button of that dialog: push to the branch named in the field. {remote} is the remote, as origin."
+  },
+  "abortAskBody": "The conflicts you have resolved are thrown away, and everything goes back to how it was before it began.",
+  "@abortAskBody": {
+    "description": "Body of the dialog that asks before a merge, rebase, cherry-pick or revert stopped halfway is aborted, when conflicts were already resolved. Its title is the name of the abort button, as Abort the merge."
+  },
+  "abortAskConfirm": "Abort",
+  "@abortAskConfirm": {
+    "description": "Button of that dialog: abort the operation. Verb, short."
+  },
+  "progressCommit": "Commit and finish",
+  "@progressCommit": {
+    "description": "Button shown once every conflict of a merge, cherry-pick or revert is resolved: commits with the message in the field below, which concludes the operation."
+  },
+  "doingLeft": "{count, plural, one {# file in conflict} other {# files in conflict}}",
+  "@doingLeft": {
+    "description": "In the toolbar, after the words that say a merge or the like is under way: how many files are still in conflict."
   },
   "forceAskTitle": "The remote refused the push of {branch}",
   "@forceAskTitle": {

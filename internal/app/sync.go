@@ -74,6 +74,9 @@ func (a *App) behind() int {
 // pull brings the upstream's commits into the branch checked out. With
 // commits on both sides it asks how, moving nothing yet.
 func (a *App) pull() {
+	if !a.settled() {
+		return
+	}
 	a.working = locales.Pulling()
 	a.operate("pull", a.repo.Branch(), "", func() error {
 		err := a.repo.Pull()
@@ -88,6 +91,9 @@ func (a *App) pull() {
 // pullMerge merges the upstream in, after a pull found commits on both
 // sides.
 func (a *App) pullMerge() {
+	if !a.settled() {
+		return
+	}
 	a.working = locales.Pulling()
 	a.operate("pull", a.repo.Branch(), "", func() error { return stopped(a.repo.PullMerge()) })
 }
@@ -130,7 +136,7 @@ func (a *App) push() {
 			// follows and one of its own name.
 			branch := a.repo.Branch()
 			if remote, name, ok := a.repo.Follows(branch); ok {
-				a.Post(func() { a.pushAsk = pushAsk{true, branch, remote + "/" + name, remote + "/" + branch} })
+				a.Post(func() { a.pushAsk = pushAsk{true, branch, remote, remote + "/" + name, branch} })
 				return nil
 			}
 		}
@@ -139,36 +145,50 @@ func (a *App) push() {
 }
 
 // pushAsk asks where a branch that follows one of another name is pushed:
-// to the branch it follows, there, or to one of its own name, own, which
-// it follows from then on.
+// the name of the branch of the remote is written, its own offered. There
+// is the branch it follows now, said and not offered: written, it goes
+// there as before.
 type pushAsk struct {
-	open               bool
-	branch, there, own string
+	open                        bool
+	branch, remote, there, name string
 }
 
 // pushAskView asks it, after git refused the push.
 func (a *App) pushAskView(c *ui.Context) {
-	ask := a.pushAsk
-	answer := ui.AlertDialog(c, &a.pushAsk.open, locales.PushAskTitle(ask.branch), locales.PushAskBody(ask.branch, ask.there, ask.own),
-		locales.DialogCancel(), locales.PushAskOwn(ask.own), locales.PushAskThere(ask.there))
-	var to func(string) error
-	switch answer {
-	case 1:
-		to = a.repo.PushUnderItsName
-	case 2:
-		to = a.repo.PushBranch
-	default:
-		return
+	d := &a.pushAsk
+	submit := func() {
+		branch, name := d.branch, strings.TrimSpace(d.name)
+		if name == "" {
+			return
+		}
+		d.open = false
+		a.later(func() {
+			a.working = locales.Pushing()
+			a.operate("", "", a.chosenHash(), func() error {
+				err := a.repo.PushAs(branch, name)
+				if errors.Is(err, git.ErrRejected) {
+					a.Post(func() { a.forcing = true })
+					return nil
+				}
+				return err
+			})
+		})
 	}
-	a.later(func() {
-		a.working = locales.Pushing()
-		a.operate("", "", a.chosenHash(), func() error {
-			err := to(ask.branch)
-			if errors.Is(err, git.ErrRejected) {
-				a.Post(func() { a.forcing = true })
-				return nil
+	ui.Modal(c, &d.open, func() {
+		ui.Column(c).Gap(12).Width(fs(420)).Children(func() {
+			ui.Text(c, locales.PushAskTitle(d.branch)).FontSize(fs(15)).Bold()
+			ui.Text(c, locales.PushAskBody(d.branch, d.there, d.remote)).FontSize(fs(12)).TextColor(c.Theme().TextMuted)
+			if ui.TextInput(c, &d.name).Label(locales.PushAskName(d.remote)).Placeholder(locales.PushAskName(d.remote)).AutoFocus().FillWidth().Submitted() {
+				submit()
 			}
-			return err
+			ui.Row(c).Gap(8).Justify(ui.End).FillWidth().Children(func() {
+				if ui.Button(c, locales.DialogCancel()).Clicked() {
+					d.open = false
+				}
+				if unless(c, ui.PrimaryButton(c, locales.PushAskConfirm(d.remote)), why(strings.TrimSpace(d.name) == "", locales.OffNoName())).Clicked() {
+					submit()
+				}
+			})
 		})
 	})
 }

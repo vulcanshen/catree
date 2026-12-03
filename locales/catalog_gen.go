@@ -3410,56 +3410,124 @@ func (msgs Messages) PushAskTitle(branch string) string {
 	return Catalog.Format(msgs.locale, "pushAskTitle", map[string]any{"branch": branch})
 }
 
-// PushAskBody says "{branch} follows {there}. You can push its commits there, or publish it as {own}, a new remote branch that {branch} f…"
+// PushAskBody says "{branch} follows {there}, so Git won’t pick where to push it. Name the branch on {remote} it goes to: it will follo…"
 // in the language the app shows.
 //
-// Body of that dialog: what each of its two buttons does. {branch} is the
-// local branch, {there} the remote branch it tracks (as origin/other-name),
-// {own} the remote branch of its own name (as origin/branch).
-func PushAskBody(branch string, there string, own string) string {
-	return In(i18n.Locale()).PushAskBody(branch, there, own)
+// Body of that dialog, over a text field that holds the name of the remote
+// branch to push to, filled in with the local branch's own name. {branch}
+// is the local branch, {there} the remote branch it tracks now (as
+// origin/other-name), {remote} the remote (as origin).
+func PushAskBody(branch string, there string, remote string) string {
+	return In(i18n.Locale()).PushAskBody(branch, there, remote)
 }
 
-// PushAskBody says "{branch} follows {there}. You can push its commits there, or publish it as {own}, a new remote branch that {branch} f…"
+// PushAskBody says "{branch} follows {there}, so Git won’t pick where to push it. Name the branch on {remote} it goes to: it will follo…"
 // in the language of msgs.
 //
-// Body of that dialog: what each of its two buttons does. {branch} is the
-// local branch, {there} the remote branch it tracks (as origin/other-name),
-// {own} the remote branch of its own name (as origin/branch).
-func (msgs Messages) PushAskBody(branch string, there string, own string) string {
-	return Catalog.Format(msgs.locale, "pushAskBody", map[string]any{"branch": branch, "there": there, "own": own})
+// Body of that dialog, over a text field that holds the name of the remote
+// branch to push to, filled in with the local branch's own name. {branch}
+// is the local branch, {there} the remote branch it tracks now (as
+// origin/other-name), {remote} the remote (as origin).
+func (msgs Messages) PushAskBody(branch string, there string, remote string) string {
+	return Catalog.Format(msgs.locale, "pushAskBody", map[string]any{"branch": branch, "there": there, "remote": remote})
 }
 
-// PushAskThere says "Push to {there}"
+// PushAskName says "Branch on {remote}"
 // in the language the app shows.
 //
-// Button of that dialog: push to the remote branch the local one tracks.
-// {there} is that branch, as origin/other-name.
-func PushAskThere(there string) string { return In(i18n.Locale()).PushAskThere(there) }
+// Label of the text field of that dialog: the name of the branch on the
+// remote to push to. {remote} is the remote, as origin.
+func PushAskName(remote string) string { return In(i18n.Locale()).PushAskName(remote) }
 
-// PushAskThere says "Push to {there}"
+// PushAskName says "Branch on {remote}"
 // in the language of msgs.
 //
-// Button of that dialog: push to the remote branch the local one tracks.
-// {there} is that branch, as origin/other-name.
-func (msgs Messages) PushAskThere(there string) string {
-	return Catalog.Format(msgs.locale, "pushAskThere", map[string]any{"there": there})
+// Label of the text field of that dialog: the name of the branch on the
+// remote to push to. {remote} is the remote, as origin.
+func (msgs Messages) PushAskName(remote string) string {
+	return Catalog.Format(msgs.locale, "pushAskName", map[string]any{"remote": remote})
 }
 
-// PushAskOwn says "Publish as {own}"
+// PushAskConfirm says "Push to {remote}"
 // in the language the app shows.
 //
-// Button of that dialog: push to a new remote branch named as the local
-// one, and track it from now on. {own} is that branch, as origin/branch.
-func PushAskOwn(own string) string { return In(i18n.Locale()).PushAskOwn(own) }
+// Button of that dialog: push to the branch named in the field. {remote} is
+// the remote, as origin.
+func PushAskConfirm(remote string) string { return In(i18n.Locale()).PushAskConfirm(remote) }
 
-// PushAskOwn says "Publish as {own}"
+// PushAskConfirm says "Push to {remote}"
 // in the language of msgs.
 //
-// Button of that dialog: push to a new remote branch named as the local
-// one, and track it from now on. {own} is that branch, as origin/branch.
-func (msgs Messages) PushAskOwn(own string) string {
-	return Catalog.Format(msgs.locale, "pushAskOwn", map[string]any{"own": own})
+// Button of that dialog: push to the branch named in the field. {remote} is
+// the remote, as origin.
+func (msgs Messages) PushAskConfirm(remote string) string {
+	return Catalog.Format(msgs.locale, "pushAskConfirm", map[string]any{"remote": remote})
+}
+
+// AbortAskBody says "The conflicts you have resolved are thrown away, and everything goes back to how it was before it began."
+// in the language the app shows.
+//
+// Body of the dialog that asks before a merge, rebase, cherry-pick or
+// revert stopped halfway is aborted, when conflicts were already resolved.
+// Its title is the name of the abort button, as Abort the merge.
+func AbortAskBody() string { return In(i18n.Locale()).AbortAskBody() }
+
+// AbortAskBody says "The conflicts you have resolved are thrown away, and everything goes back to how it was before it began."
+// in the language of msgs.
+//
+// Body of the dialog that asks before a merge, rebase, cherry-pick or
+// revert stopped halfway is aborted, when conflicts were already resolved.
+// Its title is the name of the abort button, as Abort the merge.
+func (msgs Messages) AbortAskBody() string {
+	return Catalog.Format(msgs.locale, "abortAskBody", nil)
+}
+
+// AbortAskConfirm says "Abort"
+// in the language the app shows.
+//
+// Button of that dialog: abort the operation. Verb, short.
+func AbortAskConfirm() string { return In(i18n.Locale()).AbortAskConfirm() }
+
+// AbortAskConfirm says "Abort"
+// in the language of msgs.
+//
+// Button of that dialog: abort the operation. Verb, short.
+func (msgs Messages) AbortAskConfirm() string {
+	return Catalog.Format(msgs.locale, "abortAskConfirm", nil)
+}
+
+// ProgressCommit says "Commit and finish"
+// in the language the app shows.
+//
+// Button shown once every conflict of a merge, cherry-pick or revert is
+// resolved: commits with the message in the field below, which concludes
+// the operation.
+func ProgressCommit() string { return In(i18n.Locale()).ProgressCommit() }
+
+// ProgressCommit says "Commit and finish"
+// in the language of msgs.
+//
+// Button shown once every conflict of a merge, cherry-pick or revert is
+// resolved: commits with the message in the field below, which concludes
+// the operation.
+func (msgs Messages) ProgressCommit() string {
+	return Catalog.Format(msgs.locale, "progressCommit", nil)
+}
+
+// DoingLeft says "{count, plural, one {# file in conflict} other {# files in conflict}}"
+// in the language the app shows.
+//
+// In the toolbar, after the words that say a merge or the like is under
+// way: how many files are still in conflict.
+func DoingLeft(count int) string { return In(i18n.Locale()).DoingLeft(count) }
+
+// DoingLeft says "{count, plural, one {# file in conflict} other {# files in conflict}}"
+// in the language of msgs.
+//
+// In the toolbar, after the words that say a merge or the like is under
+// way: how many files are still in conflict.
+func (msgs Messages) DoingLeft(count int) string {
+	return Catalog.Format(msgs.locale, "doingLeft", map[string]any{"count": count})
 }
 
 // ForceAskTitle says "The remote refused the push of {branch}"

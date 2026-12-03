@@ -1291,6 +1291,7 @@ func (a *App) statusColor(t *ui.Theme, status byte) ui.Color {
 func (a *App) progressBanner(c *ui.Context) {
 	t := c.Theme()
 	if a.doing.Kind == "" {
+		a.clashMost = 0
 		// Conflicts with nothing under way: a stash that did not apply
 		// cleanly. There is nothing to conclude, nor to abort.
 		if n := a.conflicts(); n > 0 {
@@ -1302,18 +1303,12 @@ func (a *App) progressBanner(c *ui.Context) {
 		}
 		return
 	}
-	title, abort := locales.ProgressMerge(), locales.AbortMerge()
-	switch a.doing.Kind {
-	case "cherry-pick":
-		title, abort = locales.ProgressCherryPick(), locales.AbortCherryPick()
-	case "revert":
-		title, abort = locales.ProgressRevert(), locales.AbortRevert()
-	case "rebase":
-		title, abort = locales.ProgressRebase(), locales.AbortRebase()
-	}
-	how := locales.ProgressResolved()
-	if n := a.conflicts(); n > 0 {
-		how = locales.ProgressConflicts(n)
+	title, abort := a.doingWords()
+	left := a.conflicts()
+	a.clashMost = max(a.clashMost, left)
+	how, ink := locales.ProgressResolved(), t.Success
+	if left > 0 {
+		how, ink = locales.ProgressConflicts(left), t.Warning
 	}
 	if a.doing.Kind == "rebase" {
 		// Each commit keeps its message: there is none to write.
@@ -1323,11 +1318,20 @@ func (a *App) progressBanner(c *ui.Context) {
 		}
 	}
 	ui.Column(c).Padding(10, 12).Gap(6).FillWidth().Children(func() {
-		ui.Text(c, title).Bold().TextColor(t.Warning)
+		ui.Text(c, title).Bold().TextColor(ink)
 		ui.Text(c, how).FontSize(fs(12)).TextColor(t.TextMuted)
-		if unless(c, ui.Button(c, abort), why(a.busy, locales.OffBusy())).Clicked() {
-			a.later(a.abort)
-		}
+		// With no conflict left, what concludes it comes first: the
+		// commit, with the message written below, git's unless changed.
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
+			if left == 0 && a.doing.Kind != "rebase" {
+				if unless(c, ui.PrimaryButton(c, locales.ProgressCommit()), a.cannotCommit()).Clicked() {
+					a.commit()
+				}
+			}
+			if unless(c, ui.Button(c, abort), why(a.busy, locales.OffBusy())).Clicked() {
+				a.later(a.askAbort)
+			}
+		})
 	})
 	ui.Divider(c)
 }

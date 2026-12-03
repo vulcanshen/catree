@@ -154,7 +154,7 @@ func (r *Repo) Push() error {
 
 // ErrOtherName is a push git refused because the branch follows a branch
 // of the remote that has another name: where it goes is to be chosen,
-// with PushBranch for the branch it follows or PushUnderItsName.
+// and PushAs sends it there.
 var ErrOtherName = errors.New("the branch follows one of another name")
 
 // Follows is what a branch follows, when that is a branch of a remote:
@@ -164,14 +164,15 @@ func (r *Repo) Follows(branch string) (remote, name string, ok bool) {
 	return remote, strings.TrimPrefix(ref, "refs/heads/"), ok
 }
 
-// PushUnderItsName pushes a branch that follows one of another name to
-// the same remote under its own name, and follows that from then on.
-func (r *Repo) PushUnderItsName(branch string) error {
+// PushAs pushes a branch to the remote it follows, to the branch named
+// there, which it follows from then on: the one it follows already, one
+// of its own name, or any other.
+func (r *Repo) PushAs(branch, name string) error {
 	remote, _, ok := r.upstreamOf(branch)
 	if !ok {
 		return r.PushNew(branch)
 	}
-	return rejected(r.network("push", "--quiet", "--set-upstream", remote, branch))
+	return rejected(r.network("push", "--quiet", "--set-upstream", remote, "refs/heads/"+branch+":refs/heads/"+name))
 }
 
 // PushNew pushes a branch that has no upstream to origin, or to the only

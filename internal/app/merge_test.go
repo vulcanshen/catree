@@ -152,3 +152,77 @@ func TestAPullLeavesAMergeThatWaitsForItsCommit(t *testing.T) {
 		t.Errorf("README.md holds %q, doing %+v", got, a.doing)
 	}
 }
+
+// A merge stopped halfway is of the repository, not of what the app
+// remembers: opened again, it is still told, in the toolbar too, whatever
+// was fetched since, and nothing that changes what is checked out begins
+// before it is concluded or given up.
+func TestAMergeUnderWayIsKeptAndHolds(t *testing.T) {
+	s, old := clashing(t)
+	s.Git("branch", "other", "v1")
+	a, tt := open(t, s)
+	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
+	wantTexts(t, tt, locales.ProgressMerge()+" · "+locales.DoingLeft(1))
+	if tt.HasText(locales.ProgressCommit()) {
+		t.Error("offered a commit with a conflict left")
+	}
+
+	// Opened again.
+	a, tt = open(t, s)
+	if a.doing.Kind != "merge" {
+		t.Fatalf("opened again: doing %+v", a.doing)
+	}
+	wantTexts(t, tt, locales.ProgressMerge()+" · "+locales.DoingLeft(1))
+
+	// Nothing else begins.
+	for name, do := range map[string]func(){
+		"checkout":    func() { a.checkout("other") },
+		"cherry-pick": func() { a.cherryPick(a.commits[len(a.commits)-1]) },
+		"pull":        a.pull,
+		"pop":         func() { a.popStash("stash@{0}") },
+	} {
+		a.notice = ""
+		do()
+		tt.Frame()
+		if a.notice != locales.OffUnderWay("merge") || a.busy {
+			t.Errorf("%s: notice %q, busy %v", name, a.notice, a.busy)
+		}
+	}
+	if got := s.Git("rev-parse", "--abbrev-ref", "HEAD"); got != "main" || s.Git("rev-parse", "-q", "--verify", "MERGE_HEAD") == "" {
+		t.Fatalf("on %s", got)
+	}
+
+	// A fetch is not one of them, and leaves it.
+	a.notice = ""
+	a.fetch()
+	tt.Frame()
+	if a.doing.Kind != "merge" {
+		t.Fatalf("after a fetch: doing %+v, notice %q", a.doing, a.notice)
+	}
+
+	// Resolved, it says so, and the commit that concludes it is offered
+	// where it is told.
+	a.choose(0)
+	a.showDetail()
+	tt.Frame()
+	menu(t, tt, "README.md", locales.MenuTakeTheirs())
+	wantTexts(t, tt, locales.ProgressResolved(), locales.ProgressCommit())
+	if tt.HasText(locales.DoingLeft(1)) {
+		t.Error("still counts a conflict")
+	}
+
+	// Given up now, it asks first: what was resolved would be lost.
+	click(t, tt, locales.AbortMerge())
+	tt.Frame()
+	wantTexts(t, tt, locales.AbortAskBody())
+	click(t, tt, locales.DialogCancel())
+	tt.Frame()
+	if a.doing.Kind != "merge" || s.Git("rev-parse", "-q", "--verify", "MERGE_HEAD") == "" {
+		t.Fatal("canceled, the merge is gone")
+	}
+	click(t, tt, locales.ProgressCommit())
+	tt.Frame()
+	if got := s.Git("rev-parse", "main^1"); got != old || a.doing.Kind != "" || tt.HasText(locales.ProgressMerge()) {
+		t.Errorf("first parent %s, want %s; doing %+v", got, old, a.doing)
+	}
+}
