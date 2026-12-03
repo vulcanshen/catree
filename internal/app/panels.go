@@ -1329,14 +1329,9 @@ func (a *App) progressBanner(c *ui.Context) {
 	ui.Column(c).Padding(10, 12).Gap(6).FillWidth().Children(func() {
 		ui.Text(c, title).Bold().TextColor(ink)
 		ui.Text(c, how).FontSize(fs(12)).TextColor(t.TextMuted)
-		// With no conflict left, what concludes it comes first: the
-		// commit, with the message written below, git's unless changed.
+		// The commit that concludes it is the one button under the message,
+		// which says so: here it is only given up.
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
-			if left == 0 && a.doing.Kind != "rebase" {
-				if unless(c, ui.PrimaryButton(c, locales.ProgressCommit()), a.cannotCommit()).Clicked() {
-					a.commit()
-				}
-			}
 			if unless(c, ui.Button(c, abort), why(a.busy, locales.OffBusy())).Clicked() {
 				a.later(a.askAbort)
 			}
@@ -1534,7 +1529,13 @@ func (a *App) stagingView(c *ui.Context) {
 			// As large as the button that comments on a request, with
 			// the way to read what is written beside it.
 			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-				if unless(c, ui.PrimaryButton(c, locales.CommitButton()), a.cannotCommit()).Clicked() {
+				// With a merge or the like stopped halfway and no conflict
+				// left, the commit is what concludes it, and says so.
+				commit := locales.CommitButton()
+				if a.doing.Kind != "" && a.doing.Kind != "rebase" && a.conflicts() == 0 {
+					commit = locales.ProgressCommit()
+				}
+				if unless(c, ui.PrimaryButton(c, commit), a.cannotCommit()).Clicked() {
 					a.commit()
 				}
 				a.messageFromAI(c)

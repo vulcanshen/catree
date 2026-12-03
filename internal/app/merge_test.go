@@ -57,7 +57,7 @@ func TestAMergeStopsAtConflictsAndIsConcluded(t *testing.T) {
 
 	menuOf(t, tt, "README.md", locales.MenuTakeTheirs())
 	wantTexts(t, tt, locales.ProgressResolved())
-	click(t, tt, locales.CommitButton())
+	click(t, tt, locales.ProgressCommit())
 	if got := s.Git("rev-parse", "main^1"); got != old || a.doing.Kind != "" || a.notice != "" {
 		t.Fatalf("first parent %s, want %s; doing %+v; notice %q", got, old, a.doing, a.notice)
 	}
@@ -147,7 +147,7 @@ func TestAPullLeavesAMergeThatWaitsForItsCommit(t *testing.T) {
 			t.Fatalf("staged %q, want %q", got, staged)
 		}
 	}
-	click(t, tt, locales.CommitButton())
+	click(t, tt, locales.ProgressCommit())
 	if got := s.Git("show", "main:README.md"); got != "# Other" || a.doing.Kind != "" {
 		t.Errorf("README.md holds %q, doing %+v", got, a.doing)
 	}

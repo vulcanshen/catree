@@ -59,7 +59,7 @@ func TestACherryPickStopsAtConflicts(t *testing.T) {
 	}
 	wantTexts(t, tt, locales.ProgressCherryPick(), locales.ProgressConflicts(1))
 	menuOf(t, tt, "README.md", locales.MenuTakeTheirs())
-	click(t, tt, locales.CommitButton())
+	click(t, tt, locales.ProgressCommit())
 	if got := s.Git("log", "-1", "--format=%s %P", "main"); got != "Say something else "+old {
 		t.Errorf("main is %q", got)
 	}
