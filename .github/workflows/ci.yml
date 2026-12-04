@@ -53,8 +53,8 @@ jobs:
         if: always()
         run: go tool mygo build -skip-notarize -platform ${{ matrix.platform }}
 
-      # For Windows, the app as it is too, in a folder to unpack and run
-      # from: all that the build made but the installer.
+      # For Windows, the app as it is, in a folder to unpack and run from:
+      # all that the build made but the installer, which is not published.
       - name: The app for Windows without an installer
         if: always() && runner.os == 'Windows'
         run: |
@@ -75,6 +75,5 @@ jobs:
             build/**/*.tar.gz
             build/**/*.deb
             build/**/*.rpm
-            build/**/*-setup-*.exe
             build/**/*-portable.zip
           if-no-files-found: warn

@@ -28,7 +28,7 @@ much less use on Windows and Linux. Get it from the
 | System | File | Notes |
 | --- | --- | --- |
 | macOS 13 or newer, Apple Silicon | `.dmg` | Signed and notarized. Intel Macs are not supported. |
-| Windows, x64 | `setup.exe`, or `portable.zip` | Not signed: Windows shows a warning the first time. Choose **More info**, then **Run anyway**. The `portable.zip` needs no installing: unpack it and open `Catree.exe`. |
+| Windows, x64 | `portable.zip` | Not signed: Windows shows a warning the first time. Choose **More info**, then **Run anyway**. It needs no installing: unpack it and open `Catree.exe`. |
 | Linux, x64 or ARM64 | `.deb`, `.rpm` or `.tar.gz` | The `.tar.gz` installs for your user alone, with the `install.sh` inside. |
 
 Or with a package manager:

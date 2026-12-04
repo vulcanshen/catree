@@ -10,7 +10,6 @@ into another under these names, and writes SHA256SUMS.txt beside them.
     python3 scripts/release-names.py <from> <to>
 
     catree-macos-arm64.dmg
-    catree-windows-x64-setup.exe
     catree-windows-x64-portable.zip
     catree-linux-x64.deb   .rpm   .tar.gz
     catree-linux-arm64.deb .rpm   .tar.gz
@@ -29,8 +28,6 @@ def name(old):
     pre = "catree"
     if m := re.fullmatch(r"catree-.*-(arm64|amd64)\.dmg", old):
         return f"{pre}-macos-{ARCH[m[1]]}.dmg"
-    if m := re.fullmatch(r"catree-setup-.*-(arm64|amd64)\.exe", old):
-        return f"{pre}-windows-{ARCH[m[1]]}-setup.exe"
     if re.fullmatch(r"catree-.*-windows-x64-portable\.zip", old):
         return f"{pre}-windows-x64-portable.zip"
     if m := re.fullmatch(r"catree-.*-linux-(arm64|amd64)\.tar\.gz", old):
