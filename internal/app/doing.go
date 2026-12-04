@@ -5,13 +5,14 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/conflict"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/locales"
 )
 
 // doingTitle says what is stopped halfway, with its names where they are
 // known: what is merged and into which branch, or the commit picked or
-// reverted and on which.
+// reverted and on which, or the branch rebased and onto what.
 func (a *App) doingTitle() string {
 	d, on := a.doing, a.current()
 	commit := ""
@@ -25,9 +26,47 @@ func (a *App) doingTitle() string {
 		return locales.DoingPick(commit, on)
 	case d.Kind == "revert" && commit != "" && on != "":
 		return locales.DoingRevert(commit, on)
+	case d.Kind == "rebase" && d.Branch != "" && d.Onto != "":
+		return locales.DoingRebase(d.Branch, d.Onto)
 	}
 	title, _ := a.doingWords()
 	return title
+}
+
+// rebaseSides reports whether a rebase is stopped halfway and what it is
+// onto is known. The sides of its conflicts are then called by other
+// names than a merge's: git has them the other way round, the branch
+// rebased onto as the one checked out and the commit moved as incoming.
+func (a *App) rebaseSides() bool { return a.doing.Kind == "rebase" && a.doing.Onto != "" }
+
+// takeWords is the menu item that takes one side of a file whole.
+func (a *App) takeWords(theirs bool) string {
+	switch {
+	case a.rebaseSides() && theirs:
+		return locales.MenuTakeYours()
+	case a.rebaseSides():
+		return locales.MenuTakeBase()
+	case theirs:
+		return locales.MenuTakeTheirs()
+	}
+	return locales.MenuTakeOurs()
+}
+
+// bothWords is the button that keeps both sides of a conflict.
+func (a *App) bothWords() string {
+	if a.rebaseSides() {
+		return locales.ConflictUseBothBase()
+	}
+	return locales.ConflictUseBoth()
+}
+
+// sidesTold names the two sides of a conflict as a model is told of
+// them.
+func (a *App) sidesTold(b conflict.Block) (ours, theirs string) {
+	if a.rebaseSides() && b.TheirsName != "" {
+		return "the branch rebased onto, " + a.doing.Onto, "the commit being moved, " + b.TheirsName
+	}
+	return "the current branch", theirsOf(b)
 }
 
 // doingView is what shows in place of the graph while a merge or the like
@@ -42,6 +81,16 @@ func (a *App) doingView(c *ui.Context) {
 	rebase := d.Kind == "rebase"
 	heading := func(text string) {
 		ui.Text(c, text).FontSize(fs(11)).Bold().TextColor(t.TextMuted)
+	}
+	commits := func(list []git.Commit) {
+		for _, cm := range list {
+			ui.Row(c.Key(cm.Hash)).Gap(12).Padding(6, 10).Radius(6).AlignItems(ui.Center).FillWidth().Background(t.Surface).Children(func() {
+				ui.Text(c, short(cm.Hash)).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0)
+				ui.Text(c, cm.Subject).Grow(1).Shrink(1).Basis(0).MaxLines(1)
+				ui.Text(c, cm.Author).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).MaxLines(1)
+				ui.Text(c, cm.When.Local().Format("2006-01-02")).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0)
+			})
+		}
 	}
 	ui.Scroll(c).Fill().Children(func() {
 		ui.Column(c).Padding(22, 26).Gap(22).FillWidth().Children(func() {
@@ -60,22 +109,23 @@ func (a *App) doingView(c *ui.Context) {
 			})
 			if len(d.Commits) > 0 {
 				ui.Column(c).Gap(6).FillWidth().Children(func() {
-					switch d.Kind {
-					case "merge":
+					switch {
+					case d.Kind == "merge":
 						heading(locales.DoingCommits(len(d.Commits)))
-					case "revert":
+					case d.Kind == "revert":
 						heading(locales.DoingReverted())
+					case rebase && d.Steps > 0:
+						heading(locales.DoingStep(d.Step, d.Steps))
 					default:
 						heading(locales.DoingCommit())
 					}
-					for _, cm := range d.Commits {
-						ui.Row(c.Key(cm.Hash)).Gap(12).Padding(6, 10).Radius(6).AlignItems(ui.Center).FillWidth().Background(t.Surface).Children(func() {
-							ui.Text(c, short(cm.Hash)).Font(mono()).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0)
-							ui.Text(c, cm.Subject).Grow(1).Shrink(1).Basis(0).MaxLines(1)
-							ui.Text(c, cm.Author).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(1).MaxLines(1)
-							ui.Text(c, cm.When.Local().Format("2006-01-02")).FontSize(fs(12)).TextColor(t.TextMuted).Shrink(0)
-						})
-					}
+					commits(d.Commits)
+				})
+			}
+			if len(d.Rest) > 0 {
+				ui.Column(c).Gap(6).FillWidth().Children(func() {
+					heading(locales.DoingRest(len(d.Rest)))
+					commits(d.Rest)
 				})
 			}
 			if len(a.status) > 0 {

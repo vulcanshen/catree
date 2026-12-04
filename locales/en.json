@@ -732,6 +732,46 @@
       }
     }
   },
+  "conflictBase": "On {name}, the new base",
+  "@conflictBase": {
+    "description": "Title of the left side of a conflict during a rebase: what the branch the commits are being moved onto has. {name} is that branch, or the short hash of a commit.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "main"
+      }
+    }
+  },
+  "conflictYours": "Your commit {name}",
+  "@conflictYours": {
+    "description": "Title of the right side of a conflict during a rebase: what the commit being moved has. {name} is its short hash and, between brackets, its subject.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "638bf54 (Reword the title)"
+      }
+    }
+  },
+  "conflictUseBase": "Use the base",
+  "@conflictUseBase": {
+    "description": "Button on the left side of a conflict during a rebase: resolve it with what the branch rebased onto has."
+  },
+  "conflictUseYours": "Use your commit",
+  "@conflictUseYours": {
+    "description": "Button on the right side of a conflict during a rebase: resolve it with what the commit being moved has."
+  },
+  "conflictUseBothBase": "Keep both, the base first",
+  "@conflictUseBothBase": {
+    "description": "Button under a conflict during a rebase: keep the lines of both sides, those of the branch rebased onto first."
+  },
+  "menuTakeBase": "Take the version of the new base",
+  "@menuTakeBase": {
+    "description": "Menu item on a file in conflict during a rebase: resolve the whole file with what the branch rebased onto has."
+  },
+  "menuTakeYours": "Take the version of your commit",
+  "@menuTakeYours": {
+    "description": "Menu item on a file in conflict during a rebase: resolve the whole file with what the commit being moved has."
+  },
   "conflictOurs": "On your branch",
   "@conflictOurs": {
     "description": "Title of the left side of a conflict: what the branch checked out has."
@@ -3709,6 +3749,44 @@
   "doingRevert": "Reverting {commit} on {branch}",
   "@doingRevert": {
     "description": "Title of the page shown in place of the commit graph while a revert is stopped halfway. {commit} is the short hash of the commit reverted and {branch} the branch checked out."
+  },
+  "doingRebase": "Rebasing {branch} onto {onto}",
+  "@doingRebase": {
+    "description": "Title of the page shown in place of the commit graph while a rebase is stopped halfway. {branch} is the branch whose commits are being moved and {onto} the branch, or the short hash of the commit, they are moved onto.",
+    "placeholders": {
+      "branch": {
+        "type": "String",
+        "example": "feature"
+      },
+      "onto": {
+        "type": "String",
+        "example": "main"
+      }
+    }
+  },
+  "doingStep": "The commit being applied, {step} of {steps}",
+  "@doingStep": {
+    "description": "Heading, on the page of a rebase stopped halfway, above the one commit it stopped at. {step} is which of the commits being moved this one is, counted from one, and {steps} how many are moved in all.",
+    "placeholders": {
+      "step": {
+        "type": "int",
+        "example": "1"
+      },
+      "steps": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "doingRest": "Still to apply ({count})",
+  "@doingRest": {
+    "description": "Heading, on the page of a rebase stopped halfway, above the commits it has not come to yet.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
   },
   "doingCommit": "The commit being applied",
   "@doingCommit": {

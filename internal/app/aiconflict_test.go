@@ -103,7 +103,7 @@ func TestWhatAModelAnsweredOfAConflict(t *testing.T) {
 			t.Errorf("%q is %q, %q, %v", in, lines, why, ok)
 		}
 	}
-	_, user := conflictQuestion("a.go", strings.Repeat("b\n", 100)+"last\n", "first\n"+strings.Repeat("a\n", 100), conflict.Block{Ours: "o\n", Theirs: "t\n"}, "Japanese")
+	_, user := conflictQuestion("a.go", strings.Repeat("b\n", 100)+"last\n", "first\n"+strings.Repeat("a\n", 100), conflict.Block{Ours: "o\n", Theirs: "t\n"}, "the current branch", "the other side", "Japanese")
 	if strings.Count(user, "b\n") != aiMostAround-1 || !strings.Contains(user, "last\n</before>") || !strings.Contains(user, "<after>\nfirst\n") || !strings.Contains(user, "the other side") || !strings.Contains(user, "in Japanese") {
 		t.Errorf("the question:\n%s", user)
 	}

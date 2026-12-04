@@ -1936,6 +1936,122 @@ func (msgs Messages) LocalChangesInTheWay(files string) string {
 	return Catalog.Format(msgs.locale, "localChangesInTheWay", map[string]any{"files": files})
 }
 
+// ConflictBase says "On {name}, the new base"
+// in the language the app shows.
+//
+// Title of the left side of a conflict during a rebase: what the branch the
+// commits are being moved onto has. {name} is that branch, or the short
+// hash of a commit.
+func ConflictBase(name string) string { return In(i18n.Locale()).ConflictBase(name) }
+
+// ConflictBase says "On {name}, the new base"
+// in the language of msgs.
+//
+// Title of the left side of a conflict during a rebase: what the branch the
+// commits are being moved onto has. {name} is that branch, or the short
+// hash of a commit.
+func (msgs Messages) ConflictBase(name string) string {
+	return Catalog.Format(msgs.locale, "conflictBase", map[string]any{"name": name})
+}
+
+// ConflictYours says "Your commit {name}"
+// in the language the app shows.
+//
+// Title of the right side of a conflict during a rebase: what the commit
+// being moved has. {name} is its short hash and, between brackets, its
+// subject.
+func ConflictYours(name string) string { return In(i18n.Locale()).ConflictYours(name) }
+
+// ConflictYours says "Your commit {name}"
+// in the language of msgs.
+//
+// Title of the right side of a conflict during a rebase: what the commit
+// being moved has. {name} is its short hash and, between brackets, its
+// subject.
+func (msgs Messages) ConflictYours(name string) string {
+	return Catalog.Format(msgs.locale, "conflictYours", map[string]any{"name": name})
+}
+
+// ConflictUseBase says "Use the base"
+// in the language the app shows.
+//
+// Button on the left side of a conflict during a rebase: resolve it with
+// what the branch rebased onto has.
+func ConflictUseBase() string { return In(i18n.Locale()).ConflictUseBase() }
+
+// ConflictUseBase says "Use the base"
+// in the language of msgs.
+//
+// Button on the left side of a conflict during a rebase: resolve it with
+// what the branch rebased onto has.
+func (msgs Messages) ConflictUseBase() string {
+	return Catalog.Format(msgs.locale, "conflictUseBase", nil)
+}
+
+// ConflictUseYours says "Use your commit"
+// in the language the app shows.
+//
+// Button on the right side of a conflict during a rebase: resolve it with
+// what the commit being moved has.
+func ConflictUseYours() string { return In(i18n.Locale()).ConflictUseYours() }
+
+// ConflictUseYours says "Use your commit"
+// in the language of msgs.
+//
+// Button on the right side of a conflict during a rebase: resolve it with
+// what the commit being moved has.
+func (msgs Messages) ConflictUseYours() string {
+	return Catalog.Format(msgs.locale, "conflictUseYours", nil)
+}
+
+// ConflictUseBothBase says "Keep both, the base first"
+// in the language the app shows.
+//
+// Button under a conflict during a rebase: keep the lines of both sides,
+// those of the branch rebased onto first.
+func ConflictUseBothBase() string { return In(i18n.Locale()).ConflictUseBothBase() }
+
+// ConflictUseBothBase says "Keep both, the base first"
+// in the language of msgs.
+//
+// Button under a conflict during a rebase: keep the lines of both sides,
+// those of the branch rebased onto first.
+func (msgs Messages) ConflictUseBothBase() string {
+	return Catalog.Format(msgs.locale, "conflictUseBothBase", nil)
+}
+
+// MenuTakeBase says "Take the version of the new base"
+// in the language the app shows.
+//
+// Menu item on a file in conflict during a rebase: resolve the whole file
+// with what the branch rebased onto has.
+func MenuTakeBase() string { return In(i18n.Locale()).MenuTakeBase() }
+
+// MenuTakeBase says "Take the version of the new base"
+// in the language of msgs.
+//
+// Menu item on a file in conflict during a rebase: resolve the whole file
+// with what the branch rebased onto has.
+func (msgs Messages) MenuTakeBase() string {
+	return Catalog.Format(msgs.locale, "menuTakeBase", nil)
+}
+
+// MenuTakeYours says "Take the version of your commit"
+// in the language the app shows.
+//
+// Menu item on a file in conflict during a rebase: resolve the whole file
+// with what the commit being moved has.
+func MenuTakeYours() string { return In(i18n.Locale()).MenuTakeYours() }
+
+// MenuTakeYours says "Take the version of your commit"
+// in the language of msgs.
+//
+// Menu item on a file in conflict during a rebase: resolve the whole file
+// with what the commit being moved has.
+func (msgs Messages) MenuTakeYours() string {
+	return Catalog.Format(msgs.locale, "menuTakeYours", nil)
+}
+
 // ConflictOurs says "On your branch"
 // in the language the app shows.
 //
@@ -12874,6 +12990,60 @@ func DoingRevert(commit string, branch string) string {
 // {branch} the branch checked out.
 func (msgs Messages) DoingRevert(commit string, branch string) string {
 	return Catalog.Format(msgs.locale, "doingRevert", map[string]any{"commit": commit, "branch": branch})
+}
+
+// DoingRebase says "Rebasing {branch} onto {onto}"
+// in the language the app shows.
+//
+// Title of the page shown in place of the commit graph while a rebase is
+// stopped halfway. {branch} is the branch whose commits are being moved and
+// {onto} the branch, or the short hash of the commit, they are moved onto.
+func DoingRebase(branch string, onto string) string {
+	return In(i18n.Locale()).DoingRebase(branch, onto)
+}
+
+// DoingRebase says "Rebasing {branch} onto {onto}"
+// in the language of msgs.
+//
+// Title of the page shown in place of the commit graph while a rebase is
+// stopped halfway. {branch} is the branch whose commits are being moved and
+// {onto} the branch, or the short hash of the commit, they are moved onto.
+func (msgs Messages) DoingRebase(branch string, onto string) string {
+	return Catalog.Format(msgs.locale, "doingRebase", map[string]any{"branch": branch, "onto": onto})
+}
+
+// DoingStep says "The commit being applied, {step} of {steps}"
+// in the language the app shows.
+//
+// Heading, on the page of a rebase stopped halfway, above the one commit it
+// stopped at. {step} is which of the commits being moved this one is,
+// counted from one, and {steps} how many are moved in all.
+func DoingStep(step int, steps int) string { return In(i18n.Locale()).DoingStep(step, steps) }
+
+// DoingStep says "The commit being applied, {step} of {steps}"
+// in the language of msgs.
+//
+// Heading, on the page of a rebase stopped halfway, above the one commit it
+// stopped at. {step} is which of the commits being moved this one is,
+// counted from one, and {steps} how many are moved in all.
+func (msgs Messages) DoingStep(step int, steps int) string {
+	return Catalog.Format(msgs.locale, "doingStep", map[string]any{"step": step, "steps": steps})
+}
+
+// DoingRest says "Still to apply ({count})"
+// in the language the app shows.
+//
+// Heading, on the page of a rebase stopped halfway, above the commits it
+// has not come to yet.
+func DoingRest(count int) string { return In(i18n.Locale()).DoingRest(count) }
+
+// DoingRest says "Still to apply ({count})"
+// in the language of msgs.
+//
+// Heading, on the page of a rebase stopped halfway, above the commits it
+// has not come to yet.
+func (msgs Messages) DoingRest(count int) string {
+	return Catalog.Format(msgs.locale, "doingRest", map[string]any{"count": count})
 }
 
 // DoingCommit says "The commit being applied"

@@ -1415,10 +1415,10 @@ func (a *App) stagingView(c *ui.Context) {
 						}
 						line.ContextMenu(func(m *ui.Menu) {
 							// One side or the other, whole.
-							if m.Item(locales.MenuTakeOurs()).Chosen() {
+							if m.Item(a.takeWords(false)).Chosen() {
 								a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, false) }) })
 							}
-							if m.Item(locales.MenuTakeTheirs()).Chosen() {
+							if m.Item(a.takeWords(true)).Chosen() {
 								a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, true) }) })
 							}
 						})
@@ -1454,10 +1454,10 @@ func (a *App) stagingView(c *ui.Context) {
 						line.ContextMenu(func(m *ui.Menu) {
 							if e.Unstaged == 'U' {
 								// In conflict: one side or the other, whole.
-								if m.Item(locales.MenuTakeOurs()).Chosen() {
+								if m.Item(a.takeWords(false)).Chosen() {
 									a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, false) }) })
 								}
-								if m.Item(locales.MenuTakeTheirs()).Chosen() {
+								if m.Item(a.takeWords(true)).Chosen() {
 									a.later(func() { a.change(func() error { return a.repo.TakeSide(e.Path, true) }) })
 								}
 								return

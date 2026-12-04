@@ -50,7 +50,7 @@ func TestARebaseStopsAtConflictsAndGoesOn(t *testing.T) {
 		t.Error("a commit button, or a step, in the middle of a rebase")
 	}
 
-	menuOf(t, tt, "README.md", locales.MenuTakeTheirs())
+	menuOf(t, tt, "README.md", locales.MenuTakeYours())
 	click(t, tt, locales.RebaseContinue())
 	if a.notice != "" || a.doing.Kind != "" || current(s) != "clash" {
 		t.Fatalf("notice %q, doing %+v, on %s", a.notice, a.doing, current(s))
@@ -76,4 +76,44 @@ func TestARebaseIsAborted(t *testing.T) {
 		t.Errorf("clash at %s, want %s; on %s; doing %+v", got, old, current(s), a.doing)
 	}
 	_ = gittest.New
+}
+
+// A rebase stopped halfway says whose commits it moves and onto what,
+// how far it is and what is left, and calls the sides of its conflicts
+// by what they are: git has them the other way round from a merge.
+func TestARebaseStoppedSaysWhereItIsAndWhoseTheSidesAre(t *testing.T) {
+	s, _ := clashing(t)
+	s.Git("checkout", "-q", "clash")
+	s.Commit("And another", "other.txt", "o\n")
+	a, tt := open(t, s)
+
+	menu(t, tt, "main", locales.MenuRebase("clash", "main"))
+	d := a.doing
+	if d.Branch != "clash" || d.Onto != "main" || d.Step != 1 || d.Steps != 2 || len(d.Rest) != 1 || d.Rest[0].Subject != "And another" {
+		t.Fatalf("doing %+v", d)
+	}
+	tt.Frame()
+	if a.resolve == nil {
+		t.Fatal("the file in conflict does not show")
+	}
+	theirs := short(s.Git("rev-parse", "REBASE_HEAD")) + " (Say something else)"
+	wantTexts(t, tt, locales.ConflictBase("main"), locales.ConflictUseBase(), locales.ConflictYours(theirs), locales.ConflictUseYours(), locales.ConflictUseBothBase())
+	for _, text := range []string{locales.ConflictOurs(), locales.ConflictUseOurs(), locales.ConflictUseTheirs(), locales.ConflictUseBoth()} {
+		if tt.HasText(text) {
+			t.Errorf("%q shows in a rebase", text)
+		}
+	}
+	if ours, told := a.sidesTold(a.resolve.blocks[0]); ours != "the branch rebased onto, main" || told != "the commit being moved, "+theirs {
+		t.Errorf("a model is told of %q and %q", ours, told)
+	}
+
+	click(t, tt, locales.DoingBack())
+	tt.Frame()
+	wantTexts(t, tt, locales.DoingRebase("clash", "main"), locales.DoingStep(1, 2), "Say something else", locales.DoingRest(1), "And another")
+
+	// The left side is main, whatever the branch rebased has.
+	menuOf(t, tt, "README.md", locales.MenuTakeBase())
+	if got := s.Git("show", ":README.md"); got != "# Sample, and more" {
+		t.Errorf("README.md holds %q", got)
+	}
 }

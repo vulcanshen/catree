@@ -216,12 +216,19 @@ func (a *App) conflictBlock(c *ui.Context, b conflict.Block, r *resolving, n int
 	}
 	ui.Column(c).Gap(6).FillWidth().Children(func() {
 		ui.Row(c).Gap(10).FillWidth().Children(func() {
-			side(locales.ConflictOurs(), b.Ours, locales.ConflictUseOurs(), conflict.Ours, t.Accent)
-			side(locales.ConflictTheirs(b.TheirsName), b.Theirs, locales.ConflictUseTheirs(), conflict.Theirs, t.Success)
+			// In a rebase the sides are not those of a merge: the left is
+			// what the commits are moved onto, the right the commit moved.
+			if a.rebaseSides() {
+				side(locales.ConflictBase(a.doing.Onto), b.Ours, locales.ConflictUseBase(), conflict.Ours, t.Accent)
+				side(locales.ConflictYours(b.TheirsName), b.Theirs, locales.ConflictUseYours(), conflict.Theirs, t.Success)
+			} else {
+				side(locales.ConflictOurs(), b.Ours, locales.ConflictUseOurs(), conflict.Ours, t.Accent)
+				side(locales.ConflictTheirs(b.TheirsName), b.Theirs, locales.ConflictUseTheirs(), conflict.Theirs, t.Success)
+			}
 		})
 		ui.Row(c).Gap(8).FillWidth().Children(func() {
 			ui.Spacer(c)
-			if ui.Button(c, locales.ConflictUseBoth()).Clicked() {
+			if ui.Button(c, a.bothWords()).Clicked() {
 				*pick, r.typing[n] = conflict.Both, false
 			}
 			if unless(c, ui.Button(c, locales.ConflictType()), why(typing, locales.OffTyping())).Clicked() {

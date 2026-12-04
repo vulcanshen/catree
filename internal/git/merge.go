@@ -3,6 +3,8 @@ package git
 import (
 	"errors"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -28,6 +30,15 @@ type Progress struct {
 	Commits []Commit
 	// Clashed are the files git found in conflict, resolved since or not.
 	Clashed []string
+	// Of a rebase, the branch whose commits are moved, and what they are
+	// moved onto: a branch when one is there, or else the commit, short.
+	// Either is "" when git does not say.
+	Branch, Onto string
+	// Step is which of the Steps commits of a rebase it stopped at,
+	// counted from one: both zero when git does not say.
+	Step, Steps int
+	// Rest are the commits a rebase has still to move, the next first.
+	Rest []Commit
 }
 
 var states = []struct{ ref, kind string }{
@@ -66,10 +77,58 @@ func (r *Repo) Progress() Progress {
 		}
 		return p
 	}
-	if r.rebasing() {
-		return Progress{Kind: "rebase", Commits: r.brought("rebase", "REBASE_HEAD")}
+	if dir := r.rebaseDir(); dir != "" {
+		p := Progress{Kind: "rebase", Commits: r.brought("rebase", "REBASE_HEAD")}
+		r.rebaseTold(dir, &p)
+		return p
 	}
 	return Progress{}
+}
+
+// rebaseTold fills in what git wrote down of a rebase stopped halfway, in
+// the directory it keeps for it: whose commits, onto what, how far it is
+// and what is left.
+func (r *Repo) rebaseTold(dir string, p *Progress) {
+	read := func(name string) string {
+		data, _ := os.ReadFile(filepath.Join(dir, name))
+		return strings.TrimSpace(string(data))
+	}
+	if name, ok := strings.CutPrefix(read("head-name"), "refs/heads/"); ok {
+		p.Branch = name
+	}
+	if onto := read("onto"); onto != "" {
+		p.Onto = onto[:min(len(onto), 7)]
+		if out, err := r.run("for-each-ref", "--points-at", onto, "--format=%(refname:short)", "refs/heads", "refs/remotes"); err == nil {
+			if name, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n"); name != "" {
+				p.Onto = name
+			}
+		}
+	}
+	p.Step, _ = strconv.Atoi(read("msgnum"))
+	p.Steps, _ = strconv.Atoi(read("end"))
+	if p.Steps == 0 {
+		// As the older way of rebasing names them.
+		p.Step, _ = strconv.Atoi(read("next"))
+		p.Steps, _ = strconv.Atoi(read("last"))
+	}
+	var rest []string
+	for _, line := range strings.Split(read("git-rebase-todo"), "\n") {
+		if f := strings.Fields(line); len(f) >= 2 && (f[0] == "pick" || f[0] == "p") && len(rest) < 200 {
+			rest = append(rest, f[1])
+		}
+	}
+	if len(rest) == 0 {
+		return
+	}
+	out, err := r.run(append([]string{"log", "--no-walk=unsorted", "--format=" + logFormat}, rest...)...)
+	if err != nil {
+		return
+	}
+	for _, line := range strings.Split(string(out), "\n") {
+		if c, ok := parseCommit(line); ok {
+			p.Rest = append(p.Rest, c)
+		}
+	}
 }
 
 // brought lists the commits an operation stopped halfway brings: for a
@@ -94,13 +153,17 @@ func (r *Repo) brought(kind, ref string) []Commit {
 }
 
 // rebasing reports whether a rebase is stopped halfway.
-func (r *Repo) rebasing() bool {
+func (r *Repo) rebasing() bool { return r.rebaseDir() != "" }
+
+// rebaseDir is where git keeps what it knows of a rebase stopped
+// halfway: "" when none is.
+func (r *Repo) rebaseDir() string {
 	for _, dir := range []string{"rebase-merge", "rebase-apply"} {
 		if path, err := r.Git("rev-parse", "--path-format=absolute", "--git-path", dir); err == nil && exists(path) {
-			return true
+			return path
 		}
 	}
-	return false
+	return ""
 }
 
 func exists(path string) bool { _, err := os.Stat(path); return err == nil }
