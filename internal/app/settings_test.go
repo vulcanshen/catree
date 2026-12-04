@@ -459,3 +459,48 @@ func TestTheSidebarLeadsToTheSignIn(t *testing.T) {
 		t.Error("signed in, the screen still says to sign in")
 	}
 }
+
+// Cmd with = makes the text larger and with - smaller, a size offered at
+// a time from the one it has, and no further than the ends; the size is
+// kept as one chosen in the settings is.
+func TestTheKeysOfLargerAndSmallerText(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	kept := float32(-1)
+	a.OnSettings = func(set settings.Settings) { kept = set.FontSize }
+	a.Settings.FontSize = 14
+	tt.Frame()
+
+	press := func(mods ui.Modifiers, key ui.Key, want float32) {
+		t.Helper()
+		tt.Key(mods, key)
+		tt.Frame()
+		if a.Settings.FontSize != want || kept != want {
+			t.Fatalf("the size is %v, kept %v, want %v", a.Settings.FontSize, kept, want)
+		}
+	}
+	press(ui.Cmd, ui.KeyEqual, 15)
+	press(ui.Cmd|ui.Shift, ui.KeyEqual, 16)
+	press(ui.Cmd, ui.KeyMinus, 15)
+	if textScale <= 1 {
+		t.Errorf("the text is drawn at %v of its size", textScale)
+	}
+
+	a.Settings.FontSize = 20
+	press(ui.Cmd, ui.KeyMinus, 18)
+	press(ui.Cmd, ui.KeyEqual, 20)
+	kept = 20
+	press(ui.Cmd, ui.KeyEqual, 20)
+	a.Settings.FontSize, kept = 11, 11
+	press(ui.Cmd, ui.KeyMinus, 11)
+
+	// With none set, from the size of the system.
+	a.Settings.FontSize = 0
+	tt.Frame()
+	system := a.look.ui.FontSize
+	tt.Key(ui.Cmd, ui.KeyEqual)
+	tt.Frame()
+	if a.Settings.FontSize <= system {
+		t.Errorf("from %v of the system, the size is %v", system, a.Settings.FontSize)
+	}
+}
