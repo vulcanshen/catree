@@ -2858,6 +2858,34 @@ func (msgs Messages) MenuCloseTab() string {
 	return Catalog.Format(msgs.locale, "menuCloseTab", nil)
 }
 
+// MenuLargerText says "Larger Text"
+// in the language the app shows.
+//
+// Item of the View menu: makes the text of the whole app one size larger.
+func MenuLargerText() string { return In(i18n.Locale()).MenuLargerText() }
+
+// MenuLargerText says "Larger Text"
+// in the language of msgs.
+//
+// Item of the View menu: makes the text of the whole app one size larger.
+func (msgs Messages) MenuLargerText() string {
+	return Catalog.Format(msgs.locale, "menuLargerText", nil)
+}
+
+// MenuSmallerText says "Smaller Text"
+// in the language the app shows.
+//
+// Item of the View menu: makes the text of the whole app one size smaller.
+func MenuSmallerText() string { return In(i18n.Locale()).MenuSmallerText() }
+
+// MenuSmallerText says "Smaller Text"
+// in the language of msgs.
+//
+// Item of the View menu: makes the text of the whole app one size smaller.
+func (msgs Messages) MenuSmallerText() string {
+	return Catalog.Format(msgs.locale, "menuSmallerText", nil)
+}
+
 // MenuNextTab says "Show Next Tab"
 // in the language the app shows.
 //

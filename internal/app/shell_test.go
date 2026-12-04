@@ -530,3 +530,48 @@ func TestANewRepository(t *testing.T) {
 		t.Errorf("not among the commands: %q", names)
 	}
 }
+
+// The text is made larger and smaller a size offered at a time, from the
+// one it has, and no further than the ends; the size is kept as one
+// chosen in the settings is, and every tab has it.
+func TestTheTextIsMadeLargerAndSmaller(t *testing.T) {
+	s, tt := shell(t)
+	kept := float32(-1)
+	s.OnSettings = func(set settings.Settings) { kept = set.FontSize }
+	if err := s.Open(gittest.Sample(t).Dir); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+
+	// With none set, from the size of the system.
+	system := s.tabs[0].look.ui.FontSize
+	s.Zoom(true)
+	tt.Frame()
+	if s.Settings.FontSize <= system || kept != s.Settings.FontSize || s.tabs[0].Settings.FontSize != kept || textScale <= 1 {
+		t.Fatalf("from %v of the system: %v, kept %v, the tab has %v, drawn at %v", system, s.Settings.FontSize, kept, s.tabs[0].Settings.FontSize, textScale)
+	}
+
+	step := func(larger bool, want float32) {
+		t.Helper()
+		s.Zoom(larger)
+		tt.Frame()
+		if s.Settings.FontSize != want {
+			t.Fatalf("the size is %v, want %v", s.Settings.FontSize, want)
+		}
+	}
+	s.Settings.FontSize = 16
+	step(true, 18)
+	step(true, 20)
+	step(true, 20)
+	step(false, 18)
+	s.Settings.FontSize = 12
+	step(false, 11)
+	step(false, 11)
+
+	// Cmd with +, which is = with Shift.
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyEqual)
+	tt.Frame()
+	if s.Settings.FontSize != 12 {
+		t.Errorf("after Cmd with +, the size is %v", s.Settings.FontSize)
+	}
+}

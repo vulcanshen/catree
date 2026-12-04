@@ -1511,14 +1511,6 @@ func (a *App) toolbar(c *ui.Context) {
 			a.Redo()
 		}
 	}
-	// Larger or smaller text, as browsers and editors have it: the key of
-	// = is that of +, with Shift or without.
-	if c.Shortcut(ui.Cmd, ui.KeyEqual) || c.Shortcut(ui.Cmd|ui.Shift, ui.KeyEqual) {
-		a.zoom(c, true)
-	}
-	if c.Shortcut(ui.Cmd, ui.KeyMinus) {
-		a.zoom(c, false)
-	}
 	if c.Shortcut(ui.Ctrl, ui.KeyBackquote) {
 		a.later(a.toggleTerminal)
 	}

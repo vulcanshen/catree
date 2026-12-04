@@ -193,6 +193,8 @@
   "problemDismiss": "知道了",
   "menuFile": "檔案",
   "menuCloseTab": "關閉分頁",
+  "menuLargerText": "放大文字",
+  "menuSmallerText": "縮小文字",
   "menuNextTab": "顯示下一個分頁",
   "menuPreviousTab": "顯示上一個分頁",
   "searchPlaceholder": "搜尋 commit",

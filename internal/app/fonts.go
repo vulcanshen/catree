@@ -43,31 +43,3 @@ func (a *App) changed() {
 		a.OnSettings(a.Settings)
 	}
 }
-
-// zoom makes the text the next larger of the sizes offered, or the next
-// smaller, from the size it has: the system's when none is set. At the
-// largest or the smallest it stays.
-func (a *App) zoom(c *ui.Context, larger bool) {
-	now := a.Settings.FontSize
-	if now == 0 && a.look.ui != nil {
-		now = a.look.ui.FontSize
-	}
-	if now == 0 {
-		now = c.Theme().FontSize
-	}
-	var to float32
-	for _, size := range fontSizes {
-		if larger && size > now {
-			to = size
-			break
-		}
-		if !larger && size < now {
-			to = size
-		}
-	}
-	if to == 0 {
-		return
-	}
-	a.Settings.FontSize = to
-	a.changed()
-}

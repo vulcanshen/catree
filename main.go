@@ -277,7 +277,14 @@ func main() {
 					})},
 				}},
 				{Role: mygo.RoleEditMenu},
-				{Role: mygo.RoleViewMenu},
+				// Not the menu as it comes: its items that zoom take Cmd
+				// with = and - and do nothing in a window like this one.
+				{Role: mygo.RoleViewMenu, Submenu: []*mygo.MenuItem{
+					{Label: locales.MenuLargerText(), Accelerator: "CmdOrCtrl+=", Click: do(func() { s.Zoom(true) })},
+					{Label: locales.MenuSmallerText(), Accelerator: "CmdOrCtrl+-", Click: do(func() { s.Zoom(false) })},
+					mygo.Separator(),
+					{Role: mygo.RoleToggleFullScreen},
+				}},
 				{Role: mygo.RoleWindowMenu, Submenu: []*mygo.MenuItem{
 					{Role: mygo.RoleMinimize},
 					{Role: mygo.RoleZoom},

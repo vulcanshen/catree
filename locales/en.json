@@ -1078,6 +1078,14 @@
   "@menuCloseTab": {
     "description": "Item of the File menu: close the tab shown, or the window when it has none."
   },
+  "menuLargerText": "Larger Text",
+  "@menuLargerText": {
+    "description": "Item of the View menu: makes the text of the whole app one size larger."
+  },
+  "menuSmallerText": "Smaller Text",
+  "@menuSmallerText": {
+    "description": "Item of the View menu: makes the text of the whole app one size smaller."
+  },
   "menuNextTab": "Show Next Tab",
   "@menuNextTab": {
     "description": "Item of the Window menu."

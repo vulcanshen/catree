@@ -260,6 +260,36 @@ func (s *Shell) set(set settings.Settings) {
 	s.keep()
 }
 
+// Zoom makes the text the next larger of the sizes offered, or the next
+// smaller, from the size it has: the system's when none is set. At the
+// largest or the smallest it stays. The items of the menu bar do it, with
+// Cmd and = or -: the menu takes those keys before the window has them.
+func (s *Shell) Zoom(larger bool) {
+	shown := s.home
+	if len(s.tabs) > 0 {
+		shown = s.tabs[s.active]
+	}
+	now := s.Settings.FontSize
+	if now == 0 && shown != nil && shown.look.ui != nil {
+		now = shown.look.ui.FontSize
+	}
+	var to float32
+	for _, size := range fontSizes {
+		if larger && size > now {
+			to = size
+			break
+		}
+		if !larger && size < now {
+			to = size
+		}
+	}
+	if now == 0 || to == 0 {
+		return
+	}
+	s.Settings.FontSize = to
+	s.keep()
+}
+
 func (s *Shell) keep() {
 	if s.OnSettings != nil {
 		s.OnSettings(s.Settings)
@@ -403,6 +433,10 @@ func (s *Shell) View(c *ui.Context) {
 	themed.OnThemes = func(themes []theme.Theme) { s.Themes = themes }
 	themed.Version, themed.FromSource, themed.Updates = s.Version, s.FromSource, &s.Updates
 	themed.useTheme(c)
+	// The key of + is that of =, with Shift: the menu has the one without.
+	if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyEqual) {
+		s.Zoom(true)
+	}
 
 	ui.Column(c).Fill().Children(func() {
 		s.tabBar(c, themed)
