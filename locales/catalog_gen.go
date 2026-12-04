@@ -11994,20 +11994,66 @@ func (msgs Messages) UpdateDownload() string {
 	return Catalog.Format(msgs.locale, "updateDownload", nil)
 }
 
-// UpdateHow says "Installed with Homebrew or Scoop? Run brew upgrade --cask catree, or scoop update catree."
+// UpdateRun says "To update, run in a terminal:"
 // in the language the app shows.
 //
-// Under the Download button in the About tab. The commands are typed in a
-// terminal and are not translated.
-func UpdateHow() string { return In(i18n.Locale()).UpdateHow() }
+// In the About tab when a newer version is published and the app was
+// installed with Homebrew or Scoop: before the command that updates it, on
+// the same line.
+func UpdateRun() string { return In(i18n.Locale()).UpdateRun() }
 
-// UpdateHow says "Installed with Homebrew or Scoop? Run brew upgrade --cask catree, or scoop update catree."
+// UpdateRun says "To update, run in a terminal:"
 // in the language of msgs.
 //
-// Under the Download button in the About tab. The commands are typed in a
-// terminal and are not translated.
-func (msgs Messages) UpdateHow() string {
-	return Catalog.Format(msgs.locale, "updateHow", nil)
+// In the About tab when a newer version is published and the app was
+// installed with Homebrew or Scoop: before the command that updates it, on
+// the same line.
+func (msgs Messages) UpdateRun() string {
+	return Catalog.Format(msgs.locale, "updateRun", nil)
+}
+
+// UpdateCopy says "Copy"
+// in the language the app shows.
+//
+// Link beside the command that updates the app: copies the command.
+func UpdateCopy() string { return In(i18n.Locale()).UpdateCopy() }
+
+// UpdateCopy says "Copy"
+// in the language of msgs.
+//
+// Link beside the command that updates the app: copies the command.
+func (msgs Messages) UpdateCopy() string {
+	return Catalog.Format(msgs.locale, "updateCopy", nil)
+}
+
+// UpdateCopied says "Copied"
+// in the language the app shows.
+//
+// The same link once the command was copied.
+func UpdateCopied() string { return In(i18n.Locale()).UpdateCopied() }
+
+// UpdateCopied says "Copied"
+// in the language of msgs.
+//
+// The same link once the command was copied.
+func (msgs Messages) UpdateCopied() string {
+	return Catalog.Format(msgs.locale, "updateCopied", nil)
+}
+
+// UpdateStoreOpen says "Open Microsoft Store"
+// in the language the app shows.
+//
+// Link in the About tab that opens the page of the app in the Microsoft
+// Store, when the app was installed from it.
+func UpdateStoreOpen() string { return In(i18n.Locale()).UpdateStoreOpen() }
+
+// UpdateStoreOpen says "Open Microsoft Store"
+// in the language of msgs.
+//
+// Link in the About tab that opens the page of the app in the Microsoft
+// Store, when the app was installed from it.
+func (msgs Messages) UpdateStoreOpen() string {
+	return Catalog.Format(msgs.locale, "updateStoreOpen", nil)
 }
 
 // UpdateFailed says "Could not find out which version is the latest. Check your connection and try again."

@@ -129,6 +129,13 @@ func main() {
 		// Which version is the latest: asked of where they are published,
 		// once a day unless the user said not to, and when they ask.
 		// From the Microsoft Store, the Store brings them: nothing is asked.
+		// Where a tool installed the app, its command brings them.
+		if exe, err := os.Executable(); err == nil {
+			s.Updates.Command = update.Command(runtime.GOOS, exe, func(path string) bool {
+				_, err := os.Stat(path)
+				return err == nil
+			})
+		}
 		if s.Updates.Store = fromStore(); !s.Updates.Store {
 			s.Updates.Latest = func() (string, string, error) {
 				ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
