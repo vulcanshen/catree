@@ -21,8 +21,16 @@ type Updates struct {
 	Latest func() (version, page string, err error)
 	// Check asks now; the shell sets it.
 	Check func()
+	// Store is whether the app came from a store that brings its updates
+	// itself: none is asked for, and none is told.
+	Store bool
+	// Command is what the user types in a terminal to have a newer
+	// version, where a tool installed the app: shown in place of the
+	// button that opens the page of the downloads. "" where none did.
+	Command string
 
 	checking bool
+	copied   bool  // the command, in this run
 	asked    bool  // by hand, in this run: the answer is said
 	err      error // why asking by hand failed
 }
@@ -83,7 +91,7 @@ func newerVersion(running string, set settings.Settings) string {
 // is published: it opens the page that says how to get it.
 func (s *Shell) updatePill(c *ui.Context, themed *App, bar ui.Color) {
 	version := newerVersion(s.Version, s.Settings)
-	if version == "" {
+	if version == "" || s.Updates.Store {
 		return
 	}
 	t := c.Theme()
@@ -105,6 +113,10 @@ func (s *Shell) updatePill(c *ui.Context, themed *App, bar ui.Color) {
 	})
 }
 
+// storePage is the page of the app in the Microsoft Store, opened in the
+// Store itself: where a newer version is installed from by hand.
+const storePage = "ms-windows-store://pdp/?ProductId=9MVDLGBWCM2C"
+
 // updateSaidW is the room what asking for updates came to has after the
 // button, and the button before it, to stand in the middle.
 func updateSaidW() float32 { return fs(215) }
@@ -117,10 +129,17 @@ func (a *App) OpenAbout() { a.settingsUI, a.settingsTab = true, settingsAbout }
 // whether the app asks by itself.
 func (a *App) aboutUpdates(c *ui.Context) {
 	u := a.Updates
+	t := c.Theme()
+	if u != nil && u.Store {
+		ui.Row(c.Key("store")).Gap(12).AlignItems(ui.Center).Justify(ui.Center).Margin(8, 0, 0, 0).Children(func() {
+			ui.Text(c, locales.UpdateStore()).FontSize(fs(12)).TextColor(t.TextMuted)
+			a.aboutLink(c, locales.UpdateStoreOpen(), storePage)
+		})
+		return
+	}
 	if u == nil || u.Latest == nil {
 		return
 	}
-	t := c.Theme()
 	ui.Column(c.Key("updates")).AlignItems(ui.Center).Gap(6).Margin(8, 0, 0, 0).Children(func() {
 		newer := newerVersion(a.Version, a.Settings)
 		if newer != "" {
@@ -132,11 +151,32 @@ func (a *App) aboutUpdates(c *ui.Context) {
 				if a.Settings.UpdatePage != "" {
 					a.aboutLink(c, locales.UpdateNotes(), a.Settings.UpdatePage)
 				}
-				if ui.PrimaryButton(c, locales.UpdateDownload()).Clicked() {
+				if u.Command == "" && ui.PrimaryButton(c, locales.UpdateDownload()).Clicked() {
 					a.browse(update.Releases + "/latest")
 				}
 			})
-			ui.Text(c, locales.UpdateHow()).FontSize(fs(11)).TextColor(t.TextMuted).TextAlign(ui.Center).Selectable()
+			if u.Command != "" {
+				// The command of the tool that installed the app, and what
+				// copies it: the tool fetches the version. On one line, as
+				// low as the line it stands for: the page has no more room.
+				ui.Row(c.Key("command")).Gap(8).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+					ui.Text(c, locales.UpdateRun()).FontSize(fs(12)).TextColor(t.TextMuted)
+					ui.Text(c, u.Command).Font(mono()).FontSize(fs(12)).Selectable().Shrink(0).
+						Padding(1, 8).Radius(5).Background(theme.Mix(t.Background, t.Text, 0.08))
+					name := locales.UpdateCopy()
+					if u.copied {
+						name = locales.UpdateCopied()
+					}
+					cp := ui.Text(c.Key("copy"), name).FontSize(fs(12)).TextColor(t.Accent).Role(ui.RoleButton).Label(name).Cursor(ui.CursorPointer)
+					if cp.Hovered() {
+						cp.Underline()
+					}
+					if cp.Clicked() {
+						c.WriteClipboard(u.Command)
+						u.copied = true
+					}
+				})
+			}
 		}
 		// What asking came to, said after the button that asks.
 		said, color := "", t.TextMuted

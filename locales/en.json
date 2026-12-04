@@ -3490,13 +3490,29 @@
   "@updateDownload": {
     "description": "Button in the About tab, after updateNewer: opens the page the new version is downloaded from. The app does not install it."
   },
-  "updateHow": "Installed with Homebrew or Scoop? Run brew upgrade --cask catree, or scoop update catree.",
-  "@updateHow": {
-    "description": "Under the Download button in the About tab. The commands are typed in a terminal and are not translated."
+  "updateRun": "To update, run in a terminal:",
+  "@updateRun": {
+    "description": "In the About tab when a newer version is published and the app was installed with Homebrew or Scoop: before the command that updates it, on the same line."
+  },
+  "updateCopy": "Copy",
+  "@updateCopy": {
+    "description": "Link beside the command that updates the app: copies the command."
+  },
+  "updateCopied": "Copied",
+  "@updateCopied": {
+    "description": "The same link once the command was copied."
+  },
+  "updateStoreOpen": "Open Microsoft Store",
+  "@updateStoreOpen": {
+    "description": "Link in the About tab that opens the page of the app in the Microsoft Store, when the app was installed from it."
   },
   "updateFailed": "Could not find out which version is the latest. Check your connection and try again.",
   "@updateFailed": {
     "description": "In the About tab, when asking for the latest version failed."
+  },
+  "updateStore": "Updates come from the Microsoft Store.",
+  "@updateStore": {
+    "description": "In the About tab, in place of the button that checks for updates, when the app was installed from the Microsoft Store."
   },
   "updateAuto": "Check automatically, once a day",
   "@updateAuto": {

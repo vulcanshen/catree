@@ -1,0 +1,43 @@
+name: msix
+
+# The app for Windows as an MSIX package, the form the Microsoft Store
+# signs itself, made and tried on a runner: installed, the git that ships
+# with it run from inside the package, and the app opened.
+on:
+  push:
+    branches: [msix]
+  workflow_dispatch:
+
+concurrency:
+  group: msix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: The git that ships with the app
+        shell: bash
+        run: sh scripts/git.sh windows-amd64
+
+      - name: Build
+        shell: bash
+        run: go tool mygo build -skip-notarize -skip-installer -platform windows/amd64
+
+      - name: Pack
+        shell: powershell
+        run: scripts/msix.ps1 -From build/windows-amd64 -Out build/catree.msix -Version (python scripts/store-version.py)
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: catree-msix
+          path: build/catree.msix
+
+      - name: Try
+        shell: powershell
+        run: scripts/msix-try.ps1 -Package build/catree.msix

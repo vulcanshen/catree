@@ -65,3 +65,34 @@ func TestVersionsAreOrderedAsSemanticVersioningHasThem(t *testing.T) {
 		}
 	}
 }
+
+// Where a tool installed the app, its command brings a newer version:
+// told from where the app runs and from what the tool keeps beside it.
+func TestTheCommandIsOfTheToolThatInstalledTheApp(t *testing.T) {
+	arm, intel := "/opt/homebrew/Caskroom/catree", "/usr/local/Caskroom/catree"
+	for _, c := range []struct {
+		goos, exe string
+		there     string
+		want      string
+	}{
+		{"darwin", "/Applications/Catree.app/Contents/MacOS/Catree", arm, Brew},
+		{"darwin", "/Applications/Catree.app/Contents/MacOS/Catree", intel, Brew},
+		{"darwin", "/Users/me/Applications/Catree.app/Contents/MacOS/Catree", arm, Brew},
+		// From the disk image: Homebrew knows nothing of it.
+		{"darwin", "/Applications/Catree.app/Contents/MacOS/Catree", "", ""},
+		// A build of the sources, on a computer that has the cask too.
+		{"darwin", "/Users/me/catree/build/Catree.app/Contents/MacOS/Catree", arm, ""},
+		{"windows", `C:\Users\me\scoop\apps\catree\current\Catree.exe`, "", Scoop},
+		{"windows", `C:\Users\me\scoop\apps\catree\0.1.0-beta.6.1\Catree.exe`, "", Scoop},
+		{"windows", `C:\ProgramData\Scoop\Apps\Catree\current\Catree.exe`, "", Scoop},
+		{"windows", `C:\Users\me\Downloads\Catree\Catree.exe`, "", ""},
+		{"windows", `C:\Users\me\scoop\apps\other\current\Catree.exe`, "", ""},
+		// The cask is of macOS only.
+		{"linux", "/Applications/catree", arm, ""},
+	} {
+		got := Command(c.goos, c.exe, func(path string) bool { return c.there != "" && path == c.there })
+		if got != c.want {
+			t.Errorf("on %s at %s with %q: %q, not %q", c.goos, c.exe, c.there, got, c.want)
+		}
+	}
+}

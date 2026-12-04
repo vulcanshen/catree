@@ -22,7 +22,7 @@ const (
 )
 
 // How high a page of the settings is, before the size of the text.
-const settingsPageH = 420
+const settingsPageH = 448
 
 // settingsView is the dialog of the user's choices, which Cmd+, opens
 // too: tabs across its top, and under them the page of the one chosen, a

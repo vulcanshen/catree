@@ -60,7 +60,7 @@ func TestTheAppTellsOfANewerVersion(t *testing.T) {
 	wantTexts(t, tt, locales.UpdatePill())
 	click(t, tt, locales.UpdatePill())
 	tt.Frame()
-	wantTexts(t, tt, locales.UpdateNewer("0.1.0-beta.5"), locales.UpdateNotes(), locales.UpdateDownload(), locales.UpdateHow(), locales.UpdateAuto())
+	wantTexts(t, tt, locales.UpdateNewer("0.1.0-beta.5"), locales.UpdateNotes(), locales.UpdateDownload(), locales.UpdateAuto())
 	click(t, tt, locales.UpdateNotes())
 	click(t, tt, locales.UpdateDownload())
 	tt.Frame()
@@ -114,4 +114,65 @@ func TestTheAppTellsOfANewerVersion(t *testing.T) {
 	if asked != before+1 {
 		t.Errorf("by hand, asked %d times after %d", asked, before)
 	}
+}
+
+// From a store that brings the updates itself, the app asks for none and
+// tells of none: the page says where they come from, in place of the
+// button that asks.
+func TestFromAStoreNoUpdateIsAskedFor(t *testing.T) {
+	s, tt := shell(t)
+	if err := s.Open(gittest.Sample(t).Dir); err != nil {
+		t.Fatal(err)
+	}
+	s.Version = "0.1.0-beta.4"
+	s.Updates.Store = true
+	// Known from a run before it came from the store.
+	s.Settings.UpdateLatest = "0.1.0-beta.6"
+	s.Tick()
+	tt.Frame()
+	if tt.HasText(locales.UpdatePill()) {
+		t.Error("the bar marks a newer version")
+	}
+	s.tabs[s.active].OpenAbout()
+	tt.Frame()
+	wantTexts(t, tt, locales.UpdateStore())
+	if tt.HasText(locales.UpdateCheck()) || tt.HasText(locales.UpdateAuto()) {
+		t.Error("the page offers to ask")
+	}
+	// Its page in the Store is a click away.
+	var opened []string
+	s.OpenURL = func(address string) { opened = append(opened, address) }
+	click(t, tt, locales.UpdateStoreOpen())
+	tt.Frame()
+	if len(opened) != 1 || opened[0] != "ms-windows-store://pdp/?ProductId=9MVDLGBWCM2C" {
+		t.Errorf("opened %q", opened)
+	}
+}
+
+// Installed by a tool, a newer version is had with the tool's command:
+// the page shows it with a button that copies it, in place of the button
+// that opens the page of the downloads.
+func TestInstalledByAToolTheCommandIsGiven(t *testing.T) {
+	s, tt := shell(t)
+	if err := s.Open(gittest.Sample(t).Dir); err != nil {
+		t.Fatal(err)
+	}
+	s.Version = "0.1.0-beta.4"
+	s.Updates.Latest = func() (string, string, error) { return "0.1.0-beta.6", "https://example.com/v", nil }
+	s.Updates.Command = "brew upgrade --cask catree"
+	s.Settings.UpdateLatest, s.Settings.UpdatePage = "0.1.0-beta.6", "https://example.com/v"
+	s.Settings.UpdateAt = s.Now().Unix()
+	tt.Frame()
+	click(t, tt, locales.UpdatePill())
+	tt.Frame()
+	wantTexts(t, tt, locales.UpdateNewer("0.1.0-beta.6"), locales.UpdateNotes(), locales.UpdateRun(), "brew upgrade --cask catree", locales.UpdateCopy())
+	if tt.HasText(locales.UpdateDownload()) {
+		t.Error("the page offers the downloads too")
+	}
+	click(t, tt, locales.UpdateCopy())
+	tt.Frame()
+	if got := tt.Clipboard(); got != "brew upgrade --cask catree" {
+		t.Errorf("copied %q", got)
+	}
+	wantTexts(t, tt, locales.UpdateCopied())
 }
