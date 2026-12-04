@@ -21,6 +21,9 @@ type Updates struct {
 	Latest func() (version, page string, err error)
 	// Check asks now; the shell sets it.
 	Check func()
+	// Store is whether the app came from a store that brings its updates
+	// itself: none is asked for, and none is told.
+	Store bool
 
 	checking bool
 	asked    bool  // by hand, in this run: the answer is said
@@ -83,7 +86,7 @@ func newerVersion(running string, set settings.Settings) string {
 // is published: it opens the page that says how to get it.
 func (s *Shell) updatePill(c *ui.Context, themed *App, bar ui.Color) {
 	version := newerVersion(s.Version, s.Settings)
-	if version == "" {
+	if version == "" || s.Updates.Store {
 		return
 	}
 	t := c.Theme()
@@ -117,10 +120,14 @@ func (a *App) OpenAbout() { a.settingsUI, a.settingsTab = true, settingsAbout }
 // whether the app asks by itself.
 func (a *App) aboutUpdates(c *ui.Context) {
 	u := a.Updates
+	t := c.Theme()
+	if u != nil && u.Store {
+		ui.Text(c, locales.UpdateStore()).FontSize(fs(12)).TextColor(t.TextMuted).TextAlign(ui.Center).Margin(8, 0, 0, 0)
+		return
+	}
 	if u == nil || u.Latest == nil {
 		return
 	}
-	t := c.Theme()
 	ui.Column(c.Key("updates")).AlignItems(ui.Center).Gap(6).Margin(8, 0, 0, 0).Children(func() {
 		newer := newerVersion(a.Version, a.Settings)
 		if newer != "" {

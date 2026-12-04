@@ -792,6 +792,7 @@
   "updateDownload": "下載",
   "updateHow": "用 Homebrew 或 Scoop 安裝的話，請執行 brew upgrade --cask catree 或 scoop update catree。",
   "updateFailed": "查不到最新版本。請確認網路連線後再試一次。",
+  "updateStore": "更新由 Microsoft Store 提供。",
   "updateAuto": "每天自動檢查一次",
   "updateAutoHint": "Catree 會向 GitHub 查詢最新版本，有新版時通知你。它不會下載或安裝任何東西，也不會送出任何關於你或你的 repo 的資料。",
   "updatePill": "有新版本",

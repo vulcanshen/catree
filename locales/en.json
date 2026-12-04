@@ -3498,6 +3498,10 @@
   "@updateFailed": {
     "description": "In the About tab, when asking for the latest version failed."
   },
+  "updateStore": "Updates come from the Microsoft Store.",
+  "@updateStore": {
+    "description": "In the About tab, in place of the button that checks for updates, when the app was installed from the Microsoft Store."
+  },
   "updateAuto": "Check automatically, once a day",
   "@updateAuto": {
     "description": "Checkbox in the About tab: whether the app asks by itself which version is the latest."

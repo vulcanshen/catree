@@ -115,3 +115,28 @@ func TestTheAppTellsOfANewerVersion(t *testing.T) {
 		t.Errorf("by hand, asked %d times after %d", asked, before)
 	}
 }
+
+// From a store that brings the updates itself, the app asks for none and
+// tells of none: the page says where they come from, in place of the
+// button that asks.
+func TestFromAStoreNoUpdateIsAskedFor(t *testing.T) {
+	s, tt := shell(t)
+	if err := s.Open(gittest.Sample(t).Dir); err != nil {
+		t.Fatal(err)
+	}
+	s.Version = "0.1.0-beta.4"
+	s.Updates.Store = true
+	// Known from a run before it came from the store.
+	s.Settings.UpdateLatest = "0.1.0-beta.6"
+	s.Tick()
+	tt.Frame()
+	if tt.HasText(locales.UpdatePill()) {
+		t.Error("the bar marks a newer version")
+	}
+	s.tabs[s.active].OpenAbout()
+	tt.Frame()
+	wantTexts(t, tt, locales.UpdateStore())
+	if tt.HasText(locales.UpdateCheck()) || tt.HasText(locales.UpdateAuto()) {
+		t.Error("the page offers to ask")
+	}
+}

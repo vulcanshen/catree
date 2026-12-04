@@ -128,10 +128,13 @@ func main() {
 		s.AI.Key, s.AI.Save = aiKey, saveAIKey
 		// Which version is the latest: asked of where they are published,
 		// once a day unless the user said not to, and when they ask.
-		s.Updates.Latest = func() (string, string, error) {
-			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-			defer cancel()
-			return update.Latest(ctx, nil, update.Releases)
+		// From the Microsoft Store, the Store brings them: nothing is asked.
+		if s.Updates.Store = fromStore(); !s.Updates.Store {
+			s.Updates.Latest = func() (string, string, error) {
+				ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+				defer cancel()
+				return update.Latest(ctx, nil, update.Releases)
+			}
 		}
 		s.AI.Models = func(base, key string) ([]string, error) {
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

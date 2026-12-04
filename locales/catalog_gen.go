@@ -12024,6 +12024,22 @@ func (msgs Messages) UpdateFailed() string {
 	return Catalog.Format(msgs.locale, "updateFailed", nil)
 }
 
+// UpdateStore says "Updates come from the Microsoft Store."
+// in the language the app shows.
+//
+// In the About tab, in place of the button that checks for updates, when
+// the app was installed from the Microsoft Store.
+func UpdateStore() string { return In(i18n.Locale()).UpdateStore() }
+
+// UpdateStore says "Updates come from the Microsoft Store."
+// in the language of msgs.
+//
+// In the About tab, in place of the button that checks for updates, when
+// the app was installed from the Microsoft Store.
+func (msgs Messages) UpdateStore() string {
+	return Catalog.Format(msgs.locale, "updateStore", nil)
+}
+
 // UpdateAuto says "Check automatically, once a day"
 // in the language the app shows.
 //
