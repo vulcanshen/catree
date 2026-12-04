@@ -60,9 +60,12 @@ func (a *App) doingView(c *ui.Context) {
 			})
 			if len(d.Commits) > 0 {
 				ui.Column(c).Gap(6).FillWidth().Children(func() {
-					if d.Kind == "merge" {
+					switch d.Kind {
+					case "merge":
 						heading(locales.DoingCommits(len(d.Commits)))
-					} else {
+					case "revert":
+						heading(locales.DoingReverted())
+					default:
 						heading(locales.DoingCommit())
 					}
 					for _, cm := range d.Commits {

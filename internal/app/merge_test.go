@@ -3,6 +3,7 @@ package app
 import (
 	"testing"
 
+	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -254,5 +255,45 @@ func TestAMergeUnderWayIsKeptAndHolds(t *testing.T) {
 	wantTexts(t, tt, "Say more") // concluded, the commits again
 	if got := s.Git("rev-parse", "main^1"); got != old || a.doing.Kind != "" || tt.HasText(locales.ProgressMerge()) || tt.HasText(locales.ResolveButton()) {
 		t.Errorf("first parent %s, want %s; doing %+v", got, old, a.doing)
+	}
+}
+
+// A cherry-pick or a revert stopped halfway says which commit it stopped
+// at under a heading of its own: the one is being applied, the other
+// undone.
+func TestTheCommitStoppedAtIsSaidAppliedOrReverted(t *testing.T) {
+	s, more := clashing(t)
+	s.Commit("Say still more", "README.md", "# Sample, and still more\n")
+	a, tt := open(t, s)
+
+	a.revert(git.Commit{Hash: more, Subject: "Say more"})
+	tt.Frame()
+	if a.doing.Kind != "revert" {
+		t.Fatalf("notice %q, doing %+v", a.notice, a.doing)
+	}
+	tt.Frame()
+	click(t, tt, locales.DoingBack())
+	tt.Frame()
+	wantTexts(t, tt, locales.DoingRevert(short(more), "main"), locales.DoingReverted(), "Say more")
+	if tt.HasText(locales.DoingCommit()) {
+		t.Error("the commit reverted is said to be applied")
+	}
+	if err := a.repo.Abort(); err != nil {
+		t.Fatal(err)
+	}
+
+	a, tt = open(t, s)
+	clash := s.Git("rev-parse", "clash")
+	a.cherryPick(git.Commit{Hash: clash, Subject: "Say something else"})
+	tt.Frame()
+	if a.doing.Kind != "cherry-pick" {
+		t.Fatalf("notice %q, doing %+v", a.notice, a.doing)
+	}
+	tt.Frame()
+	click(t, tt, locales.DoingBack())
+	tt.Frame()
+	wantTexts(t, tt, locales.DoingPick(short(clash), "main"), locales.DoingCommit(), "Say something else")
+	if tt.HasText(locales.DoingReverted()) {
+		t.Error("the commit picked is said to be reverted")
 	}
 }

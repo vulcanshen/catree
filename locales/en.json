@@ -3712,7 +3712,11 @@
   },
   "doingCommit": "The commit being applied",
   "@doingCommit": {
-    "description": "Heading, on the page of a cherry-pick, revert or rebase stopped halfway, above the one commit it stopped at."
+    "description": "Heading, on the page of a cherry-pick or rebase stopped halfway, above the one commit it stopped at."
+  },
+  "doingReverted": "The commit being reverted",
+  "@doingReverted": {
+    "description": "Heading, on the page of a revert stopped halfway, above the commit whose changes are being undone."
   },
   "doingFileClash": "In conflict",
   "@doingFileClash": {

@@ -12879,17 +12879,33 @@ func (msgs Messages) DoingRevert(commit string, branch string) string {
 // DoingCommit says "The commit being applied"
 // in the language the app shows.
 //
-// Heading, on the page of a cherry-pick, revert or rebase stopped halfway,
-// above the one commit it stopped at.
+// Heading, on the page of a cherry-pick or rebase stopped halfway, above
+// the one commit it stopped at.
 func DoingCommit() string { return In(i18n.Locale()).DoingCommit() }
 
 // DoingCommit says "The commit being applied"
 // in the language of msgs.
 //
-// Heading, on the page of a cherry-pick, revert or rebase stopped halfway,
-// above the one commit it stopped at.
+// Heading, on the page of a cherry-pick or rebase stopped halfway, above
+// the one commit it stopped at.
 func (msgs Messages) DoingCommit() string {
 	return Catalog.Format(msgs.locale, "doingCommit", nil)
+}
+
+// DoingReverted says "The commit being reverted"
+// in the language the app shows.
+//
+// Heading, on the page of a revert stopped halfway, above the commit whose
+// changes are being undone.
+func DoingReverted() string { return In(i18n.Locale()).DoingReverted() }
+
+// DoingReverted says "The commit being reverted"
+// in the language of msgs.
+//
+// Heading, on the page of a revert stopped halfway, above the commit whose
+// changes are being undone.
+func (msgs Messages) DoingReverted() string {
+	return Catalog.Format(msgs.locale, "doingReverted", nil)
 }
 
 // DoingFileClash says "In conflict"
