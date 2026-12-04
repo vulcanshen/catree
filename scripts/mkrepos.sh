@@ -29,6 +29,11 @@
 #	sync      a remote with commits not fetched yet: main is behind it,
 #	          diverged has commits on both sides, fresh was never pushed,
 #	          clash conflicts with main
+#	upstream  a branch, fix-login, that follows a branch of another name
+#	          on the remote, bugfix/login, with a commit to push
+#	stops     commits that stop on conflicts: on main, cherry-pick
+#	          "Reword alpha on feature" or revert "Change beta"; on
+#	          feature, rebase onto main
 set -e
 
 ROOT="$1"
@@ -36,7 +41,7 @@ ROOT="$1"
 shift
 mkdir -p "$ROOT"
 ROOT=$(cd "$ROOT" && pwd)
-ALL="basic empty branches wide spans long hooks conflict unicode sync parts history rework"
+ALL="basic empty branches wide spans long hooks conflict unicode sync parts history rework upstream stops"
 
 # The same commits every time, whoever runs it.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -402,6 +407,38 @@ make_sync() {
 	git checkout -q -b fresh main
 	c fresh.txt "fresh" "Never pushed"
 	git checkout -q main
+}
+
+make_upstream() {
+	start upstream
+	c README.md "# upstream" "Start"
+	git init -q --bare "$D.remote"
+	git remote add origin "$D.remote"
+	git push -q -u origin main
+	git checkout -q -b fix-login
+	git push -q origin fix-login:bugfix/login
+	git branch -q --set-upstream-to=origin/bugfix/login
+	c login.txt "fixed" "Fix the login"
+}
+
+# w <text> <message>: write notes.txt anew and commit it.
+w() {
+	tick
+	printf "$1" >notes.txt
+	git add -A
+	git commit -q -m "$2"
+}
+
+make_stops() {
+	start stops
+	w 'title\n\nalpha\n\nmiddle\n\nbeta\n\nend\n' "Start"
+	git checkout -q -b feature
+	w 'title\n\nalpha from feature\n\nmiddle\n\nbeta\n\nend\n' "Reword alpha on feature"
+	c extra.txt "extra" "Add extra on feature"
+	git checkout -q main
+	w 'title\n\nalpha\n\nmiddle\n\nbeta, first\n\nend\n' "Change beta"
+	w 'title\n\nalpha\n\nmiddle\n\nbeta, second\n\nend\n' "Change beta again"
+	w 'title\n\nalpha from main\n\nmiddle\n\nbeta, second\n\nend\n' "Reword alpha on main"
 }
 
 for name in ${*:-$ALL}; do
