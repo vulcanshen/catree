@@ -33,6 +33,17 @@ Catree 用 [MyGo](https://github.com/egoist/mygo) 開發，這是 Go 的原生�
 所以 `releases/latest/download/catree-macos-arm64.dmg` 永遠連到最新版：
 發布時要設成 latest，不要標成 pre-release。
 
+Microsoft Store 用的是另一個套件，在 release 發布之後才做。
+`gh workflow run msix.yml --ref main` 會在 CI 上用發布的那個 commit 打包，
+`catree.msix` 放在 `catree-msix` 這個 artifact 裡。套件不用自己簽章，Store 會簽。
+套件的版本號和 app 的不一樣：Store 要四段數字，而且每次上傳都要比上一次大。
+`python3 scripts/store-version.py` 會算出該用哪個，例如 `0.1.0-beta.7` 是
+`1.0.70.0`；還沒定規則的版本它會直接報錯。
+
+到 Partner Center 對產品開一個更新（Start update），在 Packages 上傳新套件，
+舊的會被它取代；在每個語言的商店頁寫這一版的新內容，然後送審。
+審核通過之前不會公開。從 Store 安裝的 app 不會向 GitHub 查新版本，由 Store 更新。
+
 ## README 的截圖
 
 截圖不開視窗，拍的是專門做出來的示範 repo。指令見

@@ -39,6 +39,20 @@ change from a release to the next, so that
 `releases/latest/download/catree-macos-arm64.dmg` always leads to the
 newest: a release is published as the latest one, not as a pre-release.
 
+The Microsoft Store has a package of its own, made after the release is
+out. `gh workflow run msix.yml --ref main` builds it on the CI, from the
+commit released, and leaves `catree.msix` in the artifact `catree-msix`. It
+is not signed: the Store signs it. Its version is not the app's, since the
+Store wants four numbers, each package above the one before:
+`python3 scripts/store-version.py` says which, `1.0.70.0` for
+`0.1.0-beta.7`, and refuses a version no rule is decided for yet.
+
+In Partner Center, start an update of the product, upload the package
+under Packages, where it takes the place of the one before, write what is
+new in each language of the listing, and submit. Nothing is public before
+the certification passes. An app installed from the Store does not ask
+GitHub for new versions: the Store updates it.
+
 ## The pictures of the README
 
 They are taken without a window, of a repository made for them:
