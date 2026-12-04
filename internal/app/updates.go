@@ -87,18 +87,22 @@ func (s *Shell) updatePill(c *ui.Context, themed *App, bar ui.Color) {
 		return
 	}
 	t := c.Theme()
-	pill := ui.Row(c.Key("update")).Role(ui.RoleButton).Label(locales.UpdatePill()).Tooltip(locales.UpdatePillTooltip(version)).
-		Padding(2, 9).Margin(0, 6, 0, 0).Radius(999).Shrink(0).AlignItems(ui.Center).Cursor(ui.CursorPointer).
-		Background(theme.Mix(bar, t.Accent, 0.22))
-	if pill.Hovered() {
-		pill.Background(theme.Mix(bar, t.Accent, 0.36))
-	}
-	pill.Children(func() {
-		ui.Text(c, locales.UpdatePill()).FontSize(fs(11)).Bold().TextColor(t.Accent).SingleLine()
+	// As high as the button of the settings beside it, the mark in the
+	// middle: the bar sets what is in it at its foot, as the tabs are.
+	ui.Row(c).AlignItems(ui.Center).Height(fs(24)).Margin(4, 6, 5, 0).Shrink(0).Children(func() {
+		pill := ui.Row(c.Key("update")).Role(ui.RoleButton).Label(locales.UpdatePill()).Tooltip(locales.UpdatePillTooltip(version)).
+			Padding(2, 9).Radius(999).Shrink(0).AlignItems(ui.Center).Cursor(ui.CursorPointer).
+			Background(theme.Mix(bar, t.Accent, 0.22))
+		if pill.Hovered() {
+			pill.Background(theme.Mix(bar, t.Accent, 0.36))
+		}
+		pill.Children(func() {
+			ui.Text(c, locales.UpdatePill()).FontSize(fs(11)).Bold().TextColor(t.Accent).SingleLine()
+		})
+		if pill.Clicked() {
+			themed.OpenAbout()
+		}
 	})
-	if pill.Clicked() {
-		themed.OpenAbout()
-	}
 }
 
 // updateSaidW is the room what asking for updates came to has after the
