@@ -31,7 +31,7 @@ jobs:
 
       - name: Pack
         shell: powershell
-        run: scripts/msix.ps1 -From build/windows-amd64 -Out build/catree.msix -Version 1.0.61.0
+        run: scripts/msix.ps1 -From build/windows-amd64 -Out build/catree.msix -Version (python scripts/store-version.py)
 
       - uses: actions/upload-artifact@v6
         with:
