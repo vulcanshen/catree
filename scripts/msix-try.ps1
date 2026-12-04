@@ -9,8 +9,8 @@
 # certificate of its own making. Needs an administrator.
 param(
     [Parameter(Mandatory)] [string] $Package,
-    [string] $Name = "VulcanShen.Catree",
-    [string] $Publisher = "CN=Catree Test"
+    [string] $Name = "vulcanshen.Catree",
+    [string] $Publisher = "CN=074070DD-14BD-49D4-AA6E-5F01281AA073"
 )
 $ErrorActionPreference = "Stop"
 $failed = @()

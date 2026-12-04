@@ -4,16 +4,16 @@
 #
 #   powershell -File scripts/msix.ps1 -From build/windows-amd64 -Out build/catree.msix -Version 1.0.6.0
 #
-# Name, Publisher and PublisherName are what Partner Center gives the app
-# once its name is reserved there; those here are to try the package with.
+# Name, Publisher and PublisherName are what Partner Center gave the app
+# when its name was reserved there, on the page of its identity.
 # The first part of Version cannot be 0, and the last must be: the Store's
 # rule, and so not the version of the app as it is.
 param(
     [Parameter(Mandatory)] [string] $From,
     [Parameter(Mandatory)] [string] $Out,
     [Parameter(Mandatory)] [string] $Version,
-    [string] $Name = "VulcanShen.Catree",
-    [string] $Publisher = "CN=Catree Test",
+    [string] $Name = "vulcanshen.Catree",
+    [string] $Publisher = "CN=074070DD-14BD-49D4-AA6E-5F01281AA073",
     [string] $PublisherName = "vulcanshen"
 )
 $ErrorActionPreference = "Stop"
