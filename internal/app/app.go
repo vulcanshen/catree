@@ -194,10 +194,13 @@ type App struct {
 	fetchErr    string // why, as explain says it
 	// The remotes git said it could not fetch: all of them when it named
 	// none.
-	fetchOf    []string
-	refreshing bool   // Refresh is reading the repository
-	stale      bool   // files changed while it could not read it
-	unwatch    func() // stops the watch of its files, nil without one
+	fetchOf []string
+	// How wide the sidebar and the right panel show, as last laid out:
+	// less than their widths while they slide shut or open.
+	shownLeft, shownRight float32
+	refreshing            bool   // Refresh is reading the repository
+	stale                 bool   // files changed while it could not read it
+	unwatch               func() // stops the watch of its files, nil without one
 	// doing is the merge, or the like, stopped at conflicts; it has the
 	// row of the changes too, where it is concluded or given up.
 	doing git.Progress
@@ -1868,6 +1871,7 @@ func (a *App) panels(c *ui.Context) ui.Element {
 		a.middle = max(a.middle-right-panelGrip, 0)
 	}
 	a.widths["right"] = rightWhole
+	a.shownLeft, a.shownRight = left, right
 	box.Children(func() {
 		if left > 0 {
 			ui.Row(c.Key("side-drawer")).Width(left).Shrink(0).AlignItems(ui.Stretch).Clip().Children(func() {

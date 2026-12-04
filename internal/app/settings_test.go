@@ -40,6 +40,13 @@ func TestGraphSettings(t *testing.T) {
 	// The page of how things look stays the one shown.
 	wantTexts(t, tt, locales.SettingsGeneral(), locales.SettingsAppearance(), locales.SettingsLanguage())
 	click(t, tt, locales.SettingsAppearance())
+	// The graph's part is the last of the page, further than shows with
+	// the fonts of some systems: scrolled to, each time the page opens.
+	toGraph := func() {
+		tt.Scroll(700, 450, 0, 400)
+		tt.Frame()
+	}
+	toGraph()
 	wantTexts(t, tt, locales.SettingsNodes(), locales.SettingsLines())
 	// Paw prints with lines between them.
 	click(t, tt, locales.SettingsLinesLines())
@@ -55,12 +62,14 @@ func TestGraphSettings(t *testing.T) {
 	// Cmd+, opens the dialog too.
 	tt.Key(ui.Cmd, ui.KeyComma)
 	tt.Frame()
+	toGraph()
 	click(t, tt, locales.SettingsNodesDots())
 	click(t, tt, locales.SettingsDone())
 	look("dots and lines")
 
 	a.OpenSettings()
 	tt.Frame()
+	toGraph()
 	click(t, tt, locales.SettingsLinesTrail())
 	click(t, tt, locales.SettingsDone())
 	look("dots and trails")

@@ -1195,25 +1195,16 @@ func TestThePanelsAtTheSidesSlide(t *testing.T) {
 		tt.Advance(16 * time.Millisecond)
 		tt.Frame()
 	}
-	// Where the panels end along a line across the window: the sidebar's
-	// right edge, and the right panel's left one, 0 and the width of the
-	// window for one that is shut.
+	// Where the panels end, as they are laid out: the sidebar's right
+	// edge, and the right panel's left one, 0 and the width of the window
+	// for one that is shut. Not read from what is drawn: what is between
+	// them, whose text is not at the same place with every system's
+	// fonts, would be taken for an edge.
 	edges := func() (left, right int) {
-		img := tt.Image()
-		y, w := img.Bounds().Dy()/2, img.Bounds().Dx()
-		left, right = 0, w
-		at := img.RGBAAt(0, y)
-		for x := 1; x < w; x++ {
-			if next := img.RGBAAt(x, y); next != at {
-				if x < w/2 && left == 0 {
-					left = x
-				}
-				if x > w/2 {
-					right = x
-					break
-				}
-				at = next
-			}
+		w := tt.Image().Bounds().Dx()
+		left, right = int(a.shownLeft+0.5), w-int(a.shownRight+0.5)
+		if a.shownRight > 0 {
+			right -= panelGrip
 		}
 		return left, right
 	}
