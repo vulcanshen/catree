@@ -71,6 +71,8 @@ var (
 type Error struct {
 	Kind error // nil when it is none of them
 	Said string
+	// Status is what the vendor answered with.
+	Status int
 }
 
 func (e *Error) Error() string { return e.Said }
@@ -93,7 +95,7 @@ func refused(status int, data []byte) error {
 	} else {
 		json.Unmarshal(data, &one)
 	}
-	e := &Error{Said: one.Error.Message}
+	e := &Error{Said: one.Error.Message, Status: status}
 	if e.Said == "" {
 		e.Said = strings.TrimSpace(string(data))
 		if len(e.Said) > 200 || e.Said == "" {

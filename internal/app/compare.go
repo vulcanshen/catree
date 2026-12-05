@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
@@ -332,7 +333,7 @@ func (a *App) findInFiles() {
 			cmp.findBusy = false
 			switch {
 			case err != nil:
-				a.notice = err.Error()
+				a.notice = a.saying(applog.Git, err)
 			case cmp.of == of:
 				cmp.findOf, cmp.findHas = words, has
 				a.fileStep(true, true)
@@ -483,7 +484,7 @@ func (a *App) compareColumns(rows []compared) {
 			switch {
 			case col.none || col.same:
 			case err != nil:
-				col.err = err.Error()
+				col.err = a.saying(applog.Git, err)
 			case binBefore || binAfter:
 				col.binary = true
 			default:

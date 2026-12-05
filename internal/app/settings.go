@@ -18,6 +18,7 @@ const (
 	settingsAccounts
 	settingsIdentity
 	settingsAI
+	settingsLog
 	settingsAbout
 )
 
@@ -41,10 +42,11 @@ func (a *App) settingsView(c *ui.Context) {
 				{icon: iconAccount, name: locales.SettingsAccounts()},
 				{icon: iconIdentity, name: locales.SettingsIdentity()},
 				{icon: iconAI, name: locales.SettingsAi(), ofAI: true},
+				{icon: iconLog, name: locales.SettingsLog()},
 				{icon: iconAbout, name: locales.SettingsAbout()},
 			} {
 				tab.at = i
-				if i == settingsAccounts && a.Accounts == nil || i == settingsAI && a.AI == nil {
+				if i == settingsAccounts && a.Accounts == nil || i == settingsAI && a.AI == nil || i == settingsLog && a.Log == nil {
 					continue
 				}
 				tabs = append(tabs, tab)
@@ -67,6 +69,8 @@ func (a *App) settingsView(c *ui.Context) {
 						a.identitySettings(c)
 					case settingsAI:
 						a.aiSettings(c)
+					case settingsLog:
+						a.logSettings(c)
 					case settingsAbout:
 						a.aboutSettings(c)
 					default:
@@ -102,7 +106,7 @@ func (a *App) pageTabs(c *ui.Context, tabs []pageTab, at *int) {
 		for _, tab := range tabs {
 			chosen := tab.at == *at
 			b := ui.Column(c.Key(tab.at)).Role(ui.RoleButton).Label(tab.name).AlignItems(ui.Center).Gap(3).
-				Padding(7, 12).MinWidth(fs(78)).Radius(8).Cursor(ui.CursorPointer)
+				Padding(7, 6).MinWidth(fs(68)).Radius(8).Cursor(ui.CursorPointer)
 			color, tint := t.TextMuted, t.Accent
 			if tab.ofAI {
 				tint = a.aiColor() // what a model does has its color

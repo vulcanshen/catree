@@ -106,7 +106,7 @@ func (a *App) loadTalk(v *viewing) {
 			v.talkOf, v.talkErr = true, ""
 			if err != nil {
 				if v.talk == nil {
-					v.talkErr = a.forgeError(err)
+					v.talkErr = a.forgeFailed(err)
 				}
 				return
 			}
@@ -142,11 +142,11 @@ func (a *App) say(v *viewing, what string) {
 		a.Post(func() {
 			v.sending = ""
 			if err != nil && verdict {
-				v.said = a.forgeError(err) // where it was asked
+				v.said = a.forgeFailed(err) // where it was asked
 				return
 			}
 			if err != nil {
-				v.sayErr = a.forgeError(err)
+				v.sayErr = a.forgeFailed(err)
 				return
 			}
 			if !verdict {
@@ -284,7 +284,7 @@ func (a *App) showPull(p *forge.Pull) {
 				return
 			}
 			if err != nil {
-				v.err = a.forgeError(err)
+				v.err = a.forgeFailed(err)
 				return
 			}
 			v.detail, v.pull = d, d.Pull
@@ -716,7 +716,7 @@ func (a *App) mergePull(v *viewing) {
 		a.Post(func() {
 			v.merging = false
 			if err != nil {
-				v.said = a.forgeError(err)
+				v.said = a.forgeFailed(err)
 				return
 			}
 			// The host has a commit more, and a request fewer.
@@ -755,7 +755,7 @@ func (a *App) setDraft(v *viewing, draft bool) {
 		a.Post(func() {
 			v.changing = false
 			if err != nil {
-				v.said = a.forgeError(err)
+				v.said = a.forgeFailed(err)
 				return
 			}
 			if now != nil {
@@ -917,7 +917,7 @@ func (a *App) submitPull() {
 				a.Load()
 			}
 			if err != nil {
-				d.err = a.forgeError(err)
+				d.err = a.forgeFailed(err)
 				return
 			}
 			d.open = false

@@ -9,7 +9,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
@@ -163,15 +162,11 @@ func (a *App) askSplit() {
 // writeSplit asks a model how to part the pieces of the dialog into
 // commits.
 func (a *App) writeSplit() {
-	h, d := a.AI, &a.splitting
+	d := &a.splitting
 	if !a.aiHere() || d.busy || d.making || len(d.pieces) == 0 {
 		return
 	}
-	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
-	q := ai.Question{Base: a.aiBase(), Model: a.Settings.AIModel}
-	if !vendor.Local && h.Key != nil {
-		q.Key = h.Key(vendor.ID)
-	}
+	q := a.aiQuestion()
 	q.System, q.User = splitQuestion(d.pieces, a.current(), a.aiLanguage(), a.repo.Messages(15), a.repoSet().CommitFormat)
 	if len(q.User) > aiMostDiff {
 		// Parted from a part of it, the rest would be in no commit.
@@ -182,7 +177,7 @@ func (a *App) writeSplit() {
 	d.busy, d.stop, d.err = true, cancel, ""
 	n := len(d.pieces)
 	a.Go(func() {
-		text, err := h.Ask(ctx, q, nil)
+		text, err := a.ask(ctx, q, nil)
 		stopped := ctx.Err() != nil
 		cancel()
 		a.Post(func() {
@@ -289,7 +284,7 @@ func (a *App) commitSplit() {
 // splitFromAI is, beside the button that commits, the one that opens the
 // dialog where a model parts what is not committed into commits.
 func (a *App) splitFromAI(c *ui.Context) {
-	if !a.aiHere() || a.aiWriting {
+	if !a.aiShown() || a.aiWriting {
 		return
 	}
 	if a.aiButton(c, locales.AiSplit(), locales.AiSplitTooltip(), a.noSplit()) {
@@ -331,7 +326,7 @@ func (a *App) splitView(c *ui.Context) {
 				ui.Icon(c, iconAI).FontSize(fs(15)).TextColor(color)
 				ui.Text(c, locales.AiSplitTitle()).FontSize(fs(15)).Bold()
 			})
-			vendor, _ := ai.VendorOf(a.Settings.AIVendor)
+			vendor := a.aiVendor()
 			about := locales.AiSplitAbout(aiName(vendor))
 			if vendor.Local {
 				about = locales.AiSplitAboutLocal()

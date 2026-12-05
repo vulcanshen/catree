@@ -34,9 +34,8 @@ func TestAModelWritesARequest(t *testing.T) {
 	}
 	a.askPull("topic/remote-only", false)
 	tt.Frame()
-	if tt.HasText(locales.AiWrite()) {
-		t.Fatal("it is offered before anybody is chosen")
-	}
+	// Nobody is set: it leads to where one is.
+	wantTip(t, tt, locales.AiWrite(), locales.AiUnsetHint())
 	a.Settings.AIVendor, a.Settings.AIModel, a.Settings.AILanguage = "gemini", "flash", "zh-Hant"
 	a.setRepo(settings.Repo{PullTemplate: "## What"})
 	d := &a.drafting

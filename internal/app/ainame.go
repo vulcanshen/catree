@@ -8,7 +8,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
@@ -61,14 +60,13 @@ func (a *App) noNameFromAI() string {
 // nameBranch asks a model for the name of the branch being made, which
 // is written where the user writes theirs, to be changed or not.
 func (a *App) nameBranch() {
-	h, d := a.AI, &a.dialog
+	d := &a.dialog
 	if !a.aiHere() || d.aiAsking || a.noNameFromAI() != "" {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	d.aiAsking, d.aiStop, d.err = true, cancel, ""
-	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
-	q := ai.Question{Base: a.aiBase(), Model: a.Settings.AIModel}
+	q := a.aiQuestion()
 	var files, branches []string
 	for _, e := range a.status {
 		files = append(files, e.Path)
@@ -84,10 +82,7 @@ func (a *App) nameBranch() {
 		var text string
 		if err == nil {
 			q.System, q.User = nameQuestion(diff, files, branches)
-			if !vendor.Local && h.Key != nil {
-				q.Key = h.Key(vendor.ID)
-			}
-			text, err = h.Ask(ctx, q, nil)
+			text, err = a.ask(ctx, q, nil)
 		}
 		stopped := ctx.Err() != nil
 		cancel()
@@ -112,7 +107,7 @@ func (a *App) nameBranch() {
 // a model for its name.
 func (a *App) nameFromAI(c *ui.Context) {
 	d := &a.dialog
-	if !a.aiHere() || d.tag || d.rename != "" {
+	if !a.aiShown() || d.tag || d.rename != "" {
 		return
 	}
 	if d.aiAsking {
@@ -125,7 +120,7 @@ func (a *App) nameFromAI(c *ui.Context) {
 		})
 		return
 	}
-	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
+	vendor := a.aiVendor()
 	tip := locales.AiNameTooltip(aiName(vendor))
 	if vendor.Local {
 		tip = locales.AiNameTooltipLocal()
@@ -205,7 +200,7 @@ func (d *rework) joins() []int {
 // the row, to be changed, and the others are joined without theirs,
 // which it says already.
 func (a *App) writeJoined() {
-	h, d := a.AI, &a.reworking
+	d := &a.reworking
 	if !a.aiHere() || d.aiBusy || len(d.joins()) == 0 {
 		return
 	}
@@ -232,11 +227,7 @@ func (a *App) writeJoined() {
 		}
 		groups = append(groups, group)
 	}
-	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
-	q := ai.Question{Base: a.aiBase(), Model: a.Settings.AIModel}
-	if !vendor.Local && h.Key != nil {
-		q.Key = h.Key(vendor.ID)
-	}
+	q := a.aiQuestion()
 	repo, language, format := a.repo, a.aiLanguage(), a.repoSet().CommitFormat
 	a.Go(func() {
 		failed := ""
@@ -255,7 +246,7 @@ func (a *App) writeJoined() {
 				changes.WriteString(repo.Patch(cm.hash))
 			}
 			q.System, q.User = joinedQuestion(messages, changes.String(), language, format)
-			text, err := h.Ask(ctx, q, nil)
+			text, err := a.ask(ctx, q, nil)
 			if ctx.Err() != nil {
 				break
 			}
@@ -370,7 +361,7 @@ func (a *App) joinedGotView(c *ui.Context, d *rework) {
 // any are or not, off when none is: a button that came and went as what
 // becomes of the commits is chosen would move them under the pointer.
 func (a *App) joinedFromAI(c *ui.Context, d *rework) {
-	if !a.aiHere() {
+	if !a.aiShown() {
 		return
 	}
 	if d.aiBusy {
@@ -385,7 +376,7 @@ func (a *App) joinedFromAI(c *ui.Context, d *rework) {
 		}
 		return
 	}
-	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
+	vendor := a.aiVendor()
 	tip := locales.AiJoinedTooltip(aiName(vendor))
 	if vendor.Local {
 		tip = locales.AiJoinedTooltipLocal()

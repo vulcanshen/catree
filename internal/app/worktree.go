@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -82,7 +83,7 @@ func (a *App) submitWorktree() {
 		a.Post(func() {
 			d.busy = false
 			if err != nil {
-				d.err = err.Error()
+				d.err = a.saying(applog.Git, err)
 				if errors.Is(err, git.ErrExists) {
 					d.err = locales.WorktreeExists(tilde(path))
 				}

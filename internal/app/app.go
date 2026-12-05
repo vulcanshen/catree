@@ -20,6 +20,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
 
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/graph"
@@ -66,8 +67,24 @@ type App struct {
 	aiCanPutBack bool
 	aiErr        string
 	aiCut        bool
+	// aiSwitched says that another answered than the first asked, who
+	// did not: "" when the first did.
+	aiSwitched string
 	// OpenURL opens a page in the user's browser.
 	OpenURL func(address string)
+	// Log keeps what failed, nil to keep nothing; SaveLog and About are
+	// the window's: see Shell.
+	Log     *applog.Log
+	SaveLog func(name string) string
+	About   func() []string
+	// The page of the settings that shows the log: its list and the
+	// failure chosen in it, -1 for none; that the user is asked whether
+	// to forget them all; and what the last export said, a failure or not.
+	logList     ui.ListState
+	logRow      int
+	logClearing bool
+	logTold     string
+	logFailed   bool
 	// Version is the version of the app, and FromSource whether it runs
 	// from its sources, not packaged.
 	Version    string
@@ -348,7 +365,7 @@ type openFile struct {
 func New(repo *git.Repo) *App {
 	ops, _ := oplog.Open(repo)
 	a := &App{
-		ops: ops, Themes: theme.Builtin(),
+		ops: ops, Themes: theme.Builtin(), logRow: -1,
 		Go: func(f func()) { f() }, Post: func(f func()) { f() },
 		repo: repo, rowOf: map[string]int{}, refsAt: map[string][]git.Ref{},
 		chosen: -1, sideRow: -1, fileRow: -1, unstagedRow: -1, stagedRow: -1, clashRow: -1,
@@ -467,6 +484,7 @@ func (a *App) Load(then ...func()) {
 			}
 			if err = firstError(err, statusErr); err != nil {
 				a.err = err
+				a.failed(applog.Git, err, "")
 				return
 			}
 			a.err = nil
@@ -557,6 +575,7 @@ func (a *App) Load(then ...func()) {
 			a.more, a.seek = false, ""
 			if err != nil {
 				a.err = err
+				a.failed(applog.Git, err, "")
 			}
 			if a.compareSort() {
 				a.comparePicked()
@@ -993,6 +1012,7 @@ func (a *App) showDetail() {
 		a.Post(func() {
 			if a.detailFor == hash {
 				a.detail, a.detailErr = d, err
+				a.failed(applog.Git, err, "")
 			}
 		})
 	})
@@ -1099,6 +1119,7 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 			switch {
 			case err != nil:
 				a.diffErr = err
+				a.failed(applog.Git, err, "")
 			case lfs != nil:
 				a.diffLFS = lfs
 			case binary:
@@ -1180,7 +1201,7 @@ func (a *App) change(do func() error) {
 			a.busy = false
 			a.commitErr = ""
 			if err = firstError(err, statusErr); err != nil {
-				a.commitErr = err.Error()
+				a.commitErr = a.saying(applog.Git, err)
 				return
 			}
 			a.setDoing(doing)
@@ -1367,7 +1388,7 @@ func (a *App) commit() {
 		a.Post(func() {
 			a.busy = false
 			if err != nil {
-				a.commitErr = err.Error()
+				a.commitErr = a.saying(applog.Git, err)
 				return
 			}
 			a.message, a.commitErr, a.amend = "", "", false
@@ -1440,7 +1461,7 @@ func (a *App) step(move func(*oplog.Log) error) {
 			case errors.Is(err, oplog.ErrStashed):
 				a.notice = locales.UndoStashed()
 			case err != nil:
-				a.notice = err.Error()
+				a.notice = a.saying(applog.Git, err)
 			}
 		})
 	})
@@ -1607,6 +1628,21 @@ func (a *App) toolbar(c *ui.Context) {
 			if said.Clicked() {
 				a.noticeWhole = true
 			}
+		} else if a.aiSwitched != "" && a.working == "" {
+			// Another model answered than the first asked: who, and the
+			// way to why the first did not.
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).Shrink(1).Basis(0).Children(func() {
+				ui.Icon(c, iconAI).FontSize(fs(13)).TextColor(a.aiColor()).Shrink(0)
+				ui.Text(c, a.aiSwitched).TextColor(t.TextMuted).Shrink(1).SingleLine()
+				why := ui.Text(c, locales.AiSwitchedWhy()).TextColor(a.look.ui.Accent).Shrink(0).
+					Role(ui.RoleLink).Label(locales.AiSwitchedWhy()).Cursor(ui.CursorPointer)
+				if why.Hovered() {
+					why.Underline()
+				}
+				if why.Clicked() {
+					a.later(a.aiOpenLog)
+				}
+			})
 		} else if a.working != "" {
 			// What is under way, and how far git says it is.
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).Shrink(1).Basis(0).Children(func() {
@@ -1817,6 +1853,7 @@ func (a *App) body(c *ui.Context) {
 	a.repoSettingsView(c)
 	a.settingsView(c)
 	a.identityAskView(c) // over the preferences, which ask it
+	a.logClearView(c)    // over the preferences as well
 	a.paletteView(c)
 	a.runPending()
 }

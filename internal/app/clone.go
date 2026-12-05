@@ -13,6 +13,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/theme"
@@ -274,6 +275,9 @@ func (s *Shell) clone() {
 				d.err = locales.CloneExists(tilde(dir))
 			default:
 				d.err = err.Error()
+			}
+			if err != nil {
+				s.failed(applog.Git, err, "git clone: "+d.err)
 			}
 		})
 	})

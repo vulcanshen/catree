@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/graph"
 	"github.com/vulcanshen/catree/internal/theme"
@@ -422,6 +423,7 @@ func (a *App) elsewhere(do func() error, said func(error) string) {
 			a.reload(a.head)
 			if err != nil {
 				a.notice = said(err)
+				a.failed(applog.Git, err, a.notice)
 			}
 		})
 	})

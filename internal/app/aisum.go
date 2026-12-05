@@ -6,7 +6,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -88,17 +87,13 @@ func (a *App) since(tag string) []string {
 // writeSummary asks a model for the summary of the commits of the
 // dialog, which shows it as it is written.
 func (a *App) writeSummary() {
-	h, d := a.AI, &a.summing
+	d := &a.summing
 	if !a.aiHere() || d.busy || len(d.commits) == 0 {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	d.busy, d.stop, d.err, d.text, d.cut, d.copied = true, cancel, "", "", false, false
-	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
-	q := ai.Question{Base: a.aiBase(), Model: a.Settings.AIModel}
-	if !vendor.Local && h.Key != nil {
-		q.Key = h.Key(vendor.ID)
-	}
+	q := a.aiQuestion()
 	repo, language, commits := a.repo, a.aiLanguage(), d.commits
 	a.Go(func() {
 		var messages []string
@@ -126,7 +121,7 @@ func (a *App) writeSummary() {
 			changes.WriteString(patch)
 		}
 		q.System, q.User = summaryQuestion(messages, changes.String(), language)
-		text, err := h.Ask(ctx, q, func(sofar string) {
+		text, err := a.ask(ctx, q, func(sofar string) {
 			a.Post(func() {
 				if a.summing.busy {
 					a.summing.text = sofar
@@ -170,7 +165,7 @@ func (a *App) summaryView(c *ui.Context) {
 				ui.Icon(c, iconAI).FontSize(fs(15)).TextColor(color)
 				ui.Text(c, title).FontSize(fs(15)).Bold()
 			})
-			vendor, _ := ai.VendorOf(a.Settings.AIVendor)
+			vendor := a.aiVendor()
 			about := locales.AiSummaryAbout(aiName(vendor))
 			if vendor.Local {
 				about = locales.AiSummaryAboutLocal()

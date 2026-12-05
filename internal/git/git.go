@@ -96,12 +96,13 @@ func (r *Repo) run(args ...string) ([]byte, error) { return output(r.command(arg
 func output(cmd *exec.Cmd, name string) ([]byte, error) {
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
+	began := time.Now()
 	out, err := cmd.Output()
 	if err != nil {
 		if msg := strings.TrimSpace(stderr.String()); msg != "" {
-			return out, fmt.Errorf("git %s: %s", name, msg)
+			return out, failed(cmd, began, fmt.Sprintf("git %s: %s", name, msg), err)
 		}
-		return out, fmt.Errorf("git %s: %w", name, err)
+		return out, failed(cmd, began, fmt.Sprintf("git %s: %v", name, err), err)
 	}
 	return out, nil
 }
@@ -166,6 +167,7 @@ func (r *Repo) LogOf(only, without []string, emit func([]Commit) bool) error {
 	if err != nil {
 		return err
 	}
+	began := time.Now()
 	if err := cmd.Start(); err != nil {
 		return err
 	}
@@ -202,7 +204,7 @@ func (r *Repo) LogOf(only, without []string, emit func([]Commit) bool) error {
 		return err
 	}
 	if err := cmd.Wait(); err != nil {
-		return fmt.Errorf("git log: %s", strings.TrimSpace(stderr.String()))
+		return failed(cmd, began, "git log: "+strings.TrimSpace(stderr.String()), err)
 	}
 	return nil
 }

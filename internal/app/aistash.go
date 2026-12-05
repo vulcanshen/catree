@@ -7,7 +7,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -83,14 +82,13 @@ func stashNamed(text string) string {
 // nameStash asks a model for the name of the stash being made, which is
 // written where the user writes theirs, to be changed or not.
 func (a *App) nameStash() {
-	h, d := a.AI, &a.stashing
+	d := &a.stashing
 	if !a.aiHere() || d.aiAsking {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	d.aiAsking, d.aiStop, d.err = true, cancel, ""
-	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
-	q := ai.Question{Base: a.aiBase(), Model: a.Settings.AIModel}
+	q := a.aiQuestion()
 	var files []string
 	for _, e := range a.status {
 		files = append(files, e.Path)
@@ -101,10 +99,7 @@ func (a *App) nameStash() {
 		var text string
 		if err == nil {
 			q.System, q.User = stashQuestion(diff, files, repo.Messages(5), language)
-			if !vendor.Local && h.Key != nil {
-				q.Key = h.Key(vendor.ID)
-			}
-			text, err = h.Ask(ctx, q, nil)
+			text, err = a.ask(ctx, q, nil)
 		}
 		stopped := ctx.Err() != nil
 		cancel()
@@ -170,7 +165,7 @@ func (a *App) stashingView(c *ui.Context) {
 // button that asks a model for a name.
 func (a *App) stashNameFromAI(c *ui.Context) {
 	d := &a.stashing
-	if !a.aiHere() {
+	if !a.aiShown() {
 		return
 	}
 	if d.aiAsking {
@@ -181,7 +176,7 @@ func (a *App) stashNameFromAI(c *ui.Context) {
 		}
 		return
 	}
-	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
+	vendor := a.aiVendor()
 	tip := locales.AiStashNameTooltip(aiName(vendor))
 	if vendor.Local {
 		tip = locales.AiStashNameTooltipLocal()

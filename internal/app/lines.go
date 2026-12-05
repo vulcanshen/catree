@@ -668,7 +668,7 @@ func (a *App) apply(v *viewing, i, n int) {
 		a.Post(func() {
 			v.applying, v.applyAt = false, ""
 			if err != nil {
-				v.lineErr = a.forgeError(err)
+				v.lineErr = a.forgeFailed(err)
 				return
 			}
 			if lerr == nil && lines != nil {
@@ -712,7 +712,7 @@ func (a *App) settle(v *viewing, thread string, settled bool) {
 		a.Post(func() {
 			v.settling = ""
 			if err != nil {
-				v.lineErr = a.forgeError(err)
+				v.lineErr = a.forgeFailed(err)
 				return
 			}
 			v.unfold(thread, false) // settled, it folds; not after all, it shows as any other
@@ -832,7 +832,7 @@ func (a *App) submitReview(v *viewing) {
 			if err != nil {
 				// Beside the button that sent them; what GitLab took of
 				// them before it refused one shows with the others.
-				v.said = a.forgeError(err)
+				v.said = a.forgeFailed(err)
 				return
 			}
 			v.drafts = nil
@@ -938,7 +938,7 @@ func (a *App) sayOnLine(v *viewing) {
 		a.Post(func() {
 			v.lineBusy = false
 			if err != nil {
-				v.lineErr = a.forgeError(err)
+				v.lineErr = a.forgeFailed(err)
 				return
 			}
 			if i := at.draft - 1; i >= 0 && i < len(v.drafts) {
