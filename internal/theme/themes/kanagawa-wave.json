@@ -1,0 +1,33 @@
+{
+	"name": "Kanagawa Wave",
+	"dark": true,
+	"accent": "blue",
+	"colors": {
+		"rosewater": "#eac198",
+		"flamingo": "#d6a2a6",
+		"pink": "#d27e99",
+		"mauve": "#957fb8",
+		"red": "#e46876",
+		"maroon": "#c34043",
+		"peach": "#ffa066",
+		"yellow": "#e6c384",
+		"green": "#98bb6c",
+		"teal": "#7aa89f",
+		"sky": "#7fb4ca",
+		"sapphire": "#7ea8d1",
+		"blue": "#7e9cd8",
+		"lavender": "#9cabca",
+		"text": "#dcd7ba",
+		"subtext1": "#c8c093",
+		"subtext0": "#b2af9a",
+		"overlay2": "#9e9a8a",
+		"overlay1": "#888579",
+		"overlay0": "#727169",
+		"surface2": "#54546d",
+		"surface1": "#363646",
+		"surface0": "#2a2a37",
+		"base": "#1f1f28",
+		"mantle": "#181820",
+		"crust": "#16161d"
+	}
+}

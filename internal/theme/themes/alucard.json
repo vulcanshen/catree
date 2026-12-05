@@ -1,0 +1,33 @@
+{
+	"name": "Alucard",
+	"dark": false,
+	"accent": "mauve",
+	"colors": {
+		"rosewater": "#54311b",
+		"flamingo": "#6e183b",
+		"pink": "#a3144d",
+		"mauve": "#644ac9",
+		"red": "#cb3a2a",
+		"maroon": "#a53428",
+		"peach": "#a34d14",
+		"yellow": "#846e15",
+		"green": "#14710a",
+		"teal": "#0c6e50",
+		"sky": "#036a96",
+		"sapphire": "#1c62a3",
+		"blue": "#345ab0",
+		"lavender": "#414595",
+		"text": "#1f1f1f",
+		"subtext1": "#383735",
+		"subtext0": "#6c664b",
+		"overlay2": "#696862",
+		"overlay1": "#83817a",
+		"overlay0": "#9a988f",
+		"surface2": "#b5b2a8",
+		"surface1": "#cfcfde",
+		"surface0": "#e6e3d5",
+		"base": "#fffbeb",
+		"mantle": "#f2eedf",
+		"crust": "#e3e0d2"
+	}
+}

@@ -1,0 +1,33 @@
+{
+	"name": "Ayu Mirage",
+	"dark": true,
+	"accent": "yellow",
+	"colors": {
+		"rosewater": "#debda1",
+		"flamingo": "#ddb3be",
+		"pink": "#e8a3bc",
+		"mauve": "#dfbfff",
+		"red": "#f28779",
+		"maroon": "#ea9689",
+		"peach": "#f8aa70",
+		"yellow": "#ffcd66",
+		"green": "#d5ff80",
+		"teal": "#95e6cb",
+		"sky": "#84dbe5",
+		"sapphire": "#7cd6f2",
+		"blue": "#73d0ff",
+		"lavender": "#b2c8f0",
+		"text": "#cccac2",
+		"subtext1": "#bab8b3",
+		"subtext0": "#a7a7a3",
+		"overlay2": "#959594",
+		"overlay1": "#818284",
+		"overlay0": "#707175",
+		"surface2": "#5b5e64",
+		"surface1": "#494c55",
+		"surface0": "#363b45",
+		"base": "#242936",
+		"mantle": "#1f2430",
+		"crust": "#181c26"
+	}
+}

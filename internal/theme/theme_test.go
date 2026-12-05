@@ -22,8 +22,15 @@ func TestBuiltin(t *testing.T) {
 		if u.Dark != th.Dark || u.Background != th.Color("base") || u.Text != th.Color("text") {
 			t.Errorf("%s: the widgets' theme has dark %v, background %v", th.Name, u.Dark, u.Background)
 		}
-		if u.Accent != th.Color("mauve") {
-			t.Errorf("%s: accent %v, want mauve", th.Name, u.Accent)
+		// Catppuccin's have mauve for what is chosen; another has the
+		// color its own project is known by.
+		if want := th.Color(th.Accent); u.Accent != want || th.Accent == "" {
+			t.Errorf("%s: accent %v, want its %q", th.Name, u.Accent, th.Accent)
+		}
+		for _, name := range append(append([]string{}, Neutrals...), Hues...) {
+			if _, ok := th.Colors[name]; !ok {
+				t.Errorf("%s has no %s", th.Name, name)
+			}
 		}
 		// The row chosen in a list is between the background and the accent.
 		if l := th.List(); l.Accent == u.Accent || l.Accent == u.Background || l.AccentText != u.Text {
@@ -33,8 +40,14 @@ func TestBuiltin(t *testing.T) {
 			t.Errorf("%s: the diffs have another background", th.Name)
 		}
 	}
-	if got := strings.Join(names, " "); got != "Latte Frappé Macchiato Mocha" {
-		t.Errorf("themes %q", got)
+	// Catppuccin's first, light first, then the others by name.
+	if got := strings.Join(names[:6], " "); got != "Catppuccin Latte Catppuccin Frappé Catppuccin Macchiato Catppuccin Mocha Alucard Ayu Dark" || len(names) != 35 {
+		t.Errorf("%d themes: %q", len(names), names)
+	}
+	for _, th := range themes[:4] {
+		if th.Accent != "mauve" {
+			t.Errorf("%s: accent %q", th.Name, th.Accent)
+		}
 	}
 	if themes[0].Dark || !themes[3].Dark || themes[3].Colors["base"] != "#1e1e2e" || themes[0].Colors["mauve"] != "#8839ef" {
 		t.Error("Latte or Mocha is not Catppuccin's")
@@ -48,9 +61,9 @@ func TestFind(t *testing.T) {
 		dark bool
 		want string
 	}{
-		{"", false, "Latte"}, {"", true, "Mocha"},
-		{"Frappé", false, "Frappé"}, {"Frappé", true, "Frappé"},
-		{"Gone", true, "Mocha"}, {"Gone", false, "Latte"},
+		{"", false, "Catppuccin Latte"}, {"", true, "Catppuccin Mocha"},
+		{"Catppuccin Frappé", false, "Catppuccin Frappé"}, {"Catppuccin Frappé", true, "Catppuccin Frappé"},
+		{"Gone", true, "Catppuccin Mocha"}, {"Gone", false, "Catppuccin Latte"},
 	} {
 		if got := Find(themes, c.name, c.dark).Name; got != c.want {
 			t.Errorf("Find(%q, dark %v) is %s, want %s", c.name, c.dark, got, c.want)
@@ -115,17 +128,17 @@ func TestFollowing(t *testing.T) {
 	}{
 		{"", "", false, Light},
 		{"", "", true, Dark},
-		{"", "Frappé", true, "Frappé"},
-		{"", "Frappé", false, Light},
-		{"Mocha", "Latte", false, Light}, // each of the other kind
-		{"Mocha", "Latte", true, Dark},
+		{"", "Catppuccin Frappé", true, "Catppuccin Frappé"},
+		{"", "Catppuccin Frappé", false, Light},
+		{"Catppuccin Mocha", "Catppuccin Latte", false, Light}, // each of the other kind
+		{"Catppuccin Mocha", "Catppuccin Latte", true, Dark},
 		{"Gone", "Gone", true, Dark},
 	} {
 		if got := Following(themes, c.light, c.dark, c.system).Name; got != c.want {
 			t.Errorf("Following(%q, %q, dark %v) is %s, want %s", c.light, c.dark, c.system, got, c.want)
 		}
 	}
-	if Named(themes, "Frappé") == nil || Named(themes, "") != nil {
+	if Named(themes, "Catppuccin Frappé") == nil || Named(themes, "") != nil {
 		t.Error("Named finds what is not, or not what is")
 	}
 }
@@ -154,9 +167,9 @@ func TestOverAFill(t *testing.T) {
 func TestCopyWriteAndRead(t *testing.T) {
 	dir := t.TempDir()
 	all := Builtin()
-	mocha := Named(all, "Mocha")
-	name := Free(all, "Mocha")
-	if name != "Mocha 2" {
+	mocha := Named(all, "Catppuccin Mocha")
+	name := Free(all, "Catppuccin Mocha")
+	if name != "Catppuccin Mocha 2" {
 		t.Fatalf("the free name is %q", name)
 	}
 	mine := mocha.Copy(name)

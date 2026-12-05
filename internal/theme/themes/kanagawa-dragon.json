@@ -1,0 +1,33 @@
+{
+	"name": "Kanagawa Dragon",
+	"dark": true,
+	"accent": "blue",
+	"colors": {
+		"rosewater": "#bfb3a7",
+		"flamingo": "#b0a8b1",
+		"pink": "#a292a3",
+		"mauve": "#8992a7",
+		"red": "#c4746e",
+		"maroon": "#c48781",
+		"peach": "#b6927b",
+		"yellow": "#c4b28a",
+		"green": "#87a987",
+		"teal": "#8ea4a2",
+		"sky": "#8ca4a9",
+		"sapphire": "#8ca4ac",
+		"blue": "#8ba4b0",
+		"lavender": "#949fb5",
+		"text": "#c5c9c5",
+		"subtext1": "#b2b5b2",
+		"subtext0": "#a6a69c",
+		"overlay2": "#8c8e8b",
+		"overlay1": "#737c73",
+		"overlay0": "#666765",
+		"surface2": "#625e5a",
+		"surface1": "#393836",
+		"surface0": "#282727",
+		"base": "#181616",
+		"mantle": "#12120f",
+		"crust": "#0d0c0c"
+	}
+}

@@ -1,0 +1,33 @@
+{
+	"name": "Solarized Dark",
+	"dark": true,
+	"accent": "blue",
+	"colors": {
+		"rosewater": "#a97f69",
+		"flamingo": "#b9618e",
+		"pink": "#d33682",
+		"mauve": "#6c71c4",
+		"red": "#dc322f",
+		"maroon": "#cc4a48",
+		"peach": "#cb4b16",
+		"yellow": "#b58900",
+		"green": "#859900",
+		"teal": "#2aa198",
+		"sky": "#2896b5",
+		"sapphire": "#2790c4",
+		"blue": "#268bd2",
+		"lavender": "#5c87c0",
+		"text": "#93a1a1",
+		"subtext1": "#839495",
+		"subtext0": "#738789",
+		"overlay2": "#627a7e",
+		"overlay1": "#526c71",
+		"overlay0": "#426066",
+		"surface2": "#315259",
+		"surface1": "#20454e",
+		"surface0": "#073642",
+		"base": "#002b36",
+		"mantle": "#00252e",
+		"crust": "#001e26"
+	}
+}

@@ -66,10 +66,10 @@ func TestBranchesKeepTheirColors(t *testing.T) {
 	}
 
 	// And another theme gives other colors, each branch its own still.
-	a.Settings.Theme = "Latte"
+	a.Settings.Theme = "Catppuccin Latte"
 	tt.Frame()
 	light := colorOf(t, a, "Merge feature")
-	a.Settings.Theme = "Mocha"
+	a.Settings.Theme = "Catppuccin Mocha"
 	tt.Frame()
 	if dark := colorOf(t, a, "Merge feature"); dark == light {
 		t.Error("the color of main is the same in Latte and Mocha")

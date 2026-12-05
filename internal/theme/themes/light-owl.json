@@ -1,0 +1,33 @@
+{
+	"name": "Light Owl",
+	"dark": false,
+	"accent": "teal",
+	"colors": {
+		"rosewater": "#80553e",
+		"flamingo": "#9a4174",
+		"pink": "#d6438a",
+		"mauve": "#7f68b0",
+		"red": "#de3d3b",
+		"maroon": "#bb3d40",
+		"peach": "#df761e",
+		"yellow": "#e0af02",
+		"green": "#08916a",
+		"teal": "#2aa298",
+		"sky": "#2998b8",
+		"sapphire": "#2893c8",
+		"blue": "#288ed7",
+		"lavender": "#4f6ca8",
+		"text": "#403f53",
+		"subtext1": "#555465",
+		"subtext0": "#696878",
+		"overlay2": "#7e7d8a",
+		"overlay1": "#93939e",
+		"overlay0": "#90a7b2",
+		"surface2": "#bdbdc4",
+		"surface1": "#d2d2d6",
+		"surface0": "#e6e6e9",
+		"base": "#fbfbfb",
+		"mantle": "#f0f0f0",
+		"crust": "#e0e0e0"
+	}
+}

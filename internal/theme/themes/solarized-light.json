@@ -1,0 +1,33 @@
+{
+	"name": "Solarized Light",
+	"dark": false,
+	"accent": "blue",
+	"colors": {
+		"rosewater": "#86604f",
+		"flamingo": "#a24c7d",
+		"pink": "#d33682",
+		"mauve": "#6c71c4",
+		"red": "#dc322f",
+		"maroon": "#bf3f3e",
+		"peach": "#cb4b16",
+		"yellow": "#b58900",
+		"green": "#859900",
+		"teal": "#2aa198",
+		"sky": "#2896b5",
+		"sapphire": "#2790c4",
+		"blue": "#268bd2",
+		"lavender": "#4d7ab6",
+		"text": "#586e75",
+		"subtext1": "#6a7d81",
+		"subtext0": "#7c8c8d",
+		"overlay2": "#8e9b99",
+		"overlay1": "#a1aba6",
+		"overlay0": "#b3b9b2",
+		"surface2": "#c7c9bf",
+		"surface1": "#d9d8cb",
+		"surface0": "#ebe7d7",
+		"base": "#fdf6e3",
+		"mantle": "#eee8d5",
+		"crust": "#e4dfce"
+	}
+}

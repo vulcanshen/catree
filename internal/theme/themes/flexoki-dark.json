@@ -1,0 +1,33 @@
+{
+	"name": "Flexoki Dark",
+	"dark": true,
+	"accent": "blue",
+	"colors": {
+		"rosewater": "#d3a887",
+		"flamingo": "#ce8aa9",
+		"pink": "#ce5d97",
+		"mauve": "#8b7ec8",
+		"red": "#d14d41",
+		"maroon": "#d0695e",
+		"peach": "#da702c",
+		"yellow": "#d0a215",
+		"green": "#879a39",
+		"teal": "#3aa99f",
+		"sky": "#3e97ae",
+		"sapphire": "#408eb6",
+		"blue": "#4385be",
+		"lavender": "#8195c3",
+		"text": "#cecdc3",
+		"subtext1": "#b7b5ac",
+		"subtext0": "#9f9d96",
+		"overlay2": "#878580",
+		"overlay1": "#6f6e69",
+		"overlay0": "#575653",
+		"surface2": "#343331",
+		"surface1": "#282726",
+		"surface0": "#1c1b1a",
+		"base": "#100f0f",
+		"mantle": "#0e0d0d",
+		"crust": "#0b0b0b"
+	}
+}

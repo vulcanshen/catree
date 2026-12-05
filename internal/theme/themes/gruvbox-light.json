@@ -1,0 +1,33 @@
+{
+	"name": "Gruvbox Light",
+	"dark": false,
+	"accent": "peach",
+	"colors": {
+		"rosewater": "#6a3922",
+		"flamingo": "#722a3a",
+		"pink": "#96203c",
+		"mauve": "#8f3f71",
+		"red": "#9d0006",
+		"maroon": "#880c11",
+		"peach": "#af3a03",
+		"yellow": "#b57614",
+		"green": "#79740e",
+		"teal": "#427b58",
+		"sky": "#247068",
+		"sapphire": "#166b70",
+		"blue": "#076678",
+		"lavender": "#474c64",
+		"text": "#3c3836",
+		"subtext1": "#504945",
+		"subtext0": "#665c54",
+		"overlay2": "#7c6f64",
+		"overlay1": "#928374",
+		"overlay0": "#a89984",
+		"surface2": "#bdae93",
+		"surface1": "#d5c4a1",
+		"surface0": "#ebdbb2",
+		"base": "#fbf1c7",
+		"mantle": "#f2e5bc",
+		"crust": "#ebdbb2"
+	}
+}

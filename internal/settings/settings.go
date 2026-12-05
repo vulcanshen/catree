@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/vulcanshen/catree/internal/theme"
 )
 
 // How the commits of the graph are drawn, and the paths between them.
@@ -220,6 +222,7 @@ func Load(path string) Settings {
 	var s Settings
 	if data, err := os.ReadFile(path); err == nil {
 		json.Unmarshal(data, &s)
+		s.Theme, s.ThemeLight, s.ThemeDark = theme.Renamed(s.Theme), theme.Renamed(s.ThemeLight), theme.Renamed(s.ThemeDark)
 	}
 	return s
 }

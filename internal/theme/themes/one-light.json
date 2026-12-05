@@ -1,0 +1,33 @@
+{
+	"name": "One Light",
+	"dark": false,
+	"accent": "blue",
+	"colors": {
+		"rosewater": "#5e4c28",
+		"flamingo": "#8d3c61",
+		"pink": "#c53e76",
+		"mauve": "#a626a4",
+		"red": "#e45649",
+		"maroon": "#ca1243",
+		"peach": "#986801",
+		"yellow": "#c18401",
+		"green": "#50a14f",
+		"teal": "#289286",
+		"sky": "#0184bc",
+		"sapphire": "#207ed7",
+		"blue": "#4078f2",
+		"lavender": "#644aa9",
+		"text": "#383a42",
+		"subtext1": "#4d4f56",
+		"subtext0": "#696c77",
+		"overlay2": "#78797f",
+		"overlay1": "#a0a1a7",
+		"overlay0": "#a3a4a7",
+		"surface2": "#babbbd",
+		"surface1": "#cfd0d2",
+		"surface0": "#e5e5e6",
+		"base": "#fafafa",
+		"mantle": "#eeeeef",
+		"crust": "#e1e1e3"
+	}
+}

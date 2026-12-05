@@ -1,0 +1,33 @@
+{
+	"name": "Tomorrow",
+	"dark": false,
+	"accent": "blue",
+	"colors": {
+		"rosewater": "#90643a",
+		"flamingo": "#84455d",
+		"pink": "#a84068",
+		"mauve": "#8959a8",
+		"red": "#c82829",
+		"maroon": "#ad3031",
+		"peach": "#f5871f",
+		"yellow": "#eab700",
+		"green": "#718c00",
+		"teal": "#3e999f",
+		"sky": "#4085a6",
+		"sapphire": "#417baa",
+		"blue": "#4271ae",
+		"lavender": "#605f93",
+		"text": "#4d4d4c",
+		"subtext1": "#616160",
+		"subtext0": "#747473",
+		"overlay2": "#8e908c",
+		"overlay1": "#9c9c9c",
+		"overlay0": "#afafae",
+		"surface2": "#c4c4c4",
+		"surface1": "#d6d6d6",
+		"surface0": "#efefef",
+		"base": "#ffffff",
+		"mantle": "#f4f4f4",
+		"crust": "#e8e8e8"
+	}
+}

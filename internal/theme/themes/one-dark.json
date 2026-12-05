@@ -1,0 +1,33 @@
+{
+	"name": "One Dark",
+	"dark": true,
+	"accent": "blue",
+	"colors": {
+		"rosewater": "#baa89b",
+		"flamingo": "#c38cb2",
+		"pink": "#d372a9",
+		"mauve": "#c678dd",
+		"red": "#e06c75",
+		"maroon": "#be5046",
+		"peach": "#d19a66",
+		"yellow": "#e5c07b",
+		"green": "#98c379",
+		"teal": "#77bc9e",
+		"sky": "#56b6c2",
+		"sapphire": "#5cb2d8",
+		"blue": "#61afef",
+		"lavender": "#9a9cdc",
+		"text": "#abb2bf",
+		"subtext1": "#9da3b0",
+		"subtext0": "#828997",
+		"overlay2": "#808691",
+		"overlay1": "#717681",
+		"overlay0": "#5c6370",
+		"surface2": "#535862",
+		"surface1": "#454953",
+		"surface0": "#363b43",
+		"base": "#282c34",
+		"mantle": "#22252c",
+		"crust": "#1c1e24"
+	}
+}

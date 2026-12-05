@@ -1,0 +1,33 @@
+{
+	"name": "Palenight",
+	"dark": true,
+	"accent": "mauve",
+	"colors": {
+		"rosewater": "#d9b1ac",
+		"flamingo": "#d595be",
+		"pink": "#e374ae",
+		"mauve": "#c792ea",
+		"red": "#ff5572",
+		"maroon": "#f16e88",
+		"peach": "#ff906e",
+		"yellow": "#ffcb6b",
+		"green": "#c3e88d",
+		"teal": "#a6e2c6",
+		"sky": "#89ddff",
+		"sapphire": "#86c4ff",
+		"blue": "#82aaff",
+		"lavender": "#aba8ec",
+		"text": "#bfc7d5",
+		"subtext1": "#aeb6c4",
+		"subtext0": "#9ea5b4",
+		"overlay2": "#8e94a3",
+		"overlay1": "#7c8292",
+		"overlay0": "#676e95",
+		"surface2": "#4c5374",
+		"surface1": "#4a4f5f",
+		"surface0": "#313850",
+		"base": "#292d3e",
+		"mantle": "#232635",
+		"crust": "#1d1f2b"
+	}
+}
