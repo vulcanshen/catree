@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -23,7 +24,9 @@ func TestFailuresAreKeptFromARunToTheNext(t *testing.T) {
 	if len(got) != 2 || got[0].Kind != Git || got[1].Vendor != "gemini" || got[0].Code != 128 || !got[0].Time.Equal(at) {
 		t.Fatalf("read again: %+v", got)
 	}
-	if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o600 {
+	// For the user alone to read, where a file says who may: Windows
+	// keeps that elsewhere, and says of every file that all may.
+	if info, err := os.Stat(path); err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("the file: %v, %v", info, err)
 	}
 
