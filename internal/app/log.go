@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"time"
 
 	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/applog"
@@ -121,32 +120,6 @@ func aiReason(err error) string {
 		return "refused"
 	}
 	return "network"
-}
-
-// ask asks a model, and keeps in the log that it did not answer: who
-// was asked, for which model, and why. It is called off the UI thread.
-func (a *App) ask(ctx context.Context, q ai.Question, sofar func(string)) (string, error) {
-	began := time.Now()
-	text, err := a.AI.Ask(ctx, q, sofar)
-	// Given up by the user: no failure.
-	if err == nil || ctx.Err() != nil || a.Log == nil {
-		return text, err
-	}
-	e, ok := entryOf(applog.AI, "", err, "")
-	if !ok {
-		return text, err
-	}
-	if a.repo != nil {
-		e.Repo = a.repo.Dir
-	}
-	e.Vendor, e.Model, e.Reason, e.Took = vendorAt(q.Base), q.Model, aiReason(err), time.Since(began).Milliseconds()
-	e.Summary = e.Vendor + ": " + aiError(err)
-	var said *ai.Error
-	if errors.As(err, &said) {
-		e.Code = said.Status
-	}
-	a.Log.Add(e)
-	return text, err
 }
 
 // vendorAt names who answers at an address: one of those the app

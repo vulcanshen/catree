@@ -9,7 +9,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
@@ -37,7 +36,8 @@ func (a *App) setRepo(r settings.Repo) {
 }
 
 // aiHere tells whether a model can be asked in the repository shown:
-// somebody is chosen in the preferences, and that is all it takes.
+// none is said not to be, and one that answered is set in the
+// preferences.
 func (a *App) aiHere() bool { return a.aiReady() }
 
 // The pages of the settings of a repository.
@@ -83,7 +83,7 @@ func (a *App) repoSettingsView(c *ui.Context) {
 func (a *App) repoAISettings(c *ui.Context) {
 	t, set := c.Theme(), a.repoSet()
 	ui.Text(c, locales.RepoSettingsAbout()).FontSize(fs(12)).TextColor(t.TextMuted)
-	v, ok := ai.VendorOf(a.Settings.AIVendor)
+	v, ok := a.aiVendor(), a.aiReady()
 	if !ok || a.AI == nil {
 		// Nobody to ask yet: where one is chosen.
 		setting(c, locales.SettingsAi(), func() {
@@ -230,15 +230,13 @@ func (a *App) noMessageFromAI() string {
 // which is written where the user writes theirs as it comes. What was
 // there is kept, to be put back.
 func (a *App) writeMessage() {
-	h := a.AI
 	if !a.aiHere() || a.aiWriting {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	a.aiWriting, a.aiStop, a.aiErr, a.aiCut = true, cancel, "", false
 	a.aiWas, a.aiCanPutBack = a.message, false
-	v, _ := ai.VendorOf(a.Settings.AIVendor)
-	q := ai.Question{Base: a.aiBase(), Model: a.Settings.AIModel}
+	q := a.aiQuestion()
 	format, repo, branch, language := a.repoSet().CommitFormat, a.repo, a.current(), a.aiLanguage()
 	done := func(text string, err error) {
 		cancel()
@@ -263,9 +261,6 @@ func (a *App) writeMessage() {
 		}
 		var cut bool
 		q.System, q.User, cut = commitQuestion(diff, branch, language, repo.Messages(15), format)
-		if !v.Local && h.Key != nil {
-			q.Key = h.Key(v.ID)
-		}
 		a.Post(func() { a.aiCut = cut })
 		text, err := a.ask(ctx, q, func(sofar string) {
 			a.Post(func() {
@@ -284,10 +279,10 @@ func (a *App) writeMessage() {
 // messageFromAI is, beside the button that commits, the one that asks a
 // model for the message, and under them what came of it.
 func (a *App) messageFromAI(c *ui.Context) {
-	if !a.aiHere() {
+	if !a.aiShown() {
 		return
 	}
-	v, _ := ai.VendorOf(a.Settings.AIVendor)
+	v := a.aiVendor()
 	if a.aiWriting {
 		// That it is being written shows until the first of it comes, and
 		// after: a model may think a while before it writes.
@@ -322,8 +317,29 @@ func (a *App) aiColor() ui.Color {
 }
 
 // aiButton is a button that asks a model: in the color of what a model
-// does, with its mark. Off, it is as any button that is, and says why.
+// does, with its mark. Off, it is as any button that is, and says why:
+// so it is while no model is to be asked at all. While none that
+// answered is set, it leads to where one is, and asks nothing.
 func (a *App) aiButton(c *ui.Context, label, tip, off string) bool {
+	state := a.aiState()
+	switch state {
+	case aiOff:
+		off = locales.AiOffHint()
+	case aiUnset:
+		tip, off = locales.AiUnsetHint(), ""
+	}
+	if a.aiPressed(c, label, tip, off) {
+		if state == aiUnset {
+			a.later(a.aiOpenSettings)
+			return false
+		}
+		return true
+	}
+	return false
+}
+
+// aiPressed draws the button of aiButton, and reports a click on it.
+func (a *App) aiPressed(c *ui.Context, label, tip, off string) bool {
 	t, color := c.Theme(), a.aiColor()
 	b := ui.Button(c.Key("ai "+label), "").Label(label)
 	tint := color

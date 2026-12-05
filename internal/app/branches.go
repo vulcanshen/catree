@@ -30,6 +30,8 @@ func (a *App) operate(kind, label, keep string, do func() error) {
 		return
 	}
 	a.busy = true
+	// What was said of who answered last is of before this.
+	a.aiSwitched = ""
 	a.Go(func() {
 		err := a.record(kind, label, do)
 		a.Post(func() {
@@ -344,8 +346,8 @@ func (a *App) tagMenu(m *ui.Menu, ref git.Ref) {
 		a.later(func() { a.deleteTag(name) })
 	}
 	// What was done since it: what release notes are written of.
-	if a.aiHere() {
-		if unlessItem(m.Item(locales.MenuSummarizeSince()), why(len(a.since(name)) == 0, locales.OffNothingSince())).Chosen() {
+	if a.aiShown() {
+		if a.aiItem(m, locales.MenuSummarizeSince(), why(len(a.since(name)) == 0, locales.OffNothingSince())) {
 			a.later(func() { a.askSummarySince(name) })
 		}
 	}
@@ -401,9 +403,9 @@ func (a *App) commitsMenu(m *ui.Menu, hashes []string) {
 	if in > 0 && m.Item(locales.MenuCompareRemoveMany(in)).Chosen() {
 		a.later(func() { a.compareMany(hashes, false) })
 	}
-	if a.aiHere() {
+	if a.aiShown() {
 		m.Separator()
-		if m.Item(locales.MenuSummarizeMany(len(hashes))).Chosen() {
+		if a.aiItem(m, locales.MenuSummarizeMany(len(hashes)), "") {
 			a.later(func() { a.askSummary(hashes) })
 		}
 	}

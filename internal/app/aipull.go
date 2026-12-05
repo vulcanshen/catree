@@ -7,7 +7,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -77,15 +76,14 @@ func (a *App) noPullFromAI() string {
 // request being opened, which are written where the user writes theirs
 // as they come. What was there is kept, to be put back.
 func (a *App) writePull() {
-	h, d := a.AI, &a.drafting
+	d := &a.drafting
 	if !a.aiHere() || d.aiWriting || a.noPullFromAI() != "" {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	d.aiWriting, d.aiStop, d.aiErr, d.aiCut = true, cancel, "", false
 	d.wasTitle, d.wasBody, d.canPutBack = d.title, d.body.text(), false
-	v, _ := ai.VendorOf(a.Settings.AIVendor)
-	q := ai.Question{Base: a.aiBase(), Model: a.Settings.AIModel}
+	q := a.aiQuestion()
 	template, repo, branch, base, language := a.repoSet().PullTemplate, a.repo, d.branch, d.base, a.aiLanguage()
 	back := func() {
 		d := &a.drafting
@@ -123,9 +121,6 @@ func (a *App) writePull() {
 		}
 		var cut bool
 		q.System, q.User, cut = pullQuestion(diff, branch, base, language, messages, template)
-		if !v.Local && h.Key != nil {
-			q.Key = h.Key(v.ID)
-		}
 		a.Post(func() { a.drafting.aiCut = cut })
 		text, err := a.ask(ctx, q, func(sofar string) {
 			a.Post(func() {
@@ -150,10 +145,10 @@ func (a *App) writePull() {
 // asks a model for its title and its description.
 func (a *App) pullFromAI(c *ui.Context) {
 	d := &a.drafting
-	if !a.aiHere() {
+	if !a.aiShown() {
 		return
 	}
-	v, _ := ai.VendorOf(a.Settings.AIVendor)
+	v := a.aiVendor()
 	if d.aiWriting {
 		turning(c, a.aiColor())
 		ui.Text(c, locales.AiWorking()).FontSize(fs(12)).TextColor(a.aiColor()).Shrink(1).SingleLine()

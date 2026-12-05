@@ -67,6 +67,9 @@ type App struct {
 	aiCanPutBack bool
 	aiErr        string
 	aiCut        bool
+	// aiSwitched says that another answered than the first asked, who
+	// did not: "" when the first did.
+	aiSwitched string
 	// OpenURL opens a page in the user's browser.
 	OpenURL func(address string)
 	// Log keeps what failed, nil to keep nothing; SaveLog and About are
@@ -1625,6 +1628,21 @@ func (a *App) toolbar(c *ui.Context) {
 			if said.Clicked() {
 				a.noticeWhole = true
 			}
+		} else if a.aiSwitched != "" && a.working == "" {
+			// Another model answered than the first asked: who, and the
+			// way to why the first did not.
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).Shrink(1).Basis(0).Children(func() {
+				ui.Icon(c, iconAI).FontSize(fs(13)).TextColor(a.aiColor()).Shrink(0)
+				ui.Text(c, a.aiSwitched).TextColor(t.TextMuted).Shrink(1).SingleLine()
+				why := ui.Text(c, locales.AiSwitchedWhy()).TextColor(a.look.ui.Accent).Shrink(0).
+					Role(ui.RoleLink).Label(locales.AiSwitchedWhy()).Cursor(ui.CursorPointer)
+				if why.Hovered() {
+					why.Underline()
+				}
+				if why.Clicked() {
+					a.later(a.aiOpenLog)
+				}
+			})
 		} else if a.working != "" {
 			// What is under way, and how far git says it is.
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).Shrink(1).Basis(0).Children(func() {

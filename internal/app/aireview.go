@@ -12,7 +12,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -163,14 +162,13 @@ func (a *App) noReviewFromAI(v *viewing) string {
 // user keeps to send: nothing is sent, and each is the user's to change
 // or to take back.
 func (a *App) reviewFromAI(v *viewing) {
-	h, rules := a.AI, strings.TrimSpace(a.repoSet().ReviewRules)
+	rules := strings.TrimSpace(a.repoSet().ReviewRules)
 	if !a.aiHere() || rules == "" || v.aiReading || v.detail == nil || a.noReviewFromAI(v) != "" {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	v.aiReading, v.aiStop, v.aiErr, v.aiSaid, v.aiCut = true, cancel, "", "", false
-	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
-	q := ai.Question{Base: a.aiBase(), Model: a.Settings.AIModel}
+	q := a.aiQuestion()
 	repo, from, to, title, language := a.repo, v.base, v.detail.Head, v.pull.Title, a.aiLanguage()
 	done := func(drafts []lineDraft, said string, err error) {
 		cancel()
@@ -197,9 +195,6 @@ func (a *App) reviewFromAI(v *viewing) {
 		changes, files := numbered(diff)
 		var cut bool
 		q.System, q.User, cut = reviewQuestion(changes, title, language, rules)
-		if !vendor.Local && h.Key != nil {
-			q.Key = h.Key(vendor.ID)
-		}
 		text, err := a.ask(ctx, q, nil)
 		a.Post(func() {
 			switch notes, ok := reviewed(text); {
@@ -226,7 +221,7 @@ func (a *App) reviewFromAI(v *viewing) {
 // read it first. There is none where the user set no rules to read it
 // against.
 func (a *App) reviewFromAIButton(c *ui.Context, v *viewing) {
-	if !a.aiHere() || strings.TrimSpace(a.repoSet().ReviewRules) == "" {
+	if !a.aiShown() || strings.TrimSpace(a.repoSet().ReviewRules) == "" {
 		return
 	}
 	if v.aiReading {
@@ -239,7 +234,7 @@ func (a *App) reviewFromAIButton(c *ui.Context, v *viewing) {
 		})
 		return
 	}
-	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
+	vendor := a.aiVendor()
 	tip := locales.AiReviewTooltip(a.pullKind(), aiName(vendor))
 	if vendor.Local {
 		tip = locales.AiReviewTooltipLocal(a.pullKind())

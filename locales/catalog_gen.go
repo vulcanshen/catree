@@ -11734,6 +11734,376 @@ func (msgs Messages) DiffLfsHint() string {
 	return Catalog.Format(msgs.locale, "diffLfsHint", nil)
 }
 
+// AiOn says "Use AI"
+// in the language the app shows.
+//
+// Checkbox at the top of the AI tab of the preferences. Unchecked, nothing
+// is ever sent to an AI service and the AI buttons of the app are shown
+// disabled.
+func AiOn() string { return In(i18n.Locale()).AiOn() }
+
+// AiOn says "Use AI"
+// in the language of msgs.
+//
+// Checkbox at the top of the AI tab of the preferences. Unchecked, nothing
+// is ever sent to an AI service and the AI buttons of the app are shown
+// disabled.
+func (msgs Messages) AiOn() string {
+	return Catalog.Format(msgs.locale, "aiOn", nil)
+}
+
+// AiOnHint says "When this is off, nothing is sent to anyone, and the AI buttons are off."
+// in the language the app shows.
+//
+// Small print under the checkbox Use AI.
+func AiOnHint() string { return In(i18n.Locale()).AiOnHint() }
+
+// AiOnHint says "When this is off, nothing is sent to anyone, and the AI buttons are off."
+// in the language of msgs.
+//
+// Small print under the checkbox Use AI.
+func (msgs Messages) AiOnHint() string {
+	return Catalog.Format(msgs.locale, "aiOnHint", nil)
+}
+
+// AiOffHint says "AI is turned off. To use it, turn it on in Settings, under AI."
+// in the language the app shows.
+//
+// Tooltip of every AI button and menu item while the user has turned AI off
+// in the preferences. The button is disabled.
+func AiOffHint() string { return In(i18n.Locale()).AiOffHint() }
+
+// AiOffHint says "AI is turned off. To use it, turn it on in Settings, under AI."
+// in the language of msgs.
+//
+// Tooltip of every AI button and menu item while the user has turned AI off
+// in the preferences. The button is disabled.
+func (msgs Messages) AiOffHint() string {
+	return Catalog.Format(msgs.locale, "aiOffHint", nil)
+}
+
+// AiUnsetHint says "No AI service is set up yet. Click to set one up."
+// in the language the app shows.
+//
+// Tooltip of every AI button and menu item while AI is on but no service
+// that passed its check is set: a click opens the AI tab of the
+// preferences.
+func AiUnsetHint() string { return In(i18n.Locale()).AiUnsetHint() }
+
+// AiUnsetHint says "No AI service is set up yet. Click to set one up."
+// in the language of msgs.
+//
+// Tooltip of every AI button and menu item while AI is on but no service
+// that passed its check is set: a click opens the AI tab of the
+// preferences.
+func (msgs Messages) AiUnsetHint() string {
+	return Catalog.Format(msgs.locale, "aiUnsetHint", nil)
+}
+
+// AiTimeout says "Give up after"
+// in the language the app shows.
+//
+// Name of the setting of how long an AI service may say nothing before the
+// app gives it up and asks the next one.
+func AiTimeout() string { return In(i18n.Locale()).AiTimeout() }
+
+// AiTimeout says "Give up after"
+// in the language of msgs.
+//
+// Name of the setting of how long an AI service may say nothing before the
+// app gives it up and asks the next one.
+func (msgs Messages) AiTimeout() string {
+	return Catalog.Format(msgs.locale, "aiTimeout", nil)
+}
+
+// AiTimeoutSeconds says "{seconds} seconds of silence"
+// in the language the app shows.
+//
+// A choice of the setting Give up after. {seconds} is a number: 15, 30, 60,
+// 120 or 300.
+func AiTimeoutSeconds(seconds string) string { return In(i18n.Locale()).AiTimeoutSeconds(seconds) }
+
+// AiTimeoutSeconds says "{seconds} seconds of silence"
+// in the language of msgs.
+//
+// A choice of the setting Give up after. {seconds} is a number: 15, 30, 60,
+// 120 or 300.
+func (msgs Messages) AiTimeoutSeconds(seconds string) string {
+	return Catalog.Format(msgs.locale, "aiTimeoutSeconds", map[string]any{"seconds": seconds})
+}
+
+// AiTimeoutHint says "How long a service may send nothing before the next one is asked. Models that think before they write stay silent for…"
+// in the language the app shows.
+//
+// Small print under the setting Give up after.
+func AiTimeoutHint() string { return In(i18n.Locale()).AiTimeoutHint() }
+
+// AiTimeoutHint says "How long a service may send nothing before the next one is asked. Models that think before they write stay silent for…"
+// in the language of msgs.
+//
+// Small print under the setting Give up after.
+func (msgs Messages) AiTimeoutHint() string {
+	return Catalog.Format(msgs.locale, "aiTimeoutHint", nil)
+}
+
+// AiServicesAbout says "The services to ask, in order: when one does not answer, the next is asked. Only those that passed the check are asked."
+// in the language the app shows.
+//
+// Explanation over the list of AI services in the preferences. The user can
+// set up to five, drag them into order, and each is checked by asking it
+// for one word.
+func AiServicesAbout() string { return In(i18n.Locale()).AiServicesAbout() }
+
+// AiServicesAbout says "The services to ask, in order: when one does not answer, the next is asked. Only those that passed the check are asked."
+// in the language of msgs.
+//
+// Explanation over the list of AI services in the preferences. The user can
+// set up to five, drag them into order, and each is checked by asking it
+// for one word.
+func (msgs Messages) AiServicesAbout() string {
+	return Catalog.Format(msgs.locale, "aiServicesAbout", nil)
+}
+
+// AiServiceAdd says "Add a service"
+// in the language the app shows.
+//
+// Button under the list of AI services: adds one more to set up.
+func AiServiceAdd() string { return In(i18n.Locale()).AiServiceAdd() }
+
+// AiServiceAdd says "Add a service"
+// in the language of msgs.
+//
+// Button under the list of AI services: adds one more to set up.
+func (msgs Messages) AiServiceAdd() string {
+	return Catalog.Format(msgs.locale, "aiServiceAdd", nil)
+}
+
+// AiServicesFull says "No more than {max} services can be set"
+// in the language the app shows.
+//
+// Tooltip of the disabled button Add a service once the list is full. {max}
+// is 5.
+func AiServicesFull(max string) string { return In(i18n.Locale()).AiServicesFull(max) }
+
+// AiServicesFull says "No more than {max} services can be set"
+// in the language of msgs.
+//
+// Tooltip of the disabled button Add a service once the list is full. {max}
+// is 5.
+func (msgs Messages) AiServicesFull(max string) string {
+	return Catalog.Format(msgs.locale, "aiServicesFull", map[string]any{"max": max})
+}
+
+// AiServiceNew says "New service"
+// in the language the app shows.
+//
+// Name shown in the list of AI services for one just added, whose vendor is
+// not chosen yet.
+func AiServiceNew() string { return In(i18n.Locale()).AiServiceNew() }
+
+// AiServiceNew says "New service"
+// in the language of msgs.
+//
+// Name shown in the list of AI services for one just added, whose vendor is
+// not chosen yet.
+func (msgs Messages) AiServiceNew() string {
+	return Catalog.Format(msgs.locale, "aiServiceNew", nil)
+}
+
+// AiServiceNoModel says "no model chosen"
+// in the language the app shows.
+//
+// Shown in a row of the list of AI services in the place of the model's
+// name while none is chosen.
+func AiServiceNoModel() string { return In(i18n.Locale()).AiServiceNoModel() }
+
+// AiServiceNoModel says "no model chosen"
+// in the language of msgs.
+//
+// Shown in a row of the list of AI services in the place of the model's
+// name while none is chosen.
+func (msgs Messages) AiServiceNoModel() string {
+	return Catalog.Format(msgs.locale, "aiServiceNoModel", nil)
+}
+
+// AiServiceVerified says "Checked"
+// in the language the app shows.
+//
+// Mark in a row of the list of AI services: the service answered when the
+// app asked it for one word, so it will be used.
+func AiServiceVerified() string { return In(i18n.Locale()).AiServiceVerified() }
+
+// AiServiceVerified says "Checked"
+// in the language of msgs.
+//
+// Mark in a row of the list of AI services: the service answered when the
+// app asked it for one word, so it will be used.
+func (msgs Messages) AiServiceVerified() string {
+	return Catalog.Format(msgs.locale, "aiServiceVerified", nil)
+}
+
+// AiServiceUnverified says "Not checked"
+// in the language the app shows.
+//
+// Mark in a row of the list of AI services: the service has not answered a
+// check yet, so it is not used.
+func AiServiceUnverified() string { return In(i18n.Locale()).AiServiceUnverified() }
+
+// AiServiceUnverified says "Not checked"
+// in the language of msgs.
+//
+// Mark in a row of the list of AI services: the service has not answered a
+// check yet, so it is not used.
+func (msgs Messages) AiServiceUnverified() string {
+	return Catalog.Format(msgs.locale, "aiServiceUnverified", nil)
+}
+
+// AiServiceEdit says "Set up"
+// in the language the app shows.
+//
+// Button in a row of the list of AI services: opens the form under the list
+// where its vendor, key and model are set.
+func AiServiceEdit() string { return In(i18n.Locale()).AiServiceEdit() }
+
+// AiServiceEdit says "Set up"
+// in the language of msgs.
+//
+// Button in a row of the list of AI services: opens the form under the list
+// where its vendor, key and model are set.
+func (msgs Messages) AiServiceEdit() string {
+	return Catalog.Format(msgs.locale, "aiServiceEdit", nil)
+}
+
+// AiServiceShut says "All services"
+// in the language the app shows.
+//
+// Button over the form of one AI service, in the preferences: goes back to
+// the list of all the services. It is drawn after a ‹ mark.
+func AiServiceShut() string { return In(i18n.Locale()).AiServiceShut() }
+
+// AiServiceShut says "All services"
+// in the language of msgs.
+//
+// Button over the form of one AI service, in the preferences: goes back to
+// the list of all the services. It is drawn after a ‹ mark.
+func (msgs Messages) AiServiceShut() string {
+	return Catalog.Format(msgs.locale, "aiServiceShut", nil)
+}
+
+// AiServiceNth says "Service {n}"
+// in the language the app shows.
+//
+// Heading over the form of one AI service. {n} is its place in the order
+// the services are asked in, from 1 to 5.
+func AiServiceNth(n string) string { return In(i18n.Locale()).AiServiceNth(n) }
+
+// AiServiceNth says "Service {n}"
+// in the language of msgs.
+//
+// Heading over the form of one AI service. {n} is its place in the order
+// the services are asked in, from 1 to 5.
+func (msgs Messages) AiServiceNth(n string) string {
+	return Catalog.Format(msgs.locale, "aiServiceNth", map[string]any{"n": n})
+}
+
+// AiServiceEditOf says "Set up {name}"
+// in the language the app shows.
+//
+// Accessibility label of the button Set up in a row of the list of AI
+// services. {name} is the vendor, as Gemini.
+func AiServiceEditOf(name string) string { return In(i18n.Locale()).AiServiceEditOf(name) }
+
+// AiServiceEditOf says "Set up {name}"
+// in the language of msgs.
+//
+// Accessibility label of the button Set up in a row of the list of AI
+// services. {name} is the vendor, as Gemini.
+func (msgs Messages) AiServiceEditOf(name string) string {
+	return Catalog.Format(msgs.locale, "aiServiceEditOf", map[string]any{"name": name})
+}
+
+// AiServiceRemove says "Remove {name}"
+// in the language the app shows.
+//
+// Accessibility label of the button Remove in a row of the list of AI
+// services. {name} is the vendor, as Gemini.
+func AiServiceRemove(name string) string { return In(i18n.Locale()).AiServiceRemove(name) }
+
+// AiServiceRemove says "Remove {name}"
+// in the language of msgs.
+//
+// Accessibility label of the button Remove in a row of the list of AI
+// services. {name} is the vendor, as Gemini.
+func (msgs Messages) AiServiceRemove(name string) string {
+	return Catalog.Format(msgs.locale, "aiServiceRemove", map[string]any{"name": name})
+}
+
+// AiVendorChoose says "Choose a service…"
+// in the language the app shows.
+//
+// First choice of the select of AI vendors in the form of a service:
+// nothing chosen yet.
+func AiVendorChoose() string { return In(i18n.Locale()).AiVendorChoose() }
+
+// AiVendorChoose says "Choose a service…"
+// in the language of msgs.
+//
+// First choice of the select of AI vendors in the form of a service:
+// nothing chosen yet.
+func (msgs Messages) AiVendorChoose() string {
+	return Catalog.Format(msgs.locale, "aiVendorChoose", nil)
+}
+
+// AiModelTry says "Check it"
+// in the language the app shows.
+//
+// Button in the form of an AI service: asks the model chosen for one word
+// to find out whether it answers.
+func AiModelTry() string { return In(i18n.Locale()).AiModelTry() }
+
+// AiModelTry says "Check it"
+// in the language of msgs.
+//
+// Button in the form of an AI service: asks the model chosen for one word
+// to find out whether it answers.
+func (msgs Messages) AiModelTry() string {
+	return Catalog.Format(msgs.locale, "aiModelTry", nil)
+}
+
+// AiSwitched says "{name} answered: the service before it did not."
+// in the language the app shows.
+//
+// Shown in the toolbar after an AI request was answered by another service
+// than the first in the list, which failed. {name} is the vendor that
+// answered, as Claude.
+func AiSwitched(name string) string { return In(i18n.Locale()).AiSwitched(name) }
+
+// AiSwitched says "{name} answered: the service before it did not."
+// in the language of msgs.
+//
+// Shown in the toolbar after an AI request was answered by another service
+// than the first in the list, which failed. {name} is the vendor that
+// answered, as Claude.
+func (msgs Messages) AiSwitched(name string) string {
+	return Catalog.Format(msgs.locale, "aiSwitched", map[string]any{"name": name})
+}
+
+// AiSwitchedWhy says "See why"
+// in the language the app shows.
+//
+// Link after the sentence saying another AI service answered: opens the Log
+// tab of the preferences, where the failure is kept.
+func AiSwitchedWhy() string { return In(i18n.Locale()).AiSwitchedWhy() }
+
+// AiSwitchedWhy says "See why"
+// in the language of msgs.
+//
+// Link after the sentence saying another AI service answered: opens the Log
+// tab of the preferences, where the failure is kept.
+func (msgs Messages) AiSwitchedWhy() string {
+	return Catalog.Format(msgs.locale, "aiSwitchedWhy", nil)
+}
+
 // SettingsLog says "Log"
 // in the language the app shows.
 //

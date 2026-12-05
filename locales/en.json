@@ -2658,7 +2658,7 @@
   "@settingsAi": {
     "description": "Name of the tab of the preferences where the user chooses which AI service the app may ask."
   },
-  "aiAbout": "Catree can write a first version for you where you would otherwise write it yourself, such as a commit message. It only suggests: nothing is committed or sent until you say so. It is off until you choose who to ask.",
+  "aiAbout": "Catree can write a first version for you where you would otherwise write it yourself, such as a commit message. It only suggests: nothing is committed or sent until you say so. Nothing is sent to anyone until you set up a service below.",
   "@aiAbout": {
     "description": "Text at the top of the AI page of the preferences."
   },
@@ -3421,6 +3421,98 @@
   "diffLfsHint": "Git LFS stores this file outside the repository, so there are no lines to compare: only its size.",
   "@diffLfsHint": {
     "description": "Under the line shown in place of a diff for a file kept by Git LFS."
+  },
+  "aiOn": "Use AI",
+  "@aiOn": {
+    "description": "Checkbox at the top of the AI tab of the preferences. Unchecked, nothing is ever sent to an AI service and the AI buttons of the app are shown disabled."
+  },
+  "aiOnHint": "When this is off, nothing is sent to anyone, and the AI buttons are off.",
+  "@aiOnHint": {
+    "description": "Small print under the checkbox Use AI."
+  },
+  "aiOffHint": "AI is turned off. To use it, turn it on in Settings, under AI.",
+  "@aiOffHint": {
+    "description": "Tooltip of every AI button and menu item while the user has turned AI off in the preferences. The button is disabled."
+  },
+  "aiUnsetHint": "No AI service is set up yet. Click to set one up.",
+  "@aiUnsetHint": {
+    "description": "Tooltip of every AI button and menu item while AI is on but no service that passed its check is set: a click opens the AI tab of the preferences."
+  },
+  "aiTimeout": "Give up after",
+  "@aiTimeout": {
+    "description": "Name of the setting of how long an AI service may say nothing before the app gives it up and asks the next one."
+  },
+  "aiTimeoutSeconds": "{seconds} seconds of silence",
+  "@aiTimeoutSeconds": {
+    "description": "A choice of the setting Give up after. {seconds} is a number: 15, 30, 60, 120 or 300."
+  },
+  "aiTimeoutHint": "How long a service may send nothing before the next one is asked. Models that think before they write stay silent for a while.",
+  "@aiTimeoutHint": {
+    "description": "Small print under the setting Give up after."
+  },
+  "aiServicesAbout": "The services to ask, in order: when one does not answer, the next is asked. Only those that passed the check are asked.",
+  "@aiServicesAbout": {
+    "description": "Explanation over the list of AI services in the preferences. The user can set up to five, drag them into order, and each is checked by asking it for one word."
+  },
+  "aiServiceAdd": "Add a service",
+  "@aiServiceAdd": {
+    "description": "Button under the list of AI services: adds one more to set up."
+  },
+  "aiServicesFull": "No more than {max} services can be set",
+  "@aiServicesFull": {
+    "description": "Tooltip of the disabled button Add a service once the list is full. {max} is 5."
+  },
+  "aiServiceNew": "New service",
+  "@aiServiceNew": {
+    "description": "Name shown in the list of AI services for one just added, whose vendor is not chosen yet."
+  },
+  "aiServiceNoModel": "no model chosen",
+  "@aiServiceNoModel": {
+    "description": "Shown in a row of the list of AI services in the place of the model's name while none is chosen."
+  },
+  "aiServiceVerified": "Checked",
+  "@aiServiceVerified": {
+    "description": "Mark in a row of the list of AI services: the service answered when the app asked it for one word, so it will be used."
+  },
+  "aiServiceUnverified": "Not checked",
+  "@aiServiceUnverified": {
+    "description": "Mark in a row of the list of AI services: the service has not answered a check yet, so it is not used."
+  },
+  "aiServiceEdit": "Set up",
+  "@aiServiceEdit": {
+    "description": "Button in a row of the list of AI services: opens the form under the list where its vendor, key and model are set."
+  },
+  "aiServiceShut": "All services",
+  "@aiServiceShut": {
+    "description": "Button over the form of one AI service, in the preferences: goes back to the list of all the services. It is drawn after a ‹ mark."
+  },
+  "aiServiceNth": "Service {n}",
+  "@aiServiceNth": {
+    "description": "Heading over the form of one AI service. {n} is its place in the order the services are asked in, from 1 to 5."
+  },
+  "aiServiceEditOf": "Set up {name}",
+  "@aiServiceEditOf": {
+    "description": "Accessibility label of the button Set up in a row of the list of AI services. {name} is the vendor, as Gemini."
+  },
+  "aiServiceRemove": "Remove {name}",
+  "@aiServiceRemove": {
+    "description": "Accessibility label of the button Remove in a row of the list of AI services. {name} is the vendor, as Gemini."
+  },
+  "aiVendorChoose": "Choose a service…",
+  "@aiVendorChoose": {
+    "description": "First choice of the select of AI vendors in the form of a service: nothing chosen yet."
+  },
+  "aiModelTry": "Check it",
+  "@aiModelTry": {
+    "description": "Button in the form of an AI service: asks the model chosen for one word to find out whether it answers."
+  },
+  "aiSwitched": "{name} answered: the service before it did not.",
+  "@aiSwitched": {
+    "description": "Shown in the toolbar after an AI request was answered by another service than the first in the list, which failed. {name} is the vendor that answered, as Claude."
+  },
+  "aiSwitchedWhy": "See why",
+  "@aiSwitchedWhy": {
+    "description": "Link after the sentence saying another AI service answered: opens the Log tab of the preferences, where the failure is kept."
   },
   "settingsLog": "Log",
   "@settingsLog": {

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -83,12 +85,19 @@ func TestAModelThatDoesNotAnswerIsKeptWithoutItsKey(t *testing.T) {
 	key := "a-key-of-no-known-shape"
 	a.Log.Secrets = func() []string { return []string{key} }
 	var fails error
-	a.AI = &AI{Ask: func(ctx context.Context, q ai.Question, sofar func(string)) (string, error) {
-		return "", fails
-	}}
+	a.AI = &AI{
+		Key: func(id string) string { return key },
+		Ask: func(ctx context.Context, q ai.Question, sofar func(string)) (string, error) {
+			if q.Key != key {
+				t.Errorf("asked with the key %q", q.Key)
+			}
+			return "", fails
+		},
+	}
 	tt.Frame()
-	gemini, _ := ai.VendorOf("gemini")
-	q := ai.Question{Base: gemini.Base, Key: key, Model: "flash", User: "the changes"}
+	a.Settings.AIServices = []settings.AIService{{ID: "one", Vendor: "gemini", Model: "flash", Verified: true}}
+	q := a.aiQuestion()
+	q.User = "the changes"
 
 	fails = &ai.Error{Kind: ai.ErrQuota, Said: "no quota left for " + key, Status: 429}
 	if _, err := a.ask(context.Background(), q, nil); err != fails {
@@ -110,10 +119,11 @@ func TestAModelThatDoesNotAnswerIsKeptWithoutItsKey(t *testing.T) {
 	}
 
 	// An address the user gave is named by its host.
-	q.Base = "https://models.example.org/v1"
-	fails = context.DeadlineExceeded
+	a.Settings.AIServices = []settings.AIService{{ID: "two", Vendor: ai.Other, Base: "https://models.example.org/v1", Model: "m", Verified: true}}
+	q = a.aiQuestion()
+	fails = errors.New("connection refused")
 	a.ask(context.Background(), q, nil)
-	if e := a.Log.Entries()[1]; e.Vendor != "models.example.org" || e.Reason != "timeout" {
+	if e := a.Log.Entries()[1]; e.Vendor != "models.example.org" || e.Reason != "network" {
 		t.Errorf("kept %+v", e)
 	}
 

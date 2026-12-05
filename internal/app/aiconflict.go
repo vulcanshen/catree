@@ -8,7 +8,6 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/conflict"
 	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
@@ -122,7 +121,7 @@ func conflictMark(line, mark string) (string, bool) {
 // being resolved, is to become. What it answers is shown under the
 // conflict, to be taken or not: nothing is picked for the user.
 func (a *App) askConflict(n int) {
-	h, r := a.AI, a.resolve
+	r := a.resolve
 	if !a.aiHere() || r == nil || n >= len(r.ai) || r.ai[n].asking {
 		return
 	}
@@ -150,13 +149,9 @@ func (a *App) askConflict(n int) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	r.ai[n] = conflictAI{asking: true, stop: cancel}
-	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
-	q := ai.Question{Base: a.aiBase(), Model: a.Settings.AIModel}
+	q := a.aiQuestion()
 	ours, theirs := a.sidesTold(b)
 	q.System, q.User = conflictQuestion(r.path, before, after, b, ours, theirs, a.aiSays())
-	if !vendor.Local && h.Key != nil {
-		q.Key = h.Key(vendor.ID)
-	}
 	a.Go(func() {
 		text, err := a.ask(ctx, q, nil)
 		stopped := ctx.Err() != nil
@@ -183,10 +178,10 @@ func (a *App) askConflict(n int) {
 // conflictFromAIButton is, under a conflict, the button that asks a
 // model what it is to become.
 func (a *App) conflictFromAIButton(c *ui.Context, r *resolving, n int) {
-	if !a.aiHere() || n >= len(r.ai) {
+	if !a.aiShown() || n >= len(r.ai) {
 		return
 	}
-	vendor, _ := ai.VendorOf(a.Settings.AIVendor)
+	vendor := a.aiVendor()
 	tip := locales.AiConflictTooltip(aiName(vendor))
 	if vendor.Local {
 		tip = locales.AiConflictTooltipLocal()

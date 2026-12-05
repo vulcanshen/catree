@@ -92,10 +92,19 @@ type Settings struct {
 	// CloneDir is the directory the last repository cloned was put in,
 	// where the next one goes unless the user says otherwise.
 	CloneDir string `json:"cloneDir,omitempty"`
-	// AIVendor is who is asked for text, one of those of the package ai,
-	// and nobody when empty; AIModel is the model of theirs, and AIBase
-	// the address of one that has none of its own, or runs here. The key
-	// is not here: it is the system's to keep.
+	// AIOff is that no model is asked for anything, whoever is set to
+	// be: what asks one shows off, and says so.
+	AIOff bool `json:"aiOff,omitempty"`
+	// AIServices are who is asked for text, in the order they are tried
+	// in: the next when one does not answer. The keys are not here: they
+	// are the system's to keep.
+	AIServices []AIService `json:"aiServices,omitempty"`
+	// AITimeout is how many seconds a model may say nothing before the
+	// next is asked, AITimeoutDefault when zero.
+	AITimeout int `json:"aiTimeout,omitempty"`
+	// AIVendor, AIModel and AIBase are the one asked as the app kept it
+	// when it asked one only: read as the first of AIServices while
+	// there is none, and no longer written once there is.
 	AIVendor string `json:"aiVendor,omitempty"`
 	AIModel  string `json:"aiModel,omitempty"`
 	AIBase   string `json:"aiBase,omitempty"`
@@ -106,6 +115,46 @@ type Settings struct {
 	// Repos are what the user set for one repository and no other, by
 	// its directory.
 	Repos map[string]Repo `json:"repos,omitempty"`
+}
+
+// MaxAIServices is how many may be set to be asked: their keys are one
+// secret of the system together, which holds no more than so much.
+const MaxAIServices = 5
+
+// AITimeoutDefault is how many seconds a model may say nothing before it
+// is given up, unless the user set otherwise: those that think before
+// they write say nothing for a while.
+const AITimeoutDefault = 60
+
+// An AIService is somebody asked for text: one of the vendors of the
+// package ai, the model of theirs, and the address of one that has none
+// of its own, or runs here. Its key is the system's to keep, under ID.
+type AIService struct {
+	ID     string `json:"id"`
+	Vendor string `json:"vendor,omitempty"`
+	Model  string `json:"model,omitempty"`
+	Base   string `json:"base,omitempty"`
+	// Verified is that the model answered when it was tried: one that
+	// did not is not asked.
+	Verified bool `json:"verified,omitempty"`
+}
+
+// AIAsked returns who is set to be asked, in order: the one the app kept
+// when it asked one only, while there is no other. Its key is kept
+// under the ID of its vendor, as it was.
+func (s Settings) AIAsked() []AIService {
+	if len(s.AIServices) > 0 || s.AIVendor == "" {
+		return s.AIServices
+	}
+	return []AIService{{ID: s.AIVendor, Vendor: s.AIVendor, Model: s.AIModel, Base: s.AIBase, Verified: s.AIModel != ""}}
+}
+
+// AISilence is how long a model may say nothing.
+func (s Settings) AISilence() int {
+	if s.AITimeout > 0 {
+		return s.AITimeout
+	}
+	return AITimeoutDefault
 }
 
 // An Identity is a name and an address commits can be made by.

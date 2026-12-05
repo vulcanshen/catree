@@ -38,10 +38,8 @@ func TestAModelWritesTheCommitMessage(t *testing.T) {
 	click(t, tt, locales.WipTitle())
 	tt.Frame()
 	wantTexts(t, tt, locales.CommitButton())
-	// Nobody is chosen: nothing of it shows.
-	if tt.HasText(locales.AiWrite()) {
-		t.Fatal("it is offered before anybody is chosen")
-	}
+	// Nobody is set: it leads to where one is.
+	wantTip(t, tt, locales.AiWrite(), locales.AiUnsetHint())
 	a.Settings.AIVendor, a.Settings.AIModel = "gemini", "flash"
 	tt.Frame()
 	wantTexts(t, tt, locales.AiWrite())
