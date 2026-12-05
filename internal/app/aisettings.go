@@ -91,14 +91,14 @@ func (a *App) aiKeep(key string) {
 	if s := a.aiService(id); s != nil {
 		base = serviceBase(*s)
 	}
-	h.loading, h.err = true, ""
+	h.loading, h.err, h.keyErr = true, "", ""
 	a.Go(func() {
 		// A key its vendor refuses is not kept: it is said, and what
 		// was pasted stays there to be put right. Whatever else goes
 		// wrong, as no network, says nothing of the key.
 		if key != "" && base != "" && h.Models != nil {
 			if _, err := h.Models(base, key); errors.Is(err, ai.ErrKey) {
-				a.Post(func() { h.loading, h.err = false, aiError(err) })
+				a.Post(func() { h.loading, h.keyErr, h.keyTried = false, aiError(err), h.input })
 				return
 			}
 		}
@@ -183,6 +183,7 @@ func (a *App) aiEdit(id string) {
 		id = ""
 	}
 	h.edit, h.input, h.loaded, h.models, h.err, h.has = id, "", "", nil, "", false
+	h.keyErr = ""
 	h.tried, h.tryErr = "", ""
 }
 
@@ -440,6 +441,14 @@ func (a *App) aiForm(c *ui.Context, s *settings.AIService) {
 					a.later(func() { a.aiKeep(strings.TrimSpace(h.input)) })
 				}
 			})
+			// Refused, the key is not kept: said here, where it is put
+			// right, for as long as it is the one typed.
+			if h.keyErr != "" && h.input != h.keyTried {
+				h.keyErr = ""
+			}
+			if h.keyErr != "" {
+				ui.Text(c, h.keyErr).FontSize(fs(12)).TextColor(t.Danger).Selectable()
+			}
 			if v.Keys == "" {
 				return
 			}

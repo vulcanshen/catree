@@ -114,7 +114,10 @@ func TestThePageOfAI(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	// It is not kept, and stays where it was pasted, to be put right.
-	wantTexts(t, tt, locales.AiErrKey())
+	wantTexts(t, tt, locales.AiErrKey(), locales.AiModelNeedsKey())
+	if tt.HasText(locales.AiModelsAgain()) {
+		t.Error("with a key refused, it asks for a model")
+	}
 	if len(keys) != 0 || a.AI.has || a.AI.input != " wrong " || tt.HasText(locales.AiKeyKept()) {
 		t.Fatalf("refused, it is kept: %q, pasted %q", keys, a.AI.input)
 	}

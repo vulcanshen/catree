@@ -30,14 +30,18 @@ type AI struct {
 	// its ID, "" for none; the key being pasted; whether one is kept,
 	// and the models there are, as read for loaded, which names who and
 	// how many times it was asked again.
-	edit    string
-	input   string
-	has     bool
-	models  []string
-	err     string
-	loading bool
-	loaded  string
-	again   int
+	edit  string
+	input string
+	// What the vendor said of the key pasted, which is not kept, and
+	// the key it said it of: told under it until another is typed.
+	keyErr   string
+	keyTried string
+	has      bool
+	models   []string
+	err      string
+	loading  bool
+	loaded   string
+	again    int
 	// The model chosen is tried, to find here whether it answers: trying
 	// while it is, tried the one that did, and tryErr why one did not.
 	trying bool
