@@ -28,7 +28,7 @@ much less use on Windows and Linux. Get it from the
 | System | File | Notes |
 | --- | --- | --- |
 | macOS 13 or newer, Apple Silicon | `.dmg` | Signed and notarized. Intel Macs are not supported. |
-| Windows, x64 | `portable.zip` | Not signed: Windows shows a warning the first time. Choose **More info**, then **Run anyway**. It needs no installing: unpack it and open `Catree.exe`. |
+| Windows, x64 | [Microsoft Store](https://apps.microsoft.com/detail/9MVDLGBWCM2C), or `portable.zip` | The Store installs it and keeps it up to date, and may be a version behind while Microsoft reviews the newest. The zip needs no installing: unpack it and open `Catree.exe`. It is not signed, so Windows shows a warning the first time: choose **More info**, then **Run anyway**. |
 | Linux, x64 or ARM64 | `.deb`, `.rpm` or `.tar.gz` | The `.tar.gz` installs for your user alone, with the `install.sh` inside. |
 
 Or with a package manager:
@@ -70,7 +70,12 @@ scoop install catree
 - **History of a file and blame**, which can look past whitespace changes
   and past code that was moved.
 - **Worktrees and submodules**, a built-in terminal, a command palette,
-  themes, and an interface in English and Traditional Chinese.
+  and an interface in English and Traditional Chinese.
+- **Thirty-five themes**, light and dark: Catppuccin, Dracula, Tokyo Night,
+  Gruvbox, Nord, Solarized, Rosé Pine and more. Copy one to make your own.
+- **A log of what failed.** A git command, a push or an AI request that
+  went wrong is kept with what was said, and exports as a file to attach to
+  a report.
 - **Git LFS** files are marked, and their diff shows how their size changed.
 
 <p align="center"><img src="docs/images/compare-dark.png" alt="Three commits side by side, from oldest to newest, with the files in which each differs from the base, and one file shown under every commit" width="820"></p>
@@ -82,9 +87,14 @@ scoop install catree
 AI answers change with the model you pick and the instructions you write,
 and in Catree everyone picks their own. So AI drafts, and you decide.
 
-Off until you choose a provider in Preferences and paste your own API key.
-Any provider that speaks the OpenAI-compatible API works, a model running
-on your own computer included. Free, no subscription.
+Nothing is sent until you set up a service in Preferences with your own
+API key, and one switch there turns all of it off. Any provider that speaks
+the OpenAI-compatible API works, a model running on your own computer
+included. Free, no subscription.
+
+Set up as many as five services, in the order you want them asked: when one
+does not answer, because its quota ran out or it is busy, the next one is
+asked.
 
 So far it has been tried with Gemini and Claude only. ChatGPT, Grok, models
 on your own computer and other services are offered but have not been
@@ -125,6 +135,11 @@ Once a day Catree asks GitHub which version is the latest, and tells you
 when there is a newer one. It sends nothing about you or your repositories,
 and downloads and installs nothing: you do. Preferences, About turns the
 daily check off.
+
+The log of what failed stays on your computer, and nothing sends it
+anywhere. API keys, tokens and passwords are never written to it. It can
+hold the paths of your repositories, branch names and remote addresses, so
+read it before you pass it on.
 
 Your name and email for commits are git's own settings. Catree shows them
 and writes them only where you say: for one repository, or as your default.
