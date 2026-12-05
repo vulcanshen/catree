@@ -45,7 +45,9 @@ commit released, and leaves `catree.msix` in the artifact `catree-msix`. It
 is not signed: the Store signs it. Its version is not the app's, since the
 Store wants four numbers, each package above the one before:
 `python3 scripts/store-version.py` says which, `1.0.70.0` for
-`0.1.0-beta.7`, and refuses a version no rule is decided for yet.
+`0.1.0-beta.7`, and refuses a version no rule is decided for yet. The first
+version that is no beta is 1.1.0, `1.1.0.0` for the Store: the betas took
+its 1.0, so there is no 1.0.0.
 
 In Partner Center, start an update of the product, upload the package
 under Packages, where it takes the place of the one before, write what is

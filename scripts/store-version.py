@@ -6,12 +6,14 @@ above the one before: so not the version of the app as it is.
     python3 scripts/store-version.py            the version in mygo.json
     python3 scripts/store-version.py 0.1.0-beta.7
 
-    0.1.0-beta.6.1  1.0.61.0    the betas of 0.1.0, ten apart for a fix between
-    0.1.0-beta.7    1.0.70.0
-    0.1.0           1.1.0.0
-    0.2.3           1.2.3.0
+    0.1.0-beta.6.1  1.0.61.0    the betas, ten apart for a fix between
+    0.1.0-beta.10   1.0.100.0
+    1.1.0           1.1.0.0     the first that is no beta, and those after it
+    1.2.3           1.2.3.0     as they are, with a 0 after
 
-Any other version is refused: none has been decided for it.
+The first version that is no beta is 1.1.0 and not 1.0.0: the betas took
+the 1.0 of the Store, and it is given nothing that is not above what it
+has. Any other version is refused: none has been decided for it.
 """
 import json
 import os
@@ -22,8 +24,9 @@ import sys
 def store(version):
     if m := re.fullmatch(r"0\.1\.0-beta\.(\d+)(?:\.(\d))?", version):
         return f"1.0.{int(m[1]) * 10 + int(m[2] or 0)}.0"
-    if m := re.fullmatch(r"0\.([1-9]\d*)\.(\d+)", version):
-        return f"1.{m[1]}.{m[2]}.0"
+    if m := re.fullmatch(r"([1-9]\d*)\.(\d+)\.(\d+)", version):
+        if (int(m[1]), int(m[2])) >= (1, 1):
+            return f"{m[1]}.{m[2]}.{m[3]}.0"
     sys.exit(f"no version for the Store is decided for {version}")
 
 

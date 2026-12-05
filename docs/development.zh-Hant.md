@@ -38,7 +38,8 @@ Microsoft Store 用的是另一個套件，在 release 發布之後才做。
 `catree.msix` 放在 `catree-msix` 這個 artifact 裡。套件不用自己簽章，Store 會簽。
 套件的版本號和 app 的不一樣：Store 要四段數字，而且每次上傳都要比上一次大。
 `python3 scripts/store-version.py` 會算出該用哪個，例如 `0.1.0-beta.7` 是
-`1.0.70.0`；還沒定規則的版本它會直接報錯。
+`1.0.70.0`；還沒定規則的版本它會直接報錯。第一個正式版是 1.1.0，Store 上是
+`1.1.0.0`：Store 的 1.0 已經被 beta 用掉了，所以沒有 1.0.0。
 
 到 Partner Center 對產品開一個更新（Start update），在 Packages 上傳新套件，
 舊的會被它取代；在每個語言的商店頁寫這一版的新內容，然後送審。
