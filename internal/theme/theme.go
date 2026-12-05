@@ -58,9 +58,20 @@ var builtin embed.FS
 
 // Light and Dark name the themes that follow the system's appearance.
 const (
-	Light = "Latte"
-	Dark  = "Mocha"
+	Light = "Catppuccin Latte"
+	Dark  = "Catppuccin Mocha"
 )
+
+// Renamed returns the name a theme goes by now: those of Catppuccin were
+// named without it while they were the only ones, and settings kept then
+// name them so.
+func Renamed(name string) string {
+	switch name {
+	case "Latte", "Frappé", "Macchiato", "Mocha":
+		return "Catppuccin " + name
+	}
+	return name
+}
 
 // catppuccin are the files of Catppuccin's themes, light first.
 var catppuccin = []string{"latte", "frappe", "macchiato", "mocha"}

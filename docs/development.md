@@ -60,12 +60,12 @@ They are taken without a window, of a repository made for them:
 ```sh
 python3 scripts/demo.py /tmp/tide
 CATREE_SNAPSHOT=$PWD/docs/images/across-dark.png CATREE_SNAPSHOT_REPO=/tmp/tide \
-  CATREE_SNAPSHOT_WINDOW=1200,560 CATREE_SNAPSHOT_THEME=Mocha \
+  CATREE_SNAPSHOT_WINDOW=1200,560 CATREE_SNAPSHOT_THEME="Catppuccin Mocha" \
   CATREE_SNAPSHOT_ACROSS=1 CATREE_SNAPSHOT_POINTER=700,520 \
   CATREE_SNAPSHOT_SELECT="All|Show the tides in the time of the harbor" \
   go test -count=1 -run TestSnapshotRepo ./internal/app
 CATREE_SNAPSHOT=$PWD/docs/images/compare-dark.png CATREE_SNAPSHOT_REPO=/tmp/tide \
-  CATREE_SNAPSHOT_WINDOW=1400,686 CATREE_SNAPSHOT_THEME=Mocha \
+  CATREE_SNAPSHOT_WINDOW=1400,686 CATREE_SNAPSHOT_THEME="Catppuccin Mocha" \
   CATREE_SNAPSHOT_SELECT=All CATREE_SNAPSHOT_POINTER=1390,680 CATREE_SNAPSHOT_FILE=main.go \
   CATREE_SNAPSHOT_COMPARE="Explain how to add a harbor|Print the range beside the next tide|Tell the phase of the moon" \
   go test -count=1 -run TestSnapshotRepo ./internal/app
@@ -77,6 +77,6 @@ of an answer written for it: no model is asked.
 ```sh
 python3 scripts/demo.py /tmp/tide-changes --changes
 CATREE_SNAPSHOT=$PWD/docs/images/ai-split-dark.png CATREE_SNAPSHOT_REPO=/tmp/tide-changes \
-  CATREE_SNAPSHOT_THEME=Mocha \
+  CATREE_SNAPSHOT_THEME="Catppuccin Mocha" \
   go test -count=1 -run TestSnapshotAISplit ./internal/app
 ```

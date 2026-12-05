@@ -41,7 +41,7 @@ func TestBuiltin(t *testing.T) {
 		}
 	}
 	// Catppuccin's first, light first, then the others by name.
-	if got := strings.Join(names[:6], " "); got != "Latte Frappé Macchiato Mocha Alucard Ayu Dark" || len(names) != 35 {
+	if got := strings.Join(names[:6], " "); got != "Catppuccin Latte Catppuccin Frappé Catppuccin Macchiato Catppuccin Mocha Alucard Ayu Dark" || len(names) != 35 {
 		t.Errorf("%d themes: %q", len(names), names)
 	}
 	for _, th := range themes[:4] {
@@ -61,9 +61,9 @@ func TestFind(t *testing.T) {
 		dark bool
 		want string
 	}{
-		{"", false, "Latte"}, {"", true, "Mocha"},
-		{"Frappé", false, "Frappé"}, {"Frappé", true, "Frappé"},
-		{"Gone", true, "Mocha"}, {"Gone", false, "Latte"},
+		{"", false, "Catppuccin Latte"}, {"", true, "Catppuccin Mocha"},
+		{"Catppuccin Frappé", false, "Catppuccin Frappé"}, {"Catppuccin Frappé", true, "Catppuccin Frappé"},
+		{"Gone", true, "Catppuccin Mocha"}, {"Gone", false, "Catppuccin Latte"},
 	} {
 		if got := Find(themes, c.name, c.dark).Name; got != c.want {
 			t.Errorf("Find(%q, dark %v) is %s, want %s", c.name, c.dark, got, c.want)
@@ -128,17 +128,17 @@ func TestFollowing(t *testing.T) {
 	}{
 		{"", "", false, Light},
 		{"", "", true, Dark},
-		{"", "Frappé", true, "Frappé"},
-		{"", "Frappé", false, Light},
-		{"Mocha", "Latte", false, Light}, // each of the other kind
-		{"Mocha", "Latte", true, Dark},
+		{"", "Catppuccin Frappé", true, "Catppuccin Frappé"},
+		{"", "Catppuccin Frappé", false, Light},
+		{"Catppuccin Mocha", "Catppuccin Latte", false, Light}, // each of the other kind
+		{"Catppuccin Mocha", "Catppuccin Latte", true, Dark},
 		{"Gone", "Gone", true, Dark},
 	} {
 		if got := Following(themes, c.light, c.dark, c.system).Name; got != c.want {
 			t.Errorf("Following(%q, %q, dark %v) is %s, want %s", c.light, c.dark, c.system, got, c.want)
 		}
 	}
-	if Named(themes, "Frappé") == nil || Named(themes, "") != nil {
+	if Named(themes, "Catppuccin Frappé") == nil || Named(themes, "") != nil {
 		t.Error("Named finds what is not, or not what is")
 	}
 }
@@ -167,9 +167,9 @@ func TestOverAFill(t *testing.T) {
 func TestCopyWriteAndRead(t *testing.T) {
 	dir := t.TempDir()
 	all := Builtin()
-	mocha := Named(all, "Mocha")
-	name := Free(all, "Mocha")
-	if name != "Mocha 2" {
+	mocha := Named(all, "Catppuccin Mocha")
+	name := Free(all, "Catppuccin Mocha")
+	if name != "Catppuccin Mocha 2" {
 		t.Fatalf("the free name is %q", name)
 	}
 	mine := mocha.Copy(name)

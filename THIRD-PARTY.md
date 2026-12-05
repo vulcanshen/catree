@@ -24,7 +24,7 @@ under the GNU General Public License, version 3, as Catree is.
 | Work | License | What Catree takes from it |
 |---|---|---|
 | [Lucide](https://lucide.dev) | ISC, with parts from Feather under MIT | Several icons of the toolbar and the panels are Lucide's, or are drawn after them. |
-| [Catppuccin](https://catppuccin.com) | MIT | The four themes that come with the app are its palettes: Latte, Frappé, Macchiato and Mocha. The icon of the app uses the colors of Mocha. |
+| [Catppuccin](https://catppuccin.com) | MIT | The first four themes that come with the app are its palettes: Catppuccin Latte, Frappé, Macchiato and Mocha. The icon of the app uses the colors of Mocha. |
 | [Dracula](https://github.com/dracula/dracula-theme) | MIT | The palette of the themes: Dracula and Alucard. |
 | [Tokyo Night](https://github.com/tokyo-night/tokyo-night-vscode-theme) | MIT | The palette of the themes: Tokyo Night, Tokyo Night Storm and Tokyo Night Light. |
 | [Gruvbox](https://github.com/morhetz/gruvbox) | MIT/X11, as its README says | The palette of the themes: Gruvbox Dark and Gruvbox Light. |

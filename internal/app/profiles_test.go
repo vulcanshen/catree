@@ -36,7 +36,7 @@ func TestAThemeOfOnesOwn(t *testing.T) {
 
 	click(t, tt, locales.ThemeDuplicate())
 	tt.Frame()
-	name := locales.ThemeCopyName("Latte")
+	name := locales.ThemeCopyName("Catppuccin Latte")
 	th := theme.Named(a.Themes, name)
 	if th == nil || th.File == "" || a.Settings.Theme != name || a.look.name != name {
 		t.Fatalf("the copy %+v, setting %q, in use %q", th, a.Settings.Theme, a.look.name)
@@ -55,12 +55,12 @@ func TestAThemeOfOnesOwn(t *testing.T) {
 	if kept, problems := theme.Load(dir); len(problems) != 0 || len(kept) != 1 || kept[0].Colors["red"] != "#112233" {
 		t.Fatalf("kept %+v, problems %v", kept, problems)
 	}
-	if latte := theme.Named(a.Themes, "Latte"); latte.Colors["red"] == "#112233" {
+	if latte := theme.Named(a.Themes, "Catppuccin Latte"); latte.Colors["red"] == "#112233" {
 		t.Error("the theme copied changed too")
 	}
 
 	// Its name is one no other has, and the setting follows it.
-	a.renameTheme(th, "Latte")
+	a.renameTheme(th, "Catppuccin Latte")
 	if th.Name != name || a.profiles.problem != locales.ThemeNameTaken() {
 		t.Errorf("named %q, problem %q", th.Name, a.profiles.problem)
 	}
@@ -100,13 +100,13 @@ func TestAThemeOfOnesOwn(t *testing.T) {
 	a.profiles.asking = false
 	a.deleteTheme("Mine 2")
 	tt.Frame()
-	if a.Settings.Theme != "" || a.look.name != "Latte" {
+	if a.Settings.Theme != "" || a.look.name != "Catppuccin Latte" {
 		t.Errorf("the one in use deleted: setting %q, in use %q", a.Settings.Theme, a.look.name)
 	}
 	a.deleteTheme("Mine")
-	a.deleteTheme("Latte") // not the user's
+	a.deleteTheme("Catppuccin Latte") // not the user's
 	tt.Frame()
-	if kept, _ := theme.Load(dir); len(kept) != 0 || len(a.Themes) != len(theme.Builtin()) || a.Settings.Theme != "" || a.look.name != "Latte" {
+	if kept, _ := theme.Load(dir); len(kept) != 0 || len(a.Themes) != len(theme.Builtin()) || a.Settings.Theme != "" || a.look.name != "Catppuccin Latte" {
 		t.Errorf("kept %d, %d themes, setting %q, in use %q", len(kept), len(a.Themes), a.Settings.Theme, a.look.name)
 	}
 }
