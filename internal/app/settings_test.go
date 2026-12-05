@@ -133,13 +133,10 @@ func TestThemeFollowsTheSystemOrTheSetting(t *testing.T) {
 	}
 
 	// Following it, which dark theme shows while it is dark is chosen
-	// among the dark ones: there is one light theme, and nothing to choose
-	// of it. A light system keeps its own.
+	// among the dark ones, and which light one while it is light among
+	// the light ones. A light system keeps its own.
 	tt.Frame()
-	wantTexts(t, tt, locales.SettingsThemeDark(), "Mocha")
-	if tt.HasText(locales.SettingsThemeLight()) {
-		t.Error("a choice is offered among one light theme")
-	}
+	wantTexts(t, tt, locales.SettingsThemeDark(), "Mocha", locales.SettingsThemeLight())
 	click(t, tt, "Mocha")
 	click(t, tt, "Macchiato")
 	if a.Settings.ThemeDark != "Macchiato" || a.Settings.Theme != "" || a.look.name != "Latte" {

@@ -1,9 +1,11 @@
 // Package theme is the colors of the app: themes are data, files of the
 // same form whether they come with the app or the user adds them.
 //
-// The four that come with it are Catppuccin's (MIT, catppuccin.com), whose
-// names of colors the form takes: twelve neutrals, from text to crust, and
-// fourteen colors, from rosewater to lavender.
+// The first four that come with it are Catppuccin's (MIT, catppuccin.com),
+// whose names of colors the form takes: twelve neutrals, from text to
+// crust, and fourteen colors, from rosewater to lavender. The others are
+// the palettes of other projects in that form, each named in
+// THIRD-PARTY.md with its license.
 package theme
 
 import (
@@ -60,10 +62,24 @@ const (
 	Dark  = "Mocha"
 )
 
-// Builtin returns the themes that come with the app, light first.
+// catppuccin are the files of Catppuccin's themes, light first.
+var catppuccin = []string{"latte", "frappe", "macchiato", "mocha"}
+
+// Builtin returns the themes that come with the app: Catppuccin's, light
+// first, then the others by name.
 func Builtin() []Theme {
+	names := slices.Clone(catppuccin)
+	files, err := builtin.ReadDir("themes")
+	if err != nil {
+		panic(err)
+	}
+	for _, f := range files {
+		if name := strings.TrimSuffix(f.Name(), ".json"); !slices.Contains(catppuccin, name) {
+			names = append(names, name)
+		}
+	}
 	var themes []Theme
-	for _, name := range []string{"latte", "frappe", "macchiato", "mocha"} {
+	for _, name := range names {
 		data, err := builtin.ReadFile("themes/" + name + ".json")
 		if err != nil {
 			panic(err)

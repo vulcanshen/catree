@@ -1,0 +1,33 @@
+{
+	"name": "Tokyo Night Light",
+	"dark": false,
+	"accent": "blue",
+	"colors": {
+		"rosewater": "#5b4344",
+		"flamingo": "#5a3e66",
+		"pink": "#734070",
+		"mauve": "#5a3e8e",
+		"red": "#8c4351",
+		"maroon": "#794153",
+		"peach": "#965027",
+		"yellow": "#8f5e15",
+		"green": "#385f0d",
+		"teal": "#33635c",
+		"sky": "#0f4b6e",
+		"sapphire": "#006c86",
+		"blue": "#2959aa",
+		"lavender": "#3e488b",
+		"text": "#343b58",
+		"subtext1": "#484e68",
+		"subtext0": "#5b6179",
+		"overlay2": "#6f7489",
+		"overlay1": "#83889a",
+		"overlay0": "#969aaa",
+		"surface2": "#abaebc",
+		"surface1": "#bfc1cc",
+		"surface0": "#dcdee3",
+		"base": "#e6e7ed",
+		"mantle": "#d6d8df",
+		"crust": "#c1c2c7"
+	}
+}

@@ -1,0 +1,33 @@
+{
+	"name": "Rosé Pine",
+	"dark": true,
+	"accent": "mauve",
+	"colors": {
+		"rosewater": "#ebbcba",
+		"flamingo": "#ebbcba",
+		"pink": "#d88bbc",
+		"mauve": "#c4a7e7",
+		"red": "#eb6f92",
+		"maroon": "#e987a8",
+		"peach": "#f09884",
+		"yellow": "#f6c177",
+		"green": "#31748f",
+		"teal": "#66a2b4",
+		"sky": "#81b8c6",
+		"sapphire": "#8ec4cf",
+		"blue": "#9ccfd8",
+		"lavender": "#bcc4e5",
+		"text": "#e0def4",
+		"subtext1": "#cac8dd",
+		"subtext0": "#b4b2c6",
+		"overlay2": "#908caa",
+		"overlay1": "#7f7b98",
+		"overlay0": "#6e6a86",
+		"surface2": "#5b5969",
+		"surface1": "#26233a",
+		"surface0": "#1f1d2e",
+		"base": "#191724",
+		"mantle": "#15141f",
+		"crust": "#111019"
+	}
+}

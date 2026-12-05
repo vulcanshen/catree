@@ -1,0 +1,33 @@
+{
+	"name": "Ayu Light",
+	"dark": false,
+	"accent": "peach",
+	"colors": {
+		"rosewater": "#967154",
+		"flamingo": "#9e6e88",
+		"pink": "#ca769e",
+		"mauve": "#a37acc",
+		"red": "#f07171",
+		"maroon": "#cf6d6f",
+		"peach": "#ee8a38",
+		"yellow": "#eba400",
+		"green": "#86b300",
+		"teal": "#4cbf99",
+		"sky": "#37b2c0",
+		"sapphire": "#2cabd3",
+		"blue": "#22a4e6",
+		"lavender": "#6084bc",
+		"text": "#5c6166",
+		"subtext1": "#6e7276",
+		"subtext0": "#7f8387",
+		"overlay2": "#919498",
+		"overlay1": "#a3a6a9",
+		"overlay0": "#b4b6b8",
+		"surface2": "#c7c9ca",
+		"surface1": "#d9dadb",
+		"surface0": "#eaebec",
+		"base": "#fcfcfc",
+		"mantle": "#f8f9fa",
+		"crust": "#ebeef0"
+	}
+}

@@ -86,7 +86,7 @@ func TestAThemeOfOnesOwn(t *testing.T) {
 	os.WriteFile(out, []byte(`{"name": "Half"}`), 0o644)
 	click(t, tt, locales.ThemeImport())
 	tt.Frame()
-	if len(a.Themes) != 6 || a.profiles.problem == "" {
+	if len(a.Themes) != len(theme.Builtin())+2 || a.profiles.problem == "" {
 		t.Errorf("%d themes, problem %q", len(a.Themes), a.profiles.problem)
 	}
 
@@ -106,7 +106,7 @@ func TestAThemeOfOnesOwn(t *testing.T) {
 	a.deleteTheme("Mine")
 	a.deleteTheme("Latte") // not the user's
 	tt.Frame()
-	if kept, _ := theme.Load(dir); len(kept) != 0 || len(a.Themes) != 4 || a.Settings.Theme != "" || a.look.name != "Latte" {
+	if kept, _ := theme.Load(dir); len(kept) != 0 || len(a.Themes) != len(theme.Builtin()) || a.Settings.Theme != "" || a.look.name != "Latte" {
 		t.Errorf("kept %d, %d themes, setting %q, in use %q", len(kept), len(a.Themes), a.Settings.Theme, a.look.name)
 	}
 }

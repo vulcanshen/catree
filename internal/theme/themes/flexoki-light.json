@@ -1,0 +1,33 @@
+{
+	"name": "Flexoki Light",
+	"dark": false,
+	"accent": "blue",
+	"colors": {
+		"rosewater": "#552a11",
+		"flamingo": "#662249",
+		"pink": "#a02f6f",
+		"mauve": "#5e409d",
+		"red": "#af3029",
+		"maroon": "#8c2923",
+		"peach": "#bc5215",
+		"yellow": "#ad8301",
+		"green": "#66800b",
+		"teal": "#24837b",
+		"sky": "#227090",
+		"sapphire": "#21679b",
+		"blue": "#205ea6",
+		"lavender": "#333f7d",
+		"text": "#100f0f",
+		"subtext1": "#575653",
+		"subtext0": "#6f6e69",
+		"overlay2": "#878580",
+		"overlay1": "#9f9d96",
+		"overlay0": "#b7b5ac",
+		"surface2": "#cecdc3",
+		"surface1": "#dad8ce",
+		"surface0": "#e6e4d9",
+		"base": "#fffcf0",
+		"mantle": "#f2f0e5",
+		"crust": "#dad8ce"
+	}
+}

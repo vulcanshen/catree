@@ -1,0 +1,33 @@
+{
+	"name": "Everforest Dark",
+	"dark": true,
+	"accent": "green",
+	"colors": {
+		"rosewater": "#dbb495",
+		"flamingo": "#daa3a1",
+		"pink": "#de8c9b",
+		"mauve": "#d699b6",
+		"red": "#e67e80",
+		"maroon": "#e28e89",
+		"peach": "#e69875",
+		"yellow": "#dbbc7f",
+		"green": "#a7c080",
+		"teal": "#83c092",
+		"sky": "#81bea2",
+		"sapphire": "#80bcaa",
+		"blue": "#7fbbb3",
+		"lavender": "#b4b1b2",
+		"text": "#d3c6aa",
+		"subtext1": "#c1b69e",
+		"subtext0": "#aea692",
+		"overlay2": "#9da9a0",
+		"overlay1": "#859289",
+		"overlay0": "#7a8478",
+		"surface2": "#475258",
+		"surface1": "#3d484d",
+		"surface0": "#343f44",
+		"base": "#2d353b",
+		"mantle": "#232a2e",
+		"crust": "#1d2226"
+	}
+}

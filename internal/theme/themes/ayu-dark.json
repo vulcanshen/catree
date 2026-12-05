@@ -1,0 +1,33 @@
+{
+	"name": "Ayu Dark",
+	"dark": true,
+	"accent": "yellow",
+	"colors": {
+		"rosewater": "#d6ac96",
+		"flamingo": "#d3a0ba",
+		"pink": "#e18cbc",
+		"mauve": "#d2a6ff",
+		"red": "#f07178",
+		"maroon": "#e58286",
+		"peach": "#f89266",
+		"yellow": "#ffb454",
+		"green": "#aad94c",
+		"teal": "#95e6cb",
+		"sky": "#77d4e5",
+		"sapphire": "#68cbf2",
+		"blue": "#59c2ff",
+		"lavender": "#a0b6ed",
+		"text": "#bfbdb6",
+		"subtext1": "#acaaa5",
+		"subtext0": "#989894",
+		"overlay2": "#858583",
+		"overlay1": "#717271",
+		"overlay0": "#5f6061",
+		"surface2": "#4a4c4f",
+		"surface1": "#36393e",
+		"surface0": "#23272d",
+		"base": "#10141c",
+		"mantle": "#0d1017",
+		"crust": "#0b0d13"
+	}
+}

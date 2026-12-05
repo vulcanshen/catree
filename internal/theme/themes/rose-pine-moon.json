@@ -1,0 +1,33 @@
+{
+	"name": "Rosé Pine Moon",
+	"dark": true,
+	"accent": "mauve",
+	"colors": {
+		"rosewater": "#ea9a97",
+		"flamingo": "#ea9a97",
+		"pink": "#d88bbc",
+		"mauve": "#c4a7e7",
+		"red": "#eb6f92",
+		"maroon": "#e987a8",
+		"peach": "#f09884",
+		"yellow": "#f6c177",
+		"green": "#3e8fb0",
+		"teal": "#6dafc4",
+		"sky": "#84bfce",
+		"sapphire": "#90c7d3",
+		"blue": "#9ccfd8",
+		"lavender": "#bcc4e5",
+		"text": "#e0def4",
+		"subtext1": "#cbc9df",
+		"subtext0": "#b6b4ca",
+		"overlay2": "#908caa",
+		"overlay1": "#7f7b98",
+		"overlay0": "#6e6a86",
+		"surface2": "#615f75",
+		"surface1": "#393552",
+		"surface0": "#2a273f",
+		"base": "#232136",
+		"mantle": "#1e1c2e",
+		"crust": "#191726"
+	}
+}

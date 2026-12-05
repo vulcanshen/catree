@@ -25,6 +25,29 @@ under the GNU General Public License, version 3, as Catree is.
 |---|---|---|
 | [Lucide](https://lucide.dev) | ISC, with parts from Feather under MIT | Several icons of the toolbar and the panels are Lucide's, or are drawn after them. |
 | [Catppuccin](https://catppuccin.com) | MIT | The four themes that come with the app are its palettes: Latte, Frappé, Macchiato and Mocha. The icon of the app uses the colors of Mocha. |
+| [Dracula](https://github.com/dracula/dracula-theme) | MIT | The palette of the themes: Dracula and Alucard. |
+| [Tokyo Night](https://github.com/tokyo-night/tokyo-night-vscode-theme) | MIT | The palette of the themes: Tokyo Night, Tokyo Night Storm and Tokyo Night Light. |
+| [Gruvbox](https://github.com/morhetz/gruvbox) | MIT/X11, as its README says | The palette of the themes: Gruvbox Dark and Gruvbox Light. |
+| [Nord](https://github.com/nordtheme/nord) | MIT | The palette of the theme: Nord. |
+| [Solarized](https://github.com/altercation/solarized) | MIT | The palette of the themes: Solarized Dark and Solarized Light. |
+| [One Dark](https://github.com/atom/one-dark-syntax) | MIT | The palette of the theme: One Dark. |
+| [One Light](https://github.com/atom/one-light-syntax) | MIT | The palette of the theme: One Light. |
+| [Rosé Pine](https://github.com/rose-pine/palette) | MIT | The palette of the themes: Rosé Pine, Rosé Pine Moon and Rosé Pine Dawn. |
+| [Everforest](https://github.com/sainnhe/everforest) | MIT | The palette of the themes: Everforest Dark and Everforest Light. |
+| [Kanagawa](https://github.com/rebelot/kanagawa.nvim) | MIT | The palette of the themes: Kanagawa Wave, Kanagawa Dragon and Kanagawa Lotus. |
+| [Ayu](https://github.com/ayu-theme/vscode-ayu) | MIT | The palette of the themes: Ayu Dark, Ayu Mirage and Ayu Light. |
+| [Night Owl](https://github.com/sdras/night-owl-vscode-theme) | MIT | The palette of the themes: Night Owl and Light Owl. |
+| [Palenight](https://github.com/whizkydee/vscode-palenight-theme) | MIT | The palette of the theme: Palenight. |
+| [Tomorrow](https://github.com/chriskempson/tomorrow-theme) | MIT | The palette of the themes: Tomorrow and Tomorrow Night. |
+| [Flexoki](https://github.com/kepano/flexoki) | MIT | The palette of the themes: Flexoki Dark and Flexoki Light. |
+| [Oceanic Next](https://github.com/voronianski/oceanic-next-color-scheme) | MIT, as its README says | The palette of the theme: Oceanic Next. |
+
+A theme of Catree has twelve neutrals and fourteen colors, by the names
+Catppuccin gives them. The colors a palette above has are taken as its
+project publishes them; those it has not are made of the ones it has, a
+neutral between its background and its text, a color between two of its
+own. The names of the themes are their projects', used to say whose
+palette it is; Catree is affiliated with none of them.
 
 The paw print, the trail of paw prints, the tag with the head of a cat and
 the icon of the app are drawn for Catree, and are part of it.
@@ -53,8 +76,8 @@ checks it against the checksum dugite-native publishes.
 The Windows build also carries the programs git needs there, from
 [Git for Windows](https://gitforwindows.org), each under its own license.
 
-The texts of these licenses, and of those of Lucide, Catppuccin and
-Ghostty, are in [licenses](licenses), and ship with the app beside this file. Git stays a program of its own: Catree starts it and
+The texts of these licenses, and of those of Lucide, Catppuccin, the other
+themes and Ghostty, are in [licenses](licenses), and ship with the app beside this file. Git stays a program of its own: Catree starts it and
 reads what it prints, and is not linked with it.
 
 An app built from the sources without `make git` runs the git already

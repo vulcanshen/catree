@@ -22,8 +22,15 @@ func TestBuiltin(t *testing.T) {
 		if u.Dark != th.Dark || u.Background != th.Color("base") || u.Text != th.Color("text") {
 			t.Errorf("%s: the widgets' theme has dark %v, background %v", th.Name, u.Dark, u.Background)
 		}
-		if u.Accent != th.Color("mauve") {
-			t.Errorf("%s: accent %v, want mauve", th.Name, u.Accent)
+		// Catppuccin's have mauve for what is chosen; another has the
+		// color its own project is known by.
+		if want := th.Color(th.Accent); u.Accent != want || th.Accent == "" {
+			t.Errorf("%s: accent %v, want its %q", th.Name, u.Accent, th.Accent)
+		}
+		for _, name := range append(append([]string{}, Neutrals...), Hues...) {
+			if _, ok := th.Colors[name]; !ok {
+				t.Errorf("%s has no %s", th.Name, name)
+			}
 		}
 		// The row chosen in a list is between the background and the accent.
 		if l := th.List(); l.Accent == u.Accent || l.Accent == u.Background || l.AccentText != u.Text {
@@ -33,8 +40,14 @@ func TestBuiltin(t *testing.T) {
 			t.Errorf("%s: the diffs have another background", th.Name)
 		}
 	}
-	if got := strings.Join(names, " "); got != "Latte Frappé Macchiato Mocha" {
-		t.Errorf("themes %q", got)
+	// Catppuccin's first, light first, then the others by name.
+	if got := strings.Join(names[:6], " "); got != "Latte Frappé Macchiato Mocha Alucard Ayu Dark" || len(names) != 35 {
+		t.Errorf("%d themes: %q", len(names), names)
+	}
+	for _, th := range themes[:4] {
+		if th.Accent != "mauve" {
+			t.Errorf("%s: accent %q", th.Name, th.Accent)
+		}
 	}
 	if themes[0].Dark || !themes[3].Dark || themes[3].Colors["base"] != "#1e1e2e" || themes[0].Colors["mauve"] != "#8839ef" {
 		t.Error("Latte or Mocha is not Catppuccin's")

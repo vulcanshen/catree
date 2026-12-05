@@ -1,0 +1,33 @@
+{
+	"name": "Rosé Pine Dawn",
+	"dark": false,
+	"accent": "mauve",
+	"colors": {
+		"rosewater": "#d7827e",
+		"flamingo": "#d7827e",
+		"pink": "#a26e92",
+		"mauve": "#907aa9",
+		"red": "#b4637a",
+		"maroon": "#9c5c74",
+		"peach": "#cf8057",
+		"yellow": "#ea9d34",
+		"green": "#286983",
+		"teal": "#3f7e91",
+		"sky": "#4a8998",
+		"sapphire": "#508e9c",
+		"blue": "#56949f",
+		"lavender": "#687693",
+		"text": "#464261",
+		"subtext1": "#5a5670",
+		"subtext0": "#797593",
+		"overlay2": "#817d8f",
+		"overlay1": "#9893a5",
+		"overlay0": "#a9a4ae",
+		"surface2": "#bfb9bf",
+		"surface1": "#d2cdce",
+		"surface0": "#e6e0de",
+		"base": "#faf4ed",
+		"mantle": "#f2e9e1",
+		"crust": "#e6ddd8"
+	}
+}

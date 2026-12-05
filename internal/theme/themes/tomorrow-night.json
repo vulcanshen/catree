@@ -1,0 +1,33 @@
+{
+	"name": "Tomorrow Night",
+	"dark": true,
+	"accent": "blue",
+	"colors": {
+		"rosewater": "#cfb39d",
+		"flamingo": "#c19ba6",
+		"pink": "#bf7d90",
+		"mauve": "#b294bb",
+		"red": "#cc6666",
+		"maroon": "#ca7c7b",
+		"peach": "#de935f",
+		"yellow": "#f0c674",
+		"green": "#b5bd68",
+		"teal": "#8abeb7",
+		"sky": "#86b0ba",
+		"sapphire": "#84a9bc",
+		"blue": "#81a2be",
+		"lavender": "#a5a6be",
+		"text": "#c5c8c6",
+		"subtext1": "#b3b5b4",
+		"subtext0": "#a0a3a2",
+		"overlay2": "#969896",
+		"overlay1": "#7a7d7d",
+		"overlay0": "#696b6b",
+		"surface2": "#4d5057",
+		"surface1": "#373b41",
+		"surface0": "#282a2e",
+		"base": "#1d1f21",
+		"mantle": "#191a1c",
+		"crust": "#141517"
+	}
+}
