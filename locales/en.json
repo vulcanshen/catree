@@ -3440,13 +3440,13 @@
   },
   "aiTimeout": "Give up after",
   "@aiTimeout": {
-    "description": "Name of the setting of how long an AI service may say nothing before the app gives it up and asks the next one."
+    "description": "Name of a setting in the form of one AI service: how long that service may say nothing before the app gives it up and asks the next one. Each service has its own."
   },
   "aiTimeoutSeconds": "{seconds} seconds of silence",
   "@aiTimeoutSeconds": {
     "description": "A choice of the setting Give up after. {seconds} is a number: 15, 30, 60, 120 or 300."
   },
-  "aiTimeoutHint": "How long a service may send nothing before the next one is asked. Models that think before they write stay silent for a while.",
+  "aiTimeoutHint": "How long this service may send nothing before the next one is asked. A model that thinks before it writes stays silent for a while: give it longer.",
   "@aiTimeoutHint": {
     "description": "Small print under the setting Give up after."
   },

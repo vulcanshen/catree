@@ -95,7 +95,7 @@ func TestTheNextIsAskedWhenOneDoesNotAnswer(t *testing.T) {
 
 	// One that says nothing for too long is given up, as one that
 	// refuses.
-	a.Settings.AITimeout = 1
+	a.Settings.AIServices[0].Timeout = 1
 	answers[gemini.Base] = func(ctx context.Context, sofar func(string)) (string, error) {
 		<-ctx.Done()
 		return "", ctx.Err()
@@ -108,7 +108,7 @@ func TestTheNextIsAskedWhenOneDoesNotAnswer(t *testing.T) {
 	if got := a.Log.Entries(); len(got) != 1 || got[0].Reason != "timeout" {
 		t.Fatalf("kept %+v", got)
 	}
-	a.Settings.AITimeout = 0
+	a.Settings.AIServices[0].Timeout = 0
 	a.Log.Clear()
 
 	// More than a model reads: the next would refuse it too, and is not

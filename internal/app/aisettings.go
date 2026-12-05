@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -86,8 +87,21 @@ func (a *App) aiKeep(key string) {
 		return
 	}
 	id := h.edit
-	h.loading = true
+	base := ""
+	if s := a.aiService(id); s != nil {
+		base = serviceBase(*s)
+	}
+	h.loading, h.err = true, ""
 	a.Go(func() {
+		// A key its vendor refuses is not kept: it is said, and what
+		// was pasted stays there to be put right. Whatever else goes
+		// wrong, as no network, says nothing of the key.
+		if key != "" && base != "" && h.Models != nil {
+			if _, err := h.Models(base, key); errors.Is(err, ai.ErrKey) {
+				a.Post(func() { h.loading, h.err = false, aiError(err) })
+				return
+			}
+		}
 		err := h.Save(id, key)
 		a.Post(func() {
 			h.loading = false
@@ -255,27 +269,6 @@ func (a *App) aiSettings(c *ui.Context) {
 			a.changed()
 		}
 		ui.Text(c, locales.AiLanguageHint()).FontSize(fs(11)).TextColor(t.TextMuted)
-	})
-	setting(c, locales.AiTimeout(), func() {
-		var options []string
-		chosen := ""
-		for _, n := range aiTimeouts {
-			options = append(options, locales.AiTimeoutSeconds(strconv.Itoa(n)))
-			if n == set.AISilence() {
-				chosen = options[len(options)-1]
-			}
-		}
-		if chosen == "" {
-			chosen = locales.AiTimeoutSeconds(strconv.Itoa(set.AISilence()))
-			options = append(options, chosen)
-		}
-		if ui.Select(c.Key("timeout"), &chosen, options).Label(locales.AiTimeout()).Width(fs(300)).Changed() {
-			if i := slices.Index(options, chosen); i >= 0 && i < len(aiTimeouts) {
-				set.AITimeout = aiTimeouts[i]
-				a.changed()
-			}
-		}
-		ui.Text(c, locales.AiTimeoutHint()).FontSize(fs(11)).TextColor(t.TextMuted)
 	})
 	group(c)
 	ui.Text(c, locales.AiServicesAbout()).FontSize(fs(12)).TextColor(t.TextMuted)
@@ -527,5 +520,27 @@ func (a *App) aiForm(c *ui.Context, s *settings.AIService) {
 				a.later(func() { h.again++ })
 			}
 		})
+	})
+	setting(c, locales.AiTimeout(), func() {
+		var options []string
+		chosen := ""
+		for _, n := range aiTimeouts {
+			options = append(options, locales.AiTimeoutSeconds(strconv.Itoa(n)))
+			if n == s.Silence() {
+				chosen = options[len(options)-1]
+			}
+		}
+		if chosen == "" {
+			chosen = locales.AiTimeoutSeconds(strconv.Itoa(s.Silence()))
+			options = append(options, chosen)
+		}
+		// How long it is waited for is not who it is: it stays checked.
+		if ui.Select(c.Key("timeout "+s.ID), &chosen, options).Label(locales.AiTimeout()).Width(fs(300)).Changed() {
+			if i := slices.Index(options, chosen); i >= 0 && i < len(aiTimeouts) {
+				s.Timeout = aiTimeouts[i]
+				a.changed()
+			}
+		}
+		ui.Text(c, locales.AiTimeoutHint()).FontSize(fs(11)).TextColor(t.TextMuted)
 	})
 }

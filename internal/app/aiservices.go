@@ -87,18 +87,17 @@ func (a *App) aiVendor() ai.Vendor {
 	return all
 }
 
-// An asking is a question with those it is asked of, in order, and how
-// long each may say nothing: read on the UI thread, where the settings
-// are, for the asking itself, which is not there.
+// An asking is a question with those it is asked of, in order: read on
+// the UI thread, where the settings are, for the asking itself, which is
+// not there.
 type asking struct {
 	ai.Question
-	plan    []settings.AIService
-	silence time.Duration
+	plan []settings.AIService
 }
 
 // aiQuestion is a question for those set to be asked, yet to be written.
 func (a *App) aiQuestion() asking {
-	return asking{plan: a.aiUsable(), silence: time.Duration(a.Settings.AISilence()) * time.Second}
+	return asking{plan: a.aiUsable()}
 }
 
 // errAISilent is a model that said nothing for too long.
@@ -128,7 +127,7 @@ func (a *App) ask(ctx context.Context, q asking, sofar func(string)) (string, er
 			one.Key = a.AI.Key(s.ID)
 		}
 		began := time.Now()
-		text, err := a.askOne(ctx, one, q.silence, sofar)
+		text, err := a.askOne(ctx, one, time.Duration(s.Silence())*time.Second, sofar)
 		if err == nil {
 			// Somebody else answered than the first: said, with the
 			// way to why.

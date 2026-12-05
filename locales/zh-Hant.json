@@ -779,7 +779,7 @@
   "aiUnsetHint": "還沒有可用的 AI 服務，點一下去設定。",
   "aiTimeout": "等多久放棄",
   "aiTimeoutSeconds": "{seconds} 秒沒有回應",
-  "aiTimeoutHint": "服務這麼久沒傳回任何內容就換下一個。會先思考再回答的模型，一開始會安靜一陣子。",
+  "aiTimeoutHint": "這個服務這麼久沒傳回任何內容，就換下一個。會先思考再回答的模型一開始會安靜一陣子，可以設長一點。",
   "aiServicesAbout": "依照下面的順序使用：第一個沒回應就換下一個。只有通過檢查的才會用。",
   "aiServiceAdd": "新增服務",
   "aiServicesFull": "最多只能設定 {max} 個服務",

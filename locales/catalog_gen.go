@@ -11803,15 +11803,17 @@ func (msgs Messages) AiUnsetHint() string {
 // AiTimeout says "Give up after"
 // in the language the app shows.
 //
-// Name of the setting of how long an AI service may say nothing before the
-// app gives it up and asks the next one.
+// Name of a setting in the form of one AI service: how long that service
+// may say nothing before the app gives it up and asks the next one. Each
+// service has its own.
 func AiTimeout() string { return In(i18n.Locale()).AiTimeout() }
 
 // AiTimeout says "Give up after"
 // in the language of msgs.
 //
-// Name of the setting of how long an AI service may say nothing before the
-// app gives it up and asks the next one.
+// Name of a setting in the form of one AI service: how long that service
+// may say nothing before the app gives it up and asks the next one. Each
+// service has its own.
 func (msgs Messages) AiTimeout() string {
 	return Catalog.Format(msgs.locale, "aiTimeout", nil)
 }
@@ -11832,13 +11834,13 @@ func (msgs Messages) AiTimeoutSeconds(seconds string) string {
 	return Catalog.Format(msgs.locale, "aiTimeoutSeconds", map[string]any{"seconds": seconds})
 }
 
-// AiTimeoutHint says "How long a service may send nothing before the next one is asked. Models that think before they write stay silent for…"
+// AiTimeoutHint says "How long this service may send nothing before the next one is asked. A model that thinks before it writes stays silen…"
 // in the language the app shows.
 //
 // Small print under the setting Give up after.
 func AiTimeoutHint() string { return In(i18n.Locale()).AiTimeoutHint() }
 
-// AiTimeoutHint says "How long a service may send nothing before the next one is asked. Models that think before they write stay silent for…"
+// AiTimeoutHint says "How long this service may send nothing before the next one is asked. A model that thinks before it writes stays silen…"
 // in the language of msgs.
 //
 // Small print under the setting Give up after.

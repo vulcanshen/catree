@@ -99,9 +99,6 @@ type Settings struct {
 	// in: the next when one does not answer. The keys are not here: they
 	// are the system's to keep.
 	AIServices []AIService `json:"aiServices,omitempty"`
-	// AITimeout is how many seconds a model may say nothing before the
-	// next is asked, AITimeoutDefault when zero.
-	AITimeout int `json:"aiTimeout,omitempty"`
 	// AIVendor, AIModel and AIBase are the one asked as the app kept it
 	// when it asked one only: read as the first of AIServices while
 	// there is none, and no longer written once there is.
@@ -137,6 +134,18 @@ type AIService struct {
 	// Verified is that the model answered when it was tried: one that
 	// did not is not asked.
 	Verified bool `json:"verified,omitempty"`
+	// Timeout is how many seconds it may say nothing before it is given
+	// up, and the next asked: AITimeoutDefault when zero. Each has its
+	// own, for one model thinks longer than another before it writes.
+	Timeout int `json:"timeout,omitempty"`
+}
+
+// Silence is how many seconds it may say nothing.
+func (s AIService) Silence() int {
+	if s.Timeout > 0 {
+		return s.Timeout
+	}
+	return AITimeoutDefault
 }
 
 // AIAsked returns who is set to be asked, in order: the one the app kept
@@ -147,14 +156,6 @@ func (s Settings) AIAsked() []AIService {
 		return s.AIServices
 	}
 	return []AIService{{ID: s.AIVendor, Vendor: s.AIVendor, Model: s.AIModel, Base: s.AIBase, Verified: s.AIModel != ""}}
-}
-
-// AISilence is how long a model may say nothing.
-func (s Settings) AISilence() int {
-	if s.AITimeout > 0 {
-		return s.AITimeout
-	}
-	return AITimeoutDefault
 }
 
 // An Identity is a name and an address commits can be made by.

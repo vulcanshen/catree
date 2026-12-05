@@ -66,7 +66,7 @@ func TestThePageOfAI(t *testing.T) {
 	tt.Frame()
 	click(t, tt, locales.SettingsAi())
 	tt.Frame()
-	wantTexts(t, tt, locales.AiAbout(), locales.AiOn(), locales.AiOnHint(), locales.AiTimeout(), locales.AiServicesAbout(), locales.AiServiceAdd(),
+	wantTexts(t, tt, locales.AiAbout(), locales.AiOn(), locales.AiOnHint(), locales.AiServicesAbout(), locales.AiServiceAdd(),
 		locales.AiLanguage(), locales.AiLanguageHint())
 	if tt.HasText(locales.AiKey()) || tt.HasText(locales.AiVendorChoose()) {
 		t.Error("with nobody set, it asks for a key or a vendor")
@@ -95,7 +95,8 @@ func TestThePageOfAI(t *testing.T) {
 	a.aiService(one).Vendor = "gemini"
 	tt.Frame()
 	tt.Frame()
-	wantTexts(t, tt, "Gemini", locales.AiSends("Gemini"), locales.AiKeyGet("Gemini"), locales.AiKeyHint(), locales.AiModelNeedsKey())
+	wantTexts(t, tt, "Gemini", locales.AiSends("Gemini"), locales.AiKeyGet("Gemini"), locales.AiKeyHint(), locales.AiModelNeedsKey(),
+		locales.AiTimeout(), locales.AiTimeoutSeconds("60"))
 	if len(listed) != 0 {
 		t.Errorf("the models were asked for without a key: %q", listed)
 	}
@@ -112,13 +113,10 @@ func TestThePageOfAI(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	tt.Frame()
-	wantTexts(t, tt, locales.AiKeyKept(), locales.AiErrKey())
-	a.aiKeep("")
-	tt.Frame()
-	tt.Frame()
-	tt.Frame()
-	if len(keys) != 0 || a.AI.has {
-		t.Fatalf("removed, it is kept: %q", keys)
+	// It is not kept, and stays where it was pasted, to be put right.
+	wantTexts(t, tt, locales.AiErrKey())
+	if len(keys) != 0 || a.AI.has || a.AI.input != " wrong " || tt.HasText(locales.AiKeyKept()) {
+		t.Fatalf("refused, it is kept: %q, pasted %q", keys, a.AI.input)
 	}
 	a.AI.input = "good"
 	tt.Frame()
