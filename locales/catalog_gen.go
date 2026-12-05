@@ -11766,14 +11766,14 @@ func (msgs Messages) AiOnHint() string {
 	return Catalog.Format(msgs.locale, "aiOnHint", nil)
 }
 
-// AiOffHint says "AI is turned off. To use it, turn it on in Settings, under AI."
+// AiOffHint says "AI is turned off. To use it, turn it on in Preferences, under AI."
 // in the language the app shows.
 //
 // Tooltip of every AI button and menu item while the user has turned AI off
 // in the preferences. The button is disabled.
 func AiOffHint() string { return In(i18n.Locale()).AiOffHint() }
 
-// AiOffHint says "AI is turned off. To use it, turn it on in Settings, under AI."
+// AiOffHint says "AI is turned off. To use it, turn it on in Preferences, under AI."
 // in the language of msgs.
 //
 // Tooltip of every AI button and menu item while the user has turned AI off

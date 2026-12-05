@@ -775,7 +775,7 @@
   "diffLfsHint": "這個檔案的內容由 Git LFS 另外存放，沒有可以逐行比較的內容，只顯示大小。",
   "aiOn": "使用 AI",
   "aiOnHint": "關閉後不會傳任何內容給任何服務，畫面上的 AI 按鈕也會停用。",
-  "aiOffHint": "AI 功能已關閉，要用請到「設定」的 AI 分頁啟用。",
+  "aiOffHint": "AI 功能已關閉，要用請到「偏好設定」的 AI 分頁啟用。",
   "aiUnsetHint": "還沒有可用的 AI 服務，點一下去設定。",
   "aiTimeout": "等多久放棄",
   "aiTimeoutSeconds": "{seconds} 秒沒有回應",

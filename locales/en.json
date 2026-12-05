@@ -3430,7 +3430,7 @@
   "@aiOnHint": {
     "description": "Small print under the checkbox Use AI."
   },
-  "aiOffHint": "AI is turned off. To use it, turn it on in Settings, under AI.",
+  "aiOffHint": "AI is turned off. To use it, turn it on in Preferences, under AI.",
   "@aiOffHint": {
     "description": "Tooltip of every AI button and menu item while the user has turned AI off in the preferences. The button is disabled."
   },
