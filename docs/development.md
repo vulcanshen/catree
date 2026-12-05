@@ -32,6 +32,12 @@ Apple notarize it, and leaves the disk image in `build/`. It needs
 the Makefile says how to make both. The installers for Windows and Linux
 come from the CI, unsigned.
 
+Before a release, `python3 scripts/release-strings.py` lists the strings of
+the interface that are new or changed since the last one, each language
+beside the other. Read them, and have someone who reads both read them: the
+tests know that a name a sentence gives is one the interface has, not that
+the sentence is true.
+
 Before they are uploaded, `python3 scripts/release-names.py <from> <to>`
 gives every installer a name that says its system and no version, as
 `catree-macos-arm64.dmg`, and writes their checksums. The names do not
