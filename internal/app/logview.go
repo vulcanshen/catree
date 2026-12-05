@@ -76,17 +76,6 @@ func (a *App) logSettings(c *ui.Context) {
 	})
 
 	ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-		if a.logClearing {
-			ui.Text(c, locales.LogClearAsk()).Grow(1)
-			if ui.Button(c.Key("log keep"), locales.DialogCancel()).Clicked() {
-				a.logClearing = false
-			}
-			if ui.Button(c.Key("log clear all"), locales.LogClear()).TextColor(t.Danger).Clicked() {
-				a.Log.Clear()
-				a.logClearing, a.logRow, a.logTold, a.logFailed = false, -1, "", false
-			}
-			return
-		}
 		color := t.TextMuted
 		if a.logFailed {
 			color = t.Danger
@@ -105,6 +94,26 @@ func (a *App) logSettings(c *ui.Context) {
 		if clear.Clicked() {
 			a.logClearing = true
 		}
+	})
+}
+
+// logClearView asks, over the preferences, whether all that is kept is
+// to be cleared: it cannot be had back.
+func (a *App) logClearView(c *ui.Context) {
+	ui.Modal(c, &a.logClearing, func() {
+		ui.Column(c).Gap(12).Width(fs(360)).Children(func() {
+			ui.Text(c, locales.LogClearAsk()).FontSize(fs(15)).Bold()
+			ui.Text(c, locales.LogClearNote()).FontSize(fs(12)).TextColor(c.Theme().TextMuted)
+			ui.Row(c).Gap(8).Justify(ui.End).FillWidth().Children(func() {
+				if ui.Button(c.Key("log keep"), locales.DialogCancel()).Clicked() {
+					a.logClearing = false
+				}
+				if ui.Button(c.Key("log clear all"), locales.LogClearAll()).TextColor(c.Theme().Danger).Clicked() {
+					a.Log.Clear()
+					a.logClearing, a.logRow, a.logTold, a.logFailed = false, -1, "", false
+				}
+			})
+		})
 	})
 }
 

@@ -803,6 +803,8 @@
   "logExport": "匯出…",
   "logClear": "清除",
   "logClearAsk": "要清除全部紀錄嗎？",
+  "logClearNote": "清除後無法復原。",
+  "logClearAll": "全部清除",
   "logExported": "已存到 {path}",
   "logExportFailed": "紀錄存不起來：{why}",
   "settingsAbout": "關於",

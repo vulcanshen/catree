@@ -198,7 +198,7 @@ func TestThePageOfTheLog(t *testing.T) {
 	// Forgotten once asked twice.
 	click(t, tt, locales.LogClear())
 	tt.Frame()
-	wantTexts(t, tt, locales.LogClearAsk())
+	wantTexts(t, tt, locales.LogClearAsk(), locales.LogClearNote())
 	click(t, tt, locales.DialogCancel())
 	tt.Frame()
 	if a.Log.Len() != 2 || tt.HasText(locales.LogClearAsk()) {
@@ -206,7 +206,7 @@ func TestThePageOfTheLog(t *testing.T) {
 	}
 	click(t, tt, locales.LogClear())
 	tt.Frame()
-	click(t, tt, locales.LogClear())
+	click(t, tt, locales.LogClearAll())
 	tt.Frame()
 	if a.Log.Len() != 0 {
 		t.Fatal("the log is not cleared")

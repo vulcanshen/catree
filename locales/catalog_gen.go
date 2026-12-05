@@ -12205,17 +12205,47 @@ func (msgs Messages) LogClear() string {
 // LogClearAsk says "Clear the whole log?"
 // in the language the app shows.
 //
-// Question shown beside the buttons Cancel and Clear after the user pressed
-// Clear in the Log tab.
+// Title of the small dialog shown over the preferences after the user
+// pressed Clear in the Log tab.
 func LogClearAsk() string { return In(i18n.Locale()).LogClearAsk() }
 
 // LogClearAsk says "Clear the whole log?"
 // in the language of msgs.
 //
-// Question shown beside the buttons Cancel and Clear after the user pressed
-// Clear in the Log tab.
+// Title of the small dialog shown over the preferences after the user
+// pressed Clear in the Log tab.
 func (msgs Messages) LogClearAsk() string {
 	return Catalog.Format(msgs.locale, "logClearAsk", nil)
+}
+
+// LogClearNote says "This cannot be undone."
+// in the language the app shows.
+//
+// Small print under the question Clear the whole log?
+func LogClearNote() string { return In(i18n.Locale()).LogClearNote() }
+
+// LogClearNote says "This cannot be undone."
+// in the language of msgs.
+//
+// Small print under the question Clear the whole log?
+func (msgs Messages) LogClearNote() string {
+	return Catalog.Format(msgs.locale, "logClearNote", nil)
+}
+
+// LogClearAll says "Clear all"
+// in the language the app shows.
+//
+// Button of the dialog Clear the whole log? that does clear it. Beside
+// Cancel.
+func LogClearAll() string { return In(i18n.Locale()).LogClearAll() }
+
+// LogClearAll says "Clear all"
+// in the language of msgs.
+//
+// Button of the dialog Clear the whole log? that does clear it. Beside
+// Cancel.
+func (msgs Messages) LogClearAll() string {
+	return Catalog.Format(msgs.locale, "logClearAll", nil)
 }
 
 // LogExported says "Saved to {path}"

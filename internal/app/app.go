@@ -1853,6 +1853,7 @@ func (a *App) body(c *ui.Context) {
 	a.repoSettingsView(c)
 	a.settingsView(c)
 	a.identityAskView(c) // over the preferences, which ask it
+	a.logClearView(c)    // over the preferences as well
 	a.paletteView(c)
 	a.runPending()
 }

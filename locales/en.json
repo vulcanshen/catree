@@ -3540,7 +3540,15 @@
   },
   "logClearAsk": "Clear the whole log?",
   "@logClearAsk": {
-    "description": "Question shown beside the buttons Cancel and Clear after the user pressed Clear in the Log tab."
+    "description": "Title of the small dialog shown over the preferences after the user pressed Clear in the Log tab."
+  },
+  "logClearNote": "This cannot be undone.",
+  "@logClearNote": {
+    "description": "Small print under the question Clear the whole log?"
+  },
+  "logClearAll": "Clear all",
+  "@logClearAll": {
+    "description": "Button of the dialog Clear the whole log? that does clear it. Beside Cancel."
   },
   "logExported": "Saved to {path}",
   "@logExported": {
