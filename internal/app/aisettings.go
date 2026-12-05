@@ -297,6 +297,12 @@ func (a *App) aiRow(c *ui.Context, i int, s settings.AIService) {
 	h, t := a.AI, c.Theme()
 	v, known := ai.VendorOf(s.Vendor)
 	line := ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Padding(4, 8).Radius(6).Border(1, t.Border)
+	if h.dragged == s.ID {
+		// Held by the pointer: it goes where the pointer does, over the
+		// others.
+		line.Translate(0, h.dragY).ZIndex(1).Background(theme.Mix(t.Background, t.Text, 0.12)).
+			Shadow(0, fs(2), fs(10), 0, ui.RGBA(0, 0, 0, 110))
+	}
 	if h.heights == nil {
 		h.heights = map[string]float32{}
 	}
@@ -506,7 +512,9 @@ func (a *App) aiForm(c *ui.Context, s *settings.AIService) {
 				ui.Text(c, locales.AiModelAnswers()).FontSize(fs(12)).TextColor(t.TextMuted)
 			})
 		}
-		if h.err != "" {
+		// What the vendor said of the list of its models, unless it said
+		// the same of the model tried: once is enough.
+		if h.err != "" && h.err != h.tryErr {
 			ui.Text(c, h.err).FontSize(fs(12)).TextColor(t.Danger).Selectable()
 		}
 		ui.Row(c).Gap(8).Children(func() {
