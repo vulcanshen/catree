@@ -126,7 +126,7 @@ func (a *App) writeSummary() {
 			changes.WriteString(patch)
 		}
 		q.System, q.User = summaryQuestion(messages, changes.String(), language)
-		text, err := h.Ask(ctx, q, func(sofar string) {
+		text, err := a.ask(ctx, q, func(sofar string) {
 			a.Post(func() {
 				if a.summing.busy {
 					a.summing.text = sofar

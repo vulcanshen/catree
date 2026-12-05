@@ -18,6 +18,7 @@ import (
 
 	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/app"
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git/bundled"
 	"github.com/vulcanshen/catree/internal/settings"
@@ -59,6 +60,11 @@ func main() {
 		if dir, err := mygo.App.Path(mygo.PathUserData); err == nil {
 			file := filepath.Join(dir, "settings.json")
 			s.Settings = settings.Load(file)
+			// What fails is kept there too, without the secrets the app
+			// holds.
+			s.Log = applog.Open(filepath.Join(dir, "log.jsonl"))
+			s.Log.Secrets = knownSecrets
+			s.About = aboutSystem
 			// And the themes the user added, beside those that come with it.
 			s.ThemesDir = filepath.Join(dir, "themes")
 			themes, problems := theme.Load(s.ThemesDir)
@@ -322,6 +328,14 @@ func main() {
 				return ""
 			}
 			return paths[0]
+		}
+		s.SaveLog = func(name string) string {
+			path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{Parent: win, DefaultPath: name,
+				Filters: []mygo.FileFilter{{Name: "Text", Extensions: []string{"txt"}}}})
+			if err != nil {
+				return ""
+			}
+			return path
 		}
 		s.SaveTheme = func(name string) string {
 			path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{Parent: win, DefaultPath: name, Filters: themeFiles})

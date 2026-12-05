@@ -9,6 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -63,7 +64,11 @@ func (a *App) fetchQuietly() {
 		err := a.repo.FetchUnlessSilent(fetchSilence)
 		a.Post(func() {
 			a.fetching = false
+			was := a.fetchErr
 			a.fetchEnded(err)
+			if err != nil && a.fetchErr != was {
+				a.failed(applog.Fetch, err, a.fetchErr)
+			}
 			if err == nil {
 				// What the host has is asked again with it, as with a
 				// fetch asked for.

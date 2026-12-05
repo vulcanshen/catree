@@ -200,7 +200,7 @@ func (a *App) aiTry() {
 		if !v.Local && h.Key != nil {
 			q.Key = h.Key(v.ID)
 		}
-		_, err := h.Ask(context.Background(), q, nil)
+		_, err := a.ask(context.Background(), q, nil)
 		a.Post(func() {
 			h.trying = false
 			if set.AIModel != model || set.AIVendor != v.ID {

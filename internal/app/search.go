@@ -9,6 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -193,7 +194,7 @@ func (a *App) findInside() {
 		a.Post(func() {
 			s.insideBusy = false
 			if err != nil {
-				a.notice = err.Error()
+				a.notice = a.saying(applog.Git, err)
 				return
 			}
 			s.insideOf, s.insideHas = words, in

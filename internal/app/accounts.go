@@ -10,6 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
@@ -193,6 +194,7 @@ func (a *App) check(host string, row *account) {
 				row.err = locales.AccountRefused()
 			case err != nil:
 				row.err, row.away = locales.AccountUnreachable(err.Error()), true
+				a.failed(applog.Forge, err, host+": "+row.err)
 			}
 		})
 	})
@@ -247,6 +249,7 @@ func (a *App) signIn(host string) {
 				row.err = locales.AccountNoDevice(host)
 			default:
 				row.err = locales.AccountUnreachable(err.Error())
+				a.failed(applog.Forge, err, host+": "+row.err)
 			}
 			row.busy = false
 		})

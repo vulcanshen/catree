@@ -182,7 +182,7 @@ func (a *App) writeSplit() {
 	d.busy, d.stop, d.err = true, cancel, ""
 	n := len(d.pieces)
 	a.Go(func() {
-		text, err := h.Ask(ctx, q, nil)
+		text, err := a.ask(ctx, q, nil)
 		stopped := ctx.Err() != nil
 		cancel()
 		a.Post(func() {

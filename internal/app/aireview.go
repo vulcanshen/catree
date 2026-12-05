@@ -200,7 +200,7 @@ func (a *App) reviewFromAI(v *viewing) {
 		if !vendor.Local && h.Key != nil {
 			q.Key = h.Key(vendor.ID)
 		}
-		text, err := h.Ask(ctx, q, nil)
+		text, err := a.ask(ctx, q, nil)
 		a.Post(func() {
 			switch notes, ok := reviewed(text); {
 			case ctx.Err() != nil:

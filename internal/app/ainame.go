@@ -87,7 +87,7 @@ func (a *App) nameBranch() {
 			if !vendor.Local && h.Key != nil {
 				q.Key = h.Key(vendor.ID)
 			}
-			text, err = h.Ask(ctx, q, nil)
+			text, err = a.ask(ctx, q, nil)
 		}
 		stopped := ctx.Err() != nil
 		cancel()
@@ -255,7 +255,7 @@ func (a *App) writeJoined() {
 				changes.WriteString(repo.Patch(cm.hash))
 			}
 			q.System, q.User = joinedQuestion(messages, changes.String(), language, format)
-			text, err := h.Ask(ctx, q, nil)
+			text, err := a.ask(ctx, q, nil)
 			if ctx.Err() != nil {
 				break
 			}

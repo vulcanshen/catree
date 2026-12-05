@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -291,7 +292,7 @@ func (a *App) changeKeeping(path string, staged bool, do func() error) {
 			a.busy = false
 			a.commitErr = ""
 			if err = firstError(err, statusErr); err != nil {
-				a.commitErr = err.Error()
+				a.commitErr = a.saying(applog.Git, err)
 				return
 			}
 			a.closeDiff()

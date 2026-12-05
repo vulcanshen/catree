@@ -3422,6 +3422,42 @@
   "@diffLfsHint": {
     "description": "Under the line shown in place of a diff for a file kept by Git LFS."
   },
+  "settingsLog": "Log",
+  "@settingsLog": {
+    "description": "Name of the tab of the preferences that lists what failed in the app (commands of git, fetches, AI services that did not answer), for the user to read and to send when reporting a problem."
+  },
+  "logNote": "What failed in Catree, kept on this computer only. It may hold the paths of your repositories, the names of branches and the addresses of remotes: read it before you send it to anyone.",
+  "@logNote": {
+    "description": "Explanation at the top of the Log tab of the preferences. The log is a list of failures; nothing is uploaded, but the user may export it and attach it to a bug report."
+  },
+  "logEmpty": "Nothing has failed.",
+  "@logEmpty": {
+    "description": "Shown in the place of the list of the Log tab when no failure is kept."
+  },
+  "logChoose": "Choose a failure to read what was said.",
+  "@logChoose": {
+    "description": "Shown under the list of the Log tab while no failure is chosen in it: choosing one shows its details here."
+  },
+  "logExport": "Export…",
+  "@logExport": {
+    "description": "Button of the Log tab: writes the failures kept to a text file the user chooses."
+  },
+  "logClear": "Clear",
+  "@logClear": {
+    "description": "Button of the Log tab: forgets every failure kept. Asked to confirm first, with the same word on the button that confirms."
+  },
+  "logClearAsk": "Clear the whole log?",
+  "@logClearAsk": {
+    "description": "Question shown beside the buttons Cancel and Clear after the user pressed Clear in the Log tab."
+  },
+  "logExported": "Saved to {path}",
+  "@logExported": {
+    "description": "Said in the Log tab after the log was exported. {path} is the file it was written to."
+  },
+  "logExportFailed": "The log couldn't be saved: {why}",
+  "@logExportFailed": {
+    "description": "Error in the Log tab when the file of the export can't be written. {why} is the system's reason."
+  },
   "settingsAbout": "About",
   "@settingsAbout": {
     "description": "Name of the last tab of the preferences: what the app is, its version, and where to find it."

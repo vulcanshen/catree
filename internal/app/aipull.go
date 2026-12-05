@@ -127,7 +127,7 @@ func (a *App) writePull() {
 			q.Key = h.Key(v.ID)
 		}
 		a.Post(func() { a.drafting.aiCut = cut })
-		text, err := h.Ask(ctx, q, func(sofar string) {
+		text, err := a.ask(ctx, q, func(sofar string) {
 			a.Post(func() {
 				d := &a.drafting
 				if !d.aiWriting {

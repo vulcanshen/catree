@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/internal/update"
@@ -60,6 +61,7 @@ func (s *Shell) checkUpdates(byHand bool) {
 				if byHand {
 					u.err = err
 				}
+				s.failed(applog.Update, err, "")
 				return
 			}
 			s.Settings.UpdateLatest, s.Settings.UpdatePage = version, page

@@ -37,6 +37,7 @@ func (a *App) operate(kind, label, keep string, do func() error) {
 			a.reload(keep)
 			if err != nil {
 				a.notice = a.explain(err)
+				a.failed(kindOf(kind), err, a.notice)
 			}
 		})
 	})

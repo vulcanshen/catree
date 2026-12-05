@@ -104,7 +104,7 @@ func (a *App) nameStash() {
 			if !vendor.Local && h.Key != nil {
 				q.Key = h.Key(vendor.ID)
 			}
-			text, err = h.Ask(ctx, q, nil)
+			text, err = a.ask(ctx, q, nil)
 		}
 		stopped := ctx.Err() != nil
 		cancel()

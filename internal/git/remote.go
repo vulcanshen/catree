@@ -43,9 +43,10 @@ func (r *Repo) network(args ...string) error {
 	}
 	cmd = r.command(args...)
 	cmd.Env = withCreds(bundled.Environ(), creds)
+	began := time.Now()
 	said, err := follow(cmd, r.Told)
 	if err != nil && said != "" {
-		return fmt.Errorf("git %s: %s", args[0], said)
+		return failed(cmd, began, fmt.Sprintf("git %s: %s", args[0], said), err)
 	}
 	return err
 }
@@ -76,12 +77,13 @@ func (r *Repo) FetchUnlessSilent(silent time.Duration) error {
 		bundled.Stop(cmd)
 	})
 	defer wait.Stop()
+	began := time.Now()
 	said, err := followHeard(cmd, nil, func() { wait.Reset(silent) })
 	switch {
 	case gave.Load():
 		return ErrSilent
 	case err != nil && said != "":
-		return fmt.Errorf("git fetch: %s", said)
+		return failed(cmd, began, "git fetch: "+said, err)
 	}
 	return err
 }

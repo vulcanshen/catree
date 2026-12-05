@@ -158,7 +158,7 @@ func (a *App) askConflict(n int) {
 		q.Key = h.Key(vendor.ID)
 	}
 	a.Go(func() {
-		text, err := h.Ask(ctx, q, nil)
+		text, err := a.ask(ctx, q, nil)
 		stopped := ctx.Err() != nil
 		cancel()
 		a.Post(func() {

@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/internal/theme"
@@ -56,6 +57,13 @@ type Shell struct {
 	AI AI
 	// OpenURL opens a page in the user's browser.
 	OpenURL func(address string)
+	// Log keeps what failed, for all the tabs; SaveLog asks for the file
+	// to write it to, of a name offered, "" when none is chosen, and
+	// About says what the app runs on, a line a fact, over what is
+	// written there. They are called on the UI thread.
+	Log     *applog.Log
+	SaveLog func(name string) string
+	About   func() []string
 	// Version is the version of the app, and FromSource whether it runs
 	// from its sources, not packaged.
 	Version    string
@@ -91,7 +99,7 @@ type Shell struct {
 // NewShell returns a window without a repository.
 func NewShell() *Shell {
 	s := &Shell{Themes: theme.Builtin(), Go: func(f func()) { f() }, Post: func(f func()) { f() }, Now: time.Now}
-	s.home = &App{}
+	s.home = &App{logRow: -1}
 	s.Updates.Check = func() { s.checkUpdates(true) }
 	return s
 }
@@ -122,6 +130,7 @@ func (s *Shell) Open(dir string) error {
 	a.OnSettings = s.set
 	a.Pictures, a.Accounts, a.AI = &s.Pictures, &s.Accounts, &s.AI
 	a.Version, a.FromSource, a.Updates = s.Version, s.FromSource, &s.Updates
+	a.Log, a.SaveLog, a.About = s.Log, s.SaveLog, s.About
 	a.OpenURL = func(address string) {
 		if s.OpenURL != nil {
 			s.OpenURL(address)
@@ -449,6 +458,7 @@ func (s *Shell) View(c *ui.Context) {
 			s.home.OnSettings, s.home.SetLocale, s.home.Accounts, s.home.AI = s.set, s.SetLocale, &s.Accounts, &s.AI
 			s.home.Version, s.home.FromSource, s.home.OpenURL = s.Version, s.FromSource, s.OpenURL
 			s.home.Updates = &s.Updates
+			s.home.Log, s.home.SaveLog, s.home.About = s.Log, s.SaveLog, s.About
 			s.home.settingsView(c)
 			return
 		}

@@ -267,7 +267,7 @@ func (a *App) writeMessage() {
 			q.Key = h.Key(v.ID)
 		}
 		a.Post(func() { a.aiCut = cut })
-		text, err := h.Ask(ctx, q, func(sofar string) {
+		text, err := a.ask(ctx, q, func(sofar string) {
 			a.Post(func() {
 				if a.aiWriting {
 					a.message = sofar

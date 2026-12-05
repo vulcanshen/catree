@@ -89,6 +89,8 @@ var (
 	iconFunnel = icon(`<path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>`)
 	// A glass to look through: what looks for a name.
 	iconFind = icon(`<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>`)
+	// A sheet with lines on it: what failed, written down.
+	iconLog = icon(`<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5"/><path d="M10 16h5"/>`)
 	// A ring with an i in it: what the app is.
 	iconAbout = icon(`<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/>`)
 	// A disc, half of it dark.

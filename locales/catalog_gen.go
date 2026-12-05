@@ -11734,6 +11734,152 @@ func (msgs Messages) DiffLfsHint() string {
 	return Catalog.Format(msgs.locale, "diffLfsHint", nil)
 }
 
+// SettingsLog says "Log"
+// in the language the app shows.
+//
+// Name of the tab of the preferences that lists what failed in the app
+// (commands of git, fetches, AI services that did not answer), for the user
+// to read and to send when reporting a problem.
+func SettingsLog() string { return In(i18n.Locale()).SettingsLog() }
+
+// SettingsLog says "Log"
+// in the language of msgs.
+//
+// Name of the tab of the preferences that lists what failed in the app
+// (commands of git, fetches, AI services that did not answer), for the user
+// to read and to send when reporting a problem.
+func (msgs Messages) SettingsLog() string {
+	return Catalog.Format(msgs.locale, "settingsLog", nil)
+}
+
+// LogNote says "What failed in Catree, kept on this computer only. It may hold the paths of your repositories, the names of branches …"
+// in the language the app shows.
+//
+// Explanation at the top of the Log tab of the preferences. The log is a
+// list of failures; nothing is uploaded, but the user may export it and
+// attach it to a bug report.
+func LogNote() string { return In(i18n.Locale()).LogNote() }
+
+// LogNote says "What failed in Catree, kept on this computer only. It may hold the paths of your repositories, the names of branches …"
+// in the language of msgs.
+//
+// Explanation at the top of the Log tab of the preferences. The log is a
+// list of failures; nothing is uploaded, but the user may export it and
+// attach it to a bug report.
+func (msgs Messages) LogNote() string {
+	return Catalog.Format(msgs.locale, "logNote", nil)
+}
+
+// LogEmpty says "Nothing has failed."
+// in the language the app shows.
+//
+// Shown in the place of the list of the Log tab when no failure is kept.
+func LogEmpty() string { return In(i18n.Locale()).LogEmpty() }
+
+// LogEmpty says "Nothing has failed."
+// in the language of msgs.
+//
+// Shown in the place of the list of the Log tab when no failure is kept.
+func (msgs Messages) LogEmpty() string {
+	return Catalog.Format(msgs.locale, "logEmpty", nil)
+}
+
+// LogChoose says "Choose a failure to read what was said."
+// in the language the app shows.
+//
+// Shown under the list of the Log tab while no failure is chosen in it:
+// choosing one shows its details here.
+func LogChoose() string { return In(i18n.Locale()).LogChoose() }
+
+// LogChoose says "Choose a failure to read what was said."
+// in the language of msgs.
+//
+// Shown under the list of the Log tab while no failure is chosen in it:
+// choosing one shows its details here.
+func (msgs Messages) LogChoose() string {
+	return Catalog.Format(msgs.locale, "logChoose", nil)
+}
+
+// LogExport says "Export…"
+// in the language the app shows.
+//
+// Button of the Log tab: writes the failures kept to a text file the user
+// chooses.
+func LogExport() string { return In(i18n.Locale()).LogExport() }
+
+// LogExport says "Export…"
+// in the language of msgs.
+//
+// Button of the Log tab: writes the failures kept to a text file the user
+// chooses.
+func (msgs Messages) LogExport() string {
+	return Catalog.Format(msgs.locale, "logExport", nil)
+}
+
+// LogClear says "Clear"
+// in the language the app shows.
+//
+// Button of the Log tab: forgets every failure kept. Asked to confirm
+// first, with the same word on the button that confirms.
+func LogClear() string { return In(i18n.Locale()).LogClear() }
+
+// LogClear says "Clear"
+// in the language of msgs.
+//
+// Button of the Log tab: forgets every failure kept. Asked to confirm
+// first, with the same word on the button that confirms.
+func (msgs Messages) LogClear() string {
+	return Catalog.Format(msgs.locale, "logClear", nil)
+}
+
+// LogClearAsk says "Clear the whole log?"
+// in the language the app shows.
+//
+// Question shown beside the buttons Cancel and Clear after the user pressed
+// Clear in the Log tab.
+func LogClearAsk() string { return In(i18n.Locale()).LogClearAsk() }
+
+// LogClearAsk says "Clear the whole log?"
+// in the language of msgs.
+//
+// Question shown beside the buttons Cancel and Clear after the user pressed
+// Clear in the Log tab.
+func (msgs Messages) LogClearAsk() string {
+	return Catalog.Format(msgs.locale, "logClearAsk", nil)
+}
+
+// LogExported says "Saved to {path}"
+// in the language the app shows.
+//
+// Said in the Log tab after the log was exported. {path} is the file it was
+// written to.
+func LogExported(path string) string { return In(i18n.Locale()).LogExported(path) }
+
+// LogExported says "Saved to {path}"
+// in the language of msgs.
+//
+// Said in the Log tab after the log was exported. {path} is the file it was
+// written to.
+func (msgs Messages) LogExported(path string) string {
+	return Catalog.Format(msgs.locale, "logExported", map[string]any{"path": path})
+}
+
+// LogExportFailed says "The log couldn't be saved: {why}"
+// in the language the app shows.
+//
+// Error in the Log tab when the file of the export can't be written. {why}
+// is the system's reason.
+func LogExportFailed(why string) string { return In(i18n.Locale()).LogExportFailed(why) }
+
+// LogExportFailed says "The log couldn't be saved: {why}"
+// in the language of msgs.
+//
+// Error in the Log tab when the file of the export can't be written. {why}
+// is the system's reason.
+func (msgs Messages) LogExportFailed(why string) string {
+	return Catalog.Format(msgs.locale, "logExportFailed", map[string]any{"why": why})
+}
+
 // SettingsAbout says "About"
 // in the language the app shows.
 //
