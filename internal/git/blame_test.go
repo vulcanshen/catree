@@ -1,6 +1,7 @@
 package git_test
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/vulcanshen/catree/internal/git"
@@ -36,5 +37,24 @@ func TestBlameLooksPastSpacesAndMoves(t *testing.T) {
 	}
 	if got := at(git.BlameOptions{NoSpace: true, Moved: true}); got != wrote {
 		t.Errorf("past the spaces and the move: %s, want %s", got, wrote)
+	}
+}
+
+// A repository whose commits are named by SHA-256 has longer names for
+// them, which head the lines of a blame as the shorter ones do.
+func TestBlameWhereCommitsHaveLongerNames(t *testing.T) {
+	s := gittest.New(t)
+	s.Git("init", "-q", "--object-format=sha256", "-b", "main", "long")
+	s.Write("long/notes.txt", "one\ntwo\n")
+	s.Git("-C", "long", "add", "-A")
+	s.Git("-C", "long", "commit", "-q", "-m", "Start")
+	wrote := s.Git("-C", "long", "rev-parse", "HEAD")
+	r := open(t, filepath.Join(s.Dir, "long"))
+	lines, err := r.Blame("", "notes.txt", git.BlameOptions{})
+	if err != nil || len(lines) != 2 {
+		t.Fatalf("%d lines, %v", len(lines), err)
+	}
+	if len(wrote) != 64 || lines[1].Hash != wrote || lines[1].Author != "Ada" || lines[1].Text != "two" {
+		t.Errorf("the second line: %+v, of %s", lines[1], wrote)
 	}
 }

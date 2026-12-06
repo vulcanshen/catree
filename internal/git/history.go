@@ -114,6 +114,12 @@ func (r *Repo) Blame(rev, path string, how BlameOptions) ([]BlameLine, error) {
 			continue
 		}
 		key, value, _ := strings.Cut(line, " ")
+		// A commit is named by 40 letters, or by 64 where the repository
+		// names them by SHA-256.
+		header := (len(key) == 40 || len(key) == 64) && strings.Trim(key, "0123456789abcdef") == ""
+		if of == nil && !header {
+			continue
+		}
 		switch key {
 		case "author":
 			of.Author = value
@@ -129,7 +135,7 @@ func (r *Repo) Blame(rev, path string, how BlameOptions) ([]BlameLine, error) {
 		case "previous":
 			of.Prev, of.PrevPath, _ = strings.Cut(value, " ")
 		default:
-			if len(key) == 40 && strings.Trim(key, "0123456789abcdef") == "" {
+			if header {
 				if of = known[key]; of == nil {
 					of = &BlameLine{Hash: key}
 					if strings.Trim(key, "0") == "" {
