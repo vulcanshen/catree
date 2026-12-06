@@ -56,6 +56,19 @@ func TestParse(t *testing.T) {
 	if _, ok := Parse("http://10.0.0.9:8080/team/engine.git", own); ok {
 		t.Error("a host nobody said the kind of is known")
 	}
+	// Two hosts with the same number and other ports: ssh, which tells
+	// neither, is of the same one every time.
+	two := map[string]Kind{"http://192.168.1.5:8080": GitLab, "192.168.1.5:3000": GitHub}
+	for range 50 {
+		if got, _ := Parse("git@192.168.1.5:team/app.git", two); got.Host != "192.168.1.5:3000" {
+			t.Fatalf("of two with the same number: %+v", got)
+		}
+	}
+	// A number of the longer kind has colons that begin no port.
+	six := map[string]Kind{"http://[::1]:8080": GitLab}
+	if got, ok := Parse("ssh://git@[::1]:2222/team/app.git", six); !ok || got != (Repo{GitLab, "http://[::1]:8080", "team", "app"}) {
+		t.Errorf("a number with colons: %+v, %v", got, ok)
+	}
 	for _, remote := range []string{"", "/home/ada/engine.git", "file:///home/ada/engine.git", "https://example.org/ada/engine.git",
 		"https://github.com/engine", "../engine"} {
 		if got, ok := Parse(remote, nil); ok {

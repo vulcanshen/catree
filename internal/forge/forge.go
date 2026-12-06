@@ -2,7 +2,9 @@
 package forge
 
 import (
+	"maps"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -48,10 +50,14 @@ func Origin(host string) string {
 func Plain(host string) bool { return strings.HasPrefix(host, plain) }
 
 // bare is the name or the number of a host alone: without http:// and
-// without a port.
+// without a port. A number of the longer kind, whose colons begin no
+// port, is without the brackets it has before one.
 func bare(host string) string {
 	host = strings.TrimPrefix(host, plain)
-	if i := strings.LastIndex(host, ":"); i > 0 && !strings.Contains(host[i:], "]") {
+	if end := strings.Index(host, "]"); end > 0 && host[0] == '[' {
+		return host[1:end]
+	}
+	if i := strings.LastIndex(host, ":"); i > 0 && strings.Count(host, ":") == 1 {
 		host = host[:i]
 	}
 	return host
@@ -101,8 +107,9 @@ func Parse(remote string, kinds map[string]Kind) (Repo, bool) {
 		// Where the pages of a host are is what the user said, not what
 		// git is told: ssh has a port of its own, so its remotes go by the
 		// name alone, and the others by the name and the port, be it http
-		// or https.
-		for known := range kinds {
+		// or https. Of two with the same name, which ssh cannot tell
+		// apart, it is the same one every time: the first as they sort.
+		for _, known := range slices.Sorted(maps.Keys(kinds)) {
 			same := bare(known) == bare(host)
 			if web {
 				same = strings.TrimPrefix(known, plain) == strings.TrimPrefix(host, plain)
