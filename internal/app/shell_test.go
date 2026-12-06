@@ -412,6 +412,10 @@ func TestFetchInTheBackground(t *testing.T) {
 func TestTheMenuOfATab(t *testing.T) {
 	one, two := gittest.Sample(t), gittest.Sample(t)
 	s, tt := shell(t)
+	var stopped []string // the repositories no longer watched
+	s.Watch = func(dir string, fn func(still bool)) func() {
+		return func() { stopped = append(stopped, filepath.Base(dir)) }
+	}
 	s.Open(one.Dir)
 	s.Open(two.Dir)
 	tt.Frame()
@@ -423,6 +427,10 @@ func TestTheMenuOfATab(t *testing.T) {
 	menu(t, tt, filepath.Base(one.Dir), locales.TabCloseOthers())
 	if tabs, active := s.Tabs(); len(tabs) != 1 || active != 0 || filepath.Base(tabs[0].Dir()) != filepath.Base(one.Dir) {
 		t.Errorf("%d tabs left", len(tabs))
+	}
+	// Those closed are closed as one closed alone is: watched no more.
+	if !slices.Equal(stopped, []string{filepath.Base(two.Dir)}) {
+		t.Errorf("no longer watched: %q, want that of the tab closed alone", stopped)
 	}
 }
 

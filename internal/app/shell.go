@@ -363,6 +363,13 @@ func (s *Shell) tabMenu(m *ui.Menu, c *ui.Context, i int) {
 	}
 	if unlessItem(m.Item(locales.TabCloseOthers()), why(len(s.tabs) < 2, locales.OffOnlyTab())).Chosen() {
 		s.later(func() {
+			// Closed as one closed alone is: its terminal, the watch of
+			// its files and the git that waits with its commits end.
+			for j, tab := range s.tabs {
+				if j != i {
+					tab.Close()
+				}
+			}
 			s.tabs, s.active = []*App{s.tabs[i]}, 0
 			s.remember()
 		})
