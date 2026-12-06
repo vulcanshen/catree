@@ -5,8 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/vulcanshen/catree/internal/git/bundled"
 )
 
 // What a Todo does with its commit.
@@ -73,16 +71,16 @@ func (r *Repo) Rework(base string, todos []Todo) error {
 	if err := os.WriteFile(todo, []byte(list.String()), 0o644); err != nil {
 		return err
 	}
-	args := []string{"-c", "core.editor=true", "rebase", "--quiet", "--interactive", "--autostash"}
+	args := []string{"rebase", "--quiet", "--interactive", "--autostash"}
 	if base == "" {
 		args = append(args, "--root")
 	} else {
 		args = append(args, base)
 	}
-	cmd := r.command(args...)
+	cmd := r.unattended(args...)
 	// Git gives the editor of the list its file: the list made here
 	// replaces what it holds.
-	cmd.Env = append(bundled.Environ(), "GIT_SEQUENCE_EDITOR=cp "+quote(todo))
+	cmd.Env = append(cmd.Env, "GIT_SEQUENCE_EDITOR=cp "+quote(todo))
 	_, err = output(cmd, "rebase")
 	return r.rebaseStopped(err)
 }

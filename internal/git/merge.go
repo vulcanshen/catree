@@ -3,6 +3,7 @@ package git
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -185,15 +186,24 @@ func (r *Repo) Rebase(onto string) error {
 // staged, keeping the message of the commit it stopped at. It may stop
 // again at the next.
 func (r *Repo) ContinueRebase() error {
-	_, err := r.run("-c", "core.editor=true", "rebase", "--continue")
+	_, err := output(r.unattended("rebase", "--continue"), "rebase")
 	if err != nil && r.rebasing() && !r.unmerged() {
 		// Resolved to what is already there: the commit is empty, and
 		// left out.
 		if _, clean := r.run("diff", "--cached", "--quiet"); clean == nil {
-			_, err = r.run("rebase", "--skip")
+			_, err = output(r.unattended("rebase", "--skip"), "rebase")
 		}
 	}
 	return r.rebaseStopped(err)
+}
+
+// unattended is git with no editor to open for a message, which is then
+// the one git prepared. The environment says so: an editor it names, as
+// GIT_EDITOR, is heard before any the configuration does.
+func (r *Repo) unattended(args ...string) *exec.Cmd {
+	cmd := r.command(args...)
+	cmd.Env = append(cmd.Env, "GIT_EDITOR=true")
+	return cmd
 }
 
 // rebaseStopped tells a rebase that waits at conflicts from one that

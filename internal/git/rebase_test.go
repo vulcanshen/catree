@@ -73,3 +73,34 @@ func TestARebaseUnderWayIsNotBegunAgain(t *testing.T) {
 		t.Errorf("the file is %q", got)
 	}
 }
+
+// An editor the user's environment names is not opened by a rebase: with
+// no terminal it fails, or is waited for for good.
+func TestARebaseOpensNoEditorOfTheEnvironment(t *testing.T) {
+	t.Setenv("GIT_EDITOR", "false")
+	s, first, second := conflicting(t)
+	r := open(t, s.Dir)
+	if err := r.Rebase("main"); err != git.ErrConflicts {
+		t.Fatalf("the rebase says %v", err)
+	}
+	s.Write("file.txt", "both\n")
+	s.Git("add", "file.txt")
+	if err := r.ContinueRebase(); err != nil {
+		t.Errorf("going on says %v", err)
+	}
+	if got := s.Git("log", "--format=%s", "main..HEAD"); got != "Topic two\nTopic" {
+		t.Errorf("the commits are %q", got)
+	}
+	if got := read(t, s, "file.txt"); got != "both\n" {
+		t.Errorf("the file is %q", got)
+	}
+
+	// Nor by the message of two commits made one.
+	s.Git("checkout", "-q", "-B", "joined", second)
+	if err := r.Rework(first+"^", []git.Todo{{Action: git.Keep, Hash: first}, {Action: git.Squash, Hash: second}}); err != nil {
+		t.Fatalf("the rework says %v", err)
+	}
+	if got := s.Git("rev-list", "--count", first+"^..HEAD"); got != "1" {
+		t.Errorf("%s commits left", got)
+	}
+}
