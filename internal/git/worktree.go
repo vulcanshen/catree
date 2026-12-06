@@ -248,6 +248,6 @@ func (r *Repo) StageText(path, text string) error {
 	if err != nil {
 		return err
 	}
-	_, err = r.run("update-index", "--cacheinfo", mode+","+strings.TrimSpace(string(out))+","+path)
+	_, err = r.run("update-index", "--add", "--cacheinfo", mode+","+strings.TrimSpace(string(out))+","+path)
 	return err
 }

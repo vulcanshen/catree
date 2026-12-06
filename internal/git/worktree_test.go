@@ -244,3 +244,27 @@ func TestWouldConflict(t *testing.T) {
 		t.Errorf("of a branch there is not: %q", got)
 	}
 }
+
+// A text is staged as a file's content whether the index has the file
+// or not, and the work tree is left alone.
+func TestStageText(t *testing.T) {
+	s := gittest.Sample(t)
+	r := open(t, s.Dir)
+	s.Write("README.md", "# Sample\n\nmore\n\nand more\n")
+	if err := r.StageText("README.md", "# Sample\n\nmore\n"); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("show", ":README.md"); got != "# Sample\n\nmore" {
+		t.Errorf("staged of a file that is there: %q", got)
+	}
+	s.Write("new.txt", "new\nand more\n")
+	if err := r.StageText("new.txt", "new\n"); err != nil {
+		t.Fatalf("of a file the index has not: %v", err)
+	}
+	if got := s.Git("ls-files", "-s", "new.txt"); !strings.HasPrefix(got, "100644 ") || s.Git("show", ":new.txt") != "new" {
+		t.Errorf("staged of a new file: %q", got)
+	}
+	if got := s.Git("status", "--porcelain"); got != "MM README.md\nAM new.txt" {
+		t.Errorf("status %q", got)
+	}
+}
