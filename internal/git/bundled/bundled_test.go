@@ -56,7 +56,8 @@ func TestAShellIsGivenTheGitThatShipsWhereThereIsNone(t *testing.T) {
 	none := t.TempDir()
 	t.Setenv("PATH", none)
 	env := Shell()
-	want := "PATH=" + none + string(os.PathListSeparator) + filepath.Dir(Git())
+	called := pathName(os.Environ(), runtime.GOOS == "windows")
+	want := called + "=" + none + string(os.PathListSeparator) + filepath.Dir(Git())
 	if len(env) == 0 || env[0] != want {
 		t.Fatalf("without a git, the shell is given %q, not %q first", env, want)
 	}
@@ -64,7 +65,7 @@ func TestAShellIsGivenTheGitThatShipsWhereThereIsNone(t *testing.T) {
 		t.Errorf("it is given %q, without what the git needs: %q", env, vars)
 	}
 	// Found by its name alone there, it runs.
-	t.Setenv("PATH", strings.TrimPrefix(env[0], "PATH="))
+	t.Setenv("PATH", strings.TrimPrefix(env[0], called+"="))
 	cmd := exec.Command("git", "--version")
 	cmd.Env = append(os.Environ(), env...)
 	if out, err := cmd.CombinedOutput(); err != nil || !strings.HasPrefix(string(out), "git version") {
@@ -83,5 +84,21 @@ func TestAShellIsGivenTheGitThatShipsWhereThereIsNone(t *testing.T) {
 	t.Setenv("PATH", has)
 	if env := Shell(); env != nil {
 		t.Errorf("with a git of its own, the shell is given %q", env)
+	}
+}
+
+// On Windows the directories a shell looks in are called Path as often as
+// PATH: they are given under the name the environment has, or they would
+// be a second the shell does not hear.
+func TestThePathIsGivenUnderTheNameItHas(t *testing.T) {
+	env := []string{"TEMP=C:\\Temp", "Path=C:\\Windows", "PATHEXT=.EXE"}
+	if got := pathName(env, true); got != "Path" {
+		t.Errorf("on Windows it is called %q", got)
+	}
+	if got := pathName([]string{"TEMP=C:\\Temp"}, true); got != "PATH" {
+		t.Errorf("with none, it is called %q", got)
+	}
+	if got := pathName(env, false); got != "PATH" {
+		t.Errorf("elsewhere it is called %q", got)
 	}
 }

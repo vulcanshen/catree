@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
 
 // Env is the variable that names the directory of a git to use, for the
@@ -62,7 +63,22 @@ func Shell() []string {
 	if has := os.Getenv("PATH"); has != "" {
 		path = has + string(os.PathListSeparator) + path
 	}
-	return append([]string{"PATH=" + path}, vars...)
+	return append([]string{pathName(os.Environ(), runtime.GOOS == "windows") + "=" + path}, vars...)
+}
+
+// pathName is what the directories a shell looks in are called in an
+// environment. On Windows that is Path as often as PATH, and the two are
+// one there: given under the other, it would be a second beside the
+// first, which is the one heard.
+func pathName(env []string, windows bool) string {
+	if windows {
+		for _, kv := range env {
+			if name, _, _ := strings.Cut(kv, "="); strings.EqualFold(name, "PATH") {
+				return name
+			}
+		}
+	}
+	return "PATH"
 }
 
 func exists(path string) bool { _, err := os.Stat(path); return err == nil }
