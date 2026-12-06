@@ -62,3 +62,40 @@ func TestDragOverTheLinesOfADiff(t *testing.T) {
 		t.Errorf("the index has %q", got)
 	}
 }
+
+// What was written on the lines of a request and kept to be sent stays
+// kept when the request is read anew, other commits pushed to it since.
+func TestWhatIsKeptForAReviewStaysAsTheRequestIsReadAnew(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	head := s.Git("rev-parse", "feature")
+	a.Accounts = &Accounts{Detail: func(repo forge.Repo, number int) (*forge.PullDetail, error) {
+		pull := forge.Pull{Number: number, Title: "Parse it all", Branch: "feature", Base: "main"}
+		return &forge.PullDetail{Pull: pull, State: "open", Head: head}, nil
+	}}
+	a.showPull(&forge.Pull{Number: 12})
+	tt.Frame()
+	v := a.viewing
+	if v == nil || v.detail == nil || v.detail.Head != head {
+		t.Fatalf("viewing %+v", v)
+	}
+	v.drafts = []lineDraft{{path: "parser.go", line: 1, at: forge.Place{Path: "parser.go", Line: 1}, body: "Kept for later."}}
+	v.unfolded = map[string]bool{"7": true}
+
+	// The same commit: it is the one read still.
+	a.refreshPull()
+	tt.Frame()
+	if a.viewing != v {
+		t.Fatal("read anew with no commit pushed")
+	}
+	head = s.Git("rev-parse", "main")
+	a.refreshPull()
+	tt.Frame()
+	now := a.viewing
+	if now == v || now.detail == nil || now.detail.Head != head {
+		t.Fatalf("other commits pushed, viewing %+v", now)
+	}
+	if len(now.drafts) != 1 || now.drafts[0].body != "Kept for later." || !now.unfolded["7"] {
+		t.Errorf("kept %+v, unfolded %v", now.drafts, now.unfolded)
+	}
+}

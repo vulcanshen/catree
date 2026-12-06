@@ -268,7 +268,14 @@ func (a *App) showPull(p *forge.Pull) {
 		// The same one, read anew: where the user was, and what they
 		// were writing, stay.
 		v.tab, v.saying, v.talk, v.talkOf = was.tab, was.saying, was.talk, was.talkOf
-		v.lines, v.at, v.lineIn = was.lines, was.at, was.lineIn
+		v.lines, v.at, v.lineIn, v.lineRead = was.lines, was.at, was.lineIn, was.lineRead
+		// What was kept to be sent together too, and the talks shown in
+		// full: the host has neither. Kept and being sent, it is the
+		// host's by now: left here, it would be sent again.
+		v.unfolded = was.unfolded
+		if !was.submitting {
+			v.drafts = was.drafts
+		}
 	}
 	a.viewing = v
 	a.loadTalk(v)
