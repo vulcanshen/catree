@@ -7,9 +7,44 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 )
+
+// Several lines of what was, the last of which the request leaves as it
+// is, are told to GitHub as lines of what was: the last has a line of
+// what the request brings too, and the others were lost for it.
+func TestSeveralLinesOfWhatWasThatEndOnOneLeftAsItIs(t *testing.T) {
+	var sent []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		sent = append(sent, string(body))
+		io.WriteString(w, "{}")
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	client := &http.Client{Transport: elsewhere{to}}
+	ctx := context.Background()
+	hub, pull := Repo{GitHub, "github.com", "ada", "engine"}, &PullDetail{Pull: Pull{Number: 12}, Head: "cafe"}
+	at := Place{Path: "a.go", OldLine: 20, OldFrom: 15, Line: 22}
+
+	if err := SayOnLine(ctx, client, hub, "", pull, at, "", "Hi"); err != nil {
+		t.Error(err)
+	}
+	// One line of what was that is left as it is goes by the line it is
+	// now, as before.
+	if err := SendReview(ctx, client, hub, "", pull, []Draft{{at, "One"}, {Place{Path: "a.go", OldLine: 20, Line: 22}, "Two"}}); err != nil {
+		t.Error(err)
+	}
+	want := []string{
+		`{"body":"Hi","commit_id":"cafe","line":20,"path":"a.go","side":"LEFT","start_line":15,"start_side":"LEFT"}`,
+		`{"comments":[{"body":"One","line":20,"path":"a.go","side":"LEFT","start_line":15,"start_side":"LEFT"},{"body":"Two","line":22,"path":"a.go","side":"RIGHT"}],"commit_id":"cafe","event":"COMMENT"}`,
+	}
+	if !slices.Equal(sent, want) {
+		t.Errorf("sent:\n%s", strings.Join(sent, "\n"))
+	}
+}
 
 // GitLab is sent what was kept one after the other: when it refuses one,
 // how many it took before is told with why, as they are sent no more.

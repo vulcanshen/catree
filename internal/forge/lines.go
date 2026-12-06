@@ -340,7 +340,7 @@ func SayOnLine(ctx context.Context, client *http.Client, repo Repo, token string
 	if at.From > 0 {
 		send["start_line"], send["start_side"] = at.From, "RIGHT"
 	}
-	if at.Line == 0 {
+	if at.Line == 0 || at.OldFrom > 0 {
 		send["line"], send["side"] = at.OldLine, "LEFT"
 		if at.OldFrom > 0 {
 			send["start_line"], send["start_side"] = at.OldFrom, "LEFT"
@@ -393,7 +393,7 @@ func SendReview(ctx context.Context, client *http.Client, repo Repo, token strin
 		if at.From > 0 {
 			one["start_line"], one["start_side"] = at.From, "RIGHT"
 		}
-		if at.Line == 0 {
+		if at.Line == 0 || at.OldFrom > 0 {
 			one["line"], one["side"] = at.OldLine, "LEFT"
 			if at.OldFrom > 0 {
 				one["start_line"], one["start_side"] = at.OldFrom, "LEFT"
