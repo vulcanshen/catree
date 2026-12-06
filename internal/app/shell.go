@@ -460,6 +460,10 @@ func (s *Shell) View(c *ui.Context) {
 			s.home.Updates = &s.Updates
 			s.home.Log, s.home.SaveLog, s.home.About = s.Log, s.SaveLog, s.About
 			s.home.settingsView(c)
+			s.home.logClearView(c) // over the preferences
+			// What the preferences put off is done here as well: asking
+			// for updates, and copying a theme.
+			s.home.runPending()
 			return
 		}
 		ui.Column(c.Key(tab.repo.Dir)).Grow(1).FillWidth().Children(func() { tab.body(c) })

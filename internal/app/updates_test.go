@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
@@ -175,4 +176,39 @@ func TestInstalledByAToolTheCommandIsGiven(t *testing.T) {
 		t.Errorf("copied %q", got)
 	}
 	wantTexts(t, tt, locales.UpdateCopied())
+}
+
+// Without a repository open the preferences do what they do with one:
+// asked by hand, the app asks which version is the latest and says what
+// it was told, and the log is forgotten once the user said so twice.
+// Neither did anything there in 0.1.0-beta.10.
+func TestThePreferencesWorkWithoutARepository(t *testing.T) {
+	s, tt := shell(t)
+	s.Version = "0.1.0-beta.4"
+	asked := 0
+	s.Updates.Latest = func() (string, string, error) {
+		asked++
+		return "0.1.0-beta.4", "https://example.com/releases/tag/v0.1.0-beta.4", nil
+	}
+	s.Log = applog.Open("")
+	s.Log.Add(applog.Entry{Kind: applog.Push, Summary: "git push: denied"})
+	click(t, tt, locales.SettingsButton())
+	click(t, tt, locales.SettingsAbout())
+	click(t, tt, locales.UpdateCheck())
+	tt.Frame()
+	tt.Frame()
+	if asked != 1 {
+		t.Fatalf("by hand, asked %d times", asked)
+	}
+	wantTexts(t, tt, locales.UpdateCurrent())
+
+	click(t, tt, locales.SettingsLog())
+	click(t, tt, locales.LogClear())
+	tt.Frame()
+	wantTexts(t, tt, locales.LogClearAsk())
+	click(t, tt, locales.LogClearAll())
+	tt.Frame()
+	if s.Log.Len() != 0 {
+		t.Errorf("the log keeps %d", s.Log.Len())
+	}
 }
