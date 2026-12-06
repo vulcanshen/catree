@@ -104,3 +104,63 @@ func TestARebaseOpensNoEditorOfTheEnvironment(t *testing.T) {
 		t.Errorf("%s commits left", got)
 	}
 }
+
+// Going on with changes that are not staged throws nothing away: neither
+// those, by leaving out a commit resolved to what was there, nor the
+// rebase, by giving it up.
+func TestGoingOnWithARebaseKeepsWhatIsNotStaged(t *testing.T) {
+	// Resolved to what main has, so that nothing is staged.
+	s, _, _ := conflicting(t)
+	r := open(t, s.Dir)
+	if err := r.Rebase("main"); err != git.ErrConflicts {
+		t.Fatalf("the rebase says %v", err)
+	}
+	if err := r.TakeSide("file.txt", false); err != nil {
+		t.Fatal(err)
+	}
+	s.Write("other.txt", "edited\n")
+	err := r.ContinueRebase()
+	if got := read(t, s, "other.txt"); got != "edited\n" {
+		t.Fatalf("what was not staged is %q", got)
+	}
+	if err == nil || errors.Is(err, git.ErrConflicts) || r.Progress().Kind != "rebase" {
+		t.Errorf("going on says %v, under way: %q", err, r.Progress().Kind)
+	}
+
+	// Resolved and staged, with another file changed and not staged.
+	s, _, _ = conflicting(t)
+	r = open(t, s.Dir)
+	if err := r.Rebase("main"); err != git.ErrConflicts {
+		t.Fatalf("the rebase says %v", err)
+	}
+	s.Write("file.txt", "both\n")
+	s.Git("add", "file.txt")
+	s.Write("other.txt", "edited\n")
+	err = r.ContinueRebase()
+	if got := read(t, s, "other.txt"); got != "edited\n" {
+		t.Fatalf("what was not staged is %q", got)
+	}
+	if err == nil || errors.Is(err, git.ErrConflicts) || r.Progress().Kind != "rebase" {
+		t.Errorf("going on says %v, under way: %q", err, r.Progress().Kind)
+	}
+	if got := s.Git("diff", "--cached", "--name-only"); got != "file.txt" {
+		t.Errorf("what was resolved is %q", got)
+	}
+
+	// With nothing changed but the resolving, to what main has, the
+	// commit is left out and the rest moved.
+	s, _, _ = conflicting(t)
+	r = open(t, s.Dir)
+	if err := r.Rebase("main"); err != git.ErrConflicts {
+		t.Fatalf("the rebase says %v", err)
+	}
+	if err := r.TakeSide("file.txt", false); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.ContinueRebase(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("log", "--format=%s", "main..HEAD"); got != "Topic two" {
+		t.Errorf("the commits are %q", got)
+	}
+}

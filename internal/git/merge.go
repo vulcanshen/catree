@@ -184,17 +184,24 @@ func (r *Repo) Rebase(onto string) error {
 
 // ContinueRebase goes on with a rebase whose conflicts are resolved and
 // staged, keeping the message of the commit it stopped at. It may stop
-// again at the next.
+// again at the next. One that cannot go on is left as it is, and not
+// given up: it holds what the user resolved, and it was not begun here.
 func (r *Repo) ContinueRebase() error {
 	_, err := output(r.unattended("rebase", "--continue"), "rebase")
 	if err != nil && r.rebasing() && !r.unmerged() {
 		// Resolved to what is already there: the commit is empty, and
-		// left out.
-		if _, clean := r.run("diff", "--cached", "--quiet"); clean == nil {
+		// left out. Not with changes that are not staged, which leaving
+		// it out would throw away.
+		_, same := r.run("diff", "--cached", "--quiet")
+		_, clean := r.run("diff", "--quiet")
+		if same == nil && clean == nil {
 			_, err = output(r.unattended("rebase", "--skip"), "rebase")
 		}
 	}
-	return r.rebaseStopped(err)
+	if err != nil && r.rebasing() && r.unmerged() {
+		return ErrConflicts
+	}
+	return err
 }
 
 // unattended is git with no editor to open for a message, which is then
