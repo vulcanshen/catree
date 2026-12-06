@@ -20,3 +20,13 @@ func TestThemesNamedAsBeforeAreReadAsNamedNow(t *testing.T) {
 		t.Errorf("read %q, %q, %q", s.Theme, s.ThemeLight, s.ThemeDark)
 	}
 }
+
+// An identity kept without a name or an email is none, and is not read:
+// the app kept such a one up to 0.1.0-beta.10.
+func TestAnIdentityWithoutANameIsNotRead(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "settings.json")
+	os.WriteFile(file, []byte(`{"identities": [{"name": "Ada", "email": "ada@example.com"}, {"name": "", "email": ""}]}`), 0o644)
+	if s := Load(file); len(s.Identities) != 1 || s.Identities[0].Name != "Ada" {
+		t.Errorf("read %+v", s.Identities)
+	}
+}

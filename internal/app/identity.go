@@ -235,7 +235,7 @@ func (a *App) identitySettings(c *ui.Context) {
 		one := settings.Identity{Name: name, Email: email}
 		off := either(why(name == "" || email == "", locales.OffIdentityEmpty()), why(!strings.Contains(email, "@"), locales.OffIdentityEmail()),
 			why(slices.Contains(a.Settings.Identities, one), locales.OffIdentityKept()))
-		if unless(c, ui.Button(c, locales.IdentityAddButton()), off).AlignSelf(ui.Start).Clicked() {
+		if unless(c, ui.Button(c, locales.IdentityAddButton()).AlignSelf(ui.Start), off).Clicked() {
 			a.Settings.Identities = append(slices.Clone(a.Settings.Identities), one)
 			ids.name, ids.email = "", ""
 			a.changed()

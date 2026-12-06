@@ -944,10 +944,10 @@ func (a *App) compareNames(c *ui.Context) {
 					return
 				}
 				ui.Spacer(c)
-				if unlessTip(c, ui.Button(c, "↑").Label(locales.SearchPrevious()).Padding(0, 6).FontSize(fs(11)), locales.SearchPrevious(), why(len(hits) == 0, locales.OffNoMatch())).Shrink(0).Clicked() {
+				if unlessTip(c, ui.Button(c, "↑").Label(locales.SearchPrevious()).Padding(0, 6).FontSize(fs(11)).Shrink(0), locales.SearchPrevious(), why(len(hits) == 0, locales.OffNoMatch())).Clicked() {
 					a.later(func() { a.fileStep(false, false) })
 				}
-				if unlessTip(c, ui.Button(c, "↓").Label(locales.SearchNext()).Padding(0, 6).FontSize(fs(11)), locales.SearchNext(), why(len(hits) == 0, locales.OffNoMatch())).Shrink(0).Clicked() {
+				if unlessTip(c, ui.Button(c, "↓").Label(locales.SearchNext()).Padding(0, 6).FontSize(fs(11)).Shrink(0), locales.SearchNext(), why(len(hits) == 0, locales.OffNoMatch())).Clicked() {
 					a.later(func() { a.fileStep(true, false) })
 				}
 			})

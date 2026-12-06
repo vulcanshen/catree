@@ -276,10 +276,10 @@ func (a *App) sideFindField(c *ui.Context) {
 		ui.Row(c).Gap(4).AlignItems(ui.Center).FillWidth().Children(func() {
 			ui.Text(c, count).FontSize(fs(12)).TextColor(t.TextMuted).SingleLine().Shrink(1)
 			ui.Spacer(c)
-			if unlessTip(c, ui.Button(c, "↑").Label(locales.SearchPrevious()), locales.SearchPrevious(), why(len(hits) == 0, locales.OffNoMatch())).Shrink(0).Clicked() {
+			if unlessTip(c, ui.Button(c, "↑").Label(locales.SearchPrevious()).Shrink(0), locales.SearchPrevious(), why(len(hits) == 0, locales.OffNoMatch())).Clicked() {
 				a.later(func() { a.sideFindStep(false, false) })
 			}
-			if unlessTip(c, ui.Button(c, "↓").Label(locales.SearchNext()), locales.SearchNext(), why(len(hits) == 0, locales.OffNoMatch())).Shrink(0).Clicked() {
+			if unlessTip(c, ui.Button(c, "↓").Label(locales.SearchNext()).Shrink(0), locales.SearchNext(), why(len(hits) == 0, locales.OffNoMatch())).Clicked() {
 				a.later(func() { a.sideFindStep(true, false) })
 			}
 		})

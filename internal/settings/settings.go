@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/vulcanshen/catree/internal/theme"
@@ -223,6 +224,13 @@ func Load(path string) Settings {
 	if data, err := os.ReadFile(path); err == nil {
 		json.Unmarshal(data, &s)
 		s.Theme, s.ThemeLight, s.ThemeDark = theme.Renamed(s.Theme), theme.Renamed(s.ThemeLight), theme.Renamed(s.ThemeDark)
+		// An identity without a name or an email is none: the button that
+		// adds one kept such a one when pressed with nothing written, up
+		// to 0.1.0-beta.10.
+		s.Identities = slices.DeleteFunc(s.Identities, func(id Identity) bool { return id.Name == "" || id.Email == "" })
+		if len(s.Identities) == 0 {
+			s.Identities = nil
+		}
 	}
 	return s
 }

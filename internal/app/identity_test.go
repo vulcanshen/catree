@@ -103,3 +103,29 @@ func TestNobodyToCommitAsIsSaid(t *testing.T) {
 	tt.Frame()
 	wantTexts(t, tt, locales.IdentityNone())
 }
+
+// The button that keeps an identity keeps none while nothing is written,
+// or no address: pressed then, it does nothing. It kept an identity
+// without a name in 0.1.0-beta.10, which a repository then offered to use.
+func TestAnIdentityWithoutANameIsNotKept(t *testing.T) {
+	ownConfig(t, "")
+	a, tt := open(t, dirty(t))
+	a.OpenSettings()
+	a.settingsTab = settingsIdentity
+	tt.Frame()
+	click(t, tt, locales.IdentityAddButton())
+	if len(a.Settings.Identities) != 0 {
+		t.Fatalf("with nothing written, it kept %+v", a.Settings.Identities)
+	}
+	click(t, tt, locales.IdentityName())
+	tt.Type("Ada")
+	click(t, tt, locales.IdentityEmail())
+	tt.Type("ada@example.com")
+	tt.Frame()
+	// Pressed twice: once kept, the fields are empty again.
+	click(t, tt, locales.IdentityAddButton())
+	click(t, tt, locales.IdentityAddButton())
+	if len(a.Settings.Identities) != 1 || a.Settings.Identities[0].Name != "Ada" {
+		t.Errorf("it kept %+v", a.Settings.Identities)
+	}
+}
