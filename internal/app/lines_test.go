@@ -5,9 +5,30 @@ import (
 
 	"github.com/egoist/mygo/ui/editor"
 
+	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/locales"
 )
+
+// What GitLab took of what was kept, before it refused one, is kept no
+// more: sent again with the others, it would be written twice.
+func TestWhatWasSentOfWhatWasKeptIsKeptNoMore(t *testing.T) {
+	a, _ := open(t, gittest.Sample(t))
+	var asked [][]forge.Draft
+	a.Accounts = &Accounts{Review: func(repo forge.Repo, d *forge.PullDetail, drafts []forge.Draft) error {
+		asked = append(asked, drafts)
+		return &forge.ErrSentSome{Sent: 1, Err: &forge.ErrNotAllowed{Why: "Nope"}}
+	}}
+	v := &viewing{detail: &forge.PullDetail{}, drafts: []lineDraft{{body: "One"}, {body: "Two"}, {body: "Three"}}}
+	a.submitReview(v)
+	if len(v.drafts) != 2 || v.drafts[0].body != "Two" || v.drafts[1].body != "Three" || v.said != locales.ForgeRefused(a.forge.Host, "Nope") || v.submitting {
+		t.Fatalf("kept %+v, said %q", v.drafts, v.said)
+	}
+	a.submitReview(v)
+	if len(asked) != 2 || len(asked[1]) != 2 || asked[1][0].Body != "Two" || len(v.drafts) != 1 {
+		t.Errorf("sent again: %+v, kept %+v", asked, v.drafts)
+	}
+}
 
 // The pointer itself, on the lines of the diff: where they are is that of
 // a window of 1400 by 860, as open makes.

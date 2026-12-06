@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -829,7 +830,12 @@ func (a *App) submitReview(v *viewing) {
 			}
 			if err != nil {
 				// Beside the button that sent them; what GitLab took of
-				// them before it refused one shows with the others.
+				// them before it refused one shows with the others, and
+				// is kept no more: sent again, it would be there twice.
+				var some *forge.ErrSentSome
+				if errors.As(err, &some) {
+					v.drafts = v.drafts[min(some.Sent, len(v.drafts)):]
+				}
 				v.said = a.forgeFailed(err)
 				return
 			}

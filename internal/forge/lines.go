@@ -356,16 +356,31 @@ type Draft struct {
 	Body string
 }
 
+// ErrSentSome: of what was sent one after the other, the host took the
+// first Sent and then failed, as Err says. Those are written: sent again,
+// they would be twice.
+type ErrSentSome struct {
+	Sent int
+	Err  error
+}
+
+func (e *ErrSentSome) Error() string { return e.Err.Error() }
+func (e *ErrSentSome) Unwrap() error { return e.Err }
+
 // SendReview sends what was written on the lines of a request together, as
 // the account the token is of: one review on GitHub, which tells of it
-// once; one after the other on GitLab, which has them each a talk.
+// once; one after the other on GitLab, which has them each a talk, and
+// may so have taken some when it fails: see ErrSentSome.
 func SendReview(ctx context.Context, client *http.Client, repo Repo, token string, d *PullDetail, drafts []Draft) error {
 	if len(drafts) == 0 {
 		return nil
 	}
 	if repo.Kind == GitLab {
-		for _, draft := range drafts {
+		for i, draft := range drafts {
 			if err := SayOnLine(ctx, client, repo, token, d, draft.At, "", draft.Body); err != nil {
+				if i > 0 {
+					return &ErrSentSome{Sent: i, Err: err}
+				}
 				return err
 			}
 		}
