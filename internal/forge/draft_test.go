@@ -123,7 +123,7 @@ func TestThePictureOfAnAccount(t *testing.T) {
 	var asked []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked = append(asked, r.Header.Get("X-Host")+r.URL.RequestURI()+" "+r.Header.Get("Authorization"))
-		w.Write([]byte("picture"))
+		w.Write([]byte(png+"picture"))
 	}))
 	defer srv.Close()
 	to, _ := url.Parse(srv.URL)
@@ -131,7 +131,7 @@ func TestThePictureOfAnAccount(t *testing.T) {
 	ctx := context.Background()
 	lab := Repo{GitLab, "git.example.com", "group", "engine"}
 	for range 2 {
-		if got, err := a.LookupAt(ctx, lab, "@Ada@git.example.com", "https://git.example.com/uploads/ada.png"); err != nil || string(got) != "picture" {
+		if got, err := a.LookupAt(ctx, lab, "@Ada@git.example.com", "https://git.example.com/uploads/ada.png"); err != nil || string(got) != png+"picture" {
 			t.Fatalf("%q, %v", got, err)
 		}
 	}

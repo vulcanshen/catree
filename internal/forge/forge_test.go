@@ -8,10 +8,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 )
+
+// png is what a picture begins with for the tests: by it a PNG is known.
+const png = "\x89PNG\r\n\x1a\n"
 
 func TestParse(t *testing.T) {
 	for remote, want := range map[string]Repo{
@@ -80,9 +85,9 @@ func TestAvatars(t *testing.T) {
 		case limited:
 			w.WriteHeader(http.StatusForbidden)
 		case at == "avatars.githubusercontent.com/u/42?s=96":
-			w.Write([]byte("picture of 42"))
+			w.Write([]byte(png+"picture of 42"))
 		case at == "github.com/old.png?size=96":
-			w.Write([]byte("picture of old"))
+			w.Write([]byte(png+"picture of old"))
 		case at == "api.github.com/repos/ada/engine/commits?author=ada%40example.com&per_page=1",
 			at == "api.github.com/repos/ada/engine/commits?author=later%40example.com&per_page=1":
 			if r.Header.Get("Authorization") != "Bearer secret" {
@@ -93,13 +98,13 @@ func TestAvatars(t *testing.T) {
 			if r.Header.Get("Authorization") != "" {
 				t.Error("the token went with the request for the picture")
 			}
-			w.Write([]byte("picture of 7"))
+			w.Write([]byte(png+"picture of 7"))
 		case at == "api.github.com/repos/ada/engine/commits?author=ghost%40example.com&per_page=1":
 			w.Write([]byte(`[]`))
 		case at == "gitlab.com/api/v4/avatar?email=grace%40example.com&size=96":
 			w.Write([]byte(`{"avatar_url": "https://gitlab.com/uploads/grace.png"}`))
 		case at == "gitlab.com/uploads/grace.png":
-			w.Write([]byte("picture of grace"))
+			w.Write([]byte(png+"picture of grace"))
 		case strings.HasPrefix(at, "git.example.com/api/v4/avatar?email=locked"):
 			w.Write([]byte(`{"avatar_url": "https://git.example.com/uploads/locked.png"}`))
 		case at == "git.example.com/uploads/locked.png":
@@ -126,7 +131,7 @@ func TestAvatars(t *testing.T) {
 			if r.Header.Get("Authorization") != "Bearer inside" {
 				t.Errorf("the host's own picture asked as %q", r.Header.Get("Authorization"))
 			}
-			w.Write([]byte("picture at " + r.URL.Path))
+			w.Write([]byte(png+"picture at " + r.URL.Path))
 		case at == "git.example.com/api/v4/user":
 			w.Write([]byte(`{"email": "me@example.com", "commit_email": "Me@Work.example.com", "avatar_url": "https://git.example.com/uploads/me.png"}`))
 		case strings.HasPrefix(at, "gitlab.com/api/v4/avatar?email=nobody"):
@@ -135,7 +140,7 @@ func TestAvatars(t *testing.T) {
 			if strings.Contains(at, "example") {
 				t.Errorf("the address went to Gravatar: %s", at)
 			}
-			w.Write([]byte("picture of Gravatar"))
+			w.Write([]byte(png+"picture of Gravatar"))
 		default:
 			http.NotFound(w, r)
 		}
@@ -167,13 +172,13 @@ func TestAvatars(t *testing.T) {
 	}
 
 	// The addresses GitHub gives tell whose they are.
-	want(hub, "42+ada@users.noreply.github.com", "", "picture of 42")
-	want(hub, "Old@users.noreply.github.com", "", "picture of old")
+	want(hub, "42+ada@users.noreply.github.com", "", png+"picture of 42")
+	want(hub, "Old@users.noreply.github.com", "", png+"picture of old")
 	// Another is the author of a commit, which GitHub knows the account of.
-	want(hub, "ada@example.com", "c0ffee", "picture of 7")
+	want(hub, "ada@example.com", "c0ffee", png+"picture of 7")
 	// Asked once: the next time it comes from the directory.
 	n := len(asked)
-	want(hub, " Ada@Example.com ", "c0ffee", "picture of 7")
+	want(hub, " Ada@Example.com ", "c0ffee", png+"picture of 7")
 	if len(asked) != n {
 		t.Errorf("asked again: %q", asked[n:])
 	}
@@ -191,19 +196,19 @@ func TestAvatars(t *testing.T) {
 	}
 
 	// GitLab is asked by the address; what it has from Gravatar is none.
-	want(lab, "grace@example.com", "", "picture of grace")
+	want(lab, "grace@example.com", "", png+"picture of grace")
 	want(lab, "nobody@example.com", "", "")
 
 	// A host of one's own knows few by their address: it tells the author
 	// of a commit it has, and who is signed in by their own addresses, for
 	// the commits not pushed yet. Others it does not know have none.
 	own := Repo{GitLab, "git.example.com", "group", "engine"}
-	want(own, "hopper@example.com", "c0ffee", "picture at /uploads/-/system/user/avatar/7/hopper.png")
-	want(own, "me@work.example.com", "fresh", "picture at /uploads/me.png")
+	want(own, "hopper@example.com", "c0ffee", png+"picture at /uploads/-/system/user/avatar/7/hopper.png")
+	want(own, "me@work.example.com", "fresh", png+"picture at /uploads/me.png")
 	want(own, "stranger@example.com", "beef", "")
 	// One way refused, the next is tried; refused and nothing found is
 	// not the lack of a picture.
-	want(own, "refused@example.com", "c0ffee", "picture at /uploads/-/system/user/avatar/7/hopper.png")
+	want(own, "refused@example.com", "c0ffee", png+"picture at /uploads/-/system/user/avatar/7/hopper.png")
 	if _, err := a.Lookup(ctx, own, "refused-too@example.com", "beef"); err == nil || errors.Is(err, ErrNoAvatar) {
 		t.Errorf("refused, and nothing found: %v", err)
 	}
@@ -219,15 +224,15 @@ func TestAvatars(t *testing.T) {
 	want(lab, "nobody@example.com", "", "")
 	want(hub, "ghost@example.com", "beef", "")
 	n = len(asked)
-	want(own, "ghost@example.com", "c0ffee", "picture at /uploads/-/system/user/avatar/7/hopper.png")
+	want(own, "ghost@example.com", "c0ffee", png+"picture at /uploads/-/system/user/avatar/7/hopper.png")
 	if len(asked) == n {
 		t.Error("none on one host was believed of another")
 	}
 
 	// Gravatar is asked last, when it may be, and gets a hash.
 	a.Gravatar, a.Dir = true, t.TempDir()
-	want(lab, "nobody@example.com", "", "picture of Gravatar")
-	want(Repo{}, "nobody@example.com", "", "picture of Gravatar")
+	want(lab, "nobody@example.com", "", png+"picture of Gravatar")
+	want(Repo{}, "nobody@example.com", "", png+"picture of Gravatar")
 
 	// A repository the host does not show is not the lack of a picture
 	// either: signed in, it may be there.
@@ -241,7 +246,45 @@ func TestAvatars(t *testing.T) {
 		t.Errorf("refused: %v", err)
 	}
 	limited = false
-	want(hub, "later@example.com", "c0ffee", "picture of 7")
+	want(hub, "later@example.com", "c0ffee", png+"picture of 7")
+}
+
+// What a host answers in the place of a picture, the page where one signs
+// in or more than is read of one, is not kept as the picture: it is asked
+// for again, and so is one that was kept so before.
+func TestWhatIsNoPictureIsNotKept(t *testing.T) {
+	answer := "<!DOCTYPE html><html><body>Sign in</body></html>"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(answer))
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	a := &Avatars{Dir: t.TempDir(), Client: &http.Client{Transport: elsewhere{to}}}
+	hub := Repo{GitHub, "github.com", "ada", "engine"}
+	ctx := context.Background()
+	const email = "42+ada@users.noreply.github.com"
+
+	if got, err := a.Lookup(ctx, hub, email, ""); err == nil || errors.Is(err, ErrNoAvatar) {
+		t.Errorf("a page: %q, %v", got, err)
+	}
+	if kept, _ := filepath.Glob(filepath.Join(a.Dir, "*")); len(kept) != 0 {
+		t.Errorf("kept %q", kept)
+	}
+	answer = png + strings.Repeat("x", avatarMax)
+	if got, err := a.Lookup(ctx, hub, email, ""); err == nil || errors.Is(err, ErrNoAvatar) {
+		t.Errorf("too much of one: %d bytes, %v", len(got), err)
+	}
+	if kept, _ := filepath.Glob(filepath.Join(a.Dir, "*")); len(kept) != 0 {
+		t.Errorf("kept %q", kept)
+	}
+	// What an earlier version kept is not believed.
+	os.WriteFile(a.file(email, ".img"), []byte("<html>"), 0o644)
+	answer = png + "picture of 42"
+	for range 2 {
+		if got, err := a.Lookup(ctx, hub, email, ""); err != nil || string(got) != answer {
+			t.Errorf("a picture: %q, %v", got, err)
+		}
+	}
 }
 
 func TestLogin(t *testing.T) {

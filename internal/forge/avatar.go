@@ -126,6 +126,12 @@ func (a *Avatars) LookupAt(ctx context.Context, repo Repo, key, address string) 
 	})
 }
 
+// pictured reports whether data is a picture, all of it: an image by how
+// it begins, and no more than is read of one.
+func pictured(data []byte) bool {
+	return len(data) <= avatarMax && strings.HasPrefix(http.DetectContentType(data), "image/")
+}
+
 // kept returns the picture kept under a name, or asks for it and keeps
 // what came: the picture, or that the host has none.
 func (a *Avatars) kept(host, email string, ask func() ([]byte, error)) ([]byte, error) {
@@ -133,7 +139,7 @@ func (a *Avatars) kept(host, email string, ask func() ([]byte, error)) ([]byte, 
 		return nil, ErrNoAvatar
 	}
 	if a.Dir != "" {
-		if data, err := os.ReadFile(a.file(email, ".img")); err == nil {
+		if data, err := os.ReadFile(a.file(email, ".img")); err == nil && pictured(data) {
 			return data, nil
 		}
 		if info, err := os.Stat(a.file(email, a.none(host))); err == nil && a.now().Sub(info.ModTime()) < avatarNone {
@@ -141,6 +147,11 @@ func (a *Avatars) kept(host, email string, ask func() ([]byte, error)) ([]byte, 
 		}
 	}
 	data, err := ask()
+	if err == nil && !pictured(data) {
+		// The page where one signs in, or more than is read of a picture:
+		// kept, it would be the picture for good.
+		data, err = nil, errors.New("what the host answered is no picture")
+	}
 	if a.Dir != "" && (err == nil || errors.Is(err, ErrNoAvatar)) {
 		os.MkdirAll(a.Dir, 0o755)
 		if err == nil {
@@ -375,5 +386,5 @@ func (a *Avatars) do(ctx context.Context, method, address, token string, body []
 	case res.StatusCode != http.StatusOK:
 		return nil, fmt.Errorf("%s: %s", req.URL.Host, res.Status)
 	}
-	return io.ReadAll(io.LimitReader(res.Body, avatarMax))
+	return io.ReadAll(io.LimitReader(res.Body, avatarMax+1)) // one more tells that there was more
 }
