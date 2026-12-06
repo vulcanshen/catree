@@ -339,7 +339,13 @@ func (l *Log) move(from, to Snapshot, keepTree bool) error {
 	if !now.Equal(from) {
 		return ErrChangedOutside
 	}
-	for _, hash := range to.Refs {
+	// Only what a ref is moved to can be gone: the others are where the
+	// repository has them now, and asking for each, of every tag there
+	// is, starts a program apiece.
+	for name, hash := range to.Refs {
+		if from.Refs[name] == hash {
+			continue
+		}
 		if _, err := r.Git("cat-file", "-e", hash); err != nil {
 			return ErrGone
 		}

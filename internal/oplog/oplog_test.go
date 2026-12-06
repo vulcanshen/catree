@@ -405,6 +405,28 @@ func TestTheLogIsAskedWhileItChanges(t *testing.T) {
 	<-stopped
 }
 
+// Undoing a step asks git only for the commits it moves a ref to, not
+// for those of every tag there is: each asking is a program started.
+func TestUndoAsksOnlyForTheCommitsItGoesBackTo(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	s := f.s
+	for i := range 30 {
+		s.Git("tag", fmt.Sprintf("t%d", i), "v1")
+	}
+	f.step("commit", func() { s.Commit("More", "more.txt", "more\n") })
+
+	trace := filepath.Join(t.TempDir(), "trace")
+	t.Setenv("GIT_TRACE", trace)
+	f.undo()
+	data, err := os.ReadFile(trace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if asked := strings.Count(string(data), "git cat-file"); asked != 1 {
+		t.Errorf("undoing a commit asked for %d commits, want 1, that of the branch", asked)
+	}
+}
+
 // resetAndUndone makes a repository of two commits, at the first, where
 // a hard reset to the second threw a change away and was undone. It
 // returns the two commits.
