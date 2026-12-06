@@ -123,7 +123,7 @@ func TestThePictureOfAnAccount(t *testing.T) {
 	var asked []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked = append(asked, r.Header.Get("X-Host")+r.URL.RequestURI()+" "+r.Header.Get("Authorization"))
-		w.Write([]byte(png+"picture"))
+		w.Write([]byte(png + "picture"))
 	}))
 	defer srv.Close()
 	to, _ := url.Parse(srv.URL)

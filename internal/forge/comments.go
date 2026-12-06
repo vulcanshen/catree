@@ -100,6 +100,32 @@ func Comments(ctx context.Context, client *http.Client, repo Repo, token string,
 	return said, nil
 }
 
+// approvedLab reports whether the account the token is of approves a
+// request of GitLab's, which is at base: ErrRefused when GitLab does not
+// take the token.
+func approvedLab(ctx context.Context, client *http.Client, repo Repo, token, base string) (bool, error) {
+	login, err := Login(ctx, client, repo.Kind, repo.Host, token)
+	if err != nil {
+		return false, err
+	}
+	var approvals struct {
+		By []struct {
+			User struct {
+				Username string `json:"username"`
+			} `json:"user"`
+		} `json:"approved_by"`
+	}
+	if err := call(ctx, client, http.MethodGet, base+"/approvals", token, nil, &approvals); err != nil {
+		return false, err
+	}
+	for _, by := range approvals.By {
+		if strings.EqualFold(by.User.Username, login) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // Say writes on a request, as the account the token is of: a comment, or
 // a review that approves it or asks for changes, with what is written.
 func Say(ctx context.Context, client *http.Client, repo Repo, token string, number int, what, body string) error {
@@ -111,10 +137,22 @@ func Say(ctx context.Context, client *http.Client, repo Repo, token string, numb
 				// GitLab answers as to a token it does not take when the
 				// approval is not the account's to give: given already, or
 				// of its own request.
-				if errors.Is(err, ErrRefused) {
-					return &ErrNotAllowed{Why: "the approval is given already, or is not this account's to give"}
+				if !errors.Is(err, ErrRefused) {
+					return err
 				}
-				return err
+				// Which of them it is, the request tells; and a token it
+				// does not take, that nothing else is answered either.
+				given, err := approvedLab(ctx, client, repo, token, base)
+				switch {
+				case err != nil:
+					return err
+				case !given:
+					return &ErrNotAllowed{Why: "the approval is not this account's to give"}
+				case body == "":
+					return &ErrNotAllowed{Why: "the approval is given already"}
+				}
+				// Given already, what is written with it may not have been
+				// sent: it is now.
 			}
 			if body == "" {
 				return nil

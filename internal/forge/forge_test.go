@@ -85,9 +85,9 @@ func TestAvatars(t *testing.T) {
 		case limited:
 			w.WriteHeader(http.StatusForbidden)
 		case at == "avatars.githubusercontent.com/u/42?s=96":
-			w.Write([]byte(png+"picture of 42"))
+			w.Write([]byte(png + "picture of 42"))
 		case at == "github.com/old.png?size=96":
-			w.Write([]byte(png+"picture of old"))
+			w.Write([]byte(png + "picture of old"))
 		case at == "api.github.com/repos/ada/engine/commits?author=ada%40example.com&per_page=1",
 			at == "api.github.com/repos/ada/engine/commits?author=later%40example.com&per_page=1":
 			if r.Header.Get("Authorization") != "Bearer secret" {
@@ -98,13 +98,13 @@ func TestAvatars(t *testing.T) {
 			if r.Header.Get("Authorization") != "" {
 				t.Error("the token went with the request for the picture")
 			}
-			w.Write([]byte(png+"picture of 7"))
+			w.Write([]byte(png + "picture of 7"))
 		case at == "api.github.com/repos/ada/engine/commits?author=ghost%40example.com&per_page=1":
 			w.Write([]byte(`[]`))
 		case at == "gitlab.com/api/v4/avatar?email=grace%40example.com&size=96":
 			w.Write([]byte(`{"avatar_url": "https://gitlab.com/uploads/grace.png"}`))
 		case at == "gitlab.com/uploads/grace.png":
-			w.Write([]byte(png+"picture of grace"))
+			w.Write([]byte(png + "picture of grace"))
 		case strings.HasPrefix(at, "git.example.com/api/v4/avatar?email=locked"):
 			w.Write([]byte(`{"avatar_url": "https://git.example.com/uploads/locked.png"}`))
 		case at == "git.example.com/uploads/locked.png":
@@ -131,7 +131,7 @@ func TestAvatars(t *testing.T) {
 			if r.Header.Get("Authorization") != "Bearer inside" {
 				t.Errorf("the host's own picture asked as %q", r.Header.Get("Authorization"))
 			}
-			w.Write([]byte(png+"picture at " + r.URL.Path))
+			w.Write([]byte(png + "picture at " + r.URL.Path))
 		case at == "git.example.com/api/v4/user":
 			w.Write([]byte(`{"email": "me@example.com", "commit_email": "Me@Work.example.com", "avatar_url": "https://git.example.com/uploads/me.png"}`))
 		case strings.HasPrefix(at, "gitlab.com/api/v4/avatar?email=nobody"):
@@ -140,7 +140,7 @@ func TestAvatars(t *testing.T) {
 			if strings.Contains(at, "example") {
 				t.Errorf("the address went to Gravatar: %s", at)
 			}
-			w.Write([]byte(png+"picture of Gravatar"))
+			w.Write([]byte(png + "picture of Gravatar"))
 		default:
 			http.NotFound(w, r)
 		}
