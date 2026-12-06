@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -36,6 +37,28 @@ func TestTheLatestVersionIsWhereTheHostSendsOn(t *testing.T) {
 	}
 	if _, _, err := Latest(context.Background(), srv.Client(), srv.URL+"/gone/releases"); err != ErrNone {
 		t.Errorf("with no such place: %v", err)
+	}
+}
+
+// A host that sends nowhere and does not say there is no such place has
+// not said that no version is published: it is told as what it answered.
+func TestAnAnswerThatSendsNowhereIsToldAsItIs(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/busy/releases/latest":
+			w.WriteHeader(http.StatusTooManyRequests)
+		case "/down/releases/latest":
+			w.WriteHeader(http.StatusBadGateway)
+		default:
+			w.Write([]byte("<html>Sign in to the network</html>"))
+		}
+	}))
+	defer srv.Close()
+	for at, want := range map[string]string{"busy": "429", "down": "502", "portal": "200"} {
+		_, _, err := Latest(context.Background(), srv.Client(), srv.URL+"/"+at+"/releases")
+		if err == nil || err == ErrNone || !strings.Contains(err.Error(), want) {
+			t.Errorf("answered %s: %v", want, err)
+		}
 	}
 }
 

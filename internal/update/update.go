@@ -39,6 +39,11 @@ func Latest(ctx context.Context, client *http.Client, releases string) (version,
 	res.Body.Close()
 	to, err := res.Location()
 	if err != nil {
+		// Sent nowhere, and not for there being no such place: the host
+		// is busy or down, or something between answered in its stead.
+		if res.StatusCode != http.StatusNotFound {
+			return "", "", errors.New("update: the host answered " + res.Status)
+		}
 		return "", "", ErrNone
 	}
 	_, tag, found := strings.Cut(to.Path, "/releases/tag/")
