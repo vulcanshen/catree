@@ -39,3 +39,43 @@ func TestResolveAConflictSideBySide(t *testing.T) {
 	}
 	wantTexts(t, tt, locales.ProgressResolved())
 }
+
+// A file that could not be kept resolved stays as the user resolved it,
+// with what failed said over it: saved again, nothing is picked anew.
+func TestAConflictNotSavedKeepsWhatWasPicked(t *testing.T) {
+	s, _ := clashing(t)
+	a, tt := open(t, s)
+	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
+	click(t, tt, "README.md")
+	click(t, tt, locales.ConflictType())
+	a.resolve.typed[0] = "# Typed by hand"
+	tt.Frame()
+
+	// Git stages nothing while something else holds the index.
+	lock := filepath.Join(s.Dir, ".git", "index.lock")
+	if err := os.WriteFile(lock, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	click(t, tt, locales.ConflictSave())
+	if os.Remove(lock) != nil {
+		t.Fatal("the lock is gone: git staged over it")
+	}
+	r := a.resolve
+	if r == nil || !r.typing[0] || r.typed[0] != "# Typed by hand" {
+		t.Fatalf("not saved, resolving %+v", r)
+	}
+	if r.err == "" || !tt.HasText(r.err) {
+		t.Errorf("what failed, %q, is not said: %q", r.err, tt.Texts())
+	}
+	if a.busy {
+		t.Fatal("busy still")
+	}
+
+	click(t, tt, locales.ConflictSave())
+	if a.resolve != nil {
+		t.Fatalf("still resolving: %q", r.err)
+	}
+	if got := s.Git("show", ":README.md"); got != "# Typed by hand" {
+		t.Errorf("README.md is staged as %q", got)
+	}
+}

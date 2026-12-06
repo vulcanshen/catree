@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
 
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/conflict"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/theme"
@@ -25,6 +26,8 @@ type resolving struct {
 	typing []bool
 	// What a model was asked of each conflict, in order.
 	ai []conflictAI
+	// What failed when it was last saved, said over it.
+	err string
 }
 
 func (r *resolving) picked() int {
@@ -101,18 +104,36 @@ func (a *App) openConflict(e git.StatusEntry) {
 }
 
 // saveResolved writes the file with the sides picked and stages it,
-// which tells git the conflict is resolved.
+// which tells git the conflict is resolved. It stays as it was resolved
+// until then: what could not be written, or staged, is said over it, and
+// nothing of what was picked or typed is lost.
 func (a *App) saveResolved() {
 	r := a.resolve
-	if r == nil || r.picked() < len(r.picks) {
+	if r == nil || r.picked() < len(r.picks) || a.busy {
 		return
 	}
 	text := r.text()
-	a.change(func() error {
-		if err := a.repo.WriteWorkFile(r.path, text); err != nil {
-			return err
+	a.busy, r.err = true, ""
+	a.Go(func() {
+		err := a.repo.WriteWorkFile(r.path, text)
+		if err == nil {
+			err = a.repo.Stage(r.path)
 		}
-		return a.repo.Stage(r.path)
+		status, statusErr := a.repo.Status()
+		doing := a.repo.Progress()
+		a.Post(func() {
+			a.busy = false
+			if err := firstError(err, statusErr); err != nil {
+				r.err = a.saying(applog.Git, err)
+				return
+			}
+			a.commitErr = ""
+			a.closeDiff()
+			a.setDoing(doing)
+			a.setStatus(status)
+			// One resolved, the next shows.
+			a.toConflict()
+		})
 	})
 }
 
@@ -150,6 +171,9 @@ func (a *App) conflictView(c *ui.Context) {
 			}
 		})
 		ui.Divider(c)
+		if r.err != "" {
+			ui.Text(c, r.err).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(8).Padding(8, 12)
+		}
 		ui.Scroll(c).Grow(1).FillWidth().Children(func() {
 			ui.Column(c).Padding(12).Gap(10).FillWidth().Children(func() {
 				n := 0
