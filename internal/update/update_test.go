@@ -50,6 +50,12 @@ func TestVersionsAreOrderedAsSemanticVersioningHasThem(t *testing.T) {
 		{"0.1.0-beta.4", "0.1.0-beta.4", false},
 		{"0.1.0-beta.4", "0.1.0", true},
 		{"0.1.0", "0.1.0-beta.9", false},
+		// From the last beta to the versions after it, which have none.
+		{"0.1.0-beta.10", "1.1.0", true},
+		{"1.1.0", "1.1.1", true},
+		{"1.1.9", "1.1.10", true},
+		{"1.1.10", "1.2.0", true},
+		{"1.2.0", "1.1.10", false},
 		{"0.1.0", "0.1.1", true},
 		{"0.9.0", "0.10.0", true},
 		{"1.0.0", "0.99.99", false},

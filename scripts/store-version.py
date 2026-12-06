@@ -11,9 +11,11 @@ above the one before: so not the version of the app as it is.
     1.1.0           1.1.0.0     the first that is no beta, and those after it
     1.2.3           1.2.3.0     as they are, with a 0 after
 
-The first version that is no beta is 1.1.0 and not 1.0.0: the betas took
-the 1.0 of the Store, and it is given nothing that is not above what it
-has. Any other version is refused: none has been decided for it.
+From 1.1.0 on a version is three numbers and nothing after them, the
+same wherever the app is given: the Store has no word for a beta, so
+there are none. The first is 1.1.0 and not 1.0.0: the betas took the 1.0
+of the Store, and it is given nothing that is not above what it has. Any
+other version is refused: none has been decided for it.
 """
 import json
 import os

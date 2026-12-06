@@ -55,6 +55,11 @@ Store wants four numbers, each package above the one before:
 version that is no beta is 1.1.0, `1.1.0.0` for the Store: the betas took
 its 1.0, so there is no 1.0.0.
 
+From 1.1.0 on a version is three numbers, with no beta: the Store has no
+word for one, and so the version is the same wherever the app is given.
+The third goes up with every fix or small change, the second with a new
+feature, and the first with the app made over.
+
 In Partner Center, start an update of the product, upload the package
 under Packages, where it takes the place of the one before, write what is
 new in each language of the listing, and submit. Nothing is public before
