@@ -2,7 +2,6 @@ package bundled
 
 import (
 	"os/exec"
-	"slices"
 	"syscall"
 	"unsafe"
 )
@@ -23,7 +22,8 @@ func Stop(cmd *exec.Cmd) error {
 }
 
 // started are the programs a program started, and those they started in
-// their turn, as the system has them now.
+// their turn, as the system has them now: not those an earlier program of
+// the same number started, which began before it.
 func started(by uint32) []uint32 {
 	all, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
@@ -36,16 +36,22 @@ func started(by uint32) []uint32 {
 	for err = syscall.Process32First(all, &entry); err == nil; err = syscall.Process32Next(all, &entry) {
 		of[entry.ParentProcessID] = append(of[entry.ParentProcessID], entry.ProcessID)
 	}
-	var found []uint32
-	for next := []uint32{by}; len(next) > 0; next = next[1:] {
-		for _, pid := range of[next[0]] {
-			if pid != by && !slices.Contains(found, pid) {
-				found = append(found, pid)
-				next = append(next, pid)
-			}
-		}
+	return descendants(by, of, began)
+}
+
+// began tells when a program began, as the system counts time, if it is
+// there and can be asked.
+func began(pid uint32) (int64, bool) {
+	process, err := syscall.OpenProcess(syscall.PROCESS_QUERY_INFORMATION, false, pid)
+	if err != nil {
+		return 0, false
 	}
-	return found
+	defer syscall.CloseHandle(process)
+	var created, exited, kernel, user syscall.Filetime
+	if err := syscall.GetProcessTimes(process, &created, &exited, &kernel, &user); err != nil {
+		return 0, false
+	}
+	return created.Nanoseconds(), true
 }
 
 // end ends a program by its number, if it is there still.
