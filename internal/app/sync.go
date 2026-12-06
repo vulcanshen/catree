@@ -17,8 +17,12 @@ import (
 // fetch gets what the remotes have. It moves none of the branches; the
 // tags it may bring are a step, so that undo still knows where it is.
 func (a *App) fetch() {
-	a.fetchFailed = false
-	a.working = locales.Fetching()
+	// Something else running, none is begun: nothing is said of it, and
+	// what is known of the last stays.
+	if !a.busy {
+		a.fetchFailed = false
+		a.working = locales.Fetching()
+	}
 	// What the host has is asked again too: its requests, and the one shown.
 	a.pullsChanged()
 	a.refreshPull()
@@ -114,7 +118,7 @@ func (a *App) behind() int {
 // pull brings the upstream's commits into the branch checked out. With
 // commits on both sides it asks how, moving nothing yet.
 func (a *App) pull() {
-	if !a.settled() {
+	if !a.settled() || a.busy {
 		return
 	}
 	a.working = locales.Pulling()
@@ -131,7 +135,7 @@ func (a *App) pull() {
 // pullMerge merges the upstream in, after a pull found commits on both
 // sides.
 func (a *App) pullMerge() {
-	if !a.settled() {
+	if !a.settled() || a.busy {
 		return
 	}
 	a.working = locales.Pulling()
@@ -163,6 +167,9 @@ func (a *App) divergedView(c *ui.Context) {
 // push sends the branch checked out to its remote. Nothing here moves,
 // so there is no step: a push is not taken back.
 func (a *App) push() {
+	if a.busy {
+		return // not begun, it is not said to be
+	}
 	a.working = locales.Pushing()
 	a.operate("", "", a.chosenHash(), func() error {
 		err := a.repo.Push()
@@ -203,6 +210,9 @@ func (a *App) pushAskView(c *ui.Context) {
 		}
 		d.open = false
 		a.later(func() {
+			if a.busy {
+				return
+			}
 			a.working = locales.Pushing()
 			a.operate("", "", a.chosenHash(), func() error {
 				err := a.repo.PushAs(branch, name)
@@ -245,6 +255,9 @@ func (a *App) pullBranch(ref git.Ref) {
 		a.pull()
 		return
 	}
+	if a.busy {
+		return
+	}
 	a.working, a.workingOn = locales.Pulling(), ref.Name
 	a.operate("pull", ref.Name, a.chosenHash(), func() error { return a.repo.PullBranch(ref.Name) })
 }
@@ -254,6 +267,9 @@ func (a *App) pullBranch(ref git.Ref) {
 func (a *App) pushBranch(ref git.Ref) {
 	if ref.Head {
 		a.push()
+		return
+	}
+	if a.busy {
 		return
 	}
 	a.working, a.workingOn = locales.Pushing(), ref.Name
@@ -268,6 +284,9 @@ func (a *App) pushBranch(ref git.Ref) {
 
 // forcePush pushes the branch checked out over what its upstream has.
 func (a *App) forcePush() {
+	if a.busy {
+		return
+	}
 	a.working = locales.Pushing()
 	a.operate("", "", a.chosenHash(), a.repo.ForcePush)
 }

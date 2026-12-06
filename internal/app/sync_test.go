@@ -3,9 +3,11 @@ package app
 import (
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -352,5 +354,31 @@ func TestAFetchThatFailsIsTold(t *testing.T) {
 	tt.Frame()
 	if a.fetchFailed || tt.HasText(locales.TabFetchFailed(a.fetchErr)) {
 		t.Errorf("still told: failed %v", a.fetchFailed)
+	}
+}
+
+// Asked for while something else runs, a fetch, a pull or a push is not
+// begun, and the toolbar does not say it is: what runs does not take
+// back what it did not say, and it would be said for good.
+func TestNothingIsSaidOfWhatIsNotBegun(t *testing.T) {
+	s := gittest.WithRemote(t)
+	s.Git("branch", "-q", "-u", "origin/main", "main")
+	a, tt := open(t, s)
+	feature := a.refs[slices.IndexFunc(a.refs, func(ref git.Ref) bool { return ref.Name == "feature" })]
+	for name, ask := range map[string]func(){
+		"fetch": a.fetch, "pull": a.pull, "merging what is pulled": a.pullMerge, "push": a.push, "push over": a.forcePush,
+		"pull of a branch": func() { a.pullBranch(feature) }, "push of a branch": func() { a.pushBranch(feature) },
+	} {
+		a.busy, a.fetchFailed = true, true
+		ask()
+		a.busy = false // as what ran leaves it
+		tt.Frame()
+		if a.working != "" || a.workingOn != "" {
+			t.Errorf("a %s not begun says %q, of %q", name, a.working, a.workingOn)
+		}
+		if !a.fetchFailed {
+			t.Errorf("a %s not begun takes back that the last fetch failed", name)
+		}
+		a.working, a.workingOn = "", ""
 	}
 }
