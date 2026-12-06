@@ -29,6 +29,10 @@ type Repo struct {
 	Told func(line string)
 }
 
+// Anywhere is git in no repository: for the user's own configuration,
+// which is there without one.
+func Anywhere() *Repo { return &Repo{Bin: bundled.Git()} }
+
 // Open finds the repository dir is in.
 func Open(dir string) (*Repo, error) {
 	r := &Repo{Dir: dir, Bin: bundled.Git()}

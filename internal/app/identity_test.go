@@ -129,3 +129,26 @@ func TestAnIdentityWithoutANameIsNotKept(t *testing.T) {
 		t.Errorf("it kept %+v", a.Settings.Identities)
 	}
 }
+
+// Without a repository open, the preferences say who the user's own
+// configuration has commits by, and write it there once it is confirmed:
+// up to 0.1.0-beta.10 they showed nobody, and the button did nothing.
+func TestTheUsersOwnIdentityIsReadAndWrittenWithoutARepository(t *testing.T) {
+	global := ownConfig(t, "[user]\n\tname = Ada\n\temail = ada@example.com\n")
+	s, tt := shell(t)
+	s.Settings.Identities = []settings.Identity{{Name: "Ada Lovelace", Email: "ada@work.example"}}
+	click(t, tt, locales.SettingsButton())
+	click(t, tt, locales.SettingsIdentity())
+	tt.Frame()
+	wantTexts(t, tt, "Ada <ada@example.com>", locales.IdentityIsGlobal(), "ada@work.example")
+	click(t, tt, locales.IdentityMakeGlobal())
+	tt.Frame()
+	wantTexts(t, tt, locales.IdentityAskMessage("Ada Lovelace <ada@work.example>", "Ada <ada@example.com>"))
+	click(t, tt, locales.IdentityAskConfirm())
+	tt.Frame()
+	tt.Frame()
+	if text, _ := os.ReadFile(global); !strings.Contains(string(text), "ada@work.example") {
+		t.Fatalf("confirmed, and not written:\n%s", text)
+	}
+	wantTexts(t, tt, "Ada Lovelace <ada@work.example>")
+}

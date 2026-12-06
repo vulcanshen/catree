@@ -57,6 +57,10 @@ func who(id git.Identity) string {
 
 // readIdentity asks git who commits are by. It runs off the UI thread.
 func (a *App) readIdentity() (now git.Identity, own bool, global git.Identity) {
+	if a.repo == nil {
+		// Without a repository there is the user's own alone.
+		return now, false, git.Anywhere().GlobalIdentity()
+	}
 	now, own = a.repo.Identity()
 	return now, own, a.repo.GlobalIdentity()
 }
@@ -259,6 +263,9 @@ func (a *App) identityAskView(c *ui.Context) {
 		locales.DialogCancel(), locales.IdentityAskConfirm())
 	if answer == 1 {
 		id, repo := ids.ask, a.repo
+		if repo == nil {
+			repo = git.Anywhere() // the preferences without a repository
+		}
 		a.later(func() { a.identityChanged(func() error { return repo.SetGlobalIdentity(id) }) })
 	}
 }

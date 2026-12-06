@@ -94,6 +94,8 @@ type Shell struct {
 	Now    func() time.Time
 	title  string
 	titled bool
+	// The settings were open without a repository at the last frame.
+	homeSettings bool
 }
 
 // NewShell returns a window without a repository.
@@ -459,8 +461,18 @@ func (s *Shell) View(c *ui.Context) {
 			s.home.Version, s.home.FromSource, s.home.OpenURL = s.Version, s.FromSource, s.OpenURL
 			s.home.Updates = &s.Updates
 			s.home.Log, s.home.SaveLog, s.home.About = s.Log, s.SaveLog, s.About
+			// Who the user's own configuration has commits by is read as
+			// the settings open: no repository is there to have read it.
+			if open := s.home.settingsUI; open != s.homeSettings {
+				s.homeSettings = open
+				if open {
+					s.home.Go, s.home.Post = s.Go, s.Post
+					s.home.identityChanged(func() error { return nil })
+				}
+			}
 			s.home.settingsView(c)
-			s.home.logClearView(c) // over the preferences
+			s.home.identityAskView(c) // over the preferences, which ask it
+			s.home.logClearView(c)    // over the preferences as well
 			// What the preferences put off is done here as well: asking
 			// for updates, and copying a theme.
 			s.home.runPending()
