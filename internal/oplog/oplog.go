@@ -294,7 +294,11 @@ func (l *Log) Redo() error {
 	case step.Kind == "discard":
 		err = l.rediscard(step)
 	case step.Saved != "":
-		l.Steps[l.Done].Saved, err = l.rereset(step)
+		// What it keeps now is the step's only once it is done again.
+		var saved string
+		if saved, err = l.rereset(step); err == nil {
+			l.Steps[l.Done].Saved = saved
+		}
 	default:
 		err = l.move(step.Before, step.After, keepsTree(step.Kind))
 	}

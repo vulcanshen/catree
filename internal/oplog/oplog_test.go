@@ -321,3 +321,69 @@ func TestAHardResetInARepositoryCopied(t *testing.T) {
 		t.Errorf("after the reset HEAD is %s, not %s", head, first)
 	}
 }
+
+// resetAndUndone makes a repository of two commits, at the first, where
+// a hard reset to the second threw a change away and was undone. It
+// returns the two commits.
+func resetAndUndone(t *testing.T) (f *fixture, one, two string) {
+	t.Helper()
+	s := gittest.New(t)
+	one = s.Commit("One", "a.txt", "one\n")
+	two = s.Commit("Two", "b.txt", "two\n")
+	s.Git("reset", "-q", "--hard", one)
+	f = open(t, s)
+	s.Write("a.txt", "edited\n")
+	if err := f.log.HardReset("two", two); err != nil {
+		t.Fatalf("the reset: %v", err)
+	}
+	f.undo()
+	f.want("a.txt once the reset is undone", f.read("a.txt"), "edited\n")
+	return f, one, two
+}
+
+func (f *fixture) read(name string) string {
+	data, _ := os.ReadFile(filepath.Join(f.s.Dir, name))
+	return string(data)
+}
+
+// Doing a hard reset again throws away the changes not committed only
+// when it goes through: refused, as by a file git does not know that the
+// commit would overwrite, it leaves them where they were, and the step
+// as it was.
+func TestRedoingAHardResetRefusedKeepsTheChanges(t *testing.T) {
+	f, one, two := resetAndUndone(t)
+	s := f.s
+	saved := f.log.Next().Saved
+
+	s.Write("a.txt", "edited again\n")
+	s.Write("b.txt", "not git's\n")
+	if err := f.log.Redo(); !errors.Is(err, oplog.ErrLocalChanges) {
+		t.Fatalf("redo over a file git does not know: %v", err)
+	}
+	f.want("a.txt after the redo refused", f.read("a.txt"), "edited again\n")
+	f.want("b.txt after the redo refused", f.read("b.txt"), "not git's\n")
+	f.want("HEAD after the redo refused", s.Git("rev-parse", "HEAD"), one)
+	f.want("what the step keeps", f.log.Next().Saved, saved)
+
+	// Out of the way, the reset is done again, and undone still.
+	if err := os.Rename(filepath.Join(s.Dir, "b.txt"), filepath.Join(t.TempDir(), "b.txt")); err != nil {
+		t.Fatal(err)
+	}
+	f.redo()
+	f.want("HEAD after the redo", s.Git("rev-parse", "HEAD"), two)
+	f.want("a.txt after the redo", f.read("a.txt"), "one\n")
+	f.undo()
+	f.want("a.txt once the redo is undone", f.read("a.txt"), "edited again\n")
+}
+
+// A redo refused for what changed outside leaves the step a hard reset,
+// with what it kept.
+func TestRedoingAHardResetRefusedOutsideKeepsTheStep(t *testing.T) {
+	f, _, _ := resetAndUndone(t)
+	saved := f.log.Next().Saved
+	f.s.Git("branch", "other")
+	if err := f.log.Redo(); !errors.Is(err, oplog.ErrChangedOutside) {
+		t.Fatalf("redo after a branch made outside: %v", err)
+	}
+	f.want("what the step keeps", f.log.Next().Saved, saved)
+}

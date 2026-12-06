@@ -86,7 +86,8 @@ func (l *Log) unreset(step *Step) (undone bool, err error) {
 }
 
 // rereset does again a hard reset that kept changes, keeping those there
-// are now.
+// are now. Refused, as by a file git does not know that the commit would
+// overwrite, it puts them back: by then they are thrown away.
 func (l *Log) rereset(step *Step) (saved string, err error) {
 	now, err := Take(l.repo)
 	if err != nil {
@@ -101,7 +102,29 @@ func (l *Log) rereset(step *Step) (saved string, err error) {
 	if _, err := l.repo.Git("reset", "-q", "--hard"); err != nil {
 		return "", err
 	}
-	return saved, l.move(step.Before, step.After, false)
+	if err := l.move(step.Before, step.After, false); err != nil {
+		return "", errors.Join(err, l.unkeep(saved, step.Label))
+	}
+	return saved, nil
+}
+
+// unkeep puts back the changes keep made a commit of, on the commit they
+// were made on. Where they cannot be put back, they become a stash, and
+// the error is ErrStashed.
+func (l *Log) unkeep(saved, label string) error {
+	if saved == "" {
+		return nil
+	}
+	r := l.repo
+	if _, err := r.Git("stash", "apply", "-q", "--index", saved); err == nil {
+		return nil
+	}
+	// Halfway, it may have left files as they were not.
+	r.Git("reset", "-q", "--hard")
+	if _, err := r.Git("stash", "store", "-m", "Catree: before the reset to "+label, saved); err != nil {
+		return err
+	}
+	return ErrStashed
 }
 
 // sweepSaved deletes the refs of the changes that no step needs any more.
