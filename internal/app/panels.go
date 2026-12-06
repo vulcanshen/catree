@@ -1511,6 +1511,17 @@ func (a *App) stagingView(c *ui.Context) {
 			if a.messageIn == nil || a.message != a.messageWas {
 				a.messageIn = newWriter(a.message)
 			}
+			// Over it, whether it is written or read: as it will read
+			// once there is something of it.
+			read := 0
+			if a.messageRead {
+				read = 1
+			}
+			ui.Row(c).FontSize(fs(11)).Children(func() {
+				if chooseWords(c.Key("message-read"), &read, locales.PreviewTitle(), locales.PreviewEdit(), locales.PreviewTitle()) {
+					a.messageRead = read == 1
+				}
+			})
 			a.writerView(c, "message", a.messageIn, locales.CommitMessage(), false, high, &a.messageRead)
 			a.message = a.messageIn.text()
 			a.messageWas = a.message
@@ -1541,7 +1552,7 @@ func (a *App) stagingView(c *ui.Context) {
 			// the way to read what is written beside it: under them where
 			// the panel has no room for it, as with the font of Ubuntu,
 			// which is wider.
-			ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).FillWidth().Children(func() {
+			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 				// With a merge or the like stopped halfway and no conflict
 				// left, the commit is what concludes it, and says so.
 				commit := locales.CommitButton()
@@ -1552,8 +1563,6 @@ func (a *App) stagingView(c *ui.Context) {
 					a.commit()
 				}
 				a.messageFromAI(c)
-				ui.Spacer(c)
-				readButton(c, a.messageIn, &a.messageRead)
 			})
 		})
 	})
