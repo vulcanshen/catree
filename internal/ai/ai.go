@@ -97,6 +97,14 @@ func refused(status int, data []byte) error {
 	}
 	e := &Error{Said: one.Error.Message, Status: status}
 	if e.Said == "" {
+		// The words themselves where the object would be.
+		var plain struct {
+			Error string `json:"error"`
+		}
+		json.Unmarshal(data, &plain)
+		e.Said = plain.Error
+	}
+	if e.Said == "" {
 		e.Said = strings.TrimSpace(string(data))
 		if len(e.Said) > 200 || e.Said == "" {
 			e.Said = http.StatusText(status)
@@ -269,14 +277,14 @@ func Ask(ctx context.Context, client *http.Client, q Question, sofar func(string
 					Content string `json:"content"`
 				} `json:"delta"`
 			} `json:"choices"`
-			Error *struct {
-				Message string `json:"message"`
-			} `json:"error"`
+			// An object or plain words, as the one who answers has it:
+			// read as either, it is not taken for a line that says nothing.
+			Error json.RawMessage `json:"error"`
 		}
 		if json.Unmarshal([]byte(data), &part) != nil {
 			continue
 		}
-		if part.Error != nil {
+		if len(part.Error) > 0 && string(part.Error) != "null" {
 			return text.String(), refused(0, []byte(data))
 		}
 		for _, c := range part.Choices {

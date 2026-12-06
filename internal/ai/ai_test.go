@@ -42,6 +42,9 @@ func TestAskAVendor(t *testing.T) {
 			w.Write([]byte(`{"error": {"message": "The model gone does not exist"}}`))
 		case r.URL.Path == "/v1/chat/completions" && strings.Contains(string(body), `"model":"breaks"`):
 			w.Write([]byte("data: {\"choices\": [{\"delta\": {\"content\": \"Half\"}}]}\n\ndata: {\"error\": {\"message\": \"overloaded\"}}\n\n"))
+		case r.URL.Path == "/v1/chat/completions" && strings.Contains(string(body), `"model":"local"`):
+			// As a model on the computer says it: in plain words, not in an object.
+			w.Write([]byte("data: {\"error\": \"model requires more system memory\"}\n\n"))
 		case r.URL.Path == "/v1/chat/completions":
 			w.Header().Set("Content-Type", "text/event-stream")
 			w.Write([]byte(": a note\n\ndata: {\"choices\": [{\"delta\": {\"role\": \"assistant\"}}]}\n\n" +
@@ -97,6 +100,7 @@ func TestAskAVendor(t *testing.T) {
 		{"plain", "small", nil, "upstream is down"},
 		{"busy", "small", ErrBusy, "This model is currently experiencing high demand."},
 		{"k", "breaks", ErrBusy, "overloaded"},
+		{"k", "local", nil, "model requires more system memory"},
 	} {
 		_, err := Ask(ctx, nil, Question{Base: base, Key: no.key, Model: no.model, User: "Hi"}, nil)
 		var e *Error
