@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/internal/settings"
+	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
 
@@ -454,5 +456,52 @@ func TestTheSidebarLeadsToTheSignIn(t *testing.T) {
 	tt.Frame()
 	if tt.HasText(locales.SidebarSignIn("github.com")) {
 		t.Error("signed in, the screen still says to sign in")
+	}
+}
+
+// Among the themes to choose, those the user added come first, over
+// those that come with the app.
+func TestTheThemesOfTheUserComeFirst(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	mine := *theme.Named(a.Themes, "Nord") // a copy of one, under a name of its own
+	mine.Name, mine.File = "Zebra of mine", "zebra.json"
+	a.Themes = append(slices.Clone(a.Themes), mine)
+	a.OpenSettings()
+	tt.Frame()
+	click(t, tt, locales.SettingsAppearance())
+	click(t, tt, locales.SettingsThemeSystem()) // opens the choices
+	texts := tt.Texts()
+	own, first := slices.Index(texts, "Zebra of mine"), slices.Index(texts, "Catppuccin Frappé")
+	if own < 0 || first < 0 || own > first {
+		t.Fatalf("the user's is at %d and the first of the app's at %d, among %q", own, first, texts)
+	}
+	click(t, tt, "Zebra of mine")
+	if a.Settings.Theme != "Zebra of mine" {
+		t.Errorf("chosen, the setting is %q", a.Settings.Theme)
+	}
+}
+
+// Over the message of a commit, the user goes from writing it to how it
+// will read and back: with nothing written there is nothing to read.
+func TestTheMessageIsReadFromOverIt(t *testing.T) {
+	a, tt := open(t, dirty(t))
+	click(t, tt, "Uncommitted changes")
+	tt.Frame()
+	click(t, tt, locales.PreviewTitle())
+	tt.Frame()
+	if a.messageRead {
+		t.Fatal("nothing written, and it is read")
+	}
+	a.message = "Say it\n\nWith a **bold** word"
+	tt.Frame()
+	click(t, tt, locales.PreviewTitle())
+	tt.Frame()
+	if !a.messageRead {
+		t.Fatal("it is not read")
+	}
+	click(t, tt, locales.PreviewEdit())
+	tt.Frame()
+	if a.messageRead {
+		t.Fatal("it is still read")
 	}
 }

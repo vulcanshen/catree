@@ -173,6 +173,70 @@ func (a *App) among(c *ui.Context, name, first string, names []string, value *st
 	})
 }
 
+// amongThemes is a setting of a theme: first, which is none, then those
+// the user added, a line, and those that come with the app.
+func (a *App) amongThemes(c *ui.Context, name, first string, themes []theme.Theme, value *string) {
+	t := c.Theme()
+	var own, builtin []string
+	for _, th := range themes {
+		if th.File != "" {
+			own = append(own, th.Name)
+		} else {
+			builtin = append(builtin, th.Name)
+		}
+	}
+	setting(c, name, func() {
+		chosen := first
+		if *value != "" {
+			chosen = *value
+		}
+		sel := ui.SelectBase(c.Key("theme "+name), &chosen)
+		b := sel.Trigger.Label(name).FillWidth().Justify(ui.SpaceBetween).AlignItems(ui.Center).
+			Padding(t.Space(1.5), t.Space(3.5)).Gap(t.Space(1.5)).Radius(t.Radius).Border(1, t.Border).Background(t.Surface)
+		if b.Hovered() {
+			b.Background(t.SurfaceHover)
+		}
+		b.Children(func() {
+			ui.Text(c, chosen).SingleLine()
+			ui.Icon(c, iconDown).FontSize(fs(11)).TextColor(t.TextMuted)
+		})
+		sel.Popup(func(panel ui.Element) {
+			panel.Margin(t.Space(1), 0, 0, 0).Padding(t.Space(1)).Radius(t.Radius+2).Background(t.Background).Border(1, t.Border).
+				Shadow(0, 6, 20, 0, ui.RGBA(0, 0, 0, 0.18))
+			// More than the window has room for: they scroll.
+			ui.Scroll(c).MaxHeight(fs(320)).FillWidth().Children(func() {
+				one := func(opt string) {
+					item := sel.Item(opt).Padding(t.Space(1.5), t.Space(2.5)).Radius(t.Radius)
+					switch {
+					case item.Highlighted():
+						item.Background(t.Accent).TextColor(t.AccentText)
+					case opt == chosen:
+						item.Background(t.Surface)
+					}
+					item.Children(func() { ui.Text(c, opt).SingleLine() })
+				}
+				one(first)
+				for _, opt := range own {
+					one(opt)
+				}
+				if len(own) > 0 && len(builtin) > 0 {
+					ui.Divider(c).Margin(t.Space(1), 0)
+				}
+				for _, opt := range builtin {
+					one(opt)
+				}
+			})
+		})
+		if b.Changed() {
+			*value = chosen
+			if chosen == first {
+				*value = ""
+			}
+			a.changed()
+		}
+	})
+}
+
 // size is a setting of a size of text, among those offered: 0 for the
 // first, which is no size of its own.
 func (a *App) size(c *ui.Context, name, first string, value *float32) {
@@ -265,20 +329,16 @@ func (a *App) generalSettings(c *ui.Context) {
 
 // appearanceSettings are the theme, the text and how the graph is drawn.
 func (a *App) appearanceSettings(c *ui.Context) {
-	var themes []string
-	for _, th := range a.Themes {
-		themes = append(themes, th.Name)
-	}
-	a.among(c, locales.SettingsTheme(), locales.SettingsThemeSystem(), themes, &a.Settings.Theme, false)
+	a.amongThemes(c, locales.SettingsTheme(), locales.SettingsThemeSystem(), a.Themes, &a.Settings.Theme)
 	if theme.Named(a.Themes, a.Settings.Theme) == nil {
 		// Following the system: which light theme while it is light, and
 		// which dark one while it is dark, where there are several to
 		// choose among. The one that comes with the app is no choice.
 		kind := func(name, first string, dark bool, value *string) {
-			var others []string
+			var others []theme.Theme
 			for _, th := range a.Themes {
 				if th.Dark == dark && th.Name != first {
-					others = append(others, th.Name)
+					others = append(others, th)
 				}
 			}
 			if len(others) == 0 {
@@ -287,7 +347,7 @@ func (a *App) appearanceSettings(c *ui.Context) {
 			if th := theme.Named(a.Themes, *value); th == nil || th.Dark != dark {
 				*value = "" // a theme taken away since, or of the other kind
 			}
-			a.among(c, name, first, others, value, false)
+			a.amongThemes(c, name, first, others, value)
 		}
 		kind(locales.SettingsThemeLight(), theme.Light, false, &a.Settings.ThemeLight)
 		kind(locales.SettingsThemeDark(), theme.Dark, true, &a.Settings.ThemeDark)
