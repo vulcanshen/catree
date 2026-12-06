@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo/i18n"
@@ -96,6 +97,10 @@ type Shell struct {
 	titled bool
 	// The settings were open without a repository at the last frame.
 	homeSettings bool
+	// The hosts git may be let in at, as the UI thread last had them: git
+	// asks off it.
+	credMu    sync.Mutex
+	credHosts []credHost
 }
 
 // NewShell returns a window without a repository.
@@ -186,6 +191,7 @@ func (s *Shell) Open(dir string) error {
 	s.tabs = append(s.tabs, a)
 	s.show(len(s.tabs) - 1)
 	s.remember()
+	s.keepCredHosts()
 	return nil
 }
 
@@ -496,6 +502,7 @@ func (s *Shell) View(c *ui.Context) {
 		s.pending = s.pending[1:]
 		fn()
 	}
+	s.keepCredHosts()
 }
 
 // problemBar says why the last repository could not be opened, until it

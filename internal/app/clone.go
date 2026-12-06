@@ -52,6 +52,32 @@ type hosted struct {
 // typing some of their name.
 const hostedShown = 60
 
+// A credHost is a host git may be let in at, and the kind the user said
+// it is of, "" for none said.
+type credHost struct{ host, kind string }
+
+// keepCredHosts keeps the hosts git may be let in at as they are now: the
+// two all know, those of one's own and those of the repositories open.
+// It is called on the UI thread, which alone changes them, as the window
+// is built and as a repository is opened: creds reads what it kept, off
+// the UI thread.
+func (s *Shell) keepCredHosts() {
+	names := []string{"github.com", "gitlab.com"}
+	names = append(names, slices.Sorted(maps.Keys(s.Settings.Hosts))...)
+	for _, tab := range s.tabs {
+		if host := tab.forge.Host; host != "" && !slices.Contains(names, host) {
+			names = append(names, host)
+		}
+	}
+	hosts := make([]credHost, len(names))
+	for i, host := range names {
+		hosts[i] = credHost{host, s.Settings.Hosts[host]}
+	}
+	s.credMu.Lock()
+	s.credHosts = hosts
+	s.credMu.Unlock()
+}
+
 // creds are what lets git in at the hosts the user is signed in on, over
 // http and https: the app's own sign-ins, so that nothing else has to be
 // set up for git. It may be slow, and is called off the UI thread.
@@ -59,22 +85,19 @@ func (s *Shell) creds() []git.Cred {
 	if s.Accounts.Token == nil {
 		return nil
 	}
-	hosts := []string{"github.com", "gitlab.com"}
-	hosts = append(hosts, slices.Sorted(maps.Keys(s.Settings.Hosts))...)
-	for _, tab := range s.tabs {
-		if host := tab.forge.Host; host != "" && !slices.Contains(hosts, host) {
-			hosts = append(hosts, host)
-		}
-	}
+	s.credMu.Lock()
+	hosts := s.credHosts
+	s.credMu.Unlock()
 	var creds []git.Cred
-	for _, host := range hosts {
+	for _, h := range hosts {
+		host := h.host
 		token := s.Accounts.Token(host)
 		if token == "" {
 			continue
 		}
 		// The names the hosts want with a token for a password.
 		user := "oauth2"
-		if kind := s.Settings.Hosts[host]; kind == string(forge.GitHub) || kind == "" && strings.Contains(host, "github") {
+		if kind := h.kind; kind == string(forge.GitHub) || kind == "" && strings.Contains(host, "github") {
 			user = "x-access-token"
 		}
 		creds = append(creds, git.Cred{Origin: forge.Origin(host), User: user, Password: token})

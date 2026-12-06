@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
@@ -601,5 +602,67 @@ func TestTheSettingsStandAsHighAsTheButtonsOfTheWindow(t *testing.T) {
 	tt.Frame()
 	if at, _ := tt.Find(locales.SettingsButton()); at.Y != foot.Y {
 		t.Errorf("without buttons beside it, it moved from %v to %v", foot.Y, at.Y)
+	}
+}
+
+// Git is let in at the hosts of one's own while the user adds one, takes
+// one off and opens another repository: it asks off the UI thread, which
+// changes them meanwhile. Run with -race, it says what is read as it is
+// written.
+func TestGitIsLetInWhileTheHostsChange(t *testing.T) {
+	one, two := gittest.Sample(t), gittest.Sample(t)
+	s, tt := shell(t)
+	s.Accounts.Token = func(host string) string { return "token of " + host }
+	s.Accounts.SignOut = func(string) error { return nil }
+	if err := s.Open(one.Dir); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tab := s.tabs[0]
+	letIn := func() bool {
+		return slices.ContainsFunc(tab.repo.Auth(), func(c git.Cred) bool {
+			return c.Origin == "https://git.example.org" && c.User == "x-access-token" && c.Password == "token of git.example.org"
+		})
+	}
+	stop, done := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+				tab.repo.Auth()
+			}
+		}
+	}()
+	defer func() {
+		close(stop)
+		<-done
+	}()
+
+	tab.OpenSettings()
+	tt.Frame()
+	click(t, tt, locales.SettingsAccounts())
+	if letIn() {
+		t.Fatal("git is let in at a host not added yet")
+	}
+	s.Accounts.host, s.Accounts.kind = "git.example.org", "GitHub Enterprise"
+	tt.Frame()
+	click(t, tt, locales.AccountAddHost())
+	tt.Frame()
+	if !letIn() {
+		t.Errorf("the host added, git is not let in there: %+v", tab.repo.Auth())
+	}
+	if err := s.Open(two.Dir); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	s.show(0)
+	tt.Frame()
+	click(t, tt, locales.AccountRemoveHost("git.example.org"))
+	tt.Frame()
+	if letIn() {
+		t.Error("the host taken off, git is let in there still")
 	}
 }
