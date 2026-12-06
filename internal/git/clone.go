@@ -74,7 +74,9 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 	if err == nil && len(entries) > 0 {
 		return ErrExists
 	}
-	was := err == nil // the directory is there, empty
+	// The directory is there, empty, or is not there and is git's to
+	// make. One that could not be read is neither, and is left alone.
+	was, made := err == nil, os.IsNotExist(err)
 	cmd := exec.CommandContext(ctx, bundled.Git(), "clone", "--progress", "--", address, dir)
 	// Given up, the git that does the work is ended with the one that
 	// started it.
@@ -88,8 +90,10 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 	if ctx.Err() != nil {
 		// Git was ended at once, and removed nothing: what it made is
 		// removed here, the directory too when it made that.
-		if !was {
+		if made {
 			os.RemoveAll(dir)
+		} else if !was {
+			// Not known to be empty before: nothing in it is removed.
 		} else if entries, err := os.ReadDir(dir); err == nil {
 			for _, e := range entries {
 				os.RemoveAll(filepath.Join(dir, e.Name()))
