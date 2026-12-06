@@ -6,7 +6,7 @@
 
 <p align="center">Your git history, side by side.<br>An open-source git GUI for macOS, Windows and Linux, with paw prints in its graph.</p>
 
-<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>Download the beta</b></a></p>
+<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>Download</b></a></p>
 
 <p align="center"><a href="#download">Install</a> · <a href="#what-it-does">What it does</a> · <a href="#ai-does-the-work-you-make-the-call">AI</a> · <a href="#what-catree-keeps-to-itself">Privacy</a> · <a href="#feedback">Feedback</a></p>
 
@@ -21,8 +21,8 @@ install.
 
 ## Download
 
-Catree is in **beta**: it works and is used every day on macOS, and has seen
-much less use on Windows and Linux. Get it from the
+Catree is used every day on macOS and has been tried by hand on Linux. It has
+seen much less use on Windows. Get it from the
 [releases page](https://github.com/vulcanshen/catree/releases).
 
 | System | File | Notes |
@@ -147,8 +147,8 @@ and writes them only where you say: for one repository, or as your default.
 ## Feedback
 
 Something broken, or missing?
-[Open an issue](https://github.com/vulcanshen/catree/issues). For a beta,
-reports from Windows and Linux help the most.
+[Open an issue](https://github.com/vulcanshen/catree/issues). Reports from
+Windows and Linux help the most.
 
 A question, an idea, or a theme you made to show? That goes in
 [Discussions](https://github.com/vulcanshen/catree/discussions).

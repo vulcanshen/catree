@@ -6,7 +6,7 @@
 
 <p align="center">你的 git 歷史，並排攤開。<br>開源的 git 圖形介面，支援 macOS、Windows 和 Linux，線圖上還有貓腳印。</p>
 
-<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>下載 beta 版</b></a></p>
+<p align="center"><a href="https://github.com/vulcanshen/catree/releases"><b>下載</b></a></p>
 
 <p align="center"><a href="#下載">安裝</a> · <a href="#功能">功能</a> · <a href="#ai-幫你做不幫你決定">AI</a> · <a href="#catree-不碰的東西">隱私</a> · <a href="#回報問題">回報問題</a></p>
 
@@ -19,8 +19,8 @@
 
 ## 下載
 
-Catree 目前是 **beta 版**：在 macOS 上每天都在用，功能正常；Windows 和 Linux 上
-用得還很少。安裝檔在 [releases 頁面](https://github.com/vulcanshen/catree/releases)。
+Catree 在 macOS 上每天都在用，在 Linux 上實際操作測過；Windows 上用得還很少。
+安裝檔在 [releases 頁面](https://github.com/vulcanshen/catree/releases)。
 
 | 系統 | 檔案 | 說明 |
 | --- | --- | --- |
@@ -123,7 +123,7 @@ commit 上的名字和 email 是 git 自己的設定。Catree 會顯示出來，
 ## 回報問題
 
 哪裡壞了，或少了什麼功能，歡迎[開 issue](https://github.com/vulcanshen/catree/issues)。
-現在是 beta 階段，Windows 和 Linux 上的回報最有幫助。
+Windows 和 Linux 上的回報最有幫助。
 
 想問問題、提想法，或分享你做的主題，請到
 [Discussions](https://github.com/vulcanshen/catree/discussions)。
