@@ -170,8 +170,13 @@ func exists(path string) bool { _, err := os.Stat(path); return err == nil }
 
 // Rebase moves the commits of the branch checked out onto another
 // branch, or any commit: they are made again there, one by one. It stops
-// at a commit that conflicts, for ContinueRebase to go on from.
+// at a commit that conflicts, for ContinueRebase to go on from. With an
+// operation under way it begins nothing, and the error is ErrUnderWay:
+// what failed to begin would be given up, and that one with it.
 func (r *Repo) Rebase(onto string) error {
+	if p := r.Progress(); p.Kind != "" {
+		return ErrUnderWay
+	}
 	_, err := r.run("rebase", "--quiet", onto)
 	return r.rebaseStopped(err)
 }

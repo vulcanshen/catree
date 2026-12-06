@@ -36,8 +36,12 @@ func quote(path string) string {
 // order, and each kept, reworded, joined to the one before or left out.
 // Changes not committed are put aside and brought back. It stops at a
 // commit that conflicts, as Rebase does, for ContinueRebase to go on
-// from.
+// from. With an operation under way it begins nothing, as Rebase, and
+// what a rebase stopped halfway has still to read is left there.
 func (r *Repo) Rework(base string, todos []Todo) error {
+	if p := r.Progress(); p.Kind != "" {
+		return ErrUnderWay
+	}
 	gitDir, err := r.Git("rev-parse", "--absolute-git-dir")
 	if err != nil {
 		return err
