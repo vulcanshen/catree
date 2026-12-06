@@ -3,6 +3,7 @@ package theme
 import (
 	"math"
 	"slices"
+	"sync"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -88,6 +89,10 @@ func (o oklch) color() ui.Color {
 // between their colors. Past a hundred or so the colors made begin to
 // look alike all the same: there are only so many to tell apart. Asking
 // for more colors never changes the first ones.
+//
+// Those made are kept with the theme, and more are added to them when
+// more are asked: the graph asks again for every few branches it comes
+// to, and a face for every one drawn, in every frame.
 func (t *Theme) Lanes(n int) []ui.Color {
 	var lanes []ui.Color
 	for _, name := range Hues {
@@ -101,68 +106,110 @@ func (t *Theme) Lanes(n int) []ui.Color {
 	if n <= len(lanes) {
 		return lanes[:max(n, 1)]
 	}
-	var ls, cs []float64
-	have := make([][3]float64, 0, n) // the colors there are, in Oklab
-	for _, c := range lanes {
-		o := toOKLCH(c)
-		ls, cs = append(ls, o.L), append(cs, o.C)
-		have = append(have, lab(c))
+	lanesMu.Lock()
+	defer lanesMu.Unlock()
+	// Those kept are of the colors the theme had when they were made: the
+	// user changes the colors of a theme of their own.
+	base := t.Color("base")
+	if m := t.made; m == nil || m.base != base || !slices.Equal(m.own, lanes) {
+		t.made = newLanes(lanes, base)
 	}
-	vivid := max(median(cs), 0.04)
-	levels := levels(median(ls), toOKLCH(t.Color("base")).L)
+	m := t.made
+	for len(m.lanes) < n {
+		m.add(m.next())
+	}
+	return m.lanes[:n:n]
+}
 
+// lanesMu is held while the colors made for a theme are read or added to.
+var lanesMu sync.Mutex
+
+// A candidate is a color to choose from, and how far it is, in Oklab,
+// from the nearest of the colors there are.
+type candidate struct {
+	c       ui.Color
+	lab     [3]float64
+	nearest float64
+}
+
+// madeLanes are the colors made for a theme so far, and what the next
+// are made from.
+type madeLanes struct {
+	own   []ui.Color // those of the theme, which the others were made for
+	base  ui.Color
+	lanes []ui.Color // those of the theme, then those made
 	// The colors to choose from, in sets taken one after the other: every
 	// other degree of hue at each level, as vivid as the theme, then at
 	// each level again, more vivid.
-	type candidate struct {
-		c   ui.Color
-		lab [3]float64
+	choices [][]candidate
+	set     int // the set the next color is looked for in first
+}
+
+func newLanes(own []ui.Color, base ui.Color) *madeLanes {
+	m := &madeLanes{own: own, base: base}
+	var ls, cs []float64
+	for _, c := range own {
+		o := toOKLCH(c)
+		ls, cs = append(ls, o.L), append(cs, o.C)
 	}
-	var choices [][]candidate
+	vivid := max(median(cs), 0.04)
+	levels := levels(median(ls), toOKLCH(base).L)
 	for _, more := range []float64{1, 1.8} {
 		for _, l := range levels {
 			var set []candidate
 			for h := 0.0; h < 360; h += 2 {
 				c := oklch{l, vivid * more, h}.color()
-				set = append(set, candidate{c, lab(c)})
+				set = append(set, candidate{c, lab(c), math.Inf(1)})
 			}
-			choices = append(choices, set)
+			m.choices = append(m.choices, set)
 		}
 	}
-	// farthest returns the color of a set least like those there are,
-	// and how far it is from the nearest of them.
-	farthest := func(set int) (best candidate, far float64) {
-		far = -1
-		for _, k := range choices[set] {
-			nearest := math.Inf(1)
-			for _, h := range have {
-				nearest = min(nearest, distance(k.lab, h))
-			}
-			if nearest > far {
-				best, far = k, nearest
-			}
-		}
-		return best, far
+	for _, c := range own {
+		m.add(c)
 	}
-	set := 0
-	for len(lanes) < n {
-		next, far := farthest(set)
-		for far < unlike && set < len(choices)-1 {
-			set++
-			next, far = farthest(set)
+	return m
+}
+
+// add takes a color among those there are: each of those to choose from
+// may have it for its nearest now.
+func (m *madeLanes) add(c ui.Color) {
+	m.lanes = append(m.lanes, c)
+	at := lab(c)
+	for _, set := range m.choices {
+		for i := range set {
+			set[i].nearest = min(set[i].nearest, distance(set[i].lab, at))
 		}
-		if far < unlike {
-			// Every set is used up: the least alike of them all.
-			for i := range choices {
-				if k, d := farthest(i); d > far {
-					next, far = k, d
-				}
+	}
+}
+
+// farthest returns the color of a set least like those there are, and
+// how far it is from the nearest of them.
+func (m *madeLanes) farthest(set int) (best ui.Color, far float64) {
+	far = -1
+	for _, k := range m.choices[set] {
+		if k.nearest > far {
+			best, far = k.c, k.nearest
+		}
+	}
+	return best, far
+}
+
+// next returns the color to make after those there are.
+func (m *madeLanes) next() ui.Color {
+	next, far := m.farthest(m.set)
+	for far < unlike && m.set < len(m.choices)-1 {
+		m.set++
+		next, far = m.farthest(m.set)
+	}
+	if far < unlike {
+		// Every set is used up: the least alike of them all.
+		for i := range m.choices {
+			if k, d := m.farthest(i); d > far {
+				next, far = k, d
 			}
 		}
-		lanes = append(lanes, next.c)
-		have = append(have, next.lab)
 	}
-	return lanes
+	return next
 }
 
 // lab returns a color in Oklab, where the distance between two colors is

@@ -37,6 +37,8 @@ type Theme struct {
 	// to it since it was read: what is drawn with it is drawn again.
 	File  string `json:"-"`
 	Stamp int    `json:"-"`
+
+	made *madeLanes // the colors Lanes made of it so far
 }
 
 // Neutrals are the colors every theme has: the text, the lighter texts,

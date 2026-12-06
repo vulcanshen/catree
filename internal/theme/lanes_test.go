@@ -1,8 +1,10 @@
 package theme
 
 import (
+	"maps"
 	"math"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -79,6 +81,61 @@ func TestLanes(t *testing.T) {
 		if more := th.Lanes(n + 20); !slicesEqual(more[:n], lanes) {
 			t.Errorf("%s: asking for more colors changes the first", th.Name)
 		}
+	}
+}
+
+// The graph asks for a few colors more each time it comes to a few
+// branches more, and a face for some at every drawing: those made are
+// added to, not made again from the first each time, which took longer
+// and longer, into seconds, as a history went on.
+func TestLanesAskedForAFewMoreAtATime(t *testing.T) {
+	th := Builtin()[0]
+	began := time.Now()
+	var lanes []ui.Color
+	for n := 8; n <= 1000; n += 8 {
+		lanes = th.Lanes(n)
+	}
+	// A theme with few colors of its own has the rest made at every asking.
+	few := Theme{Colors: map[string]string{"base": "#1e1e2e", "blue": "#89b4fa"}}
+	for range 2000 {
+		few.Lanes(8)
+	}
+	if took := time.Since(began); took > 3*time.Second {
+		t.Errorf("a thousand colors, a few more at a time, took %v", took)
+	}
+	// As they are when asked for all at once.
+	fresh := Builtin()[0]
+	if !slicesEqual(lanes, fresh.Lanes(1000)) {
+		t.Error("made a few at a time, the colors are not those made at once")
+	}
+}
+
+// The colors made are of the colors the theme has: changed, as the user
+// changes those of a theme of their own, the theme has others made, and
+// a copy of it is not given those of the theme it was copied from.
+func TestLanesFollowTheColorsOfTheTheme(t *testing.T) {
+	th := Builtin()[0]
+	before := th.Lanes(40)
+	copied := th
+	copied.Colors = maps.Clone(th.Colors)
+	copied.Colors["blue"], copied.Colors["base"] = "#0000ff", "#000000"
+	fresh := Theme{Colors: copied.Colors}
+	want := fresh.Lanes(40)
+	if got := copied.Lanes(40); !slicesEqual(got, want) || slicesEqual(got, before) {
+		t.Errorf("the copy with other colors has the lanes %v", got)
+	}
+	if got := th.Lanes(40); !slicesEqual(got, before) {
+		t.Error("the lanes of the theme changed with those of its copy")
+	}
+	th.Colors["blue"], th.Colors["base"] = "#0000ff", "#000000"
+	if got := th.Lanes(40); !slicesEqual(got, want) {
+		t.Errorf("with its colors changed, the theme has the lanes %v", got)
+	}
+	// What is returned is the caller's to add to.
+	got := th.Lanes(20)
+	_ = append(got, ui.Hex("#ffffff"))
+	if more := th.Lanes(40); !slicesEqual(more, want) {
+		t.Error("adding to the lanes returned changed those kept")
 	}
 }
 
