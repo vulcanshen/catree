@@ -87,3 +87,36 @@ func TestNoCherryPickOfTheCommitCheckedOut(t *testing.T) {
 		t.Errorf("main at %s after choosing it", got)
 	}
 }
+
+// The row of the uncommitted changes come or gone, the commit chosen is
+// the one marked still, and the one a range is chosen from.
+func TestTheCommitMarkedStaysAsTheChangesComeAndGo(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	a.choose(2)
+	want := a.commits[2].Hash
+	check := func(when string) {
+		t.Helper()
+		if cm := a.commitAt(a.chosen); cm == nil || cm.Hash != want {
+			t.Fatalf("%s: %+v is chosen", when, cm)
+		}
+		if a.first != want || !a.picks.Has(want) || a.picks.Len() != 1 {
+			t.Errorf("%s: %s is chosen, a range is from %s, marked %v of %d", when, want, a.first, a.picks.Has(want), a.picks.Len())
+		}
+	}
+	check("before")
+	s.Write("README.md", "# Changed\n")
+	a.Refresh()
+	tt.Frame()
+	if !a.wip {
+		t.Fatal("a file changed, no row of changes")
+	}
+	check("changes come")
+	s.Git("checkout", "-q", "--", "README.md")
+	a.Refresh()
+	tt.Frame()
+	if a.wip {
+		t.Fatal("the file back as it was, the row of changes is there still")
+	}
+	check("changes gone")
+}

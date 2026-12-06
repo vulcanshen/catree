@@ -943,6 +943,9 @@ func (a *App) followFile() {
 func (a *App) setStatus(status []git.StatusEntry) {
 	a.status = status
 	if wip := len(status) > 0 || a.doing.Kind != ""; wip != a.wip {
+		// The rows are counted with the row of the changes as it is now: the
+		// commit chosen is the one marked.
+		a.wip = wip
 		switch {
 		case wip && a.chosen >= 0:
 			a.choose(a.chosen + 1)
@@ -952,7 +955,6 @@ func (a *App) setStatus(status []git.StatusEntry) {
 		case !wip:
 			a.choose(a.chosen - 1)
 		}
-		a.wip = wip
 		a.layout()
 		a.showDetail()
 	}
