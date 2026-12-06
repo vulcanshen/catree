@@ -2134,6 +2134,10 @@
   "@offEmpty": {
     "description": "Tooltip of a disabled Comment or Request changes button: the text box is empty."
   },
+  "offNothingToRead": "Nothing written to preview yet",
+  "@offNothingToRead": {
+    "description": "Tooltip of the Edit and Preview switch over a text box while the box is empty: Preview cannot be chosen."
+  },
   "offFresh": "This file is in no commit yet, so it has no history",
   "@offFresh": {
     "description": "Tooltip of the disabled File History and Blame buttons and menu items of a file that was never committed."

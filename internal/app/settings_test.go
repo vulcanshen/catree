@@ -487,6 +487,7 @@ func TestTheMessageIsReadFromOverIt(t *testing.T) {
 	a, tt := open(t, dirty(t))
 	click(t, tt, "Uncommitted changes")
 	tt.Frame()
+	wantTip(t, tt, locales.PreviewTitle(), locales.OffNothingToRead())
 	click(t, tt, locales.PreviewTitle())
 	tt.Frame()
 	if a.messageRead {

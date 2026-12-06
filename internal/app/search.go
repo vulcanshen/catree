@@ -553,7 +553,13 @@ func twoWays(c *ui.Context, filter *bool, fill bool) bool {
 // filled and its word bold, as in every such choice of the app. It
 // reports a change.
 func chooseWords(c *ui.Context, mode *int, label string, words ...string) bool {
-	return chooseAmong(c, mode, len(words), label, false, func(i int, on bool, ink ui.Color) {
+	return chooseWordsTip(c, mode, label, "", words...)
+}
+
+// chooseWordsTip is chooseWords with a tip under the pointer that rests
+// on any of the words, when there is one.
+func chooseWordsTip(c *ui.Context, mode *int, label, tip string, words ...string) bool {
+	return chooseAmongTip(c, mode, len(words), label, tip, false, func(i int, on bool, ink ui.Color) {
 		// Each has the room of its word in bold whether it is chosen or
 		// not: the others do not move as the choice does.
 		ui.Box(c).Children(func() {
@@ -577,6 +583,12 @@ func chooseOf(c *ui.Context, mode *int, label string, fill bool, seg func(i int,
 // the color it is given. fill has them share the room they are given.
 // It reports a change.
 func chooseAmong(c *ui.Context, mode *int, n int, label string, fill bool, seg func(i int, on bool, ink ui.Color)) bool {
+	return chooseAmongTip(c, mode, n, label, "", fill, seg)
+}
+
+// chooseAmongTip is chooseAmong with a tip on each of the ways, when
+// there is one.
+func chooseAmongTip(c *ui.Context, mode *int, n int, label, tip string, fill bool, seg func(i int, on bool, ink ui.Color)) bool {
 	t := c.Theme()
 	parts := ui.SegmentedBase(c, mode, n)
 	track := parts.Track
@@ -591,6 +603,9 @@ func chooseAmong(c *ui.Context, mode *int, n int, label string, fill bool, seg f
 			part := parts.Segment(i).Padding(t.Space(1), t.Space(2.5)).Radius(max(t.Radius-t.Space(0.5), 0)).Center().Cursor(ui.CursorPointer)
 			if fill {
 				part.Grow(1).Basis(0) // they share the room they are given
+			}
+			if tip != "" {
+				part.Tooltip(tip)
 			}
 			ink := t.Text
 			switch {

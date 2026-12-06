@@ -457,6 +457,7 @@
   "offNothingStaged": "先把要 commit 的修改 stage 起來",
   "offConflicts": "先解完衝突",
   "offEmpty": "先寫點內容",
+  "offNothingToRead": "還沒有內容可以預覽",
   "offFresh": "這個檔案還沒進過任何 commit，沒有歷史可看",
   "offNoMatch": "沒有符合的結果",
   "offNoUnstaged": "沒有可以 stage 的修改",

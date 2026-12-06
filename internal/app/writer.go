@@ -43,12 +43,20 @@ func (w *writer) set(text string) {
 // is written shows there as it will read, as high, and scrolls.
 func (a *App) writerView(c *ui.Context, key string, w *writer, hint string, off bool, high float32, reading *bool) {
 	ui.Column(c.Key(key + "-with")).Gap(6).FillWidth().Children(func() {
+		// With nothing written there is nothing to read: it stays on
+		// writing, and says why under the pointer.
+		none := strings.TrimSpace(w.text()) == ""
 		read := 0
-		if *reading {
+		if *reading && !none {
 			read = 1
 		}
-		ui.Row(c).FontSize(fs(11)).Children(func() {
-			if chooseWords(c.Key(key+"-read"), &read, locales.PreviewTitle(), locales.PreviewEdit(), locales.PreviewTitle()) {
+		row, tip := ui.Row(c.Key(key+"-switch")).FontSize(fs(11)), ""
+		if none {
+			row.Opacity(0.6)
+			tip = locales.OffNothingToRead()
+		}
+		row.Children(func() {
+			if chooseWordsTip(c.Key(key+"-read"), &read, locales.PreviewTitle(), tip, locales.PreviewEdit(), locales.PreviewTitle()) && !none {
 				*reading = read == 1
 			}
 		})
