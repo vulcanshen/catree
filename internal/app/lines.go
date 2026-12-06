@@ -390,8 +390,6 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 					if unless(c, ui.Button(c, locales.DialogCancel()), why(v.lineBusy, locales.OffBusy())).Clicked() {
 						a.later(func() { v.at = nil })
 					}
-					ui.Spacer(c)
-					readButton(c, v.lineIn, &v.lineRead)
 				})
 			case at != nil && a.Accounts.SayOnLine != nil && v.detail.State == "open":
 				ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {

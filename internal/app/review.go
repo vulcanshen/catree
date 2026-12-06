@@ -245,10 +245,6 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 					a.later(func() { a.say(v, what) })
 				}
 			}
-			defer func() {
-				ui.Spacer(c)
-				readButton(c, v.saying, &v.reading)
-			}()
 			nothing := why(empty, locales.OffEmpty())
 			button(forge.SayComment, locales.ReviewComment(), locales.ReviewSending(), true, nothing)
 			// Asking for changes says which: it is beside what is written.
@@ -956,7 +952,6 @@ func (a *App) draftView(c *ui.Context) {
 					ui.Checkbox(c, &d.draft, locales.DraftAsDraft()).Disabled(d.busy)
 					ui.Spacer(c)
 					a.pullFromAI(c)
-					readButton(c, d.body, &d.reading)
 				})
 				a.pullFromAINotes(c)
 			})

@@ -1511,17 +1511,6 @@ func (a *App) stagingView(c *ui.Context) {
 			if a.messageIn == nil || a.message != a.messageWas {
 				a.messageIn = newWriter(a.message)
 			}
-			// Over it, whether it is written or read: as it will read
-			// once there is something of it.
-			read := 0
-			if a.messageRead {
-				read = 1
-			}
-			ui.Row(c).FontSize(fs(11)).Children(func() {
-				if chooseWords(c.Key("message-read"), &read, locales.PreviewTitle(), locales.PreviewEdit(), locales.PreviewTitle()) {
-					a.messageRead = read == 1
-				}
-			})
 			a.writerView(c, "message", a.messageIn, locales.CommitMessage(), false, high, &a.messageRead)
 			a.message = a.messageIn.text()
 			a.messageWas = a.message

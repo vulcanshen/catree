@@ -38,9 +38,27 @@ func (w *writer) set(text string) {
 }
 
 // writerView shows a writer, high DIPs high: its lines wrap, and nothing
-// of an editor of code is around them. While reading is set, what is
-// written shows there as it will read, as high, and scrolls.
+// of an editor of code is around them. Over it, the user goes from what
+// is written to how it will read and back: while reading is set, what
+// is written shows there as it will read, as high, and scrolls.
 func (a *App) writerView(c *ui.Context, key string, w *writer, hint string, off bool, high float32, reading *bool) {
+	ui.Column(c.Key(key + "-with")).Gap(6).FillWidth().Children(func() {
+		read := 0
+		if *reading {
+			read = 1
+		}
+		ui.Row(c).FontSize(fs(11)).Children(func() {
+			if chooseWords(c.Key(key+"-read"), &read, locales.PreviewTitle(), locales.PreviewEdit(), locales.PreviewTitle()) {
+				*reading = read == 1
+			}
+		})
+		a.written(c, key, w, hint, off, high, reading)
+	})
+}
+
+// written is the field of a writer, or what is written in it as it
+// will read.
+func (a *App) written(c *ui.Context, key string, w *writer, hint string, off bool, high float32, reading *bool) {
 	t := c.Theme()
 	if strings.TrimSpace(w.text()) == "" {
 		*reading = false // nothing to read
@@ -71,17 +89,6 @@ func (a *App) writerView(c *ui.Context, key string, w *writer, hint string, off 
 	})
 	if box.FocusWithin() {
 		a.writing = true // its keys are its own: Cmd+Z takes back typing
-	}
-}
-
-// readButton goes from what is written to how it will read, and back.
-func readButton(c *ui.Context, w *writer, reading *bool) {
-	name := locales.PreviewTitle()
-	if *reading {
-		name = locales.PreviewEdit()
-	}
-	if unless(c, ui.Button(c, name), why(strings.TrimSpace(w.text()) == "", locales.OffNothingToRead())).Clicked() {
-		*reading = !*reading
 	}
 }
 

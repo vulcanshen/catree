@@ -6930,20 +6930,6 @@ func (msgs Messages) OffEmpty() string {
 	return Catalog.Format(msgs.locale, "offEmpty", nil)
 }
 
-// OffNothingToRead says "Nothing written to preview yet"
-// in the language the app shows.
-//
-// Tooltip of the disabled Preview button: the text box is empty.
-func OffNothingToRead() string { return In(i18n.Locale()).OffNothingToRead() }
-
-// OffNothingToRead says "Nothing written to preview yet"
-// in the language of msgs.
-//
-// Tooltip of the disabled Preview button: the text box is empty.
-func (msgs Messages) OffNothingToRead() string {
-	return Catalog.Format(msgs.locale, "offNothingToRead", nil)
-}
-
 // OffFresh says "This file is in no commit yet, so it has no history"
 // in the language the app shows.
 //
