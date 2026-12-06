@@ -20,8 +20,8 @@ var ErrStashed = errors.New("the changes thrown away are kept as a stash")
 // are kept first, in a commit no branch has, and the reset is a step:
 // undoing it brings them back, staged as they were.
 func (l *Log) HardReset(label, hash string) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	l.op.Lock()
+	defer l.op.Unlock()
 	before, err := Take(l.repo)
 	if err != nil {
 		return err
@@ -40,9 +40,7 @@ func (l *Log) HardReset(label, hash string) error {
 	if before.Equal(after) && saved == "" {
 		return nil
 	}
-	l.Steps = append(l.Steps[:l.Done], Step{Kind: "reset hard", Label: label, When: time.Now(), Before: before, After: after, Saved: saved})
-	l.Done = len(l.Steps)
-	l.prune(time.Now())
+	l.add(Step{Kind: "reset hard", Label: label, When: time.Now(), Before: before, After: after, Saved: saved})
 	return l.save()
 }
 

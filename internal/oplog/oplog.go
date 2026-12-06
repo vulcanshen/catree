@@ -103,8 +103,13 @@ type Step struct {
 // A Log is the steps of a repository: those done, oldest first, then
 // those undone, which redoing does again until a new step replaces them.
 // Its methods are safe from any goroutine: the window asks what there is
-// to undo while an operation records its step.
+// to undo while an operation records its step, or while a step is undone,
+// and is not kept waiting for git.
 type Log struct {
+	// op is held through whatever changes the log or the repository, one
+	// at a time; mu only while Steps and Done are written, by who holds
+	// op, or read by who does not.
+	op    sync.Mutex
 	mu    sync.Mutex
 	repo  *git.Repo
 	path  string
@@ -178,15 +183,22 @@ func exists(path string) bool { _, err := os.Stat(path); return err == nil }
 // Record adds a step that was just done. The steps undone before it can
 // no longer be done again. An operation that moved nothing adds none.
 func (l *Log) Record(kind, label string, before, after Snapshot) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	l.op.Lock()
+	defer l.op.Unlock()
 	if before.Equal(after) && sameConfig(before.Config, after.Config) {
 		return nil
 	}
-	l.Steps = append(l.Steps[:l.Done], Step{Kind: kind, Label: label, When: time.Now(), Before: before, After: after})
+	l.add(Step{Kind: kind, Label: label, When: time.Now(), Before: before, After: after})
+	return l.save()
+}
+
+// add puts a step after those done, in the place of those undone.
+func (l *Log) add(step Step) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.Steps = append(l.Steps[:l.Done], step)
 	l.Done = len(l.Steps)
 	l.prune(time.Now())
-	return l.save()
 }
 
 // Last returns the step Undo would undo, nil when there is none.
@@ -256,8 +268,8 @@ func (l *Log) after(kind string) {
 // it cannot keep them, nothing is changed. Undoing a commit leaves the
 // work tree as it is, with what was committed staged.
 func (l *Log) Undo() error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	l.op.Lock()
+	defer l.op.Unlock()
 	step := l.last()
 	if step == nil {
 		return nil
@@ -277,14 +289,16 @@ func (l *Log) Undo() error {
 		return err
 	}
 	l.after(step.Kind)
+	l.mu.Lock()
 	l.Done--
+	l.mu.Unlock()
 	return errors.Join(l.save(), err)
 }
 
 // Redo does the step last undone again.
 func (l *Log) Redo() error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	l.op.Lock()
+	defer l.op.Unlock()
 	step := l.next()
 	if step == nil {
 		return nil
@@ -297,7 +311,9 @@ func (l *Log) Redo() error {
 		// What it keeps now is the step's only once it is done again.
 		var saved string
 		if saved, err = l.rereset(step); err == nil {
+			l.mu.Lock()
 			l.Steps[l.Done].Saved = saved
+			l.mu.Unlock()
 		}
 	default:
 		err = l.move(step.Before, step.After, keepsTree(step.Kind))
@@ -306,7 +322,9 @@ func (l *Log) Redo() error {
 		return err
 	}
 	l.after(step.Kind)
+	l.mu.Lock()
 	l.Done++
+	l.mu.Unlock()
 	return l.save()
 }
 

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/git/gittest"
@@ -320,6 +321,88 @@ func TestAHardResetInARepositoryCopied(t *testing.T) {
 	if head, _ := r.Git("rev-parse", "HEAD"); head != first {
 		t.Errorf("after the reset HEAD is %s, not %s", head, first)
 	}
+}
+
+// The window asks what there is to undo in every frame: it is answered
+// while a step is being undone, however long git takes over it.
+func TestWhatThereIsToUndoIsAnsweredDuringAnUndo(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	s := f.s
+	f.step("checkout", func() { s.Git("checkout", "-q", "feature") })
+
+	// The checkout of the undo waits in a hook until it is let go.
+	signs := filepath.ToSlash(t.TempDir())
+	s.Write(".git/hooks/post-checkout", "#!/bin/sh\n: > '"+signs+"/started'\nwhile [ ! -e '"+signs+"/go' ]; do sleep 0.05; done\n")
+	if err := os.Chmod(filepath.Join(s.Dir, ".git", "hooks", "post-checkout"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	undone := make(chan error, 1)
+	go func() { undone <- f.log.Undo() }()
+	release := func() { os.WriteFile(filepath.Join(signs, "go"), nil, 0o644) }
+	defer release()
+	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if _, err := os.Stat(filepath.Join(signs, "started")); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the undo never came to its checkout")
+		}
+	}
+
+	asked := make(chan *oplog.Step, 1)
+	go func() { asked <- f.log.Last() }()
+	select {
+	case last := <-asked:
+		if last == nil || last.Kind != "checkout" {
+			t.Errorf("during the undo, the step to undo is %v", last)
+		}
+	case <-time.After(3 * time.Second):
+		t.Error("what there is to undo waited for the undo to end")
+	}
+	release()
+	if err := <-undone; err != nil {
+		t.Fatalf("undo: %v", err)
+	}
+	if f.log.Last() != nil || f.log.Next() == nil {
+		t.Error("the step is not undone")
+	}
+}
+
+// Asked all the while steps are made, undone and done again, the log
+// answers with a step whole: for the race detector to say otherwise.
+func TestTheLogIsAskedWhileItChanges(t *testing.T) {
+	f := open(t, gittest.Sample(t))
+	s := f.s
+	stop, stopped := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(stopped)
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+				if last := f.log.Last(); last != nil && last.Kind == "" {
+					t.Error("a step with no kind")
+				}
+				f.log.Next()
+			}
+		}
+	}()
+	f.step("checkout", func() { s.Git("checkout", "-q", "feature") })
+	f.undo()
+	f.redo()
+	s.Write("parser.go", "package parser\n")
+	if err := f.log.HardReset("v1", s.Git("rev-parse", "v1")); err != nil {
+		t.Fatalf("the reset: %v", err)
+	}
+	f.undo()
+	f.redo()
+	if err := f.log.Discard("x", nil); err != nil {
+		t.Fatalf("the discard: %v", err)
+	}
+	f.undo()
+	close(stop)
+	<-stopped
 }
 
 // resetAndUndone makes a repository of two commits, at the first, where

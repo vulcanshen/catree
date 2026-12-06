@@ -56,8 +56,8 @@ func content(path string) (data []byte, mode os.FileMode, hash string, err error
 // What they held is copied first, and the discard is a step: undoing it
 // puts the files back.
 func (l *Log) Discard(label string, paths []string) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	l.op.Lock()
+	defer l.op.Unlock()
 	snap, err := Take(l.repo)
 	if err != nil {
 		return err
@@ -88,9 +88,7 @@ func (l *Log) Discard(label string, paths []string) error {
 	}
 	// The step first: were the discard to stop halfway, the copies are
 	// still known.
-	l.Steps = append(l.Steps[:l.Done], Step{Kind: "discard", Label: label, When: time.Now(), Before: snap, After: snap, Files: files})
-	l.Done = len(l.Steps)
-	l.prune(time.Now())
+	l.add(Step{Kind: "discard", Label: label, When: time.Now(), Before: snap, After: snap, Files: files})
 	if err := l.save(); err != nil {
 		return err
 	}
@@ -100,8 +98,8 @@ func (l *Log) Discard(label string, paths []string) error {
 // DiscardText throws away a part of the changes of a file that are not
 // staged: the file is left with text. It is a step as Discard is.
 func (l *Log) DiscardText(label, path, text string) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	l.op.Lock()
+	defer l.op.Unlock()
 	snap, err := Take(l.repo)
 	if err != nil {
 		return err
@@ -122,9 +120,7 @@ func (l *Log) DiscardText(label, path, text string) error {
 			}
 		}
 	}
-	l.Steps = append(l.Steps[:l.Done], Step{Kind: "discard", Label: label, When: time.Now(), Before: snap, After: snap, Files: []File{f}})
-	l.Done = len(l.Steps)
-	l.prune(time.Now())
+	l.add(Step{Kind: "discard", Label: label, When: time.Now(), Before: snap, After: snap, Files: []File{f}})
 	if err := l.save(); err != nil {
 		return err
 	}
