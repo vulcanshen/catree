@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 )
@@ -75,6 +77,43 @@ type ErrNotAllowed struct{ Why string }
 
 func (e *ErrNotAllowed) Error() string { return e.Why }
 
+// told is what a host says of what it refused, in the shapes it has for
+// it: words, several of them, what it says of each field by its name, or
+// GitHub's, of one thing wrong, which has words or the field and how it
+// is wrong.
+func told(v any) string {
+	switch m := v.(type) {
+	case nil:
+		return ""
+	case string:
+		return m
+	case []any:
+		var parts []string
+		for _, part := range m {
+			if s := told(part); s != "" {
+				parts = append(parts, s)
+			}
+		}
+		return strings.Join(parts, "; ")
+	case map[string]any:
+		if s, ok := m["message"].(string); ok && s != "" {
+			return s
+		}
+		if code, ok := m["code"].(string); ok {
+			field, _ := m["field"].(string)
+			return strings.TrimSpace(field + " " + code)
+		}
+		var parts []string
+		for _, name := range slices.Sorted(maps.Keys(m)) {
+			if s := told(m[name]); s != "" {
+				parts = append(parts, name+": "+s)
+			}
+		}
+		return strings.Join(parts, "; ")
+	}
+	return fmt.Sprint(v)
+}
+
 // call asks a host with a token, sending body when there is one, and
 // reads its answer into v when there is one to read.
 func call(ctx context.Context, client *http.Client, method, address, token string, body, v any) error {
@@ -116,27 +155,25 @@ func call(ctx context.Context, client *http.Client, method, address, token strin
 	case res.StatusCode >= 400:
 		// The hosts say why in the answer, each in its own way.
 		var said struct {
-			Message any `json:"message"`
-			Errors  []struct {
-				Message string `json:"message"`
-			} `json:"errors"`
-			Error string `json:"error"`
+			Message any    `json:"message"`
+			Errors  any    `json:"errors"`
+			Error   string `json:"error"`
 		}
 		json.Unmarshal(data, &said)
 		why := said.Error
-		switch m := said.Message.(type) {
-		case string:
+		if m := told(said.Message); m != "" {
 			why = m
-		case []any:
-			var parts []string
-			for _, part := range m {
-				parts = append(parts, fmt.Sprint(part))
-			}
-			why = strings.Join(parts, "; ")
 		}
-		for _, e := range said.Errors {
-			if e.Message != "" {
-				why += ": " + e.Message
+		// What was wrong, one by one, or said as one.
+		each, several := said.Errors.([]any)
+		if !several {
+			each = []any{said.Errors}
+		}
+		for _, e := range each {
+			if m := told(e); m != "" && why != "" {
+				why += ": " + m
+			} else if m != "" {
+				why = m
 			}
 		}
 		if why == "" {

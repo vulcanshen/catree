@@ -156,3 +156,31 @@ func TestOpenAndMergeARequest(t *testing.T) {
 		t.Error(hub.PullRef(12), lab.PullRef(7))
 	}
 }
+
+// Why a host refuses, it says in more shapes than one: each is read, to
+// the words that tell what was wrong.
+func TestWhyAHostRefusedInTheShapesItSays(t *testing.T) {
+	answer := ""
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		io.WriteString(w, answer)
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	client := &http.Client{Transport: elsewhere{to}}
+	for said, want := range map[string]string{
+		`{"message": "Unprocessable Entity", "errors": ["Line must be part of the diff", "Path is missing"]}`:                  "Unprocessable Entity: Line must be part of the diff: Path is missing",
+		`{"message": "Validation Failed", "errors": [{"resource": "PullRequest", "field": "base", "code": "invalid"}]}`:        "Validation Failed: base invalid",
+		`{"message": "Validation Failed", "errors": [{"resource": "PullRequest", "code": "custom", "message": "No commits"}]}`: "Validation Failed: No commits",
+		`{"message": {"title": ["can't be blank", "is too short"], "base": ["Another open merge request already exists"]}}`:    "base: Another open merge request already exists; title: can't be blank; is too short",
+		`{"message": ["Branch cannot be merged", "Pipeline must succeed"]}`:                                                    "Branch cannot be merged; Pipeline must succeed",
+		`{"error": "insufficient_scope"}`: "insufficient_scope",
+		`<html>`:                          "422 Unprocessable Entity",
+	} {
+		answer = said
+		err := call(context.Background(), client, http.MethodPost, "https://example.org/", "", struct{}{}, nil)
+		if why, ok := Why(err); !ok || why != want {
+			t.Errorf("%s:\n   %q\nwant %q", said, why, want)
+		}
+	}
+}
