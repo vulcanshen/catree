@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vulcanshen/catree/internal/git/bundled"
 	"github.com/vulcanshen/catree/internal/theme"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -43,6 +44,9 @@ func (a *App) toggleTerminal() {
 	t, p.err = terminal.New(terminal.Options{
 		Command: words(a.Settings.TerminalShell),
 		Dir:     a.repo.Dir,
+		// The git that ships, where the computer has none: with one, the
+		// shell finds its own.
+		Env: bundled.Shell(),
 		// Its end closes the pane, which says nothing of it.
 		NoExitMessage: true,
 		OnExit: func(int) {

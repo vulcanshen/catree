@@ -1,11 +1,14 @@
 // Package bundled finds the git that ships with the app, an unpacked
 // dugite-native, and says how the app runs it. Only the app's own commands
 // run it: nothing of it is in the environment of the app, so the terminal
-// in it is the user's shell as it is anywhere, with the git it finds.
+// in it is the user's shell as it is anywhere, with the git it finds. Only
+// where the computer has no git is the one that ships given to that shell:
+// a terminal in a git client that knows no git is of little use.
 package bundled
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 )
@@ -40,6 +43,27 @@ func Git() string { return bin }
 // Environ is the environment the app runs git in: that of the app, and
 // what the git that ships needs.
 func Environ() []string { return append(os.Environ(), vars...) }
+
+// Shell is what the app adds to the environment of a shell it starts, so
+// that git is found there: the directory of the git that ships after
+// those the shell looks in, and what that git needs to find its own. It
+// is nothing where the computer has a git, which the shell then finds as
+// it does anywhere, in the version it has there, and nothing where no git
+// ships. After the others, a git the shell learns of by itself comes
+// first too.
+func Shell() []string {
+	if bin == "git" {
+		return nil
+	}
+	if _, err := exec.LookPath("git"); err == nil {
+		return nil
+	}
+	path := filepath.Dir(bin)
+	if has := os.Getenv("PATH"); has != "" {
+		path = has + string(os.PathListSeparator) + path
+	}
+	return append([]string{"PATH=" + path}, vars...)
+}
 
 func exists(path string) bool { _, err := os.Stat(path); return err == nil }
 

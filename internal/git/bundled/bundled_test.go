@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -36,5 +37,51 @@ func TestTheGitThatShipsIsTheOneTheAppRuns(t *testing.T) {
 			t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
 		}
 		t.Logf("%s", strings.TrimSpace(string(out)))
+	}
+}
+
+// A shell the app starts is given the git that ships only where the
+// computer has none: after the directories it looks in, with what that
+// git needs. Where the computer has one the shell is given nothing, and
+// finds that one, as it does anywhere.
+func TestAShellIsGivenTheGitThatShipsWhereThereIsNone(t *testing.T) {
+	dir := os.Getenv(Env)
+	if dir == "" {
+		t.Skip("set " + Env + " to an unpacked dugite-native")
+	}
+	if Use(dir) == "" {
+		t.Fatalf("no git in %s", dir)
+	}
+	// A computer without git: nothing in what it looks in.
+	none := t.TempDir()
+	t.Setenv("PATH", none)
+	env := Shell()
+	want := "PATH=" + none + string(os.PathListSeparator) + filepath.Dir(Git())
+	if len(env) == 0 || env[0] != want {
+		t.Fatalf("without a git, the shell is given %q, not %q first", env, want)
+	}
+	if len(env) != 1+len(vars) {
+		t.Errorf("it is given %q, without what the git needs: %q", env, vars)
+	}
+	// Found by its name alone there, it runs.
+	t.Setenv("PATH", strings.TrimPrefix(env[0], "PATH="))
+	cmd := exec.Command("git", "--version")
+	cmd.Env = append(os.Environ(), env...)
+	if out, err := cmd.CombinedOutput(); err != nil || !strings.HasPrefix(string(out), "git version") {
+		t.Errorf("git by its name: %v\n%s", err, out)
+	}
+
+	// A computer with one: the shell is given nothing.
+	has := t.TempDir()
+	name := "git"
+	if runtime.GOOS == "windows" {
+		name = "git.exe"
+	}
+	if err := os.WriteFile(filepath.Join(has, name), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", has)
+	if env := Shell(); env != nil {
+		t.Errorf("with a git of its own, the shell is given %q", env)
 	}
 }
