@@ -187,9 +187,11 @@ func (r *Repo) Uncommitted() (string, error) {
 	return string(out), err
 }
 
-// Changes returns what makes one commit of another, as a diff.
+// Changes returns what makes one commit of another, as a diff, its paths
+// after a/ and b/ whatever the user has git put before them: it is read
+// for them.
 func (r *Repo) Changes(from, to string) (string, error) {
-	out, err := r.run("diff", "--no-color", "--no-ext-diff", "-M", from, to)
+	out, err := r.run("diff", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "-M", from, to)
 	return string(out), err
 }
 

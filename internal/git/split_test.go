@@ -55,3 +55,40 @@ func TestPiecesAreCommittedApart(t *testing.T) {
 		t.Errorf("left: %q", got)
 	}
 }
+
+// The paths of a diff that is read here are told as a/ and b/ whatever
+// the user has git put before them, or nothing: the pieces are of the
+// files they change, and are staged.
+func TestADiffThatIsReadTellsItsPathsOneWay(t *testing.T) {
+	for _, config := range []string{"diff.mnemonicPrefix", "diff.noprefix"} {
+		s := gittest.Sample(t)
+		s.Git("config", config, "true")
+		base := s.Git("rev-parse", "HEAD")
+		s.Write("src/parser.go", "package parser\n")
+		s.Write("README.md", "# Sample\n\nmore\n")
+		r := open(t, s.Dir)
+		pieces, err := r.Pieces()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(pieces) != 2 || pieces[0].Path != "README.md" || pieces[1].Path != "src/parser.go" {
+			t.Fatalf("with %s, pieces: %+v", config, pieces)
+		}
+		if err := r.StagePieces(base, pieces); err != nil {
+			t.Fatalf("with %s: %v", config, err)
+		}
+		if got := s.Git("status", "--porcelain"); got != "M  README.md\nA  src/parser.go" {
+			t.Errorf("with %s, staged: %q", config, got)
+		}
+		s.Git("commit", "-q", "-m", "More")
+		diff, err := r.Changes(base, "HEAD")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range []string{"diff --git a/README.md b/README.md", "--- a/README.md", "+++ b/README.md", "+++ b/src/parser.go"} {
+			if !strings.Contains(diff, line+"\n") {
+				t.Errorf("with %s, no %q in:\n%s", config, line, diff)
+			}
+		}
+	}
+}

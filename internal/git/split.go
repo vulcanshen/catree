@@ -38,7 +38,9 @@ func (r *Repo) Pieces() ([]Piece, error) {
 	if _, err := with("add", "-A"); err != nil {
 		return nil, err
 	}
-	out, err := with("diff", "--cached", "--no-color", "--no-ext-diff", "--no-renames", "--binary", "HEAD")
+	// The paths as they are read below, and as a patch has them, whatever
+	// the user has git put before them.
+	out, err := with("diff", "--cached", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "--no-renames", "--binary", "HEAD")
 	if err != nil {
 		return nil, err
 	}
