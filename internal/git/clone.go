@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 
 	"github.com/vulcanshen/catree/internal/git/bundled"
@@ -107,6 +108,16 @@ func follow(cmd *exec.Cmd, progress func(string)) (said string, err error) {
 	return followHeard(cmd, progress, nil)
 }
 
+// howFar reports whether a line of git's tells how far it is, and not
+// why it failed.
+func howFar(line string) bool {
+	return counted.MatchString(line) || strings.HasPrefix(line, "Cloning into")
+}
+
+// How git writes how far it is: what it does, then "45% (9/20)". A
+// percent sign alone is in what it complains of too, as in an address.
+var counted = regexp.MustCompile(`: +\d+% \(\d+/\d+\)`)
+
 // followHeard is follow, telling heard each time git says anything at
 // all: for who gives up on one that has gone silent.
 func followHeard(cmd *exec.Cmd, progress func(string), heard func()) (said string, err error) {
@@ -136,7 +147,7 @@ func followHeard(cmd *exec.Cmd, progress func(string), heard func()) (said strin
 		if line == "" {
 			continue
 		}
-		if strings.Contains(line, "%") || strings.HasPrefix(line, "Cloning into") {
+		if howFar(line) {
 			if progress != nil {
 				progress(line)
 			}

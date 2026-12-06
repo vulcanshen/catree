@@ -78,3 +78,25 @@ func TestClone(t *testing.T) {
 		t.Errorf("given up: %v", err)
 	}
 }
+
+// What git complains of is not taken for how far it is because of a
+// percent sign in it, as an address has for a space.
+func TestAComplaintWithAPercentSignIsHeard(t *testing.T) {
+	gone := filepath.Join(t.TempDir(), "copy")
+	err := Clone(context.Background(), filepath.Join(t.TempDir(), "My%20Project", "nothing.git"), gone, nil, nil)
+	if !errors.Is(err, ErrNoRepo) {
+		t.Errorf("from nothing: %v", err)
+	}
+	for line, want := range map[string]bool{
+		"Receiving objects:  45% (9/20)":                                       true,
+		"remote: Counting objects: 100% (5/5), done.":                          true,
+		"Receiving objects: 100% (20/20), 1.21 MiB | 2.40 MiB/s, done.":        true,
+		"Cloning into 'copy'...":                                               true,
+		"fatal: Authentication failed for 'https://example.com/My%20Project/'": false,
+		"remote: Enumerating objects: 20, done.":                               false,
+	} {
+		if got := howFar(line); got != want {
+			t.Errorf("%q is taken for how far it is: %v", line, got)
+		}
+	}
+}
