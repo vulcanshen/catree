@@ -756,22 +756,37 @@ func (s *Shell) tabBar(c *ui.Context, themed *App) {
 			})
 		}
 		// The settings are the window's: at the end of its bar, after the
-		// mark of a newer version when one is published.
+		// mark of a newer version when one is published. Beside the buttons
+		// of the window, where those are at this end, they stand as high as
+		// the buttons do, in the middle of the room the buttons take: at
+		// the foot of the bar, as the tabs are, they were lower than them.
 		ui.Spacer(c)
-		s.updatePill(c, themed, bar)
-		ui.Row(c).AlignItems(ui.Center).Padding(4, 0, 5, 4).Children(func() {
-			size := fs(24)
-			btn := ui.Row(c).Role(ui.RoleButton).Label(locales.SettingsButton()).Tooltip(locales.SettingsTooltip()).
-				Size(size, size).Shrink(0).Radius(6).Center().Cursor(ui.CursorPointer)
-			color := t.TextMuted
-			if btn.Hovered() {
-				btn.Background(theme.Mix(bar, t.Text, 0.16))
-				color = t.Text
+		beside := room.Right > 0 && room.Height > 0
+		end := ui.Row(c.Key("end")).AlignItems(ui.End).Shrink(0)
+		if beside {
+			// The bar keeps 6 clear at its top, which this row starts under.
+			end.AlignSelf(ui.Start).AlignItems(ui.Center).Height(max(room.Height-12, 0))
+		}
+		end.Children(func() {
+			s.updatePill(c, themed, bar, beside)
+			pad := [4]float32{4, 0, 5, 4}
+			if beside {
+				pad = [4]float32{0, 0, 0, 4}
 			}
-			btn.Children(func() { ui.Icon(c, iconPreferences).FontSize(fs(15)).TextColor(color) })
-			if btn.Clicked() {
-				themed.OpenSettings()
-			}
+			ui.Row(c).AlignItems(ui.Center).Padding(pad[0], pad[1], pad[2], pad[3]).Children(func() {
+				size := fs(24)
+				btn := ui.Row(c).Role(ui.RoleButton).Label(locales.SettingsButton()).Tooltip(locales.SettingsTooltip()).
+					Size(size, size).Shrink(0).Radius(6).Center().Cursor(ui.CursorPointer)
+				color := t.TextMuted
+				if btn.Hovered() {
+					btn.Background(theme.Mix(bar, t.Text, 0.16))
+					color = t.Text
+				}
+				btn.Children(func() { ui.Icon(c, iconPreferences).FontSize(fs(15)).TextColor(color) })
+				if btn.Clicked() {
+					themed.OpenSettings()
+				}
+			})
 		})
 	})
 }

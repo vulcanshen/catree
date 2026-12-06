@@ -91,7 +91,7 @@ func newerVersion(running string, set settings.Settings) string {
 
 // updatePill is the mark at the end of the tab bar that a newer version
 // is published: it opens the page that says how to get it.
-func (s *Shell) updatePill(c *ui.Context, themed *App, bar ui.Color) {
+func (s *Shell) updatePill(c *ui.Context, themed *App, bar ui.Color, beside bool) {
 	version := newerVersion(s.Version, s.Settings)
 	if version == "" || s.Updates.Store {
 		return
@@ -99,7 +99,13 @@ func (s *Shell) updatePill(c *ui.Context, themed *App, bar ui.Color) {
 	t := c.Theme()
 	// As high as the button of the settings beside it, the mark in the
 	// middle: the bar sets what is in it at its foot, as the tabs are.
-	ui.Row(c).AlignItems(ui.Center).Height(fs(24)).Margin(4, 6, 5, 0).Shrink(0).Children(func() {
+	// Beside the buttons of the window it is in the middle of their room,
+	// which the bar sees to.
+	above, under := float32(4), float32(5)
+	if beside {
+		above, under = 0, 0
+	}
+	ui.Row(c).AlignItems(ui.Center).Height(fs(24)).Margin(above, 6, under, 0).Shrink(0).Children(func() {
 		pill := ui.Row(c.Key("update")).Role(ui.RoleButton).Label(locales.UpdatePill()).Tooltip(locales.UpdatePillTooltip(version)).
 			Padding(2, 9).Radius(999).Shrink(0).AlignItems(ui.Center).Cursor(ui.CursorPointer).
 			Background(theme.Mix(bar, t.Accent, 0.22))

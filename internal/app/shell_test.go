@@ -575,3 +575,31 @@ func TestTheTextIsMadeLargerAndSmaller(t *testing.T) {
 		t.Errorf("after Cmd with +, the size is %v", s.Settings.FontSize)
 	}
 }
+
+// Beside the buttons of the window, which are at the end of the bar on
+// Linux and Windows, the button of the settings stands as high as they
+// do: in the middle of the room they take, however high the bar is. At
+// the foot of the bar it was lower than them in 0.1.0-beta.10.
+func TestTheSettingsStandAsHighAsTheButtonsOfTheWindow(t *testing.T) {
+	s, tt := shell(t)
+	s.Open(gittest.Sample(t).Dir)
+	tt.Frame()
+	foot, _ := tt.Find(locales.SettingsButton())
+	for _, high := range []float32{38, 46, 60} {
+		tt.SetTitleBar(ui.TitleBar{Height: high, Right: 120})
+		tt.Frame()
+		at, ok := tt.Find(locales.SettingsButton())
+		if !ok {
+			t.Fatal("no button of the settings")
+		}
+		if mid := at.Y + at.H/2; mid < high/2-0.5 || mid > high/2+0.5 {
+			t.Errorf("with buttons %v high, the middle of the settings is at %v", high, mid)
+		}
+	}
+	// Where the buttons are at the other end, it stays where it was.
+	tt.SetTitleBar(ui.TitleBar{Height: 28, Left: 78})
+	tt.Frame()
+	if at, _ := tt.Find(locales.SettingsButton()); at.Y != foot.Y {
+		t.Errorf("without buttons beside it, it moved from %v to %v", foot.Y, at.Y)
+	}
+}
