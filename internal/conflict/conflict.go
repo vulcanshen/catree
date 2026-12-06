@@ -65,7 +65,8 @@ func Parse(text string) (blocks []Block, ok bool) {
 		case ours, base:
 			if _, is := marker(line, "|||||||"); is && state == ours {
 				state = base
-			} else if _, is := marker(line, "======="); is {
+			} else if rest, is := marker(line, "======="); is && rest == "" {
+				// Git writes nothing after it: with more, it is a line of a side.
 				state = theirs
 			} else if state == ours {
 				cur.Ours += line

@@ -30,6 +30,19 @@ func TestParseAndResolve(t *testing.T) {
 	}
 }
 
+// Git writes nothing after the line between the two sides: a line of a
+// side that begins as it does and goes on, as a title underlined does, is
+// of that side.
+func TestALineOfASideThatBeginsAsTheOneBetweenThem(t *testing.T) {
+	blocks, ok := Parse("<<<<<<< HEAD\n======= Results =======\nmine\n=======\r\ntheirs\n>>>>>>> topic\n")
+	if !ok || len(blocks) != 1 {
+		t.Fatalf("ok %v, %d blocks: %+v", ok, len(blocks), blocks)
+	}
+	if b := blocks[0]; b.Ours != "======= Results =======\nmine\n" || b.Theirs != "theirs\n" {
+		t.Errorf("the conflict: %+v", b)
+	}
+}
+
 func TestNothingToParse(t *testing.T) {
 	for _, text := range []string{
 		"no conflict\n=======\nan underline\n",
