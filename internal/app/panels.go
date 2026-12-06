@@ -1369,8 +1369,15 @@ func (a *App) stagingView(c *ui.Context) {
 			staged = append(staged, e)
 		}
 	}
-	if c.Shortcut(ui.Cmd, ui.KeyEnter) {
-		a.commit()
+	// The keys do what the button under the files does: in a rebase it
+	// goes on with it, and commits nothing. Typed in the terminal, they
+	// are the shell's.
+	if !a.terminal.focused && c.Shortcut(ui.Cmd, ui.KeyEnter) && a.canCommit() {
+		if a.doing.Kind == "rebase" {
+			a.later(a.continueRebase)
+		} else {
+			a.commit()
+		}
 	}
 	// Narrow, the buttons of the headings are a sign, as those of the
 	// files: their words would leave the panel.

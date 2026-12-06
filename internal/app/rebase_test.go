@@ -4,6 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/egoist/mygo/ui"
+
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/locales"
 )
@@ -62,6 +64,58 @@ func TestARebaseStopsAtConflictsAndGoesOn(t *testing.T) {
 	click(t, tt, locales.UndoButton())
 	if got := s.Git("rev-parse", "clash"); got != old || a.ops.Last() != nil {
 		t.Errorf("after undo: clash at %s, want %s", got, old)
+	}
+}
+
+// The keys that commit do what the button in the place of the one that
+// commits does: in a rebase they go on with it, each commit keeping its
+// message, and make no commit of what was being written.
+func TestTheKeysThatCommitGoOnWithARebase(t *testing.T) {
+	s, _ := clashing(t)
+	s.Git("checkout", "-q", "clash")
+	s.Commit("And another", "other.txt", "o\n")
+	a, tt := open(t, s)
+	a.message = "A draft"
+
+	menu(t, tt, "main", locales.MenuRebase("clash", "main"))
+	menuOf(t, tt, "README.md", locales.MenuTakeYours())
+	tt.Key(ui.Cmd, ui.KeyEnter)
+	tt.Frame()
+	if a.notice != "" || a.commitErr != "" || a.doing.Kind != "" || current(s) != "clash" {
+		t.Fatalf("notice %q, error %q, doing %+v, on %s", a.notice, a.commitErr, a.doing, current(s))
+	}
+	if got := s.Git("log", "--format=%s", "-3", "clash"); got != "And another\nSay something else\nSay more" {
+		t.Errorf("clash is now %q", got)
+	}
+	if last := a.ops.Last(); last == nil || last.Kind != "rebase" {
+		t.Errorf("the step recorded: %+v", last)
+	}
+}
+
+// Typed in the terminal, the keys that commit are the shell's.
+func TestTheKeysThatCommitAreTheTerminals(t *testing.T) {
+	s := gittest.Sample(t)
+	old := s.Git("rev-parse", "main")
+	s.Write("README.md", "# Changed\n")
+	s.Git("add", "-A")
+	a, tt := open(t, s)
+	a.message = "Change it"
+	a.choose(0)
+	tt.Frame()
+	if !a.canCommit() {
+		t.Fatal(a.cannotCommit())
+	}
+	a.terminal.focused = true
+	tt.Key(ui.Cmd, ui.KeyEnter)
+	tt.Frame()
+	if got := s.Git("rev-parse", "main"); got != old {
+		t.Error("committed from the terminal")
+	}
+	a.terminal.focused = false
+	tt.Key(ui.Cmd, ui.KeyEnter)
+	tt.Frame()
+	if got := s.Git("rev-parse", "main"); got == old {
+		t.Error("the keys that commit do not")
 	}
 }
 
