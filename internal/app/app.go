@@ -482,7 +482,7 @@ func (a *App) Load(then ...func()) {
 					a.account(host)
 				}
 			}
-			if err = firstError(err, statusErr); err != nil {
+			if err := firstError(err, statusErr); err != nil {
 				a.err = err
 				a.failed(applog.Git, err, "")
 				return
@@ -538,7 +538,9 @@ func (a *App) Load(then ...func()) {
 			}
 		}
 		sent := 0
-		err = a.repo.LogOf(only, without, func(cs []git.Commit) bool {
+		// What failed of the commits is its own: what failed of the refs is
+		// read on the UI thread meanwhile, or after, held until now.
+		logErr := a.repo.LogOf(only, without, func(cs []git.Commit) bool {
 			post(func() {
 				if load != a.loading {
 					return
@@ -573,9 +575,9 @@ func (a *App) Load(then ...func()) {
 				return
 			}
 			a.more, a.seek = false, ""
-			if err != nil {
-				a.err = err
-				a.failed(applog.Git, err, "")
+			if logErr != nil {
+				a.err = logErr
+				a.failed(applog.Git, logErr, "")
 			}
 			if a.compareSort() {
 				a.comparePicked()

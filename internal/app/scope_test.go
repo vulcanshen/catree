@@ -1,7 +1,10 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/vulcanshen/catree/internal/git/gittest"
@@ -276,5 +279,30 @@ func TestABranchOfTheSidebarIsGoneTo(t *testing.T) {
 				t.Errorf("all %v: feature pressed, %+v is chosen, marked %v, %d marked", all, cm, a.picks.Has(ref.Hash), a.picks.Len())
 			}
 		}
+	}
+}
+
+// The refs not read, the branches hidden are not forgotten for it, and
+// the user is told: read over what shows, the commits came after the
+// refs failed, and what failed was taken for nothing.
+func TestTheRefsNotReadForgetNothing(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	a.hidden = map[string]bool{"refs/heads/feature": true}
+	// A branch at a commit the repository has not: git lists no refs.
+	if err := os.WriteFile(filepath.Join(s.Dir, ".git", "refs", "heads", "broken"), []byte(strings.Repeat("1", 40)+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.repo.Refs(); err == nil {
+		t.Fatal("the refs are read with a branch at no commit")
+	}
+	a.over = true
+	a.Load()
+	tt.Frame()
+	if a.err == nil {
+		t.Error("nothing is said of the refs that were not read")
+	}
+	if !a.hidden["refs/heads/feature"] {
+		t.Error("the branch hidden is forgotten")
 	}
 }
