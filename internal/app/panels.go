@@ -1538,8 +1538,10 @@ func (a *App) stagingView(c *ui.Context) {
 				a.amendWas = a.amend
 			}
 			// As large as the button that comments on a request, with
-			// the way to read what is written beside it.
-			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+			// the way to read what is written beside it: under them where
+			// the panel has no room for it, as with the font of Ubuntu,
+			// which is wider.
+			ui.Row(c).Gap(8).Wrap().AlignItems(ui.Center).FillWidth().Children(func() {
 				// With a merge or the like stopped halfway and no conflict
 				// left, the commit is what concludes it, and says so.
 				commit := locales.CommitButton()
