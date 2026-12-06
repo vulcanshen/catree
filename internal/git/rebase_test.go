@@ -164,3 +164,21 @@ func TestGoingOnWithARebaseKeepsWhatIsNotStaged(t *testing.T) {
 		t.Errorf("the commits are %q", got)
 	}
 }
+
+// A commit left out is told to git as one to drop: where the user has
+// git refuse a list that misses commits, leaving it out of the list
+// fails.
+func TestReworkDropsWhereMissingCommitsAreRefused(t *testing.T) {
+	s := gittest.Sample(t)
+	base := s.Git("rev-parse", "HEAD")
+	one := s.Commit("One", "one.txt", "1\n")
+	two := s.Commit("Two", "two.txt", "2\n")
+	s.Git("config", "rebase.missingCommitsCheck", "error")
+	r := open(t, s.Dir)
+	if err := r.Rework(base, []git.Todo{{Action: git.Drop, Hash: one}, {Action: git.Keep, Hash: two}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("log", "--format=%s", base+"..HEAD"); got != "Two" {
+		t.Errorf("the commits are %q", got)
+	}
+}

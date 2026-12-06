@@ -54,14 +54,15 @@ func (r *Repo) Rework(base string, todos []Todo) error {
 	var list strings.Builder
 	for i, todo := range todos {
 		switch todo.Action {
-		case Drop:
 		case Reword:
 			message := filepath.Join(dir, fmt.Sprintf("message-%d", i))
 			if err := os.WriteFile(message, []byte(todo.Message), 0o644); err != nil {
 				return err
 			}
 			fmt.Fprintf(&list, "pick %s\nexec git commit -q --amend --no-verify -F %s\n", todo.Hash, quote(message))
-		case Keep, Squash, Fixup:
+		// One left out is said to be: missing from the list, git may
+		// take it for forgotten, and refuse.
+		case Keep, Squash, Fixup, Drop:
 			fmt.Fprintf(&list, "%s %s\n", todo.Action, todo.Hash)
 		default:
 			return fmt.Errorf("git: no such action as %q", todo.Action)
