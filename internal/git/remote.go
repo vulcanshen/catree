@@ -328,6 +328,16 @@ func (r *Repo) PullFiles(ref, head, base string) (from string, files []FileChang
 			return "", nil, err
 		}
 	}
+	// The branch as the remote has it now: as it was fetched last it may
+	// be behind where the request left it, and what was merged since
+	// would be told as the request's. Where it cannot be fetched, as it
+	// was is what there is.
+	tracked := "refs/remotes/" + remote + "/" + base
+	if err := r.network("fetch", "--quiet", remote, "+refs/heads/"+base+":"+tracked); err != nil {
+		if _, has := r.run("rev-parse", "-q", "--verify", tracked); has != nil {
+			return "", nil, err
+		}
+	}
 	from, err = r.Git("merge-base", head, remote+"/"+base)
 	if err != nil {
 		return "", nil, err
