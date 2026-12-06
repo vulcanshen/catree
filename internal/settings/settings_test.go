@@ -30,3 +30,52 @@ func TestAnIdentityWithoutANameIsNotRead(t *testing.T) {
 		t.Errorf("read %+v", s.Identities)
 	}
 }
+
+// The file is written whole beside itself and then put in its place, not
+// written over where it is: stopped halfway, a writing over leaves half a
+// file. Another name of the file as it was still holds what it held.
+func TestSavingPutsAFileWholeInThePlaceOfTheOld(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "sub", "settings.json")
+	if err := Save(file, Settings{Theme: "Nord"}); err != nil {
+		t.Fatal(err)
+	}
+	was := filepath.Join(dir, "was.json")
+	if err := os.Link(file, was); err != nil {
+		t.Skip("no second name for a file here: ", err)
+	}
+	if err := Save(file, Settings{Theme: "Mine"}); err != nil {
+		t.Fatal(err)
+	}
+	if s := Load(file); s.Theme != "Mine" {
+		t.Errorf("read %q after the second save", s.Theme)
+	}
+	if s := Load(was); s.Theme != "Nord" {
+		t.Errorf("the file as it was reads %q: it was written over", s.Theme)
+	}
+	if left, _ := os.ReadDir(filepath.Dir(file)); len(left) != 1 {
+		t.Errorf("beside the settings are left %v", left)
+	}
+}
+
+// A file that cannot be read gives the defaults, which the app then
+// saves: what it held is kept beside it first, not lost to them.
+func TestAFileThatCannotBeReadIsKeptAside(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "settings.json")
+	cut := `{"theme": "Nord", "identities": [{"name": "Ada", "em`
+	os.WriteFile(file, []byte(cut), 0o644)
+	if err := Save(file, Load(file)); err != nil {
+		t.Fatal(err)
+	}
+	if kept, err := os.ReadFile(file + Unreadable); err != nil || string(kept) != cut {
+		t.Errorf("kept aside %q, %v", kept, err)
+	}
+
+	// One that reads leaves nothing aside.
+	other := filepath.Join(t.TempDir(), "settings.json")
+	os.WriteFile(other, []byte(`{"theme": "Nord"}`), 0o644)
+	Load(other)
+	if _, err := os.Stat(other + Unreadable); err == nil {
+		t.Error("a file that reads was kept aside")
+	}
+}

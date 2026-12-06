@@ -3,6 +3,7 @@ package settings
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -217,12 +218,20 @@ func (s Settings) DotNodes() bool { return s.GraphNode == NodeDot }
 // rather than as trails of paw prints.
 func (s Settings) PlainLines() bool { return s.GraphLine == LineLine }
 
+// Unreadable is what the name of a settings file ends with beside it,
+// where one that could not be read is kept.
+const Unreadable = ".unreadable"
+
 // Load reads the settings of a file: the defaults when there is none, or
-// when it cannot be read.
+// when it cannot be read. One that cannot be read is kept beside itself
+// as it is: the app saves over it what it read of it, which may be
+// nothing.
 func Load(path string) Settings {
 	var s Settings
 	if data, err := os.ReadFile(path); err == nil {
-		json.Unmarshal(data, &s)
+		if json.Unmarshal(data, &s) != nil && len(data) > 0 {
+			os.WriteFile(path+Unreadable, data, 0o644)
+		}
 		s.Theme, s.ThemeLight, s.ThemeDark = theme.Renamed(s.Theme), theme.Renamed(s.ThemeLight), theme.Renamed(s.ThemeDark)
 		// An identity without a name or an email is none: the button that
 		// adds one kept such a one when pressed with nothing written, up
@@ -235,7 +244,10 @@ func Load(path string) Settings {
 	return s
 }
 
-// Save writes the settings to a file, making its directory.
+// Save writes the settings to a file, making its directory. They are
+// written whole to a file beside it, which then takes its place: stopped
+// halfway, as by the app being ended or the disk being full, a writing
+// over the file itself would leave half of one, read as the defaults.
 func Save(path string, s Settings) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
@@ -244,5 +256,22 @@ func Save(path string, s Settings) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, append(data, '\n'), 0o644)
+	tmp := path + ".tmp"
+	if err := write(tmp, append(data, '\n')); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+// write writes a file and waits for it to be on the disk.
+func write(path string, data []byte) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	if err != nil {
+		return err
+	}
+	if _, err = f.Write(data); err == nil {
+		err = f.Sync()
+	}
+	return errors.Join(err, f.Close())
 }
