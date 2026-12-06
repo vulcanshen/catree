@@ -69,12 +69,18 @@ func (a *App) checkoutCommit(hash string) {
 }
 
 // deleteBranch deletes a branch, asking first when it has commits that
-// are on nothing else, which would leave the graph with it.
+// are on nothing else, which would leave the graph with it. Whether it
+// has not known, it is left: git deletes it merged or not.
 func (a *App) deleteBranch(name string) {
 	a.Go(func() {
 		only, err := a.repo.OnlyOn(name)
 		a.Post(func() {
-			if err == nil && only > 0 {
+			if err != nil {
+				a.notice = a.explain(err)
+				a.failed(kindOf("delete branch"), err, a.notice)
+				return
+			}
+			if only > 0 {
 				a.deleting = deletion{open: true, branch: name, commits: only}
 				return
 			}

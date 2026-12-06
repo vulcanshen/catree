@@ -226,6 +226,30 @@ func TestDeletingABranchWithCommitsOfItsOwnAsks(t *testing.T) {
 	}
 }
 
+// Whether a branch alone has commits not known, it is not deleted: the
+// user was not asked, and git deletes it merged or not.
+func TestABranchIsNotDeletedWhenItsCommitsCannotBeCounted(t *testing.T) {
+	s := gittest.Sample(t)
+	// A branch at a commit whose parent the repository has not: its
+	// commits are not counted, and git deletes it all the same.
+	who := "Ada <ada@example.com> 1 +0000"
+	s.Write(".git/lost", "tree "+s.Git("rev-parse", "HEAD^{tree}")+"\nparent "+strings.Repeat("1", 40)+
+		"\nauthor "+who+"\ncommitter "+who+"\n\nLost\n")
+	s.Git("update-ref", "refs/heads/lost", s.Git("hash-object", "-t", "commit", "-w", ".git/lost"))
+	a, tt := open(t, s)
+	if _, err := a.repo.OnlyOn("lost"); err == nil {
+		t.Fatal("the commits of a branch with a parent missing are counted")
+	}
+	a.deleteBranch("lost")
+	tt.Frame()
+	if branches(s) != "feature lost main" {
+		t.Errorf("branches %q: deleted without asking", branches(s))
+	}
+	if a.notice == "" {
+		t.Error("nothing is said of the branch not deleted")
+	}
+}
+
 func TestRenameAndDeleteBranch(t *testing.T) {
 	s := gittest.Sample(t)
 	a, tt := open(t, s)
