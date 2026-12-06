@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -69,9 +70,11 @@ var (
 // a line at a time. Ending ctx gives up, and what was copied is removed,
 // as git does when it fails.
 func Clone(ctx context.Context, address, dir string, creds []Cred, progress func(string)) error {
-	if entries, err := os.ReadDir(dir); err == nil && len(entries) > 0 {
+	entries, err := os.ReadDir(dir)
+	if err == nil && len(entries) > 0 {
 		return ErrExists
 	}
+	was := err == nil // the directory is there, empty
 	cmd := exec.CommandContext(ctx, bundled.Git(), "clone", "--progress", "--", address, dir)
 	// Given up, the git that does the work is ended with the one that
 	// started it.
@@ -83,6 +86,15 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 		return nil
 	}
 	if ctx.Err() != nil {
+		// Git was ended at once, and removed nothing: what it made is
+		// removed here, the directory too when it made that.
+		if !was {
+			os.RemoveAll(dir)
+		} else if entries, err := os.ReadDir(dir); err == nil {
+			for _, e := range entries {
+				os.RemoveAll(filepath.Join(dir, e.Name()))
+			}
+		}
 		return ctx.Err()
 	}
 	switch low := strings.ToLower(all); {

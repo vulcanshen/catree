@@ -3,6 +3,7 @@ package git
 import (
 	"context"
 	"errors"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -76,6 +77,62 @@ func TestClone(t *testing.T) {
 	cancel()
 	if err := Clone(ctx, remote, filepath.Join(t.TempDir(), "never"), nil, nil); !errors.Is(err, context.Canceled) {
 		t.Errorf("given up: %v", err)
+	}
+}
+
+// A clone given up halfway leaves nothing of what it copied: git, ended
+// at once, removes none of it, and the next clone to the same place
+// would find a directory that is not empty.
+func TestACloneGivenUpLeavesNothing(t *testing.T) {
+	// A host on this computer that takes whoever comes and never answers.
+	host, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer host.Close()
+	came := make(chan net.Conn, 8)
+	go func() {
+		for {
+			c, err := host.Accept()
+			if err != nil {
+				return
+			}
+			came <- c
+		}
+	}()
+	address := "http://" + host.Addr().String() + "/engine.git"
+	giveUp := func(dir string) {
+		t.Helper()
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		go func() {
+			select {
+			case c := <-came:
+				defer c.Close()
+				// By now git has made what it clones into.
+				if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+					t.Errorf("nothing was made before the host was asked: %v", err)
+				}
+				cancel()
+			case <-ctx.Done():
+			}
+		}()
+		if err := Clone(ctx, address, dir, nil, nil); !errors.Is(err, context.Canceled) {
+			t.Fatalf("given up: %v", err)
+		}
+	}
+	dir := filepath.Join(t.TempDir(), "copy")
+	giveUp(dir)
+	if _, err := os.Stat(dir); err == nil {
+		t.Error("a clone given up left its directory")
+	}
+	// A directory that was there, empty, is still there, and empty.
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	giveUp(dir)
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
+		t.Errorf("in a directory that was there, a clone given up left %d, %v", len(entries), err)
 	}
 }
 
