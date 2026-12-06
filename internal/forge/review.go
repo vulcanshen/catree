@@ -150,6 +150,26 @@ func call(ctx context.Context, client *http.Client, method, address, token strin
 	return json.Unmarshal(data, v)
 }
 
+// As many pages of what is written on a request as are read: a hundred
+// a page.
+const talkPages = 20
+
+// every reads into v all of a list the host gives a hundred at a time: a
+// page after another of what is at address, which asks for a hundred.
+func every[T any](ctx context.Context, client *http.Client, address, token string, v *[]T) error {
+	for page := 1; page <= talkPages; page++ {
+		var more []T
+		if err := call(ctx, client, http.MethodGet, fmt.Sprintf("%s&page=%d", address, page), token, nil, &more); err != nil {
+			return err
+		}
+		*v = append(*v, more...)
+		if len(more) < 100 {
+			break
+		}
+	}
+	return nil
+}
+
 // Detail reads a request to merge, with its checks and what those who
 // looked at it said.
 func Detail(ctx context.Context, client *http.Client, repo Repo, token string, number int) (*PullDetail, error) {
@@ -224,7 +244,7 @@ func Detail(ctx context.Context, client *http.Client, repo Repo, token string, n
 			Login string `json:"login"`
 		} `json:"user"`
 	}
-	if call(ctx, client, http.MethodGet, fmt.Sprintf("%s/pulls/%d/reviews?per_page=100", base, number), token, nil, &reviews) == nil {
+	if every(ctx, client, fmt.Sprintf("%s/pulls/%d/reviews?per_page=100", base, number), token, &reviews) == nil {
 		at := map[string]int{}
 		for _, r := range reviews {
 			state := ""

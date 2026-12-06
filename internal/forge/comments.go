@@ -48,7 +48,7 @@ func Comments(ctx context.Context, client *http.Client, repo Repo, token string,
 			} `json:"author"`
 		}
 		address := fmt.Sprintf("%s/projects/%s/merge_requests/%d/notes?sort=asc&per_page=100", repo.api(), url.PathEscape(repo.Path()), number)
-		if err := call(ctx, client, http.MethodGet, address, token, nil, &notes); err != nil {
+		if err := every(ctx, client, address, token, &notes); err != nil {
 			return nil, err
 		}
 		for _, n := range notes {
@@ -68,7 +68,7 @@ func Comments(ctx context.Context, client *http.Client, repo Repo, token string,
 		When time.Time `json:"created_at"`
 		User user      `json:"user"`
 	}
-	if err := call(ctx, client, http.MethodGet, fmt.Sprintf("%s/issues/%d/comments?per_page=100", base, number), token, nil, &talk); err != nil {
+	if err := every(ctx, client, fmt.Sprintf("%s/issues/%d/comments?per_page=100", base, number), token, &talk); err != nil {
 		return nil, err
 	}
 	for _, c := range talk {
@@ -80,7 +80,7 @@ func Comments(ctx context.Context, client *http.Client, repo Repo, token string,
 		When  time.Time `json:"submitted_at"`
 		User  user      `json:"user"`
 	}
-	if call(ctx, client, http.MethodGet, fmt.Sprintf("%s/pulls/%d/reviews?per_page=100", base, number), token, nil, &reviews) == nil {
+	if every(ctx, client, fmt.Sprintf("%s/pulls/%d/reviews?per_page=100", base, number), token, &reviews) == nil {
 		for _, r := range reviews {
 			state := ""
 			switch r.State {
@@ -142,7 +142,7 @@ func Say(ctx context.Context, client *http.Client, repo Repo, token string, numb
 				Login string `json:"login"`
 			} `json:"user"`
 		}
-		if err := call(ctx, client, http.MethodGet, fmt.Sprintf("%s/pulls/%d/reviews?per_page=100", base, number), token, nil, &reviews); err != nil {
+		if err := every(ctx, client, fmt.Sprintf("%s/pulls/%d/reviews?per_page=100", base, number), token, &reviews); err != nil {
 			return err
 		}
 		for i := len(reviews) - 1; i >= 0; i-- {

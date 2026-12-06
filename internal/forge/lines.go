@@ -88,7 +88,7 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 			} `json:"notes"`
 		}
 		address := fmt.Sprintf("%s/projects/%s/merge_requests/%d/discussions?per_page=100", repo.api(), url.PathEscape(repo.Path()), number)
-		if err := call(ctx, client, http.MethodGet, address, token, nil, &talks); err != nil {
+		if err := every(ctx, client, address, token, &talks); err != nil {
 			return nil, err
 		}
 		// What was written before the last of what the request brings is
@@ -153,7 +153,7 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 		} `json:"user"`
 	}
 	address := fmt.Sprintf("%s/repos/%s/pulls/%d/comments?per_page=100", repo.api(), repo.Path(), number)
-	if err := call(ctx, client, http.MethodGet, address, token, nil, &found); err != nil {
+	if err := every(ctx, client, address, token, &found); err != nil {
 		return nil, err
 	}
 	// Which talks are settled is not said with what was written: it is
@@ -221,32 +221,45 @@ type reviewThread struct {
 // reviewThreads returns the talks on the lines of a request, by the
 // number of the first that was written in each.
 func reviewThreads(ctx context.Context, client *http.Client, repo Repo, token string, number int) (map[int]reviewThread, error) {
-	var got struct {
-		Repository struct {
-			PullRequest struct {
-				ReviewThreads struct {
-					Nodes []struct {
-						ID         string `json:"id"`
-						IsResolved bool   `json:"isResolved"`
-						Comments   struct {
-							Nodes []struct {
-								DatabaseID int `json:"databaseId"`
-							} `json:"nodes"`
-						} `json:"comments"`
-					} `json:"nodes"`
-				} `json:"reviewThreads"`
-			} `json:"pullRequest"`
-		} `json:"repository"`
-	}
-	const query = `query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100) { nodes { id isResolved comments(first: 1) { nodes { databaseId } } } } } } }`
-	if err := graph(ctx, client, repo, token, query, map[string]any{"owner": repo.Owner, "name": repo.Name, "number": number}, &got); err != nil {
-		return nil, err
-	}
+	const query = `query($owner: String!, $name: String!, $number: Int!, $after: String) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { reviewThreads(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { id isResolved comments(first: 1) { nodes { databaseId } } } } } } }`
 	threads := map[int]reviewThread{}
-	for _, n := range got.Repository.PullRequest.ReviewThreads.Nodes {
-		if len(n.Comments.Nodes) > 0 {
-			threads[n.Comments.Nodes[0].DatabaseID] = reviewThread{id: n.ID, resolved: n.IsResolved}
+	// A hundred at a time, each asked for after where the last ended.
+	var after any
+	for page := 1; page <= talkPages; page++ {
+		var got struct {
+			Repository struct {
+				PullRequest struct {
+					ReviewThreads struct {
+						PageInfo struct {
+							More bool   `json:"hasNextPage"`
+							End  string `json:"endCursor"`
+						} `json:"pageInfo"`
+						Nodes []struct {
+							ID         string `json:"id"`
+							IsResolved bool   `json:"isResolved"`
+							Comments   struct {
+								Nodes []struct {
+									DatabaseID int `json:"databaseId"`
+								} `json:"nodes"`
+							} `json:"comments"`
+						} `json:"nodes"`
+					} `json:"reviewThreads"`
+				} `json:"pullRequest"`
+			} `json:"repository"`
 		}
+		if err := graph(ctx, client, repo, token, query, map[string]any{"owner": repo.Owner, "name": repo.Name, "number": number, "after": after}, &got); err != nil {
+			return nil, err
+		}
+		for _, n := range got.Repository.PullRequest.ReviewThreads.Nodes {
+			if len(n.Comments.Nodes) > 0 {
+				threads[n.Comments.Nodes[0].DatabaseID] = reviewThread{id: n.ID, resolved: n.IsResolved}
+			}
+		}
+		at := got.Repository.PullRequest.ReviewThreads.PageInfo
+		if !at.More || at.End == "" {
+			break
+		}
+		after = at.End
 	}
 	return threads, nil
 }
