@@ -49,6 +49,9 @@ const (
 	avatarMax  = 1 << 20 // bytes, read at most
 	// How long the lack of a picture is believed: it may be set since.
 	avatarNone = 7 * 24 * time.Hour
+	// How long what a host answered in the place of a picture is: the
+	// page where one signs in may be there for a moment alone.
+	avatarNoPicture = 24 * time.Hour
 )
 
 // ErrNoAvatar: nobody has a picture for the address.
@@ -147,10 +150,16 @@ func (a *Avatars) kept(host, email string, ask func() ([]byte, error)) ([]byte, 
 		}
 	}
 	data, err := ask()
+	// The lack of one is believed from now; what was no picture, as if
+	// it had been so long that a day of believing it is left.
+	since := a.now()
 	if err == nil && !pictured(data) {
 		// The page where one signs in, or more than is read of a picture:
-		// kept, it would be the picture for good.
-		data, err = nil, errors.New("what the host answered is no picture")
+		// kept, it would be the picture for good. It may be so for a
+		// moment alone, and is asked again sooner than the lack of one:
+		// not each time the app starts.
+		data, err = nil, fmt.Errorf("%w: what the host answered is no picture", ErrNoAvatar)
+		since = since.Add(avatarNoPicture - avatarNone)
 	}
 	if a.Dir != "" && (err == nil || errors.Is(err, ErrNoAvatar)) {
 		os.MkdirAll(a.Dir, 0o755)
@@ -158,7 +167,7 @@ func (a *Avatars) kept(host, email string, ask func() ([]byte, error)) ([]byte, 
 			os.WriteFile(a.file(email, ".img"), data, 0o644)
 		} else {
 			os.WriteFile(a.file(email, a.none(host)), nil, 0o644)
-			os.Chtimes(a.file(email, a.none(host)), a.now(), a.now())
+			os.Chtimes(a.file(email, a.none(host)), since, since)
 		}
 	}
 	return data, err

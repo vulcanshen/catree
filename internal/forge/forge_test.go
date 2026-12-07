@@ -267,33 +267,47 @@ func TestAvatars(t *testing.T) {
 }
 
 // What a host answers in the place of a picture, the page where one signs
-// in or more than is read of one, is not kept as the picture: it is asked
-// for again, and so is one that was kept so before.
+// in or more than is read of one, is not kept as the picture, and so is
+// one that was kept so before. It is not asked for again at once either,
+// each time the app starts: a day later, for it may be so for a moment
+// alone.
 func TestWhatIsNoPictureIsNotKept(t *testing.T) {
-	answer := "<!DOCTYPE html><html><body>Sign in</body></html>"
+	answer, asked := "<!DOCTYPE html><html><body>Sign in</body></html>", 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked++
 		w.Write([]byte(answer))
 	}))
 	defer srv.Close()
 	to, _ := url.Parse(srv.URL)
-	a := &Avatars{Dir: t.TempDir(), Client: &http.Client{Transport: elsewhere{to}}}
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	a := &Avatars{Dir: t.TempDir(), Client: &http.Client{Transport: elsewhere{to}}, Now: func() time.Time { return now }}
 	hub := Repo{GitHub, "github.com", "ada", "engine"}
 	ctx := context.Background()
 	const email = "42+ada@users.noreply.github.com"
 
-	if got, err := a.Lookup(ctx, hub, email, ""); err == nil || errors.Is(err, ErrNoAvatar) {
+	if got, err := a.Lookup(ctx, hub, email, ""); err == nil {
 		t.Errorf("a page: %q, %v", got, err)
 	}
-	if kept, _ := filepath.Glob(filepath.Join(a.Dir, "*")); len(kept) != 0 {
+	if kept, _ := filepath.Glob(filepath.Join(a.Dir, "*.img")); len(kept) != 0 {
 		t.Errorf("kept %q", kept)
 	}
+	// Not asked again the same day, by another that starts with the same
+	// directory.
+	was := asked
+	again := &Avatars{Dir: a.Dir, Client: a.Client, Now: a.Now}
+	if _, err := again.Lookup(ctx, hub, email, ""); !errors.Is(err, ErrNoAvatar) || asked != was {
+		t.Errorf("the same day: %v, asked %d times more", err, asked-was)
+	}
+	// A day later it is, though the lack of one is believed for longer.
+	now = now.Add(25 * time.Hour)
 	answer = png + strings.Repeat("x", avatarMax)
-	if got, err := a.Lookup(ctx, hub, email, ""); err == nil || errors.Is(err, ErrNoAvatar) {
-		t.Errorf("too much of one: %d bytes, %v", len(got), err)
+	if got, err := a.Lookup(ctx, hub, email, ""); err == nil || asked == was {
+		t.Errorf("too much of one: %d bytes, %v, asked %d times more", len(got), err, asked-was)
 	}
-	if kept, _ := filepath.Glob(filepath.Join(a.Dir, "*")); len(kept) != 0 {
+	if kept, _ := filepath.Glob(filepath.Join(a.Dir, "*.img")); len(kept) != 0 {
 		t.Errorf("kept %q", kept)
 	}
+	now = now.Add(25 * time.Hour)
 	// What an earlier version kept is not believed.
 	os.WriteFile(a.file(email, ".img"), []byte("<html>"), 0o644)
 	answer = png + "picture of 42"
