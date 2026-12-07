@@ -3,7 +3,9 @@ package settings
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+	"time"
 )
 
 // Settings kept while Catppuccin's themes were the only ones name them
@@ -119,5 +121,69 @@ func TestWhatWasKeptAsideFirstStays(t *testing.T) {
 	Load(file)
 	if kept, err := os.ReadFile(file + Unreadable); err != nil || string(kept) != `{"theme": "Nord", "em` {
 		t.Errorf("kept aside %q, %v", kept, err)
+	}
+	os.Remove(file + Unreadable)
+}
+
+// Where no file can be made beside the settings, they are written over
+// as they were before.
+func TestSavingWhereNoFileCanBeMadeBeside(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "sub")
+	file := filepath.Join(dir, "settings.json")
+	if err := Save(file, Settings{Theme: "Nord"}); err != nil {
+		t.Fatal(err)
+	}
+	os.Chmod(dir, 0o500)
+	defer os.Chmod(dir, 0o700)
+	if f, err := os.CreateTemp(dir, "x"); err == nil {
+		f.Close()
+		t.Skip("a file can be made here all the same")
+	}
+	if err := Save(file, Settings{Theme: "Mine"}); err != nil {
+		t.Fatal(err)
+	}
+	if s := Load(file); s.Theme != "Mine" {
+		t.Errorf("read %q", s.Theme)
+	}
+}
+
+// Another file that cannot be read, later, is kept aside too: beside the
+// first, not over it and not left to be lost.
+func TestAnotherThatCannotBeReadIsKeptAsideToo(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "settings.json")
+	os.WriteFile(file, []byte(`{"theme": "Nord", "em`), 0o644)
+	Load(file)
+	os.WriteFile(file, []byte(`{"theme": "Mine", "id`), 0o644)
+	Load(file)
+	Load(file) // the same again is kept once
+	var kept []string
+	all, _ := os.ReadDir(dir)
+	for _, e := range all {
+		if e.Name() != "settings.json" {
+			data, _ := os.ReadFile(filepath.Join(dir, e.Name()))
+			kept = append(kept, string(data))
+		}
+	}
+	slices.Sort(kept)
+	if want := []string{`{"theme": "Mine", "id`, `{"theme": "Nord", "em`}; !slices.Equal(kept, want) {
+		t.Errorf("kept aside %q", kept)
+	}
+}
+
+// A file left by a saving that was stopped before it took the place of
+// the settings is removed by a later one.
+func TestWhatASavingStoppedLeftIsRemoved(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "settings.json")
+	left := filepath.Join(dir, "settings.json.123.tmp")
+	os.WriteFile(left, []byte("{"), 0o644)
+	long := time.Now().Add(-time.Hour)
+	os.Chtimes(left, long, long)
+	if err := Save(file, Settings{Theme: "Nord"}); err != nil {
+		t.Fatal(err)
+	}
+	if all, _ := os.ReadDir(dir); len(all) != 1 {
+		t.Errorf("left %v", all)
 	}
 }

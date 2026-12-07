@@ -2,8 +2,11 @@
 package settings
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"hash/crc32"
 	"os"
 	"path/filepath"
 	"slices"
@@ -230,12 +233,7 @@ func Load(path string) Settings {
 	var s Settings
 	if data, err := os.ReadFile(path); err == nil {
 		if json.Unmarshal(data, &s) != nil && len(data) > 0 {
-			// The first kept stays: the file is read at each start, and
-			// may be another by then that cannot be read either.
-			if f, err := os.OpenFile(path+Unreadable, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644); err == nil {
-				f.Write(data)
-				f.Close()
-			}
+			aside(path, data)
 		}
 		s.Theme, s.ThemeLight, s.ThemeDark = theme.Renamed(s.Theme), theme.Renamed(s.ThemeLight), theme.Renamed(s.ThemeDark)
 		// An identity without a name or an email is none: the button that
@@ -266,20 +264,40 @@ func Save(path string, s Settings) error {
 	// may read it.
 	if to, err := filepath.EvalSymlinks(path); err == nil {
 		path = to
+	} else if to, err := os.Readlink(path); err == nil {
+		// A link to a file that is not there yet.
+		if !filepath.IsAbs(to) {
+			to = filepath.Join(filepath.Dir(path), to)
+		}
+		path = to
 	}
 	mode := os.FileMode(0o644)
 	if info, err := os.Stat(path); err == nil {
 		mode = info.Mode().Perm()
 	}
-	tmp, err := write(path, data, mode)
-	if err == nil {
-		err = os.Rename(tmp, path)
+	// What a saving that was stopped left beside it, long enough ago
+	// not to be one under way.
+	if left, _ := filepath.Glob(path + ".*.tmp"); len(left) > 0 {
+		for _, name := range left {
+			if info, err := os.Stat(name); err == nil && time.Since(info.ModTime()) > time.Minute {
+				os.Remove(name)
+			}
+		}
 	}
+	tmp, made, err := write(path, data, mode)
 	if err == nil {
-		return nil
+		if err = os.Rename(tmp, path); err == nil {
+			return nil
+		}
+		made = false // written whole, and not put in its place
 	}
 	if tmp != "" {
 		os.Remove(tmp)
+	}
+	if made {
+		// It could be made and not written whole, as on a disk that is
+		// full: written over, the file would be lost to the same.
+		return err
 	}
 	// Where no file can be made beside it, or put in its place, as when
 	// another program holds it open on Windows, it is written over as
@@ -287,13 +305,29 @@ func Save(path string, s Settings) error {
 	return os.WriteFile(path, data, mode)
 }
 
+// aside keeps beside the settings a file of them that could not be read:
+// the first under the name that ends with Unreadable, and another, later,
+// under one that tells it apart, the same one kept once.
+func aside(path string, data []byte) {
+	name := path + Unreadable
+	if kept, err := os.ReadFile(name); err == nil {
+		if bytes.Equal(kept, data) {
+			return
+		}
+		name = fmt.Sprintf("%s.%08x%s", path, crc32.ChecksumIEEE(data), Unreadable)
+	}
+	if os.WriteFile(name, data, 0o600) != nil {
+		os.Remove(name) // half of one would be taken for it
+	}
+}
+
 // write writes a new file beside one, under a name no other has, and
-// waits for it to be on the disk: the name is returned, "" when none
-// could be made.
-func write(beside string, data []byte, mode os.FileMode) (string, error) {
+// waits for it to be on the disk: the name is returned, and whether the
+// file could be made, which it can be and yet not be written.
+func write(beside string, data []byte, mode os.FileMode) (name string, made bool, err error) {
 	f, err := os.CreateTemp(filepath.Dir(beside), filepath.Base(beside)+".*.tmp")
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	if _, err = f.Write(data); err == nil {
 		err = f.Sync()
@@ -301,5 +335,5 @@ func write(beside string, data []byte, mode os.FileMode) (string, error) {
 	if err == nil {
 		err = f.Chmod(mode)
 	}
-	return f.Name(), errors.Join(err, f.Close())
+	return f.Name(), true, errors.Join(err, f.Close())
 }
