@@ -101,7 +101,7 @@ func TestACloneGivenUpLeavesNothing(t *testing.T) {
 		}
 	}()
 	address := "http://" + host.Addr().String() + "/engine.git"
-	giveUp := func(dir string) {
+	giveUp := func(dir string, during func()) {
 		t.Helper()
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
@@ -113,6 +113,9 @@ func TestACloneGivenUpLeavesNothing(t *testing.T) {
 				if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
 					t.Errorf("nothing was made before the host was asked: %v", err)
 				}
+				if during != nil {
+					during()
+				}
 				cancel()
 			case <-ctx.Done():
 			}
@@ -122,7 +125,7 @@ func TestACloneGivenUpLeavesNothing(t *testing.T) {
 		}
 	}
 	dir := filepath.Join(t.TempDir(), "copy")
-	giveUp(dir)
+	giveUp(dir, nil)
 	if _, err := os.Stat(dir); err == nil {
 		t.Error("a clone given up left its directory")
 	}
@@ -130,9 +133,15 @@ func TestACloneGivenUpLeavesNothing(t *testing.T) {
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	giveUp(dir)
+	giveUp(dir, nil)
 	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
 		t.Errorf("in a directory that was there, a clone given up left %d, %v", len(entries), err)
+	}
+	// What was put in it meanwhile is not git's, and is left.
+	mine := filepath.Join(dir, "mine.txt")
+	giveUp(dir, func() { os.WriteFile(mine, []byte("mine"), 0o644) })
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 1 || entries[0].Name() != "mine.txt" {
+		t.Errorf("of a directory that was there, a clone given up left %v, %v", entries, err)
 	}
 }
 

@@ -89,15 +89,15 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 	}
 	if ctx.Err() != nil {
 		// Git was ended at once, and removed nothing: what it made is
-		// removed here, the directory too when it made that.
+		// removed here. The directory, when it made that; in one that
+		// was there empty, only what git keeps of a repository, which it
+		// makes first and fills last: what else is in it by now may be
+		// the user's, put there meanwhile. In one not known to have been
+		// empty, nothing.
 		if made {
 			os.RemoveAll(dir)
-		} else if !was {
-			// Not known to be empty before: nothing in it is removed.
-		} else if entries, err := os.ReadDir(dir); err == nil {
-			for _, e := range entries {
-				os.RemoveAll(filepath.Join(dir, e.Name()))
-			}
+		} else if was {
+			os.RemoveAll(filepath.Join(dir, ".git"))
 		}
 		return ctx.Err()
 	}
