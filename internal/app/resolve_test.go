@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/vulcanshen/catree/locales"
@@ -101,6 +102,10 @@ func TestAConflictNotSavedAndLeftSaysSoStill(t *testing.T) {
 	a.saveResolved()
 	a.Go = run
 	tt.Frame()
+	// Which file it was of is said: the one it is told beside is another.
+	if !strings.HasPrefix(a.commitErr, "README.md: ") {
+		t.Errorf("said %q", a.commitErr)
+	}
 	if a.resolve != nil || a.commitErr == "" || a.busy {
 		t.Errorf("resolving %+v, said %q, busy %v", a.resolve, a.commitErr, a.busy)
 	}

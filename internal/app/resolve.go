@@ -130,7 +130,8 @@ func (a *App) saveResolved() {
 			if err := firstError(err, statusErr); err != nil {
 				r.err = a.saying(applog.Git, err)
 				if left {
-					a.commitErr = r.err
+					// Told away from the file, it says which it is of.
+					a.commitErr = r.path + ": " + r.err
 				}
 				return
 			}
