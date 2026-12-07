@@ -1,6 +1,8 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -169,5 +171,39 @@ func TestARebaseStoppedSaysWhereItIsAndWhoseTheSidesAre(t *testing.T) {
 	menuOf(t, tt, "README.md", locales.MenuTakeBase())
 	if got := s.Git("show", ":README.md"); got != "# Sample, and more" {
 		t.Errorf("README.md holds %q", got)
+	}
+}
+
+// A rebase that could not go on is under way still, and the step it is
+// recorded as when it ends is kept: gone on with again, it can be undone.
+func TestARebaseThatCouldNotGoOnIsRecordedWhenItEnds(t *testing.T) {
+	s, _ := clashing(t)
+	s.Git("checkout", "-q", "clash")
+	a, tt := open(t, s)
+	menu(t, tt, "main", locales.MenuRebase("clash", "main"))
+	menuOf(t, tt, "README.md", locales.MenuTakeYours())
+
+	// Git goes on with nothing while something else holds the index.
+	lock := filepath.Join(s.Dir, ".git", "index.lock")
+	if err := os.WriteFile(lock, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.continueRebase()
+	tt.Frame()
+	if os.Remove(lock) != nil {
+		t.Fatal("the lock is gone")
+	}
+	a.reload("")
+	tt.Frame()
+	if a.doing.Kind == "" || a.rebasing == nil {
+		t.Fatalf("doing %+v, the step kept %+v, notice %q", a.doing, a.rebasing, a.notice)
+	}
+	a.continueRebase()
+	tt.Frame()
+	if a.doing.Kind != "" {
+		t.Fatalf("doing %+v still, notice %q", a.doing, a.notice)
+	}
+	if last := a.ops.Last(); last == nil || last.Kind != "rebase" {
+		t.Errorf("the step recorded: %+v", last)
 	}
 }

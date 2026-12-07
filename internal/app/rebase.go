@@ -44,9 +44,13 @@ func (a *App) rebaseRun(do func() (*rebaseStep, error)) {
 		return
 	}
 	a.busy = true
+	was := a.rebasing
 	a.Go(func() {
 		step, err := do()
 		stopped := errors.Is(err, git.ErrConflicts)
+		// One that could not go on, or was under way when another was
+		// asked for, is under way still.
+		under := err != nil && !stopped && a.repo.Progress().Kind != ""
 		if err == nil && step != nil && a.ops != nil {
 			if after, snapErr := oplog.Take(a.repo); snapErr == nil {
 				a.ops.Record("rebase", step.label, step.before, after)
@@ -55,7 +59,12 @@ func (a *App) rebaseRun(do func() (*rebaseStep, error)) {
 		a.Post(func() {
 			a.busy = false
 			a.rebasing = nil
-			if stopped {
+			switch {
+			case stopped:
+				a.rebasing = step
+			case under && was != nil:
+				a.rebasing = was
+			case under:
 				a.rebasing = step
 			}
 			a.reload("")
