@@ -32,6 +32,7 @@ const (
 	Push   = "push"   // a push failed
 	Forge  = "forge"  // a host of repositories refused, or did not answer
 	Update = "update" // the latest version could not be asked for
+	Config = "config" // the settings could not be saved
 )
 
 // An Entry is a failure.

@@ -8,6 +8,7 @@ import (
 	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/git"
+	"github.com/vulcanshen/catree/locales"
 )
 
 // What is not a failure: an operation the user gave up, and one the app
@@ -77,6 +78,12 @@ func (s *Shell) failed(kind string, err error, said string) {
 	if e, ok := entryOf(kind, "", err, said); ok && s.Log != nil {
 		s.Log.Add(e)
 	}
+}
+
+// NotSaved keeps in the log that the settings could not be saved: the
+// user sees them changed, and would not know they are lost otherwise.
+func (s *Shell) NotSaved(err error) {
+	s.failed(applog.Config, err, locales.LogNotSaved())
 }
 
 // kindOf is the kind of failure of an operation, by what the app calls

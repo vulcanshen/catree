@@ -3526,6 +3526,10 @@
   "@logEmpty": {
     "description": "Shown in the place of the list of the Log tab when no failure is kept."
   },
+  "logNotSaved": "The settings could not be saved. What you changed will be lost when Catree closes.",
+  "@logNotSaved": {
+    "description": "A failure listed in the Log tab: the file the app keeps the user\u0027s settings in could not be written, as when it is read-only."
+  },
   "logChoose": "Choose a failure to read what was said.",
   "@logChoose": {
     "description": "Shown under the list of the Log tab while no failure is chosen in it: choosing one shows its details here."

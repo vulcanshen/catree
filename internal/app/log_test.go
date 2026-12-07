@@ -262,3 +262,14 @@ func TestShotsLog(t *testing.T) {
 	}
 	i18n.SetLocaleFunc(nil)
 }
+
+// Settings that could not be saved are told in the log: the user sees
+// them changed all the same.
+func TestSettingsNotSavedAreInTheLog(t *testing.T) {
+	s := &Shell{Log: applog.Open("")}
+	s.NotSaved(errors.New("open settings.json: permission denied"))
+	got := s.Log.Entries()
+	if len(got) != 1 || got[0].Kind != applog.Config || got[0].Summary != locales.LogNotSaved() || got[0].Detail != "open settings.json: permission denied" {
+		t.Errorf("the log has %+v", got)
+	}
+}

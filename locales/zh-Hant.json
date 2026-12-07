@@ -799,6 +799,7 @@
   "settingsLog": "紀錄",
   "logNote": "這裡列出 Catree 裡出錯的操作，只存在這台電腦上。內容可能包含 repo 的路徑、分支名稱和遠端網址，傳給別人之前請先看過。",
   "logEmpty": "沒有出錯的紀錄。",
+  "logNotSaved": "設定存不進去，關掉 Catree 之後這次改的就會不見。",
   "logChoose": "點一筆紀錄看詳細內容。",
   "logExport": "匯出…",
   "logClear": "清除",

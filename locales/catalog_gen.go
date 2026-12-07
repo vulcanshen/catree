@@ -12158,6 +12158,22 @@ func (msgs Messages) LogEmpty() string {
 	return Catalog.Format(msgs.locale, "logEmpty", nil)
 }
 
+// LogNotSaved says "The settings could not be saved. What you changed will be lost when Catree closes."
+// in the language the app shows.
+//
+// A failure listed in the Log tab: the file the app keeps the user's
+// settings in could not be written, as when it is read-only.
+func LogNotSaved() string { return In(i18n.Locale()).LogNotSaved() }
+
+// LogNotSaved says "The settings could not be saved. What you changed will be lost when Catree closes."
+// in the language of msgs.
+//
+// A failure listed in the Log tab: the file the app keeps the user's
+// settings in could not be written, as when it is read-only.
+func (msgs Messages) LogNotSaved() string {
+	return Catalog.Format(msgs.locale, "logNotSaved", nil)
+}
+
 // LogChoose says "Choose a failure to read what was said."
 // in the language the app shows.
 //

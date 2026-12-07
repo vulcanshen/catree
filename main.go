@@ -125,6 +125,7 @@ func main() {
 				appearance(set)
 				if err := settings.Save(file, set); err != nil {
 					log.Print(err)
+					s.NotSaved(err)
 				}
 			}
 		}
