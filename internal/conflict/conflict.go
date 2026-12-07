@@ -35,8 +35,9 @@ func marker(line, mark string) (name string, ok bool) {
 }
 
 // Parse splits a file at its conflict markers. Ok is false when it has
-// no conflict, or markers that do not pair up: the file is then to be
-// fixed by hand.
+// no conflict, markers that do not pair up, or a conflict in which a
+// side has a line that reads as where the sides part: the file is then
+// to be fixed by hand.
 func Parse(text string) (blocks []Block, ok bool) {
 	const (
 		plain = iota
@@ -76,6 +77,10 @@ func Parse(text string) (blocks []Block, ok bool) {
 				cur.TheirsName = name
 				blocks, state = append(blocks, cur), plain
 				ok = true
+			} else if rest, is := marker(line, "======="); is && rest == "" {
+				// Twice in one conflict: a side has such a line of its
+				// own, and which of the two parts them cannot be told.
+				return nil, false
 			} else {
 				cur.Theirs += line
 			}

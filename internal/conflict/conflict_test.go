@@ -54,3 +54,21 @@ func TestNothingToParse(t *testing.T) {
 		}
 	}
 }
+
+// A side that has a line of seven equals signs of its own, as under a
+// heading, cannot be told from where the sides part: the file is not
+// split at a guess, which would give each side lines of the other.
+func TestALineOfASideThatReadsAsWhereTheSidesPart(t *testing.T) {
+	for _, text := range []string{
+		"<<<<<<< HEAD\nTitle\n=======\nours\n=======\ntheirs\n>>>>>>> other\n",
+		"<<<<<<< HEAD\nours\n=======\nTitle\n=======\ntheirs\n>>>>>>> other\n",
+	} {
+		if blocks, ok := Parse(text); ok {
+			t.Errorf("%q was split: %+v", text, blocks)
+		}
+	}
+	// With more after them, they are lines of a side as before.
+	if blocks, ok := Parse("<<<<<<< HEAD\n======= a\nours\n=======\ntheirs\n>>>>>>> other\n"); !ok || blocks[0].Ours != "======= a\nours\n" {
+		t.Errorf("%+v %v", blocks, ok)
+	}
+}
