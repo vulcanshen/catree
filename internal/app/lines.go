@@ -825,12 +825,6 @@ func (a *App) submitReview(v *viewing) {
 			lines, lerr = acc.LineComments(repo, d.Number)
 		}
 		a.Post(func() {
-			// The request read anew meanwhile is the one shown, and has
-			// what was kept: it is told.
-			if now := a.viewing; now != nil && now != v && now.pull.Number == v.pull.Number {
-				v.submitting = false
-				v = now
-			}
 			v.submitting = false
 			if lerr == nil && lines != nil {
 				v.lines = lines
@@ -958,6 +952,12 @@ func (a *App) sayOnLine(v *viewing) {
 		return
 	}
 	place := a.placeOf(at)
+	// One kept, written again and sent now: which, by what it is.
+	var kept *lineDraft
+	if i := at.draft - 1; i >= 0 && i < len(v.drafts) {
+		k := v.drafts[i]
+		kept = &k
+	}
 	v.lineBusy, v.lineErr = true, ""
 	repo, d, thread := a.forge, v.detail, at.thread
 	a.Go(func() {
@@ -973,8 +973,11 @@ func (a *App) sayOnLine(v *viewing) {
 				v.lineErr = a.forgeFailed(err)
 				return
 			}
-			if i := at.draft - 1; i >= 0 && i < len(v.drafts) {
-				v.drafts = slices.Delete(v.drafts, i, i+1) // sent now, it is kept no more
+			if kept != nil {
+				// Sent now, it is kept no more: wherever it is by now.
+				if i := slices.Index(v.drafts, *kept); i >= 0 {
+					v.drafts = slices.Delete(v.drafts, i, i+1)
+				}
 			}
 			v.at = nil
 			if lerr == nil {

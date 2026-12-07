@@ -74,6 +74,9 @@ type viewing struct {
 	// be sent together; submitting while they are.
 	drafts     []lineDraft
 	submitting bool
+	// read counts the times it was read anew: what an earlier reading
+	// brings is no longer of it.
+	read int
 	// A model reading it against the rules of the repository, and the way
 	// to stop it; how that went, and that it read a part only.
 	aiReading bool
@@ -265,22 +268,25 @@ func (a *App) showPull(p *forge.Pull) {
 	}
 	v := &viewing{pull: *p, row: -1, saying: newWriter("")}
 	if was := a.viewing; was != nil && was.pull.Number == p.Number {
-		// The same one, read anew: where the user was, and what they
-		// were writing, stay.
-		v.tab, v.saying, v.talk, v.talkOf = was.tab, was.saying, was.talk, was.talkOf
-		v.lines, v.at, v.lineIn, v.lineRead = was.lines, was.at, was.lineIn, was.lineRead
-		// What was kept to be sent together too, and the talks shown in
-		// full: the host has neither. Being sent, it is so still: how
-		// that went is told to this one, see submitReview.
-		v.unfolded, v.drafts, v.submitting = was.unfolded, was.drafts, was.submitting
+		// The same one, read anew, is the same still: where the user
+		// was, what they were writing and had kept, and what is being
+		// done with it, whose answers come to it. Only what the host and
+		// git tell of it is read again.
+		v = was
+		v.pull, v.detail, v.err = *p, nil, ""
+		v.base, v.files, v.filesOf, v.noFiles = "", nil, false, ""
+		v.list, v.row = ui.ListState{}, -1
+		v.taken, v.takenIn, v.reopen = nil, "", ""
+		v.read++
 	}
 	a.viewing = v
+	read := v.read
 	a.loadTalk(v)
 	repo, number := a.forge, p.Number
 	a.Go(func() {
 		d, err := acc.Detail(repo, number)
 		a.Post(func() {
-			if a.viewing != v {
+			if a.viewing != v || v.read != read {
 				return
 			}
 			if err != nil {
@@ -296,7 +302,7 @@ func (a *App) showPull(p *forge.Pull) {
 		// it left its base.
 		base, files, ferr := a.repo.PullFiles(repo.PullRef(number), d.Head, d.Base)
 		a.Post(func() {
-			if a.viewing != v {
+			if a.viewing != v || v.read != read {
 				return
 			}
 			v.filesOf = true

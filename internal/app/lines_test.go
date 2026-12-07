@@ -94,7 +94,7 @@ func TestWhatIsKeptForAReviewStaysAsTheRequestIsReadAnew(t *testing.T) {
 	a.refreshPull()
 	tt.Frame()
 	now := a.viewing
-	if now == v || now.detail == nil || now.detail.Head != head {
+	if now.detail == nil || now.detail.Head != head {
 		t.Fatalf("other commits pushed, viewing %+v", now)
 	}
 	if len(now.drafts) != 1 || now.drafts[0].body != "Kept for later." || !now.unfolded["7"] {
@@ -143,9 +143,6 @@ func TestWhatIsBeingSentStaysAsTheRequestIsReadAnew(t *testing.T) {
 	a.submitReview(v)
 	tt.Frame()
 	now := a.viewing
-	if now == v {
-		t.Fatal("not read anew")
-	}
 	if bodies(now) != "one,two" || now.said == "" || now.submitting {
 		t.Errorf("refused: kept %q, said %q, sending %v", bodies(now), now.said, now.submitting)
 	}
@@ -194,6 +191,39 @@ func TestWhatWasSentIsKeptNoMoreWhateverItsPlace(t *testing.T) {
 		left = append(left, k.body)
 	}
 	if strings.Join(left, ",") != "new one,new two" {
+		t.Errorf("kept %q", left)
+	}
+}
+
+// What is written on a line and sent at once, when it was one kept, is
+// kept no more by what it is: the list may be another by the time the
+// host answers, and the one in its place is not it.
+func TestOneKeptAndSentAtOnceIsKeptNoMoreWhateverItsPlace(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	kept := func(body string) lineDraft {
+		return lineDraft{path: "parser.go", line: 1, at: forge.Place{Path: "parser.go", Line: 1}, body: body}
+	}
+	v := &viewing{pull: forge.Pull{Number: 12}, detail: &forge.PullDetail{}, saying: newWriter("")}
+	a.viewing = v
+	a.open = &openFile{path: "parser.go"}
+	a.Accounts = &Accounts{
+		SayOnLine: func(repo forge.Repo, d *forge.PullDetail, at forge.Place, thread, body string) error {
+			// The first kept is removed before the host answers.
+			v.drafts = v.drafts[1:]
+			return nil
+		},
+		LineComments: func(repo forge.Repo, number int) ([]forge.LineComment, error) { return nil, nil },
+	}
+	v.drafts = []lineDraft{kept("one"), kept("two"), kept("three")}
+	v.at, v.lineIn = &lineAt{path: "parser.go", line: 1, draft: 2}, newWriter("two")
+	a.sayOnLine(v)
+	tt.Frame()
+	var left []string
+	for _, k := range v.drafts {
+		left = append(left, k.body)
+	}
+	if strings.Join(left, ",") != "three" {
 		t.Errorf("kept %q", left)
 	}
 }
