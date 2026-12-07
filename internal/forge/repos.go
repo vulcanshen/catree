@@ -24,13 +24,15 @@ const repoPages = 10
 // sofar, when there is one, before a further page is asked for.
 func Repos(ctx context.Context, client *http.Client, kind Kind, host, token string, sofar func([]Listed)) ([]Listed, error) {
 	var repos []Listed
+	var said http.Header
+	ctx = heads(ctx, &said)
 	for page := 1; page <= repoPages; page++ {
 		more, err := reposPage(ctx, client, kind, host, token, page)
 		if err != nil {
 			return nil, err
 		}
 		repos = append(repos, more...)
-		if len(more) < 100 {
+		if len(more) == 0 || !follows(said, len(more)) {
 			break
 		}
 		if sofar != nil {

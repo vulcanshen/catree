@@ -150,6 +150,7 @@ func call(ctx context.Context, client *http.Client, method, address, token strin
 		return err
 	}
 	defer res.Body.Close()
+	answered(ctx, res)
 	data, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
 	if err != nil {
 		return err
@@ -199,13 +200,15 @@ const talkPages = 20
 // every reads into v all of a list the host gives a hundred at a time: a
 // page after another of what is at address, which asks for a hundred.
 func every[T any](ctx context.Context, client *http.Client, address, token string, v *[]T) error {
+	var said http.Header
+	ctx = heads(ctx, &said)
 	for page := 1; page <= talkPages; page++ {
 		var more []T
 		if err := call(ctx, client, http.MethodGet, fmt.Sprintf("%s&page=%d", address, page), token, nil, &more); err != nil {
 			return err
 		}
 		*v = append(*v, more...)
-		if len(more) < 100 {
+		if len(more) == 0 || !follows(said, len(more)) {
 			break
 		}
 	}

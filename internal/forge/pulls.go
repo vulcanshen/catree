@@ -43,13 +43,15 @@ const pullPages = 30
 // asked for: a repository with many need not keep anyone waiting.
 func Pulls(ctx context.Context, client *http.Client, repo Repo, token string, sofar func([]Pull)) ([]Pull, error) {
 	var pulls []Pull
+	var said http.Header
+	ctx = heads(ctx, &said)
 	for page := 1; page <= pullPages; page++ {
 		more, n, err := pullsPage(ctx, client, repo, token, "", page)
 		if err != nil {
 			return nil, err
 		}
 		pulls = append(pulls, more...)
-		if n < 100 {
+		if n == 0 || !follows(said, n) {
 			break
 		}
 		if sofar != nil {
@@ -65,8 +67,9 @@ func Pulls(ctx context.Context, client *http.Client, repo Repo, token string, so
 // two apart only once read: a page of it may hold few of those asked for,
 // or none, with more after.
 func Past(ctx context.Context, client *http.Client, repo Repo, token, state string, page int) (pulls []Pull, more bool, err error) {
-	pulls, n, err := pullsPage(ctx, client, repo, token, state, page)
-	return pulls, n >= 100, err
+	var said http.Header
+	pulls, n, err := pullsPage(heads(ctx, &said), client, repo, token, state, page)
+	return pulls, n > 0 && follows(said, n), err
 }
 
 // pullsPage reads a page of them, and tells how many the host gave: those

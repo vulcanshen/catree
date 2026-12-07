@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -99,5 +100,65 @@ func TestWhatIsWrittenPastTheFirstPage(t *testing.T) {
 	}
 	if len(sent) != 2 || sent[0] != "api.github.com/repos/ada/engine/pulls/12/reviews/33/dismissals" || !strings.Contains(sent[1], `"thread":"T101"`) {
 		t.Errorf("sent %q", sent)
+	}
+}
+
+// A host that gives fewer at a time than it was asked for says whether
+// more follow: it is believed, not the number it gave. GitLab says it in
+// X-Next-Page, GitHub in Link.
+func TestAHostThatGivesFewerAtATimeIsReadToItsEnd(t *testing.T) {
+	const each, all = 2, 5
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		from, to := (page-1)*each, min(page*each, all)
+		lab := strings.Contains(r.URL.Path, "/api/v4/")
+		switch {
+		case lab && to < all:
+			w.Header().Set("X-Next-Page", strconv.Itoa(page+1))
+		case lab:
+			w.Header().Set("X-Next-Page", "")
+		case to < all:
+			w.Header().Set("Link", fmt.Sprintf(`<https://api.github.com/x?page=%d>; rel="next", <https://api.github.com/x?page=3>; rel="last"`, page+1))
+		case page > 1:
+			w.Header().Set("Link", `<https://api.github.com/x?page=1>; rel="first"`)
+		}
+		var out []string
+		for i := from; i < to; i++ {
+			switch {
+			case strings.HasSuffix(r.URL.Path, "/merge_requests"):
+				out = append(out, fmt.Sprintf(`{"iid": %d, "title": "t"}`, i+1))
+			case strings.HasSuffix(r.URL.Path, "/pulls"):
+				out = append(out, fmt.Sprintf(`{"number": %d, "title": "t"}`, i+1))
+			case strings.HasSuffix(r.URL.Path, "/projects"):
+				out = append(out, fmt.Sprintf(`{"path_with_namespace": "g/p%d"}`, i))
+			default:
+				out = append(out, fmt.Sprintf(`{"id": %d, "body": "b", "user": {"login": "ada"}}`, i+1))
+			}
+		}
+		w.Write([]byte("[" + strings.Join(out, ",") + "]"))
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	client := &http.Client{Transport: elsewhere{to}}
+	ctx := context.Background()
+	for _, repo := range []Repo{{GitLab, "gitlab.example", "group", "engine"}, {GitHub, "github.com", "ada", "engine"}} {
+		pulls, err := Pulls(ctx, client, repo, "", nil)
+		if err != nil || len(pulls) != all {
+			t.Errorf("%s: %d requests, %v", repo.Kind, len(pulls), err)
+		}
+		if _, more, err := Past(ctx, client, repo, "", Merged, 1); err != nil || !more {
+			t.Errorf("%s: after the first page of those merged, more is %v, %v", repo.Kind, more, err)
+		}
+		if _, more, err := Past(ctx, client, repo, "", Merged, 3); err != nil || more {
+			t.Errorf("%s: after the last page of those merged, more is %v, %v", repo.Kind, more, err)
+		}
+	}
+	repos, err := Repos(ctx, client, GitLab, "gitlab.example", "k", nil)
+	if err != nil || len(repos) != all {
+		t.Errorf("%d repositories, %v", len(repos), err)
+	}
+	var talk []struct{ ID int }
+	if err := every(ctx, client, "https://api.github.com/repos/ada/engine/issues/1/comments?per_page=100", "", &talk); err != nil || len(talk) != all {
+		t.Errorf("%d comments, %v", len(talk), err)
 	}
 }
