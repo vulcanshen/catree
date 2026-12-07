@@ -3,6 +3,7 @@ package settings
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"testing"
 	"time"
@@ -102,7 +103,8 @@ func TestSavingFollowsALinkAndKeepsWhoMayRead(t *testing.T) {
 	if s := Load(real); s.Theme != "Mine" {
 		t.Errorf("where the link leads reads %q", s.Theme)
 	}
-	if info, err := os.Stat(real); err != nil || info.Mode().Perm() != 0o600 {
+	// Windows has for a file only whether it may be written.
+	if info, err := os.Stat(real); err != nil || info.Mode().Perm() != 0o600 && runtime.GOOS != "windows" {
 		t.Errorf("who may read it: %v, %v", info.Mode().Perm(), err)
 	}
 	if left, _ := os.ReadDir(dir); len(left) != 2 {
