@@ -549,6 +549,7 @@
   "menuCompareRemove": "移出 Diff",
   "reviewAddToReview": "加入 review",
   "reviewAddToReviewTooltip": "先留在這裡，等你送出 review 時跟其他留言一起送",
+  "reviewNoVersion": "{host} 已經沒有這則留言當初所在的 merge request 版本，沒辦法放到正確的那一行。請移除後在目前的版本重新留言。",
   "reviewEarlier": "較早的版本",
   "reviewPending": "待送出",
   "reviewDraftRemove": "移除",

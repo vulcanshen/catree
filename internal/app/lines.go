@@ -805,8 +805,10 @@ func (a *App) keepOnLine(v *viewing) {
 			// as another beside the one the host takes.
 			return
 		}
-		kept.head = v.drafts[i].head // where it was written, it stays
-		v.drafts[i] = kept           // written again
+		// Where it was written, it stays: the commit, and the place,
+		// which is told of the lines that showed then.
+		kept.head, kept.at = v.drafts[i].head, v.drafts[i].at
+		v.drafts[i] = kept // written again
 	} else {
 		v.drafts = append(v.drafts, kept)
 	}
@@ -817,7 +819,7 @@ func (a *App) keepOnLine(v *viewing) {
 // is open: the one the request was at when the file was opened, which
 // the host may have told of another since.
 func (a *App) shownOf(v *viewing) string {
-	if a.open != nil && a.open.at.rev != "" {
+	if a.open != nil && a.openPull == v.pull.Number && a.open.at.rev != "" {
 		return a.open.at.rev
 	}
 	if v.detail != nil {
@@ -985,7 +987,7 @@ func (a *App) draftNote(c *ui.Context, key string, i int) {
 // is written on the lines of the request.
 func (a *App) sayOnLine(v *viewing) {
 	acc, at := a.Accounts, v.at
-	if acc == nil || acc.SayOnLine == nil || at == nil || v.lineBusy || a.open == nil {
+	if acc == nil || acc.SayOnLine == nil || at == nil || v.lineBusy || a.open == nil || v.detail == nil {
 		return
 	}
 	body := strings.TrimSpace(v.lineIn.text())
@@ -1002,8 +1004,12 @@ func (a *App) sayOnLine(v *viewing) {
 	// On the commit whose lines it was written on: those that show, or
 	// for one kept, those that showed then.
 	on := *v.detail
-	if on.Head = a.shownOf(v); kept != nil && kept.head != "" {
-		on.Head = kept.head
+	on.Head = a.shownOf(v)
+	if kept != nil {
+		place = kept.at
+		if kept.head != "" {
+			on.Head = kept.head
+		}
 	}
 	v.lineBusy, v.lineErr = true, ""
 	repo, d, thread := a.forge, &on, at.thread

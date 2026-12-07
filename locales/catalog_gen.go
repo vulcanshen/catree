@@ -8330,6 +8330,24 @@ func (msgs Messages) ReviewAddToReviewTooltip() string {
 	return Catalog.Format(msgs.locale, "reviewAddToReviewTooltip", nil)
 }
 
+// ReviewNoVersion says "{host} no longer has the version of the merge request this comment was written on, so it cannot be put on the right l…"
+// in the language the app shows.
+//
+// Error shown when a review comment kept on an earlier version of a GitLab
+// merge request cannot be sent because GitLab no longer has that version.
+// {host} is the host name.
+func ReviewNoVersion(host string) string { return In(i18n.Locale()).ReviewNoVersion(host) }
+
+// ReviewNoVersion says "{host} no longer has the version of the merge request this comment was written on, so it cannot be put on the right l…"
+// in the language of msgs.
+//
+// Error shown when a review comment kept on an earlier version of a GitLab
+// merge request cannot be sent because GitLab no longer has that version.
+// {host} is the host name.
+func (msgs Messages) ReviewNoVersion(host string) string {
+	return Catalog.Format(msgs.locale, "reviewNoVersion", map[string]any{"host": host})
+}
+
 // ReviewEarlier says "Earlier version"
 // in the language the app shows.
 //

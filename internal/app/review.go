@@ -287,11 +287,22 @@ func (a *App) hostedAt(hosted forge.Repo) {
 	}
 	a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
 	a.past, a.pastOf = [2]past{}, a.pastOf+1
-	if a.viewing != nil {
-		a.viewing.read++ // what comes back for it is of the one before
-		a.viewing = nil
+	// Nowhere is what a remote that could not be read for once tells
+	// too: only where it is known to be elsewhere is what the user kept
+	// let go.
+	if was := a.keptAt; hosted != (forge.Repo{}) {
+		if a.keptAt = hosted; was != (forge.Repo{}) && was != hosted {
+			if a.viewing != nil {
+				a.viewing.read++ // what comes back for it is of the one before
+				a.viewing = nil
+			}
+			a.kept = nil
+			if a.openPull != 0 {
+				a.closeDiff() // a file of a request there
+				a.openPull = 0
+			}
+		}
 	}
-	a.kept = nil
 	if a.Hosted != nil {
 		a.Hosted()
 	}
@@ -398,6 +409,9 @@ func (a *App) forgeError(err error) string {
 	}
 	if errors.Is(err, forge.ErrRefused) {
 		return locales.ForgeSignIn(a.forge.Host)
+	}
+	if errors.Is(err, forge.ErrNoVersion) {
+		return locales.ReviewNoVersion(a.forge.Host)
 	}
 	return locales.AccountUnreachable(err.Error())
 }

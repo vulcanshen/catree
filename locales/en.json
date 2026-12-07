@@ -2502,6 +2502,10 @@
   "@reviewAddToReviewTooltip": {
     "description": "Tooltip of the Add to review button."
   },
+  "reviewNoVersion": "{host} no longer has the version of the merge request this comment was written on, so it cannot be put on the right line. Remove it and write it again on the current version.",
+  "@reviewNoVersion": {
+    "description": "Error shown when a review comment kept on an earlier version of a GitLab merge request cannot be sent because GitLab no longer has that version. {host} is the host name."
+  },
   "reviewEarlier": "Earlier version",
   "@reviewEarlier": {
     "description": "Chip on a comment kept to be submitted with a review, when other commits were pushed to the PR/MR after it was written: it will be sent on the version of the PR/MR it was written on, so the line it shows under now may be another."

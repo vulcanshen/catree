@@ -126,7 +126,11 @@ type App struct {
 	// kept are the requests no longer shown that have something kept to
 	// be sent, or being sent, by their numbers: shown again, each is as
 	// it was left. See view.
-	kept     map[int]*viewing
+	kept map[int]*viewing
+	// keptAt is where the repository was last known to be hosted, which
+	// the requests shown and kept are of: not read for once, it is there
+	// still.
+	keptAt   forge.Repo
 	markdown markdown.Options
 	// codeMarkdown is how lines of code are shown in their colors where
 	// no diff shows them.

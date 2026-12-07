@@ -2,6 +2,8 @@ package app
 
 import (
 	"errors"
+	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -249,7 +251,7 @@ func underReview(t *testing.T) (a *App, tt *ui.Tester, head *string, sent *[][]f
 	}
 	a.showPull(&forge.Pull{Number: 12})
 	tt.Frame()
-	t.Cleanup(func() { s.Git("status") })
+	a.openPull = 12
 	return a, tt, head, sent
 }
 
@@ -392,13 +394,30 @@ func TestWhatIsWrittenIsOfTheCommitWhoseLinesShow(t *testing.T) {
 	v.at, v.lineIn = &lineAt{path: "parser.go", line: 2}, newWriter("At once")
 	a.sayOnLine(v)
 	// One kept on an earlier commit, written again and sent at once
-	// while the lines of the one the request is at show.
+	// while the lines of the one the request is at show: where it was
+	// written, which is told of the lines that showed then.
+	v.drafts[0].at.OldLine = 41
 	a.open = &openFile{path: "parser.go", at: fileAt{path: "parser.go", rev: v.detail.Head}}
+	v.at, v.lineIn = &lineAt{path: "parser.go", line: 1, draft: 1}, newWriter("Kept, again")
+	a.keepOnLine(v)
+	if k := v.drafts[0]; k.body != "Kept, again" || k.at.OldLine != 41 || k.head != shown {
+		t.Fatalf("written again, kept %+v", k)
+	}
+	a.Accounts.SayOnLine = func(repo forge.Repo, d *forge.PullDetail, at forge.Place, thread, body string) error {
+		on = append(on, body+" on "+d.Head+" beside "+strconv.Itoa(at.OldLine))
+		return nil
+	}
 	v.at, v.lineIn = &lineAt{path: "parser.go", line: 1, draft: 1}, newWriter("Kept, again")
 	a.sayOnLine(v)
 	tt.Frame()
-	if got := strings.Join(on, ", "); got != "At once on "+shown+", Kept, again on "+shown {
+	if got := strings.Join(on, ", "); got != "At once on "+shown+", Kept, again on "+shown+" beside 41" {
 		t.Errorf("sent %s", got)
+	}
+	// A file that is not of the request tells nothing of where it is.
+	a.openPull = 0
+	a.open = &openFile{path: "parser.go", at: fileAt{path: "parser.go", rev: "HEAD"}}
+	if got := a.shownOf(v); got != v.detail.Head {
+		t.Errorf("with a file of the working tree open, on %s", got)
 	}
 	if len(v.drafts) != 0 {
 		t.Errorf("kept still %+v", v.drafts)
@@ -412,12 +431,24 @@ func TestWhatIsKeptIsNotOfARequestOfAnotherHost(t *testing.T) {
 	a, tt, _, _ := underReview(t)
 	v := a.viewing
 	keepOn(a, v, 1, "Kept for later")
+	hub := forge.Repo{Kind: forge.GitHub, Host: "github.com", Owner: "ada", Name: "engine"}
+	a.hostedAt(hub)
 	a.showPull(&forge.Pull{Number: 13})
-	keepOn(a, a.viewing, 1, "Of the other")
 	tt.Frame()
+	keepOn(a, a.viewing, 1, "Of the other")
+	a.openPull = 13
+	// Where it is hosted could not be read, for once: nothing is known
+	// to be elsewhere, and all of it is there when it is read again.
+	a.hostedAt(forge.Repo{})
+	a.hostedAt(hub)
+	if a.viewing == nil || len(a.viewing.drafts) != 1 || len(a.kept) != 1 || a.open == nil {
+		t.Fatalf("not read for once: viewing %+v, kept %v, open %v", a.viewing, a.kept, a.open)
+	}
 	a.hostedAt(forge.Repo{Kind: forge.GitLab, Host: "gitlab.com", Owner: "group", Name: "engine"})
-	if a.viewing != nil || len(a.kept) != 0 {
-		t.Fatalf("elsewhere, viewing %+v and kept %v", a.viewing, a.kept)
+	// The file of the request that was open shows no more: its lines
+	// are not those of a request of the same number there.
+	if a.viewing != nil || len(a.kept) != 0 || a.open != nil {
+		t.Fatalf("elsewhere, viewing %+v, kept %v, open %v", a.viewing, a.kept, a.open)
 	}
 	a.showPull(&forge.Pull{Number: 12})
 	tt.Frame()
@@ -440,5 +471,16 @@ func TestARequestWithNothingKeptAnyMoreIsNotKeptAside(t *testing.T) {
 	a.view(nil)
 	if len(a.kept) != 0 {
 		t.Errorf("kept %v", a.kept)
+	}
+}
+
+// What a host says of a version it has no more is told as that: not as
+// the host not being reached.
+func TestAVersionTheHostHasNoMoreIsToldAsThat(t *testing.T) {
+	a, _, _, _ := underReview(t)
+	a.forge = forge.Repo{Kind: forge.GitLab, Host: "gitlab.com", Owner: "group", Name: "engine"}
+	err := &forge.ErrSentSome{Sent: 1, Err: fmt.Errorf("gitlab.com: %w", forge.ErrNoVersion)}
+	if got, want := a.forgeError(err), locales.ReviewNoVersion("gitlab.com"); got != want {
+		t.Errorf("said %q, want %q", got, want)
 	}
 }
