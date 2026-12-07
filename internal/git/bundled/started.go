@@ -23,7 +23,7 @@ func descendants(by uint32, of map[uint32][]uint32, began func(uint32) (int64, b
 			if pid == by || slices.Contains(found, pid) {
 				continue
 			}
-			if at, ok := began(pid); ok && at >= since {
+			if at, asked := began(pid); !ok || asked && at >= since {
 				found = append(found, pid)
 				next = append(next, pid)
 			}
