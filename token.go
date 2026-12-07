@@ -28,6 +28,15 @@ type kept struct {
 	Client string     `json:"client"`
 }
 
+// secrets is where the sign-ins and the keys are kept: with the system's
+// passwords. A build made for tests keeps them in a directory of its own
+// instead, see e2e.go: it never reads the user's.
+var secrets interface {
+	Get(name string) ([]byte, error)
+	Set(name string, value []byte) error
+	Delete(name string) error
+} = mygo.Secrets
+
 // The sign-ins are one secret of the system, all the hosts in it: the
 // system asks the user whether the app may read each secret, so one is
 // one question at most. They are read the first time one is wanted.
@@ -47,7 +56,7 @@ func load() {
 		return
 	}
 	tokens.read, tokens.of, tokens.old = true, map[string]kept{}, map[string]bool{}
-	if data, err := mygo.Secrets.Get(secretName); err == nil {
+	if data, err := secrets.Get(secretName); err == nil {
 		json.Unmarshal(data, &tokens.of)
 	}
 }
@@ -56,13 +65,13 @@ func load() {
 // the lock.
 func save() error {
 	if len(tokens.of) == 0 {
-		return mygo.Secrets.Delete(secretName)
+		return secrets.Delete(secretName)
 	}
 	data, err := json.Marshal(tokens.of)
 	if err != nil {
 		return err
 	}
-	return mygo.Secrets.Set(secretName, data)
+	return secrets.Set(secretName, data)
 }
 
 // token returns what a host lets the user in with: that of a sign-in in
@@ -78,10 +87,10 @@ func token(host string) string {
 	if !ok && !tokens.old[host] {
 		// A secret of its own, as each host had: it joins the others.
 		tokens.old[host] = true
-		if data, err := mygo.Secrets.Get("token:" + host); err == nil && json.Unmarshal(data, &k) == nil && k.Access != "" {
+		if data, err := secrets.Get("token:" + host); err == nil && json.Unmarshal(data, &k) == nil && k.Access != "" {
 			tokens.of[host] = k
 			if save() == nil {
-				mygo.Secrets.Delete("token:" + host)
+				secrets.Delete("token:" + host)
 			}
 		}
 	}
@@ -155,6 +164,6 @@ func signOut(host string) error {
 	load()
 	delete(tokens.of, host)
 	tokens.old[host] = true
-	mygo.Secrets.Delete("token:" + host)
+	secrets.Delete("token:" + host)
 	return save()
 }

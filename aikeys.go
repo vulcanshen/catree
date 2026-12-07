@@ -3,8 +3,6 @@ package main
 import (
 	"encoding/json"
 	"sync"
-
-	"github.com/egoist/mygo"
 )
 
 // The keys of those asked for text are one secret of the system, as the
@@ -23,7 +21,7 @@ func aiKey(vendor string) string {
 	defer aiKeys.Unlock()
 	if !aiKeys.read {
 		aiKeys.read, aiKeys.of = true, map[string]string{}
-		if data, err := mygo.Secrets.Get(aiSecret); err == nil {
+		if data, err := secrets.Get(aiSecret); err == nil {
 			json.Unmarshal(data, &aiKeys.of)
 		}
 	}
@@ -41,11 +39,11 @@ func saveAIKey(vendor, key string) error {
 		aiKeys.of[vendor] = key
 	}
 	if len(aiKeys.of) == 0 {
-		return mygo.Secrets.Delete(aiSecret)
+		return secrets.Delete(aiSecret)
 	}
 	data, err := json.Marshal(aiKeys.of)
 	if err != nil {
 		return err
 	}
-	return mygo.Secrets.Set(aiSecret, data)
+	return secrets.Set(aiSecret, data)
 }
