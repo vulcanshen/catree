@@ -427,6 +427,11 @@ func TestWhatWasWrittenOnAnEarlierCommitIsSentThere(t *testing.T) {
 		case "gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7":
 			w.Write([]byte(`{"iid": 7, "diff_refs": {"base_sha": "b", "start_sha": "s", "head_sha": "h"}}`))
 		case "gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/versions":
+			if r.URL.Query().Get("page") == "2" {
+				w.Write([]byte(`[{"id": 0, "head_commit_sha": "old", "base_commit_sha": "ob", "start_commit_sha": "os"}]`))
+				return
+			}
+			w.Header().Set("X-Next-Page", "2")
 			w.Write([]byte(`[{"id": 2, "head_commit_sha": "h", "base_commit_sha": "b", "start_commit_sha": "s"},
 				{"id": 1, "head_commit_sha": "was", "base_commit_sha": "wb", "start_commit_sha": "ws"}]`))
 		default:
@@ -448,7 +453,17 @@ func TestWhatWasWrittenOnAnEarlierCommitIsSentThere(t *testing.T) {
 	if err := SendReview(ctx, client, hub, "", pull, kept[:3]); err != nil {
 		t.Fatal(err)
 	}
-	if err := SendReview(ctx, client, lab, "", mr, kept); err != nil {
+	// A commit the host has no version of: its lines are not known to be
+	// those of what the request is at, and it is not sent there.
+	var some *ErrSentSome
+	if err := SendReview(ctx, client, lab, "", mr, kept); !errors.As(err, &some) || some.Sent != 3 || !errors.Is(some.Err, ErrNoVersion) {
+		t.Fatalf("one of no version: %v", err)
+	}
+	// One said at once is of the commit the request was read at.
+	if err := SayOnLine(ctx, client, lab, "", &PullDetail{Pull: Pull{Number: 7}, Head: "old"}, Place{Path: "a.go", Line: 9}, "", "Nine"); err != nil {
+		t.Fatal(err)
+	}
+	if err := SayOnLine(ctx, client, hub, "", &PullDetail{Pull: Pull{Number: 12}, Head: "was"}, Place{Path: "a.go", Line: 9}, "", "Nine"); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{
@@ -457,16 +472,17 @@ func TestWhatWasWrittenOnAnEarlierCommitIsSentThere(t *testing.T) {
 		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"One","position":{"base_sha":"wb","head_sha":"was","new_line":3,"new_path":"a.go","old_path":"a.go","position_type":"text","start_sha":"ws"}}`,
 		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"Two","position":{"base_sha":"wb","head_sha":"was","new_line":4,"new_path":"a.go","old_path":"a.go","position_type":"text","start_sha":"ws"}}`,
 		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"Three","position":{"base_sha":"b","head_sha":"h","new_line":5,"new_path":"a.go","old_path":"a.go","position_type":"text","start_sha":"s"}}`,
-		// A commit the host no longer has a version of: on what it is at.
-		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"Four","position":{"base_sha":"b","head_sha":"h","new_line":6,"new_path":"a.go","old_path":"a.go","position_type":"text","start_sha":"s"}}`,
 	}
+	want = append(want,
+		// The version is on the second page of them.
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"Nine","position":{"base_sha":"ob","head_sha":"old","new_line":9,"new_path":"a.go","old_path":"a.go","position_type":"text","start_sha":"os"}}`,
+		`api.github.com/repos/ada/engine/pulls/12/comments {"body":"Nine","commit_id":"was","line":9,"path":"a.go","side":"RIGHT"}`)
 	if !slices.Equal(sent, want) {
 		t.Errorf("sent:\n%s\nwant:\n%s", strings.Join(sent, "\n"), strings.Join(want, "\n"))
 	}
 	// GitHub, which takes those of a commit together, took those of the
 	// first when it refuses those of the next: they are sent.
 	fail = "Three"
-	var some *ErrSentSome
 	if err := SendReview(ctx, client, hub, "", pull, kept[:3]); !errors.As(err, &some) || some.Sent != 2 {
 		t.Errorf("refused the second: %v", err)
 	}

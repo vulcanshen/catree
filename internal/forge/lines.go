@@ -296,9 +296,17 @@ func SayOnLine(ctx context.Context, client *http.Client, repo Repo, token string
 	return sayOnLine(ctx, client, repo, token, d, at, thread, body, "")
 }
 
+// ErrNoVersion: the host has no more the commit of a request that
+// something was written on, and cannot be told which line it is on.
+var ErrNoVersion = errors.New("the version of the request this was written on is not there any more")
+
 // sayOnLine is SayOnLine on the commit of the request the place is of:
-// "" for the one it is at.
+// "" for the one the request was read at, which other commits may have
+// come after.
 func sayOnLine(ctx context.Context, client *http.Client, repo Repo, token string, d *PullDetail, at Place, thread, body, head string) error {
+	if head == "" {
+		head = d.Head
+	}
 	if repo.Kind == GitLab {
 		base := fmt.Sprintf("%s/projects/%s/merge_requests/%d", repo.api(), url.PathEscape(repo.Path()), d.Number)
 		if thread != "" {
@@ -319,20 +327,27 @@ func sayOnLine(ctx context.Context, client *http.Client, repo Repo, token string
 		if head != "" && head != mr.Refs.Head {
 			// Written before other commits came: between the commits
 			// GitLab compared then, which it keeps as a version of the
-			// request. One it no longer has is told on what it is at.
+			// request. Of one it has not, the line is not known to be
+			// the same in what the request is at: it is not sent there.
 			var versions []struct {
 				Head  string `json:"head_commit_sha"`
 				Base  string `json:"base_commit_sha"`
 				Start string `json:"start_commit_sha"`
 			}
-			if call(ctx, client, http.MethodGet, base+"/versions", token, nil, &versions) == nil {
-				for _, v := range versions {
-					if v.Head == head {
-						mr.Refs.Base, mr.Refs.Start, mr.Refs.Head = v.Base, v.Start, v.Head
-						break
-					}
-				}
+			if err := every(ctx, client, base+"/versions?per_page=100", token, &versions); err != nil {
+				return err
 			}
+			i := slices.IndexFunc(versions, func(v struct {
+				Head  string `json:"head_commit_sha"`
+				Base  string `json:"base_commit_sha"`
+				Start string `json:"start_commit_sha"`
+			}) bool {
+				return v.Head == head
+			})
+			if i < 0 {
+				return fmt.Errorf("%s: %w", repo.Host, ErrNoVersion)
+			}
+			mr.Refs.Base, mr.Refs.Start, mr.Refs.Head = versions[i].Base, versions[i].Start, versions[i].Head
 		}
 		old := at.OldPath
 		if old == "" {
@@ -362,7 +377,7 @@ func sayOnLine(ctx context.Context, client *http.Client, repo Repo, token string
 	if thread != "" {
 		return call(ctx, client, http.MethodPost, base+"/"+url.PathEscape(thread)+"/replies", token, map[string]string{"body": body}, nil)
 	}
-	send := map[string]any{"body": body, "commit_id": d.Head, "path": at.Path, "line": at.Line, "side": "RIGHT"}
+	send := map[string]any{"body": body, "commit_id": head, "path": at.Path, "line": at.Line, "side": "RIGHT"}
 	if at.From > 0 {
 		send["start_line"], send["start_side"] = at.From, "RIGHT"
 	}
