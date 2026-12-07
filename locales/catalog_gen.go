@@ -8314,6 +8314,26 @@ func (msgs Messages) ReviewAddToReviewTooltip() string {
 	return Catalog.Format(msgs.locale, "reviewAddToReviewTooltip", nil)
 }
 
+// ReviewEarlier says "Earlier version"
+// in the language the app shows.
+//
+// Chip on a comment kept to be submitted with a review, when other commits
+// were pushed to the PR/MR after it was written: it will be sent on the
+// version of the PR/MR it was written on, so the line it shows under now
+// may be another.
+func ReviewEarlier() string { return In(i18n.Locale()).ReviewEarlier() }
+
+// ReviewEarlier says "Earlier version"
+// in the language of msgs.
+//
+// Chip on a comment kept to be submitted with a review, when other commits
+// were pushed to the PR/MR after it was written: it will be sent on the
+// version of the PR/MR it was written on, so the line it shows under now
+// may be another.
+func (msgs Messages) ReviewEarlier() string {
+	return Catalog.Format(msgs.locale, "reviewEarlier", nil)
+}
+
 // ReviewPending says "Pending"
 // in the language the app shows.
 //

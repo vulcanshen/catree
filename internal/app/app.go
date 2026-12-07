@@ -123,6 +123,10 @@ type App struct {
 	pastOf   int
 	progress string   // how far git says what is under way is
 	viewing  *viewing // the request shown in the right panel, nil for none
+	// kept are the requests no longer shown that have something kept to
+	// be sent, or being sent, by their numbers: shown again, each is as
+	// it was left. See view.
+	kept     map[int]*viewing
 	markdown markdown.Options
 	// codeMarkdown is how lines of code are shown in their colors where
 	// no diff shows them.

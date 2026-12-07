@@ -39,6 +39,9 @@ type lineDraft struct {
 	at   forge.Place
 	body string
 	ai   bool // a model wrote it, and the user has not written it again
+	// head is the commit the request was at when it was written, whose
+	// lines its numbers are of: it is sent on that one.
+	head string
 }
 
 // loadLines reads what was written on the lines of the request shown.
@@ -372,7 +375,7 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 						if v.at.draft > 0 {
 							keep = locales.ReviewDraftSave()
 						}
-						if unless(c, ui.PrimaryButton(c, keep).Tooltip(locales.ReviewAddToReviewTooltip()), either(empty, why(v.lineBusy, locales.OffBusy()))).Clicked() {
+						if unless(c, ui.PrimaryButton(c, keep).Tooltip(locales.ReviewAddToReviewTooltip()), either(empty, why(v.lineBusy || v.submitting && v.at.draft > 0, locales.OffBusy()))).Clicked() {
 							a.later(func() { a.keepOnLine(v) })
 						}
 					}
@@ -795,8 +798,17 @@ func (a *App) keepOnLine(v *viewing) {
 		return
 	}
 	kept := lineDraft{path: at.path, line: at.line, from: at.from, old: at.old, at: a.placeOf(at), body: body}
+	if v.detail != nil {
+		kept.head = v.detail.Head
+	}
 	if i := at.draft - 1; i >= 0 && i < len(v.drafts) {
-		v.drafts[i] = kept // written again
+		if v.submitting {
+			// Being sent as it was: written again now, it would be kept
+			// as another beside the one the host takes.
+			return
+		}
+		kept.head = v.drafts[i].head // where it was written, it stays
+		v.drafts[i] = kept           // written again
 	} else {
 		v.drafts = append(v.drafts, kept)
 	}
@@ -810,13 +822,26 @@ func (a *App) submitReview(v *viewing) {
 	if acc == nil || acc.Review == nil || v.submitting || len(v.drafts) == 0 {
 		return
 	}
-	drafts := make([]forge.Draft, len(v.drafts))
-	for i, k := range v.drafts {
-		drafts[i] = forge.Draft{At: k.at, Body: k.body}
-	}
-	sending := slices.Clone(v.drafts)
-	v.submitting, v.said = true, ""
 	repo, d := a.forge, v.detail
+	// Those of a commit together, in the order of the first kept of
+	// each: a host takes a review of one commit, and tells how many it
+	// took from the first.
+	sending := slices.Clone(v.drafts)
+	first := map[string]int{}
+	for i, k := range sending {
+		if _, seen := first[k.head]; !seen {
+			first[k.head] = i
+		}
+	}
+	slices.SortStableFunc(sending, func(x, y lineDraft) int { return first[x.head] - first[y.head] })
+	drafts := make([]forge.Draft, len(sending))
+	for i, k := range sending {
+		drafts[i] = forge.Draft{At: k.at, Body: k.body}
+		if d != nil && k.head != d.Head {
+			drafts[i].Head = k.head
+		}
+	}
+	v.submitting, v.said = true, ""
 	a.Go(func() {
 		err := acc.Review(repo, d, drafts)
 		var lines []forge.LineComment
@@ -905,6 +930,11 @@ func (a *App) draftNote(c *ui.Context, key string, i int) {
 		ui.Column(c).Fill().Padding(8, 10).Gap(6).Radius(6).Border(1, t.Warning).Background(theme.Mix(t.Background, t.Warning, 0.06)).Children(func() {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
 				chip(c, locales.ReviewPending(), t.Warning)
+				if k.head != "" && v.detail != nil && k.head != v.detail.Head {
+					// Other commits came since: the line it shows under
+					// may be another than the one it was written on.
+					chip(c, locales.ReviewEarlier(), t.TextMuted)
+				}
 				if k.ai {
 					chip(c, locales.AiDraft(), a.aiColor())
 				}

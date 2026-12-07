@@ -371,7 +371,7 @@ func TestWhatIsWrittenOnTheLines(t *testing.T) {
 	}
 	// What was written and kept is sent together: one review of GitHub's,
 	// one talk after the other of GitLab's.
-	kept := []Draft{{Place{Path: "a.go", Line: 3}, "One"}, {Place{Path: "a.go", Line: 8, From: 6}, "Two"}}
+	kept := []Draft{{At: Place{Path: "a.go", Line: 3}, Body: "One"}, {At: Place{Path: "a.go", Line: 8, From: 6}, Body: "Two"}}
 	if err := SendReview(ctx, client, hub, "", pull, kept); err != nil {
 		t.Error(err)
 	}
@@ -401,5 +401,73 @@ func TestWhatIsWrittenOnTheLines(t *testing.T) {
 	}
 	if !slices.Equal(sent, want) {
 		t.Errorf("sent:\n%s", strings.Join(sent, "\n"))
+	}
+}
+
+// What was written on the lines of a request before other commits came
+// to it is sent where it was written: on the commit it was written on,
+// whose lines its numbers are of, not on the one the request is at now.
+func TestWhatWasWrittenOnAnEarlierCommitIsSentThere(t *testing.T) {
+	var sent []string
+	fail := ""
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		at := r.Host + r.URL.EscapedPath()
+		if r.Method == http.MethodPost {
+			body, _ := io.ReadAll(r.Body)
+			if fail != "" && strings.Contains(string(body), fail) {
+				w.WriteHeader(http.StatusUnprocessableEntity)
+				w.Write([]byte(`{"message": "Nope"}`))
+				return
+			}
+			sent = append(sent, at+" "+string(body))
+			w.Write([]byte("{}"))
+			return
+		}
+		switch at {
+		case "gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7":
+			w.Write([]byte(`{"iid": 7, "diff_refs": {"base_sha": "b", "start_sha": "s", "head_sha": "h"}}`))
+		case "gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/versions":
+			w.Write([]byte(`[{"id": 2, "head_commit_sha": "h", "base_commit_sha": "b", "start_commit_sha": "s"},
+				{"id": 1, "head_commit_sha": "was", "base_commit_sha": "wb", "start_commit_sha": "ws"}]`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	client := &http.Client{Transport: elsewhere{to}}
+	ctx := context.Background()
+	hub, lab := Repo{GitHub, "github.com", "ada", "engine"}, Repo{GitLab, "gitlab.com", "group", "engine"}
+	pull, mr := &PullDetail{Pull: Pull{Number: 12}, Head: "cafe"}, &PullDetail{Pull: Pull{Number: 7}, Head: "h"}
+	kept := []Draft{
+		{At: Place{Path: "a.go", Line: 3}, Body: "One", Head: "was"},
+		{At: Place{Path: "a.go", Line: 4}, Body: "Two", Head: "was"},
+		{At: Place{Path: "a.go", Line: 5}, Body: "Three"},
+		{At: Place{Path: "a.go", Line: 6}, Body: "Four", Head: "gone"},
+	}
+	if err := SendReview(ctx, client, hub, "", pull, kept[:3]); err != nil {
+		t.Fatal(err)
+	}
+	if err := SendReview(ctx, client, lab, "", mr, kept); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		`api.github.com/repos/ada/engine/pulls/12/reviews {"comments":[{"body":"One","line":3,"path":"a.go","side":"RIGHT"},{"body":"Two","line":4,"path":"a.go","side":"RIGHT"}],"commit_id":"was","event":"COMMENT"}`,
+		`api.github.com/repos/ada/engine/pulls/12/reviews {"comments":[{"body":"Three","line":5,"path":"a.go","side":"RIGHT"}],"commit_id":"cafe","event":"COMMENT"}`,
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"One","position":{"base_sha":"wb","head_sha":"was","new_line":3,"new_path":"a.go","old_path":"a.go","position_type":"text","start_sha":"ws"}}`,
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"Two","position":{"base_sha":"wb","head_sha":"was","new_line":4,"new_path":"a.go","old_path":"a.go","position_type":"text","start_sha":"ws"}}`,
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"Three","position":{"base_sha":"b","head_sha":"h","new_line":5,"new_path":"a.go","old_path":"a.go","position_type":"text","start_sha":"s"}}`,
+		// A commit the host no longer has a version of: on what it is at.
+		`gitlab.com/api/v4/projects/group%2Fengine/merge_requests/7/discussions {"body":"Four","position":{"base_sha":"b","head_sha":"h","new_line":6,"new_path":"a.go","old_path":"a.go","position_type":"text","start_sha":"s"}}`,
+	}
+	if !slices.Equal(sent, want) {
+		t.Errorf("sent:\n%s\nwant:\n%s", strings.Join(sent, "\n"), strings.Join(want, "\n"))
+	}
+	// GitHub, which takes those of a commit together, took those of the
+	// first when it refuses those of the next: they are sent.
+	fail = "Three"
+	var some *ErrSentSome
+	if err := SendReview(ctx, client, hub, "", pull, kept[:3]); !errors.As(err, &some) || some.Sent != 2 {
+		t.Errorf("refused the second: %v", err)
 	}
 }

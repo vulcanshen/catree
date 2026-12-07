@@ -259,12 +259,32 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 	})
 }
 
+// view makes a request the one shown in the right panel, nil for none.
+// The one shown until then is kept aside when the user has something
+// kept to be sent with it, or it is being sent: looking at another
+// request, or closing the panel, loses none of it.
+func (a *App) view(v *viewing) {
+	if was := a.viewing; was != nil && was != v && (len(was.drafts) > 0 || was.submitting) {
+		if a.kept == nil {
+			a.kept = map[int]*viewing{}
+		}
+		a.kept[was.pull.Number] = was
+	}
+	a.viewing = v
+}
+
 // showPull shows a request in the right panel: asked of the host, and of
 // git for the files it changes.
 func (a *App) showPull(p *forge.Pull) {
 	acc := a.Accounts
 	if acc == nil || acc.Detail == nil {
 		return
+	}
+	if was := a.viewing; was == nil || was.pull.Number != p.Number {
+		// Another than the one shown: as it was left, if it was with
+		// something kept.
+		a.view(a.kept[p.Number])
+		delete(a.kept, p.Number)
 	}
 	v := &viewing{pull: *p, row: -1, saying: newWriter("")}
 	if was := a.viewing; was != nil && was.pull.Number == p.Number {
@@ -279,7 +299,7 @@ func (a *App) showPull(p *forge.Pull) {
 		v.taken, v.takenIn, v.reopen = nil, "", ""
 		v.read++
 	}
-	a.viewing = v
+	a.view(v)
 	read := v.read
 	a.loadTalk(v)
 	repo, number := a.forge, p.Number
@@ -415,7 +435,7 @@ func (a *App) pullView(c *ui.Context) {
 				// of requests there is none to go back to, and another
 				// row, or the graph, is one click away.
 				if a.screen != screenPulls && closeButton(c, locales.ReviewClose(), t.TextMuted) {
-					a.later(func() { a.viewing = nil })
+					a.later(func() { a.view(nil) })
 				}
 			})
 			ui.Text(c, p.Title).FontSize(fs(15)).Bold().Selectable()

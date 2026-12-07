@@ -548,6 +548,7 @@
   "menuCompareRemove": "移出 Diff",
   "reviewAddToReview": "加入 review",
   "reviewAddToReviewTooltip": "先留在這裡，等你送出 review 時跟其他留言一起送",
+  "reviewEarlier": "較早的版本",
   "reviewPending": "待送出",
   "reviewDraftRemove": "移除",
   "reviewSubmit": "送出 review（{count}）",

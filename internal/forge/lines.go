@@ -3,6 +3,7 @@ package forge
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -292,6 +293,12 @@ func Resolve(ctx context.Context, client *http.Client, repo Repo, token string, 
 // the token is of: at a place, or, with a thread, in answer to what was
 // written there.
 func SayOnLine(ctx context.Context, client *http.Client, repo Repo, token string, d *PullDetail, at Place, thread, body string) error {
+	return sayOnLine(ctx, client, repo, token, d, at, thread, body, "")
+}
+
+// sayOnLine is SayOnLine on the commit of the request the place is of:
+// "" for the one it is at.
+func sayOnLine(ctx context.Context, client *http.Client, repo Repo, token string, d *PullDetail, at Place, thread, body, head string) error {
 	if repo.Kind == GitLab {
 		base := fmt.Sprintf("%s/projects/%s/merge_requests/%d", repo.api(), url.PathEscape(repo.Path()), d.Number)
 		if thread != "" {
@@ -308,6 +315,24 @@ func SayOnLine(ctx context.Context, client *http.Client, repo Repo, token string
 		}
 		if err := call(ctx, client, http.MethodGet, base, token, nil, &mr); err != nil {
 			return err
+		}
+		if head != "" && head != mr.Refs.Head {
+			// Written before other commits came: between the commits
+			// GitLab compared then, which it keeps as a version of the
+			// request. One it no longer has is told on what it is at.
+			var versions []struct {
+				Head  string `json:"head_commit_sha"`
+				Base  string `json:"base_commit_sha"`
+				Start string `json:"start_commit_sha"`
+			}
+			if call(ctx, client, http.MethodGet, base+"/versions", token, nil, &versions) == nil {
+				for _, v := range versions {
+					if v.Head == head {
+						mr.Refs.Base, mr.Refs.Start, mr.Refs.Head = v.Base, v.Start, v.Head
+						break
+					}
+				}
+			}
 		}
 		old := at.OldPath
 		if old == "" {
@@ -355,6 +380,9 @@ func SayOnLine(ctx context.Context, client *http.Client, repo Repo, token string
 type Draft struct {
 	At   Place
 	Body string
+	// Head is the commit of the request it was written on, whose lines
+	// At tells: "" for the one the request is at.
+	Head string
 }
 
 // ErrSentSome: of what was sent one after the other, the host took the
@@ -378,7 +406,7 @@ func SendReview(ctx context.Context, client *http.Client, repo Repo, token strin
 	}
 	if repo.Kind == GitLab {
 		for i, draft := range drafts {
-			if err := SayOnLine(ctx, client, repo, token, d, draft.At, "", draft.Body); err != nil {
+			if err := sayOnLine(ctx, client, repo, token, d, draft.At, "", draft.Body, draft.Head); err != nil {
 				if i > 0 {
 					return &ErrSentSome{Sent: i, Err: err}
 				}
@@ -386,6 +414,26 @@ func SendReview(ctx context.Context, client *http.Client, repo Repo, token strin
 			}
 		}
 		return nil
+	}
+	// Those of a commit together, one review for each commit they were
+	// written on, in the order they come: a review is of one commit.
+	if n := slices.IndexFunc(drafts, func(k Draft) bool { return k.Head != drafts[0].Head }); n > 0 {
+		if err := SendReview(ctx, client, repo, token, d, drafts[:n]); err != nil {
+			return err
+		}
+		if err := SendReview(ctx, client, repo, token, d, drafts[n:]); err != nil {
+			sent := n
+			var some *ErrSentSome
+			if errors.As(err, &some) {
+				sent, err = n+some.Sent, some.Err
+			}
+			return &ErrSentSome{Sent: sent, Err: err}
+		}
+		return nil
+	}
+	on := d.Head
+	if drafts[0].Head != "" {
+		on = drafts[0].Head
 	}
 	comments := make([]map[string]any, 0, len(drafts))
 	for _, draft := range drafts {
@@ -403,5 +451,5 @@ func SendReview(ctx context.Context, client *http.Client, repo Repo, token strin
 		comments = append(comments, one)
 	}
 	address := fmt.Sprintf("%s/repos/%s/pulls/%d/reviews", repo.api(), repo.Path(), d.Number)
-	return call(ctx, client, http.MethodPost, address, token, map[string]any{"commit_id": d.Head, "event": "COMMENT", "comments": comments}, nil)
+	return call(ctx, client, http.MethodPost, address, token, map[string]any{"commit_id": on, "event": "COMMENT", "comments": comments}, nil)
 }

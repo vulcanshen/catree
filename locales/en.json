@@ -2498,6 +2498,10 @@
   "@reviewAddToReviewTooltip": {
     "description": "Tooltip of the Add to review button."
   },
+  "reviewEarlier": "Earlier version",
+  "@reviewEarlier": {
+    "description": "Chip on a comment kept to be submitted with a review, when other commits were pushed to the PR/MR after it was written: it will be sent on the version of the PR/MR it was written on, so the line it shows under now may be another."
+  },
   "reviewPending": "Pending",
   "@reviewPending": {
     "description": "Chip on a comment kept to be submitted with a review: it has not been sent yet."

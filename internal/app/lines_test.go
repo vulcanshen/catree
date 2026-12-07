@@ -7,6 +7,8 @@ import (
 
 	"github.com/egoist/mygo/ui/editor"
 
+	"github.com/egoist/mygo/ui"
+
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 	"github.com/vulcanshen/catree/locales"
@@ -225,5 +227,122 @@ func TestOneKeptAndSentAtOnceIsKeptNoMoreWhateverItsPlace(t *testing.T) {
 	}
 	if strings.Join(left, ",") != "three" {
 		t.Errorf("kept %q", left)
+	}
+}
+
+// underReview opens a request of the sample whose commit the test moves,
+// and tells what is sent of it as a review.
+func underReview(t *testing.T) (a *App, tt *ui.Tester, head *string, sent *[][]forge.Draft) {
+	s := gittest.Sample(t)
+	a, tt = open(t, s)
+	at := s.Git("rev-parse", "feature")
+	head, sent = &at, &[][]forge.Draft{}
+	a.Accounts = &Accounts{
+		Detail: func(repo forge.Repo, number int) (*forge.PullDetail, error) {
+			pull := forge.Pull{Number: number, Title: "Parse it all", Branch: "feature", Base: "main"}
+			return &forge.PullDetail{Pull: pull, State: "open", Head: *head}, nil
+		},
+		Review: func(repo forge.Repo, d *forge.PullDetail, drafts []forge.Draft) error {
+			*sent = append(*sent, drafts)
+			return nil
+		},
+	}
+	a.showPull(&forge.Pull{Number: 12})
+	tt.Frame()
+	t.Cleanup(func() { s.Git("status") })
+	return a, tt, head, sent
+}
+
+// keepOn keeps what is written on a line of the file open of the request.
+func keepOn(a *App, v *viewing, line int, body string) {
+	a.open = &openFile{path: "parser.go"}
+	v.at, v.lineIn = &lineAt{path: "parser.go", line: line}, newWriter(body)
+	a.keepOnLine(v)
+}
+
+// What is kept on the lines of a request is of the commit it was at
+// then: other commits pushed since, its numbers are of other lines of
+// what the request is at now, and it is sent on the commit it was
+// written on. Those of a commit are sent together.
+func TestWhatIsKeptIsSentOnTheCommitItWasWrittenOn(t *testing.T) {
+	a, tt, head, sent := underReview(t)
+	v, first := a.viewing, *head
+	keepOn(a, v, 1, "Before")
+	*head = "0123456789012345678901234567890123456789"
+	a.refreshPull()
+	tt.Frame()
+	if a.viewing != v || v.detail.Head != *head {
+		t.Fatalf("not read anew: %+v", v.detail)
+	}
+	keepOn(a, v, 2, "After")
+	keepOn(a, v, 3, "After too")
+	// One kept before, written again, is of the commit it was written on still.
+	v.at, v.lineIn = &lineAt{path: "parser.go", line: 1, draft: 1}, newWriter("Before, again")
+	a.keepOnLine(v)
+	a.submitReview(v)
+	tt.Frame()
+	want := []forge.Draft{
+		{At: forge.Place{Path: "parser.go", Line: 1}, Body: "Before, again", Head: first},
+		{At: forge.Place{Path: "parser.go", Line: 2}, Body: "After"},
+		{At: forge.Place{Path: "parser.go", Line: 3}, Body: "After too"},
+	}
+	if len(*sent) != 1 || len((*sent)[0]) != 3 {
+		t.Fatalf("sent %+v", *sent)
+	}
+	for i, k := range (*sent)[0] {
+		if k.Body != want[i].Body || k.Head != want[i].Head || k.At.Line != want[i].At.Line {
+			t.Errorf("sent %+v, want %+v", k, want[i])
+		}
+	}
+	if len(v.drafts) != 0 {
+		t.Errorf("kept still: %+v", v.drafts)
+	}
+}
+
+// What is kept for a request stays kept while another is looked at, and
+// when the panel is closed: back at the request, it is there. What comes
+// back for one being sent meanwhile is known to it.
+func TestWhatIsKeptStaysWhileAnotherRequestIsLookedAt(t *testing.T) {
+	a, tt, _, sent := underReview(t)
+	v := a.viewing
+	keepOn(a, v, 1, "Kept for later")
+	a.showPull(&forge.Pull{Number: 13})
+	tt.Frame()
+	if a.viewing == v || a.viewing.pull.Number != 13 || len(a.viewing.drafts) != 0 {
+		t.Fatalf("the other shows %+v", a.viewing)
+	}
+	a.showPull(&forge.Pull{Number: 12})
+	tt.Frame()
+	if a.viewing != v || len(v.drafts) != 1 || v.detail == nil {
+		t.Fatalf("back at it: %+v", a.viewing)
+	}
+	// Closed, and sent while it is.
+	hold := a.Post
+	var later []func()
+	a.Post = func(f func()) { later = append(later, f) }
+	a.submitReview(v)
+	a.Post = hold
+	a.view(nil)
+	for _, f := range later {
+		f()
+	}
+	a.showPull(&forge.Pull{Number: 12})
+	tt.Frame()
+	if a.viewing != v || len(v.drafts) != 0 || v.submitting || len(*sent) != 1 {
+		t.Errorf("after it was sent: kept %+v, sending %v, sent %d", a.viewing.drafts, a.viewing.submitting, len(*sent))
+	}
+}
+
+// One kept that is being sent is not written again meanwhile: the host
+// has it as it was, and what was written again would be kept as another.
+func TestOneBeingSentIsNotWrittenAgain(t *testing.T) {
+	a, _, _, _ := underReview(t)
+	v := a.viewing
+	keepOn(a, v, 1, "As it is sent")
+	v.submitting = true
+	v.at, v.lineIn = &lineAt{path: "parser.go", line: 1, draft: 1}, newWriter("Written again")
+	a.keepOnLine(v)
+	if len(v.drafts) != 1 || v.drafts[0].body != "As it is sent" || v.at == nil {
+		t.Errorf("kept %+v, writing %+v", v.drafts, v.at)
 	}
 }

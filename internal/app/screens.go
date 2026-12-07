@@ -105,7 +105,8 @@ func (a *App) pullsView(c *ui.Context) {
 			if a.Accounts != nil && a.Accounts.Past != nil && a.forge.Host != "" {
 				if chooseWords(c.Key("pulls-tab"), &a.pullsTab, locales.PullsTabs(kind), locales.ReviewOpen(), locales.ReviewMerged(), locales.ReviewClosed()) {
 					a.later(func() {
-						a.pullList, a.pullAt, a.viewing = ui.ListState{}, -1, nil
+						a.pullList, a.pullAt = ui.ListState{}, -1
+						a.view(nil)
 						a.loadPast()
 					})
 				}

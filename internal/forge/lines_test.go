@@ -34,7 +34,7 @@ func TestSeveralLinesOfWhatWasThatEndOnOneLeftAsItIs(t *testing.T) {
 	}
 	// One line of what was that is left as it is goes by the line it is
 	// now, as before.
-	if err := SendReview(ctx, client, hub, "", pull, []Draft{{at, "One"}, {Place{Path: "a.go", OldLine: 20, Line: 22}, "Two"}}); err != nil {
+	if err := SendReview(ctx, client, hub, "", pull, []Draft{{At: at, Body: "One"}, {At: Place{Path: "a.go", OldLine: 20, Line: 22}, Body: "Two"}}); err != nil {
 		t.Error(err)
 	}
 	want := []string{
@@ -69,7 +69,7 @@ func TestHowManyGitLabTookBeforeItRefusedOne(t *testing.T) {
 	client := &http.Client{Transport: elsewhere{to}}
 	ctx := context.Background()
 	lab, mr := Repo{GitLab, "gitlab.com", "group", "engine"}, &PullDetail{Pull: Pull{Number: 7}}
-	kept := []Draft{{Place{Path: "a.go", Line: 3}, "One"}, {Place{Path: "a.go", Line: 99}, "Two"}, {Place{Path: "a.go", Line: 5}, "Three"}}
+	kept := []Draft{{At: Place{Path: "a.go", Line: 3}, Body: "One"}, {At: Place{Path: "a.go", Line: 99}, Body: "Two"}, {At: Place{Path: "a.go", Line: 5}, Body: "Three"}}
 
 	err := SendReview(ctx, client, lab, "", mr, kept)
 	var some *ErrSentSome

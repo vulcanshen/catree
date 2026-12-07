@@ -182,6 +182,9 @@ func (a *App) reviewFromAI(v *viewing) {
 			if v.at != nil && v.at.draft > 0 {
 				v.at = nil
 			}
+			for i := range drafts {
+				drafts[i].head = to // the commit it read
+			}
 			v.drafts = append(slices.DeleteFunc(v.drafts, func(k lineDraft) bool { return k.ai }), drafts...)
 			v.aiSaid = said
 		}
