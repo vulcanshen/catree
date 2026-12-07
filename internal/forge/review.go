@@ -73,7 +73,12 @@ type PullDetail struct {
 }
 
 // ErrNotAllowed: the host refuses what was asked, and says why.
-type ErrNotAllowed struct{ Why string }
+type ErrNotAllowed struct {
+	Why string
+	// Status is the number the host answered with, 0 when it said so
+	// otherwise.
+	Status int
+}
 
 func (e *ErrNotAllowed) Error() string { return e.Why }
 
@@ -179,7 +184,7 @@ func call(ctx context.Context, client *http.Client, method, address, token strin
 		if why == "" {
 			why = res.Status
 		}
-		return &ErrNotAllowed{Why: why}
+		return &ErrNotAllowed{Why: why, Status: res.StatusCode}
 	}
 	if v == nil || len(data) == 0 {
 		return nil

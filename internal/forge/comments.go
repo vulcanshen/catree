@@ -118,7 +118,9 @@ func approvedLab(ctx context.Context, client *http.Client, repo Repo, token, bas
 	if err := call(ctx, client, http.MethodGet, base+"/approvals", token, nil, &approvals); err != nil {
 		// A GitLab that does not answer this, or not to this account,
 		// says nothing of whose the approval is: not known to be given.
-		if _, refused := Why(err); refused {
+		// One that fails, as when it is down, says what failed.
+		var refused *ErrNotAllowed
+		if errors.As(err, &refused) && (refused.Status == http.StatusForbidden || refused.Status == http.StatusNotFound) {
 			return false, nil
 		}
 		return false, err
