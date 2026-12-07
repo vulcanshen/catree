@@ -484,3 +484,22 @@ func TestAVersionTheHostHasNoMoreIsToldAsThat(t *testing.T) {
 		t.Errorf("said %q, want %q", got, want)
 	}
 }
+
+// A file of a request that is closed is of none any more: what is
+// opened after it, a conflict to resolve, is not closed as its file
+// when the repository is found hosted elsewhere.
+func TestAFileClosedIsOfNoRequestAnyMore(t *testing.T) {
+	a, _, _, _ := underReview(t)
+	hub := forge.Repo{Kind: forge.GitHub, Host: "github.com", Owner: "ada", Name: "engine"}
+	a.hostedAt(hub)
+	a.openPull = 12
+	a.closeDiff()
+	if a.openPull != 0 {
+		t.Fatalf("closed, the file is of request %d still", a.openPull)
+	}
+	a.resolve = &resolving{}
+	a.hostedAt(forge.Repo{Kind: forge.GitLab, Host: "gitlab.com", Owner: "group", Name: "engine"})
+	if a.resolve == nil {
+		t.Error("the conflict being resolved was closed")
+	}
+}

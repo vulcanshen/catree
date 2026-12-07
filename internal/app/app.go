@@ -1163,6 +1163,7 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 func (a *App) closeDiff() {
 	a.open, a.diff, a.diffBinary, a.diffErr, a.diffLFS = nil, nil, false, nil, nil
 	a.openEntry = nil
+	a.openPull = 0 // no file shows, of a request or not
 	a.resolve, a.history, a.blame = nil, nil, nil
 	a.resolveLoad++
 	a.fileRow, a.unstagedRow, a.stagedRow, a.clashRow = -1, -1, -1, -1
