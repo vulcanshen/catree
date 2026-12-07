@@ -1742,6 +1742,10 @@
   "@cloneExists": {
     "description": "Shown in the clone dialog when the destination directory exists and is not empty. {path} is the path."
   },
+  "cloneLeft": "The clone was stopped, but what it had already put in {path} could not be removed. Remove it yourself before cloning there again.",
+  "@cloneLeft": {
+    "description": "Shown in the clone dialog when the user cancelled a clone and the partly made copy could not be deleted. {path} is the path."
+  },
   "cloneCloning": "Cloning…",
   "@cloneCloning": {
     "description": "Label of the button of the clone dialog while a clone runs, beside a spinner."

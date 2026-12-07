@@ -5398,6 +5398,22 @@ func (msgs Messages) CloneExists(path string) string {
 	return Catalog.Format(msgs.locale, "cloneExists", map[string]any{"path": path})
 }
 
+// CloneLeft says "The clone was stopped, but what it had already put in {path} could not be removed. Remove it yourself before cloning …"
+// in the language the app shows.
+//
+// Shown in the clone dialog when the user cancelled a clone and the partly
+// made copy could not be deleted. {path} is the path.
+func CloneLeft(path string) string { return In(i18n.Locale()).CloneLeft(path) }
+
+// CloneLeft says "The clone was stopped, but what it had already put in {path} could not be removed. Remove it yourself before cloning …"
+// in the language of msgs.
+//
+// Shown in the clone dialog when the user cancelled a clone and the partly
+// made copy could not be deleted. {path} is the path.
+func (msgs Messages) CloneLeft(path string) string {
+	return Catalog.Format(msgs.locale, "cloneLeft", map[string]any{"path": path})
+}
+
 // CloneCloning says "Cloning…"
 // in the language the app shows.
 //

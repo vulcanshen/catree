@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -62,6 +63,9 @@ var (
 	ErrAuth = errors.New("the host wants the user to sign in")
 	// ErrNoRepo: there is no repository at the address, for who asks.
 	ErrNoRepo = errors.New("no repository at this address")
+	// ErrLeft: a clone was given up, and what it had made by then could
+	// not be removed.
+	ErrLeft = errors.New("what the clone made could not be removed")
 	// ErrExists: the directory to clone into is there and not empty.
 	ErrExists = errors.New("the directory exists and is not empty")
 )
@@ -95,10 +99,14 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 		// makes first and fills last: what else is in it by now may be
 		// the user's, put there meanwhile. In one not known to have been
 		// empty, nothing.
+		var left error
 		if made {
-			removed(func() error { return os.RemoveAll(dir) })
+			left = removed(func() error { return os.RemoveAll(dir) })
 		} else if was {
-			uncloned(dir)
+			left = uncloned(dir)
+		}
+		if left != nil {
+			return fmt.Errorf("%w: %v", ErrLeft, left)
 		}
 		return ctx.Err()
 	}
@@ -184,36 +192,47 @@ func followHeard(cmd *exec.Cmd, progress func(string), heard func()) (said strin
 // directories they left empty, and what git keeps of the repository.
 // What else is in the directory stays, and nothing out of it is reached:
 // not through a link in it, and not by asking a repository it is in.
-func uncloned(dir string) {
+func uncloned(dir string) error {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
-		return
+		return nil
 	}
 	defer root.Close()
 	// A repository of its own, or nothing was made: asked here without
 	// one, git would tell the files of a repository the directory is in.
 	if info, err := root.Lstat(".git"); err != nil || !info.IsDir() {
-		return
+		return nil
 	}
 	cmd := exec.Command(bundled.Git(), "--git-dir", filepath.Join(dir, ".git"), "ls-tree", "-r", "-z", "--name-only", "HEAD")
 	cmd.Env = bundled.Environ()
 	bundled.Quiet(cmd)
 	// With no commit to be at yet, nothing was checked out.
 	out, _ := cmd.Output()
-	for _, name := range strings.Split(string(out), "\x00") {
-		name = filepath.Clean(filepath.FromSlash(name))
-		if name == "." || !filepath.IsLocal(name) {
-			continue
+	// The files first, while git's own record of which they are is
+	// there: all of them again when one could not be removed.
+	if err := removed(func() error {
+		var failed error
+		for _, name := range strings.Split(string(out), "\x00") {
+			name = filepath.Clean(filepath.FromSlash(name))
+			if name == "." || !filepath.IsLocal(name) {
+				continue
+			}
+			if err := root.Remove(name); err != nil {
+				if !errors.Is(err, fs.ErrNotExist) {
+					failed = err
+				}
+				continue
+			}
+			// The directories it was alone in: one that holds something
+			// else is not removed, and ends the way up.
+			for up := filepath.Dir(name); up != "." && root.Remove(up) == nil; up = filepath.Dir(up) {
+			}
 		}
-		if root.Remove(name) != nil {
-			continue
-		}
-		// The directories it was alone in: one that holds something
-		// else is not removed, and ends the way up.
-		for up := filepath.Dir(name); up != "." && root.Remove(up) == nil; up = filepath.Dir(up) {
-		}
+		return failed
+	}); err != nil {
+		return err
 	}
-	removed(func() error { return root.RemoveAll(".git") })
+	return removed(func() error { return root.RemoveAll(".git") })
 }
 
 // removed tries a removal again for a while when it fails: on Windows,
@@ -221,11 +240,13 @@ func uncloned(dir string) {
 // the system has let go of it, which is a moment later.
 func removed(remove func() error) error {
 	var err error
-	for range 10 {
+	for i := range 10 {
+		if i > 0 {
+			time.Sleep(removeAgain)
+		}
 		if err = remove(); err == nil {
 			return nil
 		}
-		time.Sleep(removeAgain)
 	}
 	return err
 }

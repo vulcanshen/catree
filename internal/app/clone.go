@@ -294,6 +294,8 @@ func (s *Shell) clone() {
 				d.err, d.signIn = locales.CloneNeedsSignIn(), true
 			case errors.Is(err, git.ErrNoRepo):
 				d.err = locales.CloneNotFound()
+			case errors.Is(err, git.ErrLeft):
+				d.err = locales.CloneLeft(tilde(dir))
 			case errors.Is(err, git.ErrExists):
 				d.err = locales.CloneExists(tilde(dir))
 			default:

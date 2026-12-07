@@ -358,6 +358,7 @@
   "cloneNeedsSignIn": "這個 repo 要先登入才能 clone，或是你的帳號沒有存取它的權限。",
   "cloneOpenAccounts": "開啟偏好設定的帳號頁",
   "cloneNotFound": "這個網址找不到 repo。請檢查有沒有打錯；私有的 repo 在還沒登入時也會是這個結果。",
+  "cloneLeft": "clone 已停止，但 {path} 裡已經建立的內容刪不掉。要再 clone 到這裡，請先自行刪除。",
   "cloneExists": "{path} 已經存在，而且裡面有東西。請換一個資料夾名稱。",
   "cloneCloning": "Clone 中…",
   "forgeRefused": "{host} 不接受這個操作：{why}",

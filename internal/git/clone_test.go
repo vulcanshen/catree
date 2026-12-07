@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -239,7 +240,46 @@ func TestARemovalThatFailsIsTriedAgain(t *testing.T) {
 		t.Errorf("%d tries, %v", tries, err)
 	}
 	tries = 0
+	began := time.Now()
+	removeAgain = 50 * time.Millisecond
 	if err := removed(func() error { tries++; return errors.New("never") }); err == nil || tries != 10 {
 		t.Errorf("%d tries, %v", tries, err)
+	}
+	// Nothing is waited for after the last.
+	if took := time.Since(began); took >= 500*time.Millisecond {
+		t.Errorf("took %v", took)
+	}
+}
+
+// What a clone given up made and could not be removed is told: the
+// directory is not empty, and the next clone into it would be refused
+// with nothing saying why.
+func TestWhatACloneGivenUpLeftIsTold(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Getuid() == 0 {
+		t.Skip("a directory that cannot be written to is made with its mode")
+	}
+	removeAgain = time.Millisecond
+	t.Cleanup(func() { removeAgain = 200 * time.Millisecond })
+	s := gittest.Sample(t)
+	dir := filepath.Join(t.TempDir(), "into")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := Clone(context.Background(), s.Dir, dir, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(dir, 0o755) })
+	if err := uncloned(dir); err == nil {
+		t.Error("nothing could be removed, and nothing is said")
+	}
+	os.Chmod(dir, 0o755)
+	if err := uncloned(dir); err != nil {
+		t.Error(err)
+	}
+	if left, _ := os.ReadDir(dir); len(left) != 0 {
+		t.Errorf("left %v", left)
 	}
 }
