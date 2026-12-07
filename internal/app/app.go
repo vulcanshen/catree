@@ -39,6 +39,9 @@ type App struct {
 	// Both run at once by default, as tests want; the window sets them.
 	Go   func(func())
 	Post func(func())
+	// Hosted, when set, is told that the host of the repository is known,
+	// or another than it was.
+	Hosted func()
 
 	// Settings are the user's choices, and OnSettings is called when the
 	// window changes them, to keep them.
@@ -472,6 +475,9 @@ func (a *App) Load(then ...func()) {
 			if a.forge != hosted {
 				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
 				a.past, a.pastOf = [2]past{}, a.pastOf+1
+				if a.Hosted != nil {
+					a.Hosted()
+				}
 			}
 			a.loadPulls()
 			if a.Accounts != nil {

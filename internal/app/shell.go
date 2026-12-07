@@ -135,6 +135,10 @@ func (s *Shell) Open(dir string) error {
 	a.Go, a.Post, a.Themes, a.SetLocale = s.Go, s.Post, s.Themes, s.SetLocale
 	a.Settings = s.Settings
 	a.OnSettings = s.set
+	// Git is let in at the host of the repository from when it is known,
+	// not from the next time the window is built: what is fetched as it
+	// opens asks before.
+	a.Hosted = s.keepCredHosts
 	a.Pictures, a.Accounts, a.AI = &s.Pictures, &s.Accounts, &s.AI
 	a.Version, a.FromSource, a.Updates = s.Version, s.FromSource, &s.Updates
 	a.Log, a.SaveLog, a.About = s.Log, s.SaveLog, s.About
