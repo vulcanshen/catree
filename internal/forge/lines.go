@@ -248,7 +248,8 @@ func reviewThreads(ctx context.Context, client *http.Client, repo Repo, token st
 			} `json:"repository"`
 		}
 		if err := graph(ctx, client, repo, token, query, map[string]any{"owner": repo.Owner, "name": repo.Name, "number": number, "after": after}, &got); err != nil {
-			return nil, err
+			// What was read before it is told still.
+			return threads, err
 		}
 		for _, n := range got.Repository.PullRequest.ReviewThreads.Nodes {
 			if len(n.Comments.Nodes) > 0 {
