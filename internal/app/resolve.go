@@ -123,16 +123,27 @@ func (a *App) saveResolved() {
 		doing := a.repo.Progress()
 		a.Post(func() {
 			a.busy = false
+			// Left meanwhile, it is no longer what shows: what failed
+			// is said where the commit is written, and what the user
+			// went to is not closed.
+			left := a.resolve != r
 			if err := firstError(err, statusErr); err != nil {
 				r.err = a.saying(applog.Git, err)
+				if left {
+					a.commitErr = r.err
+				}
 				return
 			}
 			a.commitErr = ""
-			a.closeDiff()
+			if !left {
+				a.closeDiff()
+			}
 			a.setDoing(doing)
 			a.setStatus(status)
-			// One resolved, the next shows.
-			a.toConflict()
+			if !left {
+				// One resolved, the next shows.
+				a.toConflict()
+			}
 		})
 	})
 }
