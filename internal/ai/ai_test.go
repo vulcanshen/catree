@@ -139,3 +139,16 @@ func TestTheModelsOfClaudeAreAskedForAsAnthropicWants(t *testing.T) {
 		}
 	}
 }
+
+// A line of an answer says what failed only where it says something: an
+// error that is nothing, as some have with every line, is none.
+func TestAnErrorThatSaysNothingIsNone(t *testing.T) {
+	for raw, want := range map[string]bool{
+		``: false, `null`: false, `""`: false, `{}`: false, `false`: false, ` null `: false,
+		`"out of memory"`: true, `{"message": "no"}`: true,
+	} {
+		if got := saysError([]byte(raw)); got != want {
+			t.Errorf("%q: %v", raw, got)
+		}
+	}
+}

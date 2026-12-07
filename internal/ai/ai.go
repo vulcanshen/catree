@@ -284,7 +284,7 @@ func Ask(ctx context.Context, client *http.Client, q Question, sofar func(string
 		if json.Unmarshal([]byte(data), &part) != nil {
 			continue
 		}
-		if len(part.Error) > 0 && string(part.Error) != "null" {
+		if saysError(part.Error) {
 			return text.String(), refused(0, []byte(data))
 		}
 		for _, c := range part.Choices {
@@ -298,4 +298,14 @@ func Ask(ctx context.Context, client *http.Client, q Question, sofar func(string
 		return text.String(), err
 	}
 	return text.String(), nil
+}
+
+// saysError reports whether what a line of an answer has for an error
+// says one: not when it is nothing, as some have it with every line.
+func saysError(raw json.RawMessage) bool {
+	switch strings.TrimSpace(string(raw)) {
+	case "", "null", `""`, "{}", "false":
+		return false
+	}
+	return true
 }
