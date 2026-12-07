@@ -767,8 +767,9 @@ func (a *App) graphView(c *ui.Context) {
 		})
 	})
 	if list.Changed() || moved || pressed {
-		a.sideFocus = false         // the user is in the graph now
-		a.viewing, a.peek = nil, "" // a commit the user chose is what shows now
+		a.sideFocus = false // the user is in the graph now
+		a.view(nil)         // a commit the user chose is what shows now
+		a.peek = ""
 		if a.picks.Len() <= 1 {
 			// Alone, it is the first of those chosen with it after.
 			a.first = ""

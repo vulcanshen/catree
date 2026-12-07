@@ -255,7 +255,7 @@ func underReview(t *testing.T) (a *App, tt *ui.Tester, head *string, sent *[][]f
 
 // keepOn keeps what is written on a line of the file open of the request.
 func keepOn(a *App, v *viewing, line int, body string) {
-	a.open = &openFile{path: "parser.go"}
+	a.open = &openFile{path: "parser.go", at: fileAt{path: "parser.go", rev: v.detail.Head}}
 	v.at, v.lineIn = &lineAt{path: "parser.go", line: line}, newWriter(body)
 	a.keepOnLine(v)
 }
@@ -344,5 +344,101 @@ func TestOneBeingSentIsNotWrittenAgain(t *testing.T) {
 	a.keepOnLine(v)
 	if len(v.drafts) != 1 || v.drafts[0].body != "As it is sent" || v.at == nil {
 		t.Errorf("kept %+v, writing %+v", v.drafts, v.at)
+	}
+}
+
+// What is kept stays whichever way the request is left: for a commit
+// chosen in the graph, for another screen, for a commit looked at.
+func TestWhatIsKeptStaysWhicheverWayTheRequestIsLeft(t *testing.T) {
+	a, tt, _, _ := underReview(t)
+	v := a.viewing
+	keepOn(a, v, 1, "Kept for later")
+	for name, leave := range map[string]func(){
+		"a commit chosen":    func() { a.acrossChoose(a.offset(), 0) },
+		"another screen":     func() { a.show(screenPulls) },
+		"a commit looked at": func() { a.lookAt(a.commits[0].Hash) },
+	} {
+		leave()
+		tt.Frame()
+		if a.viewing != nil {
+			t.Fatalf("%s: the request shows still", name)
+		}
+		a.showPull(&forge.Pull{Number: 12})
+		tt.Frame()
+		if a.viewing != v || len(v.drafts) != 1 {
+			t.Fatalf("%s: back at it, %+v", name, a.viewing)
+		}
+	}
+}
+
+// What is written on a line is of the commit whose lines the user had
+// before them: not of one the host told of since, whose files are not
+// read yet. Sent at once or kept, it is sent on that one.
+func TestWhatIsWrittenIsOfTheCommitWhoseLinesShow(t *testing.T) {
+	a, tt, _, _ := underReview(t)
+	v, shown := a.viewing, "1111111111111111111111111111111111111111"
+	var on []string
+	a.Accounts.SayOnLine = func(repo forge.Repo, d *forge.PullDetail, at forge.Place, thread, body string) error {
+		on = append(on, body+" on "+d.Head)
+		return nil
+	}
+	a.Accounts.LineComments = func(repo forge.Repo, number int) ([]forge.LineComment, error) { return nil, nil }
+	a.open = &openFile{path: "parser.go", at: fileAt{path: "parser.go", rev: shown}}
+	v.at, v.lineIn = &lineAt{path: "parser.go", line: 1}, newWriter("Kept")
+	a.keepOnLine(v)
+	if len(v.drafts) != 1 || v.drafts[0].head != shown {
+		t.Fatalf("kept %+v", v.drafts)
+	}
+	v.at, v.lineIn = &lineAt{path: "parser.go", line: 2}, newWriter("At once")
+	a.sayOnLine(v)
+	// One kept on an earlier commit, written again and sent at once
+	// while the lines of the one the request is at show.
+	a.open = &openFile{path: "parser.go", at: fileAt{path: "parser.go", rev: v.detail.Head}}
+	v.at, v.lineIn = &lineAt{path: "parser.go", line: 1, draft: 1}, newWriter("Kept, again")
+	a.sayOnLine(v)
+	tt.Frame()
+	if got := strings.Join(on, ", "); got != "At once on "+shown+", Kept, again on "+shown {
+		t.Errorf("sent %s", got)
+	}
+	if len(v.drafts) != 0 {
+		t.Errorf("kept still %+v", v.drafts)
+	}
+}
+
+// What is kept is of the requests of one repository at a host: the
+// repository pushed elsewhere, a request there of the same number is
+// another, and has none of it.
+func TestWhatIsKeptIsNotOfARequestOfAnotherHost(t *testing.T) {
+	a, tt, _, _ := underReview(t)
+	v := a.viewing
+	keepOn(a, v, 1, "Kept for later")
+	a.showPull(&forge.Pull{Number: 13})
+	keepOn(a, a.viewing, 1, "Of the other")
+	tt.Frame()
+	a.hostedAt(forge.Repo{Kind: forge.GitLab, Host: "gitlab.com", Owner: "group", Name: "engine"})
+	if a.viewing != nil || len(a.kept) != 0 {
+		t.Fatalf("elsewhere, viewing %+v and kept %v", a.viewing, a.kept)
+	}
+	a.showPull(&forge.Pull{Number: 12})
+	tt.Frame()
+	if a.viewing == v || len(a.viewing.drafts) != 0 {
+		t.Errorf("the request of the other host has %+v", a.viewing.drafts)
+	}
+}
+
+// None is kept aside that has nothing kept any more.
+func TestARequestWithNothingKeptAnyMoreIsNotKeptAside(t *testing.T) {
+	a, tt, _, _ := underReview(t)
+	v := a.viewing
+	keepOn(a, v, 1, "Kept for later")
+	a.showPull(&forge.Pull{Number: 13})
+	tt.Frame()
+	if a.kept[12] != v {
+		t.Fatalf("kept %v", a.kept)
+	}
+	v.drafts = nil
+	a.view(nil)
+	if len(a.kept) != 0 {
+		t.Errorf("kept %v", a.kept)
 	}
 }

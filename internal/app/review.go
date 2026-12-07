@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -264,13 +265,36 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 // kept to be sent with it, or it is being sent: looking at another
 // request, or closing the panel, loses none of it.
 func (a *App) view(v *viewing) {
-	if was := a.viewing; was != nil && was != v && (len(was.drafts) > 0 || was.submitting) {
+	with := func(v *viewing) bool { return len(v.drafts) > 0 || v.submitting }
+	// Those with nothing kept any more, sent since, are let go.
+	maps.DeleteFunc(a.kept, func(_ int, k *viewing) bool { return !with(k) })
+	if was := a.viewing; was != nil && was != v && with(was) {
 		if a.kept == nil {
 			a.kept = map[int]*viewing{}
 		}
 		a.kept[was.pull.Number] = was
 	}
 	a.viewing = v
+}
+
+// hostedAt is told where the repository is hosted, as its remotes have
+// it now. Elsewhere than it was, the requests are others: those read are
+// forgotten, and with them the one shown and what was kept for any,
+// whose numbers are of other requests there.
+func (a *App) hostedAt(hosted forge.Repo) {
+	if a.forge == hosted {
+		return
+	}
+	a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
+	a.past, a.pastOf = [2]past{}, a.pastOf+1
+	if a.viewing != nil {
+		a.viewing.read++ // what comes back for it is of the one before
+		a.viewing = nil
+	}
+	a.kept = nil
+	if a.Hosted != nil {
+		a.Hosted()
+	}
 }
 
 // showPull shows a request in the right panel: asked of the host, and of

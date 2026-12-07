@@ -798,9 +798,7 @@ func (a *App) keepOnLine(v *viewing) {
 		return
 	}
 	kept := lineDraft{path: at.path, line: at.line, from: at.from, old: at.old, at: a.placeOf(at), body: body}
-	if v.detail != nil {
-		kept.head = v.detail.Head
-	}
+	kept.head = a.shownOf(v)
 	if i := at.draft - 1; i >= 0 && i < len(v.drafts) {
 		if v.submitting {
 			// Being sent as it was: written again now, it would be kept
@@ -813,6 +811,19 @@ func (a *App) keepOnLine(v *viewing) {
 		v.drafts = append(v.drafts, kept)
 	}
 	v.at = nil
+}
+
+// shownOf is the commit of a request whose lines show in the file that
+// is open: the one the request was at when the file was opened, which
+// the host may have told of another since.
+func (a *App) shownOf(v *viewing) string {
+	if a.open != nil && a.open.at.rev != "" {
+		return a.open.at.rev
+	}
+	if v.detail != nil {
+		return v.detail.Head
+	}
+	return ""
 }
 
 // submitReview sends what was kept, together, then reads again what is
@@ -988,8 +999,14 @@ func (a *App) sayOnLine(v *viewing) {
 		k := v.drafts[i]
 		kept = &k
 	}
+	// On the commit whose lines it was written on: those that show, or
+	// for one kept, those that showed then.
+	on := *v.detail
+	if on.Head = a.shownOf(v); kept != nil && kept.head != "" {
+		on.Head = kept.head
+	}
 	v.lineBusy, v.lineErr = true, ""
-	repo, d, thread := a.forge, v.detail, at.thread
+	repo, d, thread := a.forge, &on, at.thread
 	a.Go(func() {
 		err := acc.SayOnLine(repo, d, place, thread, body)
 		var lines []forge.LineComment

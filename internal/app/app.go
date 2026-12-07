@@ -476,13 +476,7 @@ func (a *App) Load(then ...func()) {
 			}
 			a.remotes, a.trees, a.subs, a.clash = remotes, trees, subs, clash
 			a.ids.now, a.ids.own, a.ids.global = by, own, global
-			if a.forge != hosted {
-				a.forge, a.pulls, a.pullsAt = hosted, nil, time.Time{}
-				a.past, a.pastOf = [2]past{}, a.pastOf+1
-				if a.Hosted != nil {
-					a.Hosted()
-				}
-			}
+			a.hostedAt(hosted)
 			a.loadPulls()
 			if a.Accounts != nil {
 				// Whether the user is signed in, on the host of the

@@ -372,7 +372,8 @@ func (a *App) acrossChoose(row int, mods ui.Modifiers) {
 		}
 	}
 	a.sideFocus = false
-	a.viewing, a.peek = nil, ""
+	a.view(nil)
+	a.peek = ""
 	a.chosen = row
 	a.wide.shown = true
 	if a.picks.Len() <= 1 {

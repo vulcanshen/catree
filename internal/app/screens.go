@@ -24,7 +24,8 @@ func (a *App) show(screen string) {
 	// The right panel is of the screen that shows: what was looked at in
 	// the one left is not carried to the next, which starts with nothing
 	// chosen, and the graph shows again what is chosen in it.
-	a.viewing, a.peek = nil, ""
+	a.view(nil)
+	a.peek = ""
 	defer a.showDetail()
 	if a.screen == screen {
 		a.screen = ""
@@ -243,7 +244,8 @@ func (a *App) loadReflog() {
 // lookAt shows a commit in the right panel: chosen in the graph too
 // when the graph has it, which what was reset away from is not in.
 func (a *App) lookAt(hash string) {
-	a.viewing, a.peek = nil, hash
+	a.view(nil)
+	a.peek = hash
 	if i, ok := a.rowOf[hash]; ok {
 		a.choose(i + a.offset())
 	}
