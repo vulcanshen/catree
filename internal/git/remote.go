@@ -65,28 +65,51 @@ var ErrSilent = errors.New("a remote stopped answering")
 // and never answers. A fetch that brings much is not given up for taking
 // long: git tells how far it is all the while.
 func (r *Repo) FetchUnlessSilent(silent time.Duration) error {
-	cmd := r.command("fetch", "--all", "--prune", "--progress")
+	return r.unlessSilent(silent, "fetch", "--all", "--prune", "--progress")
+}
+
+// unlessSilent runs what git does with a remote, which tells how far it
+// is as args ask it to, and gives it up with ErrSilent once it has said
+// nothing for as long as silent.
+func (r *Repo) unlessSilent(silent time.Duration, args ...string) error {
+	cmd := r.command(args...)
 	var creds []Cred
 	if r.Auth != nil {
 		creds = r.Auth()
 	}
 	cmd.Env = withCreds(bundled.Environ(), creds)
 	var gave atomic.Bool
-	wait := time.AfterFunc(silent, func() {
-		gave.Store(true)
-		bundled.Stop(cmd)
-	})
-	defer wait.Stop()
+	// Counted from when git is started, which is the first it is heard
+	// of: stopped before, there is nothing yet to stop.
+	var wait *time.Timer
+	defer func() {
+		if wait != nil {
+			wait.Stop()
+		}
+	}()
 	began := time.Now()
-	said, err := followHeard(cmd, nil, func() { wait.Reset(silent) })
+	said, err := followHeard(cmd, nil, func() {
+		if wait != nil {
+			wait.Reset(silent)
+			return
+		}
+		wait = time.AfterFunc(silent, func() {
+			gave.Store(true)
+			bundled.Stop(cmd)
+		})
+	})
 	switch {
 	case gave.Load():
 		return ErrSilent
 	case err != nil && said != "":
-		return failed(cmd, began, "git fetch: "+said, err)
+		return failed(cmd, began, "git "+args[0]+": "+said, err)
 	}
 	return err
 }
+
+// How long a remote may say nothing of the branch a request is to be
+// merged into before it is taken as it was fetched last.
+const baseSilence = 20 * time.Second
 
 // Branch is the branch checked out, "" when HEAD is detached.
 func (r *Repo) Branch() string {
@@ -333,7 +356,7 @@ func (r *Repo) PullFiles(ref, head, base string) (from string, files []FileChang
 	// would be told as the request's. Where it cannot be fetched, as it
 	// was is what there is.
 	tracked := "refs/remotes/" + remote + "/" + base
-	if err := r.network("fetch", "--quiet", remote, "+refs/heads/"+base+":"+tracked); err != nil {
+	if err := r.unlessSilent(baseSilence, "fetch", "--progress", remote, "+refs/heads/"+base+":"+tracked); err != nil {
 		if _, has := r.run("rev-parse", "-q", "--verify", tracked); has != nil {
 			return "", nil, err
 		}

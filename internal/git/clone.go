@@ -144,6 +144,9 @@ func followHeard(cmd *exec.Cmd, progress func(string), heard func()) (said strin
 	if err := cmd.Start(); err != nil {
 		return "", err
 	}
+	if heard != nil {
+		heard() // started
+	}
 	var lines []string
 	scan := bufio.NewScanner(stderr)
 	scan.Split(func(data []byte, atEOF bool) (int, []byte, error) {
