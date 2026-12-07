@@ -188,3 +188,36 @@ func TestWhatACloneCheckedOutIsRemovedWithIt(t *testing.T) {
 		t.Errorf("left %v, %v", entries, err)
 	}
 }
+
+// What a clone given up checked out is removed in its directory alone:
+// not through a link put in it to elsewhere, and not what a repository
+// the directory is in keeps, when none was made in it.
+func TestWhatACloneCheckedOutIsRemovedInItsDirectoryAlone(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Commit("Deeper", "deep/er/file.txt", "tracked\n")
+	dir := filepath.Join(t.TempDir(), "copy")
+	os.Mkdir(dir, 0o755)
+	if err := Clone(context.Background(), s.Dir, dir, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	// The user's, elsewhere, under the same names.
+	outside := t.TempDir()
+	os.MkdirAll(filepath.Join(outside, "er"), 0o755)
+	precious := filepath.Join(outside, "er", "file.txt")
+	os.WriteFile(precious, []byte("precious"), 0o644)
+	os.RemoveAll(filepath.Join(dir, "deep"))
+	if err := os.Symlink(outside, filepath.Join(dir, "deep")); err != nil {
+		t.Skip("no links here: ", err)
+	}
+	uncloned(dir)
+	if _, err := os.Stat(precious); err != nil {
+		t.Error("a file outside the directory was removed through a link")
+	}
+
+	// A directory in a repository, with none of its own.
+	in := filepath.Join(s.Dir, "deep")
+	uncloned(in)
+	if _, err := os.Stat(filepath.Join(in, "er", "file.txt")); err != nil {
+		t.Error("a file of the repository the directory is in was removed")
+	}
+}

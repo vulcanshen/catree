@@ -181,25 +181,36 @@ func followHeard(cmd *exec.Cmd, progress func(string), heard func()) (said strin
 // uncloned removes from a directory what a clone into it made: the files
 // it checked out, which are those of the commit it was at, the
 // directories they left empty, and what git keeps of the repository.
-// What else is in the directory stays.
+// What else is in the directory stays, and nothing out of it is reached:
+// not through a link in it, and not by asking a repository it is in.
 func uncloned(dir string) {
-	cmd := exec.Command(bundled.Git(), "-C", dir, "ls-tree", "-r", "-z", "--name-only", "HEAD")
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return
+	}
+	defer root.Close()
+	// A repository of its own, or nothing was made: asked here without
+	// one, git would tell the files of a repository the directory is in.
+	if info, err := root.Lstat(".git"); err != nil || !info.IsDir() {
+		return
+	}
+	cmd := exec.Command(bundled.Git(), "--git-dir", filepath.Join(dir, ".git"), "ls-tree", "-r", "-z", "--name-only", "HEAD")
 	cmd.Env = bundled.Environ()
 	bundled.Quiet(cmd)
 	// With no commit to be at yet, nothing was checked out.
 	out, _ := cmd.Output()
 	for _, name := range strings.Split(string(out), "\x00") {
-		if name == "" || !filepath.IsLocal(filepath.FromSlash(name)) {
+		name = filepath.Clean(filepath.FromSlash(name))
+		if name == "." || !filepath.IsLocal(name) {
 			continue
 		}
-		at := filepath.Join(dir, filepath.FromSlash(name))
-		if os.Remove(at) != nil {
+		if root.Remove(name) != nil {
 			continue
 		}
 		// The directories it was alone in: one that holds something
 		// else is not removed, and ends the way up.
-		for up := filepath.Dir(at); up != dir && os.Remove(up) == nil; up = filepath.Dir(up) {
+		for up := filepath.Dir(name); up != "." && root.Remove(up) == nil; up = filepath.Dir(up) {
 		}
 	}
-	os.RemoveAll(filepath.Join(dir, ".git"))
+	root.RemoveAll(".git")
 }
