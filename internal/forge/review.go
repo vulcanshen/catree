@@ -406,6 +406,9 @@ func detailLab(ctx context.Context, client *http.Client, repo Repo, token string
 		d.State = "open"
 	}
 	switch {
+	case p.Able == "conflict" && !p.Clash && p.AbleOld == "can_be_merged":
+		// Just after a push it says both for a moment: it is working it
+		// out again, and what it will say is not known yet.
 	case p.Clash || p.Able == "conflict" || p.Able == "broken_status" || p.AbleOld == "cannot_be_merged":
 		d.Merge = MergeConflict
 	case p.Able == "mergeable" || p.Able == "" && p.AbleOld == "can_be_merged":

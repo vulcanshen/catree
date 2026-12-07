@@ -219,3 +219,39 @@ func TestWhyAHostRefusedInTheShapesItSays(t *testing.T) {
 		}
 	}
 }
+
+// GitLab, just after a push, says for a moment that a request conflicts
+// while it also says that it has no conflict and can be merged: it is
+// working it out again, and is not believed.
+func TestGitLabWorkingOutAgainWhetherItConflicts(t *testing.T) {
+	answer := ""
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/merge_requests/7") {
+			w.Write([]byte(`{"iid": 7, "state": "opened", "sha": "def", ` + answer + `}`))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	client := &http.Client{Transport: elsewhere{to}}
+	for _, c := range []struct {
+		answer string
+		want   string
+	}{
+		{`"detailed_merge_status": "conflict", "merge_status": "can_be_merged", "has_conflicts": false`, MergeUnknown},
+		{`"detailed_merge_status": "conflict", "merge_status": "cannot_be_merged", "has_conflicts": true`, MergeConflict},
+		{`"detailed_merge_status": "conflict", "merge_status": "cannot_be_merged", "has_conflicts": false`, MergeConflict},
+		{`"detailed_merge_status": "conflict", "has_conflicts": false`, MergeConflict},
+		{`"detailed_merge_status": "mergeable", "merge_status": "can_be_merged", "has_conflicts": false`, MergeReady},
+	} {
+		answer = c.answer
+		d, err := Detail(context.Background(), client, Repo{GitLab, "gitlab.com", "group", "engine"}, "", 7)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d.Merge != c.want {
+			t.Errorf("%s: %v, want %v", c.answer, d.Merge, c.want)
+		}
+	}
+}
