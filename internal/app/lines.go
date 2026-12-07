@@ -824,22 +824,40 @@ func (a *App) submitReview(v *viewing) {
 			lines, lerr = acc.LineComments(repo, d.Number)
 		}
 		a.Post(func() {
+			// The request read anew meanwhile is the one shown, and has
+			// what was kept: it is told.
+			if now := a.viewing; now != nil && now != v && now.pull.Number == v.pull.Number {
+				v.submitting = false
+				v = now
+			}
 			v.submitting = false
 			if lerr == nil && lines != nil {
 				v.lines = lines
 			}
+			// What the host took is kept no more: all of what was sent,
+			// or what GitLab took of it before it refused one, which
+			// shows with the others and sent again would be there twice.
+			// What was kept since stays.
+			sent := len(drafts)
 			if err != nil {
-				// Beside the button that sent them; what GitLab took of
-				// them before it refused one shows with the others, and
-				// is kept no more: sent again, it would be there twice.
+				sent = 0
 				var some *forge.ErrSentSome
 				if errors.As(err, &some) {
-					v.drafts = v.drafts[min(some.Sent, len(v.drafts)):]
+					sent = some.Sent
 				}
+				// Beside the button that sent them.
 				v.said = a.forgeFailed(err)
-				return
 			}
-			v.drafts = nil
+			sent = min(sent, len(v.drafts))
+			v.drafts = v.drafts[sent:]
+			if len(v.drafts) == 0 {
+				v.drafts = nil
+			}
+			// The one being written again is the one it was, or one
+			// kept anew if the host took it.
+			if v.at != nil && v.at.draft > 0 {
+				v.at.draft = max(v.at.draft-sent, 0)
+			}
 		})
 	})
 }

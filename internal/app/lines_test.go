@@ -1,6 +1,8 @@
 package app
 
 import (
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui/editor"
@@ -97,5 +99,74 @@ func TestWhatIsKeptForAReviewStaysAsTheRequestIsReadAnew(t *testing.T) {
 	}
 	if len(now.drafts) != 1 || now.drafts[0].body != "Kept for later." || !now.unfolded["7"] {
 		t.Errorf("kept %+v, unfolded %v", now.drafts, now.unfolded)
+	}
+}
+
+// A request read anew while what was kept is being sent keeps it still,
+// and is the one told how the sending went: refused, it is said there
+// and nothing of it is lost; some of it taken, the rest stays, and the one
+// being written again is still the one it was.
+func TestWhatIsBeingSentStaysAsTheRequestIsReadAnew(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	head := s.Git("rev-parse", "feature")
+	var fail error
+	acc := &Accounts{Detail: func(repo forge.Repo, number int) (*forge.PullDetail, error) {
+		pull := forge.Pull{Number: number, Title: "Parse it all", Branch: "feature", Base: "main"}
+		return &forge.PullDetail{Pull: pull, State: "open", Head: head}, nil
+	}}
+	acc.Review = func(repo forge.Repo, d *forge.PullDetail, drafts []forge.Draft) error {
+		// Read anew before the host answers.
+		a.showPull(&forge.Pull{Number: 12})
+		return fail
+	}
+	a.Accounts = acc
+	a.showPull(&forge.Pull{Number: 12})
+	tt.Frame()
+	kept := func(bodies ...string) []lineDraft {
+		var all []lineDraft
+		for _, b := range bodies {
+			all = append(all, lineDraft{path: "parser.go", line: 1, at: forge.Place{Path: "parser.go", Line: 1}, body: b})
+		}
+		return all
+	}
+	bodies := func(v *viewing) string {
+		var all []string
+		for _, k := range v.drafts {
+			all = append(all, k.body)
+		}
+		return strings.Join(all, ",")
+	}
+
+	v := a.viewing
+	v.drafts, fail = kept("one", "two"), errors.New("no network")
+	a.submitReview(v)
+	tt.Frame()
+	now := a.viewing
+	if now == v {
+		t.Fatal("not read anew")
+	}
+	if bodies(now) != "one,two" || now.said == "" || now.submitting {
+		t.Errorf("refused: kept %q, said %q, sending %v", bodies(now), now.said, now.submitting)
+	}
+
+	// Two of three taken: the third stays, and is the one written again.
+	v = a.viewing
+	v.drafts, fail = kept("one", "two", "three"), &forge.ErrSentSome{Sent: 2, Err: errors.New("refused")}
+	v.at = &lineAt{path: "parser.go", line: 1, draft: 3}
+	a.submitReview(v)
+	tt.Frame()
+	now = a.viewing
+	if bodies(now) != "three" || now.at == nil || now.at.draft != 1 || now.submitting {
+		t.Errorf("some taken: kept %q, writing %+v", bodies(now), now.at)
+	}
+
+	// All taken: none stays.
+	v = a.viewing
+	v.at, v.drafts, fail = nil, kept("one"), nil
+	a.submitReview(v)
+	tt.Frame()
+	if now = a.viewing; len(now.drafts) != 0 || now.submitting || now.said != "" {
+		t.Errorf("taken: kept %q, said %q", bodies(now), now.said)
 	}
 }
