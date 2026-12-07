@@ -561,11 +561,23 @@ const (
 
 // Merge merges a request, in one of the ways the host has. GitLab makes
 // the commits again on the base by itself where the project wants it so:
-// ByRebase is ByMerge there.
+// ByRebase is ByMerge there. And where it squashes the request as it is
+// merged, by what the project requires or the request is set to, it is
+// told to whatever the way: told not to, it refuses one of a project that
+// requires it, and squashes the others all the same.
 func Merge(ctx context.Context, client *http.Client, repo Repo, token string, number int, how string) error {
 	if repo.Kind == GitLab {
 		address := fmt.Sprintf("%s/projects/%s/merge_requests/%d/merge", repo.api(), url.PathEscape(repo.Path()), number)
-		return call(ctx, client, http.MethodPut, address, token, map[string]any{"squash": how == BySquash}, nil)
+		squash := how == BySquash
+		if !squash {
+			var is struct {
+				Squash bool `json:"squash_on_merge"`
+			}
+			if call(ctx, client, http.MethodGet, strings.TrimSuffix(address, "/merge"), token, nil, &is) == nil {
+				squash = is.Squash
+			}
+		}
+		return call(ctx, client, http.MethodPut, address, token, map[string]any{"squash": squash}, nil)
 	}
 	address := fmt.Sprintf("%s/repos/%s/pulls/%d/merge", repo.api(), repo.Path(), number)
 	return call(ctx, client, http.MethodPut, address, token, map[string]any{"merge_method": how}, nil)

@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -154,6 +156,39 @@ func TestOpenAndMergeARequest(t *testing.T) {
 	}
 	if hub.PullRef(12) != "refs/pull/12/head" || lab.PullRef(7) != "refs/merge-requests/7/head" {
 		t.Error(hub.PullRef(12), lab.PullRef(7))
+	}
+}
+
+// Where GitLab squashes a request as it is merged, by what the project
+// requires or what the request is set to, it is told to: told not to, or
+// told nothing, it refuses one of a project that requires it, as "Branch
+// cannot be merged" (GitLab 19.6).
+func TestMergingWhereGitLabSquashes(t *testing.T) {
+	var sent []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		switch {
+		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/merge_requests/8"):
+			io.WriteString(w, `{"iid": 8, "squash_on_merge": true}`)
+		case r.Method == http.MethodGet:
+			io.WriteString(w, `{"iid": 9, "squash_on_merge": false}`)
+		default:
+			sent = append(sent, r.URL.Path[strings.LastIndex(r.URL.Path, "merge_requests"):]+" "+string(body))
+			io.WriteString(w, "{}")
+		}
+	}))
+	defer srv.Close()
+	to, _ := url.Parse(srv.URL)
+	client := &http.Client{Transport: elsewhere{to}}
+	lab := Repo{GitLab, "gitlab.com", "group", "engine"}
+	for _, n := range []int{8, 9} {
+		if err := Merge(context.Background(), client, lab, "", n, ByMerge); err != nil {
+			t.Error(err)
+		}
+	}
+	want := []string{`merge_requests/8/merge {"squash":true}`, `merge_requests/9/merge {"squash":false}`}
+	if !slices.Equal(sent, want) {
+		t.Errorf("sent %q", sent)
 	}
 }
 
