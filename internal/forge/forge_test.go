@@ -69,6 +69,10 @@ func TestParse(t *testing.T) {
 	if got, ok := Parse("ssh://git@[::1]:2222/team/app.git", six); !ok || got != (Repo{GitLab, "http://[::1]:8080", "team", "app"}) {
 		t.Errorf("a number with colons: %+v, %v", got, ok)
 	}
+	// In the short form of ssh too, where it is between brackets.
+	if got, ok := Parse("git@[::1]:team/app.git", six); !ok || got != (Repo{GitLab, "http://[::1]:8080", "team", "app"}) {
+		t.Errorf("a number with colons, the short form: %+v, %v", got, ok)
+	}
 	for _, remote := range []string{"", "/home/ada/engine.git", "file:///home/ada/engine.git", "https://example.org/ada/engine.git",
 		"https://github.com/engine", "../engine"} {
 		if got, ok := Parse(remote, nil); ok {

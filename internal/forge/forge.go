@@ -93,7 +93,12 @@ func Parse(remote string, kinds map[string]Kind) (Repo, bool) {
 	case strings.Contains(remote, "@") && strings.Contains(remote, ":"):
 		// The short form of ssh: user@host:path.
 		rest := remote[strings.Index(remote, "@")+1:]
-		host, path, _ = strings.Cut(rest, ":")
+		if end := strings.Index(rest, "]:"); end > 0 && rest[0] == '[' {
+			// A number of the longer kind, whose colons begin no path.
+			host, path = rest[:end+1], rest[end+2:]
+		} else {
+			host, path, _ = strings.Cut(rest, ":")
+		}
 	default:
 		return Repo{}, false
 	}
