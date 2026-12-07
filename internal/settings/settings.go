@@ -256,22 +256,45 @@ func Save(path string, s Settings) error {
 	if err != nil {
 		return err
 	}
-	tmp := path + ".tmp"
-	if err := write(tmp, append(data, '\n')); err != nil {
-		os.Remove(tmp)
-		return err
+	data = append(data, '\n')
+	// A link is written where it leads, and stays one; a file keeps who
+	// may read it.
+	if to, err := filepath.EvalSymlinks(path); err == nil {
+		path = to
 	}
-	return os.Rename(tmp, path)
+	mode := os.FileMode(0o644)
+	if info, err := os.Stat(path); err == nil {
+		mode = info.Mode().Perm()
+	}
+	tmp, err := write(path, data, mode)
+	if err == nil {
+		err = os.Rename(tmp, path)
+	}
+	if err == nil {
+		return nil
+	}
+	if tmp != "" {
+		os.Remove(tmp)
+	}
+	// Where no file can be made beside it, or put in its place, as when
+	// another program holds it open on Windows, it is written over as
+	// it was before.
+	return os.WriteFile(path, data, mode)
 }
 
-// write writes a file and waits for it to be on the disk.
-func write(path string, data []byte) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+// write writes a new file beside one, under a name no other has, and
+// waits for it to be on the disk: the name is returned, "" when none
+// could be made.
+func write(beside string, data []byte, mode os.FileMode) (string, error) {
+	f, err := os.CreateTemp(filepath.Dir(beside), filepath.Base(beside)+".*.tmp")
 	if err != nil {
-		return err
+		return "", err
 	}
 	if _, err = f.Write(data); err == nil {
 		err = f.Sync()
 	}
-	return errors.Join(err, f.Close())
+	if err == nil {
+		err = f.Chmod(mode)
+	}
+	return f.Name(), errors.Join(err, f.Close())
 }
