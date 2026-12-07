@@ -166,3 +166,25 @@ func TestAComplaintWithAPercentSignIsHeard(t *testing.T) {
 		}
 	}
 }
+
+// Of a directory that was there before a clone into it was given up,
+// what git checked out goes with what it keeps of the repository: left,
+// the next clone into it is refused. What else is in it stays.
+func TestWhatACloneCheckedOutIsRemovedWithIt(t *testing.T) {
+	remote := gittest.Sample(t).Dir
+	dir := filepath.Join(t.TempDir(), "copy")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := Clone(context.Background(), remote, dir, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) < 2 {
+		t.Fatalf("nothing checked out: %v", entries)
+	}
+	os.WriteFile(filepath.Join(dir, "mine.txt"), []byte("mine"), 0o644)
+	uncloned(dir)
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 1 || entries[0].Name() != "mine.txt" {
+		t.Errorf("left %v, %v", entries, err)
+	}
+}

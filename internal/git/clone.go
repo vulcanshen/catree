@@ -97,7 +97,7 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 		if made {
 			os.RemoveAll(dir)
 		} else if was {
-			os.RemoveAll(filepath.Join(dir, ".git"))
+			uncloned(dir)
 		}
 		return ctx.Err()
 	}
@@ -176,4 +176,30 @@ func followHeard(cmd *exec.Cmd, progress func(string), heard func()) (said strin
 	}
 	io.Copy(io.Discard, stderr)
 	return strings.Join(lines, "\n"), cmd.Wait()
+}
+
+// uncloned removes from a directory what a clone into it made: the files
+// it checked out, which are those of the commit it was at, the
+// directories they left empty, and what git keeps of the repository.
+// What else is in the directory stays.
+func uncloned(dir string) {
+	cmd := exec.Command(bundled.Git(), "-C", dir, "ls-tree", "-r", "-z", "--name-only", "HEAD")
+	cmd.Env = bundled.Environ()
+	bundled.Quiet(cmd)
+	// With no commit to be at yet, nothing was checked out.
+	out, _ := cmd.Output()
+	for _, name := range strings.Split(string(out), "\x00") {
+		if name == "" || !filepath.IsLocal(filepath.FromSlash(name)) {
+			continue
+		}
+		at := filepath.Join(dir, filepath.FromSlash(name))
+		if os.Remove(at) != nil {
+			continue
+		}
+		// The directories it was alone in: one that holds something
+		// else is not removed, and ends the way up.
+		for up := filepath.Dir(at); up != dir && os.Remove(up) == nil; up = filepath.Dir(up) {
+		}
+	}
+	os.RemoveAll(filepath.Join(dir, ".git"))
 }
