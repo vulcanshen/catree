@@ -88,7 +88,7 @@ func (r *Repo) unlessSilent(silent time.Duration, args ...string) error {
 		}
 	}()
 	began := time.Now()
-	said, err := followHeard(cmd, nil, func() {
+	said, err := followHeard(cmd, r.Told, func() {
 		if wait != nil {
 			wait.Reset(silent)
 			return
@@ -99,17 +99,22 @@ func (r *Repo) unlessSilent(silent time.Duration, args ...string) error {
 		})
 	})
 	switch {
+	case err == nil:
+		// Done, though the count ended as it was: not given up.
+		return nil
 	case gave.Load():
 		return ErrSilent
-	case err != nil && said != "":
+	case said != "":
 		return failed(cmd, began, "git "+args[0]+": "+said, err)
 	}
 	return err
 }
 
 // How long a remote may say nothing of the branch a request is to be
-// merged into before it is taken as it was fetched last.
-const baseSilence = 20 * time.Second
+// merged into before it is taken as it was fetched last: as long as one
+// fetched in the background may, and long for one that only answers
+// slowly.
+const baseSilence = 90 * time.Second
 
 // Branch is the branch checked out, "" when HEAD is detached.
 func (r *Repo) Branch() string {
