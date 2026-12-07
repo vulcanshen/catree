@@ -34,8 +34,10 @@ func TestOnlyWhatBeganAfterAProgramWasStartedByIt(t *testing.T) {
 	if got := descendants(100, of, began); !slices.Equal(got, []uint32{101, 103}) {
 		t.Errorf("started by it: %v, want 101 and 103", got)
 	}
-	// One that cannot be asked when it began is not known to have started any.
-	if got := descendants(102, of, began); got != nil {
-		t.Errorf("started by one gone: %v", got)
+	// One of them that cannot be asked when it began is not known to have
+	// started any; the one stopped itself is taken at its word, as it is
+	// ours and its number no other's yet.
+	if got := descendants(102, of, began); !slices.Equal(got, []uint32{104}) {
+		t.Errorf("started by the one stopped, which cannot be asked: %v", got)
 	}
 }

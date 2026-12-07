@@ -42,7 +42,9 @@ func started(by uint32) []uint32 {
 // began tells when a program began, as the system counts time, if it is
 // there and can be asked.
 func began(pid uint32) (int64, bool) {
-	process, err := syscall.OpenProcess(syscall.PROCESS_QUERY_INFORMATION, false, pid)
+	// PROCESS_QUERY_LIMITED_INFORMATION, which syscall does not name: it
+	// is enough to ask when a program began, and given for more of them.
+	process, err := syscall.OpenProcess(0x1000, false, pid)
 	if err != nil {
 		return 0, false
 	}

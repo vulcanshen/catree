@@ -13,9 +13,12 @@ func descendants(by uint32, of map[uint32][]uint32, began func(uint32) (int64, b
 	var found []uint32
 	for next := []uint32{by}; len(next) > 0; next = next[1:] {
 		since, ok := began(next[0])
-		if !ok {
+		if !ok && next[0] != by {
 			continue
 		}
+		// The one stopped is ours, and its number no other's while it is
+		// not waited for: when it cannot be asked, all that say it
+		// started them are taken at their word, since is 0.
 		for _, pid := range of[next[0]] {
 			if pid == by || slices.Contains(found, pid) {
 				continue
