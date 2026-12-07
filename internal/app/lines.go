@@ -814,6 +814,7 @@ func (a *App) submitReview(v *viewing) {
 	for i, k := range v.drafts {
 		drafts[i] = forge.Draft{At: k.at, Body: k.body}
 	}
+	sending := slices.Clone(v.drafts)
 	v.submitting, v.said = true, ""
 	repo, d := a.forge, v.detail
 	a.Go(func() {
@@ -848,15 +849,24 @@ func (a *App) submitReview(v *viewing) {
 				// Beside the button that sent them.
 				v.said = a.forgeFailed(err)
 			}
-			sent = min(sent, len(v.drafts))
-			v.drafts = v.drafts[sent:]
+			// By what each is, not by its place: a model may have
+			// written its own anew meanwhile, and the list is another.
+			for _, k := range sending[:min(sent, len(sending))] {
+				i := slices.Index(v.drafts, k)
+				if i < 0 {
+					continue
+				}
+				v.drafts = slices.Delete(v.drafts, i, i+1)
+				// The one being written again is the one it was, or one
+				// kept anew if the host took it.
+				if v.at != nil && v.at.draft == i+1 {
+					v.at.draft = 0
+				} else if v.at != nil && v.at.draft > i+1 {
+					v.at.draft--
+				}
+			}
 			if len(v.drafts) == 0 {
 				v.drafts = nil
-			}
-			// The one being written again is the one it was, or one
-			// kept anew if the host took it.
-			if v.at != nil && v.at.draft > 0 {
-				v.at.draft = max(v.at.draft-sent, 0)
 			}
 		})
 	})

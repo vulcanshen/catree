@@ -170,3 +170,30 @@ func TestWhatIsBeingSentStaysAsTheRequestIsReadAnew(t *testing.T) {
 		t.Errorf("taken: kept %q, said %q", bodies(now), now.said)
 	}
 }
+
+// What was kept is another list by the time the host answers, when a
+// model wrote its own anew meanwhile: what was sent is kept no more, and
+// what was not is, whatever place each has now.
+func TestWhatWasSentIsKeptNoMoreWhateverItsPlace(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	kept := func(body string, ai bool) lineDraft {
+		return lineDraft{path: "parser.go", line: 1, at: forge.Place{Path: "parser.go", Line: 1}, body: body, ai: ai}
+	}
+	v := &viewing{pull: forge.Pull{Number: 12}, detail: &forge.PullDetail{}, saying: newWriter("")}
+	a.viewing = v
+	a.Accounts = &Accounts{Review: func(repo forge.Repo, d *forge.PullDetail, drafts []forge.Draft) error {
+		// The model answers before the host does.
+		v.drafts = []lineDraft{kept("mine", false), kept("new one", true), kept("new two", true)}
+		return nil
+	}}
+	v.drafts = []lineDraft{kept("mine", false), kept("old", true)}
+	a.submitReview(v)
+	tt.Frame()
+	var left []string
+	for _, k := range v.drafts {
+		left = append(left, k.body)
+	}
+	if strings.Join(left, ",") != "new one,new two" {
+		t.Errorf("kept %q", left)
+	}
+}
