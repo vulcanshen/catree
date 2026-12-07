@@ -189,3 +189,57 @@ func TestWhatASavingStoppedLeftIsRemoved(t *testing.T) {
 		t.Errorf("left %v", all)
 	}
 }
+
+// The files a saving that was stopped left are looked for beside the
+// settings alone: marks in the name of where they are, which stand for
+// other letters where files are looked for by name, lead nowhere else.
+func TestWhatASavingLeftIsLookedForBesideTheSettingsAlone(t *testing.T) {
+	dir := t.TempDir()
+	other := filepath.Join(dir, "a", "settings.json.123.tmp")
+	os.MkdirAll(filepath.Dir(other), 0o755)
+	os.WriteFile(other, []byte("another's"), 0o644)
+	long := time.Now().Add(-time.Hour)
+	os.Chtimes(other, long, long)
+	if err := Save(filepath.Join(dir, "[ab]", "settings.json"), Settings{Theme: "Nord"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(other); err != nil {
+		t.Error("a file of another directory was removed")
+	}
+}
+
+// Settings that may not be written are not saved over: a file that may
+// be is not put in the place of one that may not.
+func TestSettingsThatMayNotBeWrittenAreNotSavedOver(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "settings.json")
+	os.WriteFile(file, []byte(`{"theme": "Nord"}`), 0o444)
+	if f, err := os.OpenFile(file, os.O_WRONLY, 0); err == nil {
+		f.Close()
+		t.Skip("it may be written here all the same")
+	}
+	if err := Save(file, Settings{Theme: "Mine"}); err == nil {
+		t.Error("saved")
+	}
+	if s := Load(file); s.Theme != "Nord" {
+		t.Errorf("read %q", s.Theme)
+	}
+}
+
+// A link that leads to no file yet is saved through: the file is made
+// where it leads, and the link is one still.
+func TestSavingThroughALinkToNoFileYet(t *testing.T) {
+	dir := t.TempDir()
+	real, link := filepath.Join(dir, "real.json"), filepath.Join(dir, "settings.json")
+	if err := os.Symlink("real.json", link); err != nil {
+		t.Skip("no links here: ", err)
+	}
+	if err := Save(link, Settings{Theme: "Mine"}); err != nil {
+		t.Fatal(err)
+	}
+	if info, err := os.Lstat(link); err != nil || info.Mode()&os.ModeSymlink == 0 {
+		t.Errorf("the link is no longer one: %v", err)
+	}
+	if s := Load(real); s.Theme != "Mine" {
+		t.Errorf("where the link leads reads %q", s.Theme)
+	}
+}

@@ -7,9 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"hash/crc32"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/vulcanshen/catree/internal/theme"
@@ -260,49 +262,69 @@ func Save(path string, s Settings) error {
 		return err
 	}
 	data = append(data, '\n')
-	// A link is written where it leads, and stays one; a file keeps who
-	// may read it.
+	// A link is written where it leads, and stays one. One that leads to
+	// no file yet, or round, is written through as it is.
 	if to, err := filepath.EvalSymlinks(path); err == nil {
 		path = to
-	} else if to, err := os.Readlink(path); err == nil {
-		// A link to a file that is not there yet.
-		if !filepath.IsAbs(to) {
-			to = filepath.Join(filepath.Dir(path), to)
+	} else if info, err := os.Lstat(path); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		return os.WriteFile(path, data, 0o644)
+	}
+	info, err := os.Stat(path)
+	was := err == nil
+	if was {
+		// One that may not be written is not saved over: a file that
+		// may be would take its place.
+		f, err := os.OpenFile(path, os.O_WRONLY, 0)
+		if err != nil {
+			return err
 		}
-		path = to
+		f.Close()
 	}
-	mode := os.FileMode(0o644)
-	if info, err := os.Stat(path); err == nil {
-		mode = info.Mode().Perm()
-	}
-	// What a saving that was stopped left beside it, long enough ago
-	// not to be one under way.
-	if left, _ := filepath.Glob(path + ".*.tmp"); len(left) > 0 {
-		for _, name := range left {
-			if info, err := os.Stat(name); err == nil && time.Since(info.ModTime()) > time.Minute {
-				os.Remove(name)
-			}
+	sweep(path)
+	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if err != nil {
+		if errors.Is(err, fs.ErrPermission) {
+			// No file may be made beside it: it is written over, as it
+			// was before. Not where none can be for want of room, where
+			// it would be lost to the same.
+			return os.WriteFile(path, data, 0o644)
 		}
-	}
-	tmp, made, err := write(path, data, mode)
-	if err == nil {
-		if err = os.Rename(tmp, path); err == nil {
-			return nil
-		}
-		made = false // written whole, and not put in its place
-	}
-	if tmp != "" {
-		os.Remove(tmp)
-	}
-	if made {
-		// It could be made and not written whole, as on a disk that is
-		// full: written over, the file would be lost to the same.
 		return err
 	}
-	// Where no file can be made beside it, or put in its place, as when
-	// another program holds it open on Windows, it is written over as
-	// it was before.
-	return os.WriteFile(path, data, mode)
+	tmp := f.Name()
+	if _, err = f.Write(data); err == nil {
+		err = f.Sync()
+	}
+	if was {
+		f.Chmod(info.Mode().Perm()) // who may read it stays, where the system keeps that
+	}
+	if err = errors.Join(err, f.Close()); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	if err = os.Rename(tmp, path); err != nil {
+		// Whole, and not put in its place, as when another program holds
+		// the file open on Windows: written over, as it was before.
+		os.Remove(tmp)
+		return os.WriteFile(path, data, 0o644)
+	}
+	return nil
+}
+
+// sweep removes what a saving that was stopped left beside a file, long
+// enough ago not to be one under way.
+func sweep(path string) {
+	dir, base := filepath.Dir(path), filepath.Base(path)
+	all, _ := os.ReadDir(dir)
+	for _, e := range all {
+		name := e.Name()
+		if !strings.HasPrefix(name, base+".") || !strings.HasSuffix(name, ".tmp") {
+			continue
+		}
+		if info, err := e.Info(); err == nil && info.Mode().IsRegular() && time.Since(info.ModTime()) > time.Minute {
+			os.Remove(filepath.Join(dir, name))
+		}
+	}
 }
 
 // aside keeps beside the settings a file of them that could not be read:
@@ -319,21 +341,4 @@ func aside(path string, data []byte) {
 	if os.WriteFile(name, data, 0o600) != nil {
 		os.Remove(name) // half of one would be taken for it
 	}
-}
-
-// write writes a new file beside one, under a name no other has, and
-// waits for it to be on the disk: the name is returned, and whether the
-// file could be made, which it can be and yet not be written.
-func write(beside string, data []byte, mode os.FileMode) (name string, made bool, err error) {
-	f, err := os.CreateTemp(filepath.Dir(beside), filepath.Base(beside)+".*.tmp")
-	if err != nil {
-		return "", false, err
-	}
-	if _, err = f.Write(data); err == nil {
-		err = f.Sync()
-	}
-	if err == nil {
-		err = f.Chmod(mode)
-	}
-	return f.Name(), true, errors.Join(err, f.Close())
 }
