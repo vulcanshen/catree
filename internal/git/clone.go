@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/vulcanshen/catree/internal/git/bundled"
 )
@@ -95,7 +96,7 @@ func Clone(ctx context.Context, address, dir string, creds []Cred, progress func
 		// the user's, put there meanwhile. In one not known to have been
 		// empty, nothing.
 		if made {
-			os.RemoveAll(dir)
+			removed(func() error { return os.RemoveAll(dir) })
 		} else if was {
 			uncloned(dir)
 		}
@@ -212,5 +213,22 @@ func uncloned(dir string) {
 		for up := filepath.Dir(name); up != "." && root.Remove(up) == nil; up = filepath.Dir(up) {
 		}
 	}
-	root.RemoveAll(".git")
+	removed(func() error { return root.RemoveAll(".git") })
 }
+
+// removed tries a removal again for a while when it fails: on Windows,
+// what a program that was just ended had open cannot be removed until
+// the system has let go of it, which is a moment later.
+func removed(remove func() error) error {
+	var err error
+	for range 10 {
+		if err = remove(); err == nil {
+			return nil
+		}
+		time.Sleep(removeAgain)
+	}
+	return err
+}
+
+// How long after a removal that failed it is tried again.
+var removeAgain = 200 * time.Millisecond

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/vulcanshen/catree/internal/git/gittest"
 
@@ -219,5 +220,26 @@ func TestWhatACloneCheckedOutIsRemovedInItsDirectoryAlone(t *testing.T) {
 	uncloned(in)
 	if _, err := os.Stat(filepath.Join(in, "er", "file.txt")); err != nil {
 		t.Error("a file of the repository the directory is in was removed")
+	}
+}
+
+// A removal that fails, as of what a program just ended had open on
+// Windows, is tried again until it is done.
+func TestARemovalThatFailsIsTriedAgain(t *testing.T) {
+	removeAgain = time.Millisecond
+	t.Cleanup(func() { removeAgain = 200 * time.Millisecond })
+	tries := 0
+	err := removed(func() error {
+		if tries++; tries < 3 {
+			return errors.New("the file is open in another program")
+		}
+		return nil
+	})
+	if err != nil || tries != 3 {
+		t.Errorf("%d tries, %v", tries, err)
+	}
+	tries = 0
+	if err := removed(func() error { tries++; return errors.New("never") }); err == nil || tries != 10 {
+		t.Errorf("%d tries, %v", tries, err)
 	}
 }
