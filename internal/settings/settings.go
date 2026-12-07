@@ -230,7 +230,12 @@ func Load(path string) Settings {
 	var s Settings
 	if data, err := os.ReadFile(path); err == nil {
 		if json.Unmarshal(data, &s) != nil && len(data) > 0 {
-			os.WriteFile(path+Unreadable, data, 0o644)
+			// The first kept stays: the file is read at each start, and
+			// may be another by then that cannot be read either.
+			if f, err := os.OpenFile(path+Unreadable, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644); err == nil {
+				f.Write(data)
+				f.Close()
+			}
 		}
 		s.Theme, s.ThemeLight, s.ThemeDark = theme.Renamed(s.Theme), theme.Renamed(s.ThemeLight), theme.Renamed(s.ThemeDark)
 		// An identity without a name or an email is none: the button that

@@ -107,3 +107,17 @@ func TestSavingFollowsALinkAndKeepsWhoMayRead(t *testing.T) {
 		t.Errorf("left beside them: %v", left)
 	}
 }
+
+// What was kept aside of a file that could not be read stays as it was
+// kept first: read again while it cannot be, as at each start, another
+// is not written over it.
+func TestWhatWasKeptAsideFirstStays(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "settings.json")
+	os.WriteFile(file, []byte(`{"theme": "Nord", "em`), 0o644)
+	Load(file)
+	os.WriteFile(file, []byte(`{"the`), 0o644)
+	Load(file)
+	if kept, err := os.ReadFile(file + Unreadable); err != nil || string(kept) != `{"theme": "Nord", "em` {
+		t.Errorf("kept aside %q, %v", kept, err)
+	}
+}
