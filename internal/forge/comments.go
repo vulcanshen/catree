@@ -116,6 +116,11 @@ func approvedLab(ctx context.Context, client *http.Client, repo Repo, token, bas
 		} `json:"approved_by"`
 	}
 	if err := call(ctx, client, http.MethodGet, base+"/approvals", token, nil, &approvals); err != nil {
+		// A GitLab that does not answer this, or not to this account,
+		// says nothing of whose the approval is: not known to be given.
+		if _, refused := Why(err); refused {
+			return false, nil
+		}
 		return false, err
 	}
 	for _, by := range approvals.By {
