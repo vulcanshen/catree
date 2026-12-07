@@ -210,7 +210,7 @@ func uncloned(dir string) error {
 	out, _ := cmd.Output()
 	// The files first, while git's own record of which they are is
 	// there: all of them again when one could not be removed.
-	if err := removed(func() error {
+	left := removed(func() error {
 		var failed error
 		for _, name := range strings.Split(string(out), "\x00") {
 			name = filepath.Clean(filepath.FromSlash(name))
@@ -229,10 +229,13 @@ func uncloned(dir string) error {
 			}
 		}
 		return failed
-	}); err != nil {
+	})
+	// What git keeps, whether or not all of them went: one of them
+	// that stays may be the user's by now, in the place of git's.
+	if err := removed(func() error { return root.RemoveAll(".git") }); err != nil {
 		return err
 	}
-	return removed(func() error { return root.RemoveAll(".git") })
+	return left
 }
 
 // removed tries a removal again for a while when it fails: on Windows,

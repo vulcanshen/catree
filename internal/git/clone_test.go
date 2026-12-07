@@ -275,11 +275,9 @@ func TestWhatACloneGivenUpLeftIsTold(t *testing.T) {
 	if err := uncloned(dir); err == nil {
 		t.Error("nothing could be removed, and nothing is said")
 	}
-	os.Chmod(dir, 0o755)
-	if err := uncloned(dir); err != nil {
-		t.Error(err)
-	}
-	if left, _ := os.ReadDir(dir); len(left) != 0 {
-		t.Errorf("left %v", left)
+	// What git keeps of the repository is tried all the same, with the
+	// files that could not be removed: what is in it can be.
+	if _, err := os.Stat(filepath.Join(dir, ".git", "HEAD")); err == nil {
+		t.Error("what git keeps was not tried")
 	}
 }
