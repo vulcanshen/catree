@@ -23,8 +23,10 @@ func TestAFileWithAPathLongerThanWindowsTookIsStaged(t *testing.T) {
 	// other tests leave it out.
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "0")
 	s := gittest.New(t)
+	// Longer from the repository itself, which is where git tells its
+	// paths from: not only with what leads to the repository.
 	dir := s.Dir
-	for len(dir) < 300 {
+	for len(dir)-len(s.Dir) < 300 {
 		dir = filepath.Join(dir, strings.Repeat("d", 40))
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
