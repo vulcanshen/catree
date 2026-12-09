@@ -42,8 +42,23 @@ esac
 # Relative paths throughout: tar on Windows reads "D:\..." wrongly.
 cd "$(dirname "$0")/.."
 dir=resources/$platform/git
+# On Windows git takes no path longer than 260 letters unless it is told
+# to, and stops at the first it meets: staging everything fails with
+# "Filename too long". The installer of Git for Windows tells the git it
+# installs; this one is told here, in the configuration it brings, which
+# what the user has configured comes after and can still say otherwise.
+longpaths() {
+	case "$platform" in
+	windows-*) ;;
+	*) return 0 ;;
+	esac
+	grep -q longpaths "$1/etc/gitconfig" 2>/dev/null ||
+		printf '\n[core]\n\tlongpaths = true\n' >>"$1/etc/gitconfig"
+}
+
 mark=$dir/.version
 if [ -f "$mark" ] && [ "$(cat "$mark")" = "$VERSION-$BUILD" ]; then
+	longpaths "$dir"
 	echo "$dir is $VERSION already"
 	exit 0
 fi
@@ -65,6 +80,7 @@ if [ "$want" != "$got" ]; then
 fi
 tar -xzf "$tmp/git.tar.gz" -C "$tmp/git"
 echo "$VERSION-$BUILD" >"$tmp/git/.version"
+longpaths "$tmp/git"
 
 mkdir -p "resources/$platform"
 [ ! -e "$dir" ] || mv "$dir" "$tmp/replaced.$$"
