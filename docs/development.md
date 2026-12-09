@@ -66,6 +66,12 @@ new in each language of the listing, and submit. Nothing is public before
 the certification passes. An app installed from the Store does not ask
 GitHub for new versions: the Store updates it.
 
+Once the release is published, say so in the Announcements of the
+repository's Discussions: one post, in English and then in Traditional
+Chinese, titled as those before it (`Catree 1.1.1 is out / 1.1.1 發布了`),
+with what changed and where to get it. The notes of the release hold the
+whole list; the post holds what matters most to someone who uses Catree.
+
 ## The pictures of the README
 
 They are taken without a window, of a repository made for them:

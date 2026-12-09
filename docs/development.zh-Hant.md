@@ -53,6 +53,11 @@ Microsoft Store 用的是另一個套件，在 release 發布之後才做。
 舊的會被它取代；在每個語言的商店頁寫這一版的新內容，然後送審。
 審核通過之前不會公開。從 Store 安裝的 app 不會向 GitHub 查新版本，由 Store 更新。
 
+release 公開之後，到 repo 的 Discussions 在 Announcements 分類發一則公告：
+英文在前、繁體中文在後，標題照先前的寫法（`Catree 1.1.1 is out / 1.1.1 發布了`），
+寫這一版改了什麼、從哪裡下載。完整清單放在 release 的說明裡，
+公告只挑對使用者最重要的幾項。
+
 ## README 的截圖
 
 截圖不開視窗，拍的是專門做出來的示範 repo。指令見
