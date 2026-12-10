@@ -2,7 +2,9 @@ package main
 
 import (
 	"errors"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo"
 )
@@ -151,6 +153,71 @@ func TestWhatCannotBeKeptStaysWhereItWas(t *testing.T) {
 	if old.of["sign-ins"] != "{}" {
 		t.Error("it was taken from where it was, and is kept nowhere")
 	}
+	asked := old.asked
+	if data, err := (moved{now: now, old: old}).Get("sign-ins"); err != nil || string(data) != "{}" {
+		t.Fatalf("the next time: %q, %v", data, err)
+	}
+	if old.asked == asked {
+		t.Error("it was not tried again the next time")
+	}
+}
+
+// Two secrets asked for at once, as the sign-ins and the keys of the
+// models are, are both noted as asked for: the one noted last does not
+// take the place of the other, which would be looked for again in the old
+// place, and come back once the user removed it.
+func TestTwoAskedForAtOnceAreBothNoted(t *testing.T) {
+	old := &waiting{of: map[string]string{"sign-ins": "{}", "ai-keys": "k"}}
+	now := &waiting{of: map[string]string{}}
+	s := moved{now: now, old: old, leave: true}
+	var both sync.WaitGroup
+	for _, name := range []string{"sign-ins", "ai-keys"} {
+		both.Add(1)
+		go func() {
+			defer both.Done()
+			if _, err := s.Get(name); err != nil {
+				t.Errorf("%s: %v", name, err)
+			}
+		}()
+	}
+	both.Wait()
+	for name := range s.done() {
+		delete(old.of, name)
+	}
+	if len(old.of) != 0 {
+		t.Errorf("not noted as asked for: %v", old.of)
+	}
+}
+
+// waiting keeps secrets as memory does, for several at once, and takes
+// its time to answer, as the system does while it asks the user.
+type waiting struct {
+	sync.Mutex
+	of map[string]string
+}
+
+func (w *waiting) Get(name string) ([]byte, error) {
+	time.Sleep(20 * time.Millisecond)
+	w.Lock()
+	defer w.Unlock()
+	if v, ok := w.of[name]; ok {
+		return []byte(v), nil
+	}
+	return nil, mygo.ErrSecretNotFound
+}
+
+func (w *waiting) Set(name string, value []byte) error {
+	w.Lock()
+	defer w.Unlock()
+	w.of[name] = string(value)
+	return nil
+}
+
+func (w *waiting) Delete(name string) error {
+	w.Lock()
+	defer w.Unlock()
+	delete(w.of, name)
+	return nil
 }
 
 // refusing has nothing and keeps nothing.

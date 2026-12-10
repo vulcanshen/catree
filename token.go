@@ -77,11 +77,18 @@ type moved struct {
 // was asked for.
 const asked = "moved"
 
+// moving is held while the old place is asked for a secret.
+var moving sync.Mutex
+
 func (m moved) Get(name string) ([]byte, error) {
 	data, err := m.now.Get(name)
 	if !errors.Is(err, mygo.ErrSecretNotFound) {
 		return data, err
 	}
+	// One at a time: the note is read, added to and written whole, and
+	// that of one asked for meanwhile would be lost.
+	moving.Lock()
+	defer moving.Unlock()
 	done := m.done()
 	if done[name] {
 		return nil, err
