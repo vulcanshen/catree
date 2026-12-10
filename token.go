@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"runtime"
 	"sync"
 	"time"
 
@@ -37,7 +38,7 @@ var secrets store = func() store {
 	if mygo.IsDev() {
 		return mygo.Secrets
 	}
-	return moved{now: mygo.Secrets, old: mygo.Secrets.Service(before)}
+	return moved{now: mygo.Secrets, old: mygo.Secrets.Service(before), leave: runtime.GOOS == "darwin"}
 }()
 
 // store keeps secrets by their names.
@@ -57,23 +58,65 @@ const before = "io.github.vulcanshen.catree"
 // brought over, so that nobody signs in again for the app's change of
 // name. Where the user does not let the app read the old place, it is as
 // if nothing were there.
-type moved struct{ now, old store }
+//
+// The old place is asked for a secret once and no more, which is noted
+// beside the secrets (asked): macOS asks the user before it lets the app
+// read what it kept under its old name, and would ask at every start of
+// one who said no; and a sign-in brought over and then signed out of
+// would come back from there.
+type moved struct {
+	now, old store
+	// leave is for where the system asks the user again before the app
+	// may remove what it kept under its old name (macOS): there it stays,
+	// since the app would wait on a second question for nothing the user
+	// gains by it.
+	leave bool
+}
+
+// asked is the name of the secret that notes which secrets the old place
+// was asked for.
+const asked = "moved"
 
 func (m moved) Get(name string) ([]byte, error) {
 	data, err := m.now.Get(name)
 	if !errors.Is(err, mygo.ErrSecretNotFound) {
 		return data, err
 	}
+	done := m.done()
+	if done[name] {
+		return nil, err
+	}
 	was, failed := m.old.Get(name)
+	if errors.Is(failed, mygo.ErrSecretNotFound) {
+		return nil, err
+	}
+	if failed == nil {
+		// Taken from where it was only once it is kept here: else it
+		// would be kept nowhere, and it is tried again the next time.
+		if m.now.Set(name, was) != nil {
+			return was, nil
+		}
+		if !m.leave {
+			m.old.Delete(name)
+		}
+	}
+	done[name] = true
+	if note, err := json.Marshal(done); err == nil {
+		m.now.Set(asked, note)
+	}
 	if failed != nil {
 		return nil, err
 	}
-	// Taken from where it was only once it is kept here: else it would be
-	// kept nowhere.
-	if m.now.Set(name, was) == nil {
-		m.old.Delete(name)
-	}
 	return was, nil
+}
+
+// done returns the secrets the old place was asked for already.
+func (m moved) done() map[string]bool {
+	done := map[string]bool{}
+	if note, err := m.now.Get(asked); err == nil {
+		json.Unmarshal(note, &done)
+	}
+	return done
 }
 
 func (m moved) Set(name string, value []byte) error { return m.now.Set(name, value) }

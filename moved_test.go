@@ -80,20 +80,62 @@ func TestWhatIsKeptNowIsNotReplacedByWhatWasKept(t *testing.T) {
 	}
 }
 
-// Kept in neither, it is not found: and where the user did not let the
-// app read the old place, it is as if nothing were there.
+// Kept in neither, it is not found.
 func TestWhatWasNeverKeptIsNotFound(t *testing.T) {
-	for _, old := range []*memory{
-		{of: map[string]string{}},
-		{of: map[string]string{"sign-ins": "{}"}, refused: errors.New("the user said no")},
-	} {
-		now := &memory{of: map[string]string{}}
-		if _, err := (moved{now: now, old: old}).Get("sign-ins"); !errors.Is(err, mygo.ErrSecretNotFound) {
+	now := &memory{of: map[string]string{}}
+	if _, err := (moved{now: now, old: &memory{of: map[string]string{}}}).Get("sign-ins"); !errors.Is(err, mygo.ErrSecretNotFound) {
+		t.Errorf("%v", err)
+	}
+	if len(now.of) != 0 {
+		t.Error("something was kept")
+	}
+}
+
+// Where the user did not let the app read the old place, it is as if
+// nothing were there, and they are not asked again at every start.
+func TestTheOldPlaceIsAskedOnceWhereTheUserSaidNo(t *testing.T) {
+	old := &memory{of: map[string]string{"sign-ins": "{}"}, refused: errors.New("the user said no")}
+	now := &memory{of: map[string]string{}}
+	s := moved{now: now, old: old}
+	for range 2 {
+		if _, err := s.Get("sign-ins"); !errors.Is(err, mygo.ErrSecretNotFound) {
 			t.Errorf("%v", err)
 		}
-		if len(now.of) != 0 {
-			t.Error("something was kept")
-		}
+	}
+	if old.asked != 1 {
+		t.Errorf("the old place was asked %d times", old.asked)
+	}
+	if _, kept := now.of["sign-ins"]; kept {
+		t.Error("something was kept as the sign-ins")
+	}
+}
+
+// A sign-in brought over and then signed out of does not come back from
+// where it was, which is what would happen where it is left there.
+func TestWhatWasBroughtOverAndRemovedDoesNotComeBack(t *testing.T) {
+	old := &memory{of: map[string]string{"sign-ins": "{}"}}
+	now := &memory{of: map[string]string{}}
+	s := moved{now: now, old: old, leave: true}
+	if data, err := s.Get("sign-ins"); err != nil || string(data) != "{}" {
+		t.Fatalf("%q, %v", data, err)
+	}
+	if old.of["sign-ins"] != "{}" {
+		t.Error("it was taken from where it was, where it is to be left")
+	}
+	if err := s.Delete("sign-ins"); err != nil {
+		t.Fatal(err)
+	}
+	asked := old.asked
+	if _, err := s.Get("sign-ins"); !errors.Is(err, mygo.ErrSecretNotFound) {
+		t.Errorf("it came back: %v", err)
+	}
+	if old.asked != asked {
+		t.Error("the old place was asked again")
+	}
+	// Another secret is still looked for there.
+	old.of["ai-keys"] = "k"
+	if data, err := s.Get("ai-keys"); err != nil || string(data) != "k" {
+		t.Errorf("%q, %v", data, err)
 	}
 }
 
