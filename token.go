@@ -31,11 +31,53 @@ type kept struct {
 // secrets is where the sign-ins and the keys are kept: with the system's
 // passwords. A build made for tests keeps them in a directory of its own
 // instead, see e2e.go: it never reads the user's.
-var secrets interface {
+var secrets store = func() store {
+	// Only the app installed looks where it kept them before: one run
+	// from the sources would take those of the app installed for its own.
+	if mygo.IsDev() {
+		return mygo.Secrets
+	}
+	return moved{now: mygo.Secrets, old: mygo.Secrets.Service(before)}
+}()
+
+// store keeps secrets by their names.
+type store interface {
 	Get(name string) ([]byte, error)
 	Set(name string, value []byte) error
 	Delete(name string) error
-} = mygo.Secrets
+}
+
+// before is the identifier the app had through 1.1.1, which is what the
+// system keeps its secrets under. It is app.vulcanshen.catree since, as
+// the other apps of its author are named.
+const before = "io.github.vulcanshen.catree"
+
+// moved keeps secrets where the app keeps them now, and looks for one it
+// does not have where the app kept them before: found there, it is
+// brought over, so that nobody signs in again for the app's change of
+// name. Where the user does not let the app read the old place, it is as
+// if nothing were there.
+type moved struct{ now, old store }
+
+func (m moved) Get(name string) ([]byte, error) {
+	data, err := m.now.Get(name)
+	if !errors.Is(err, mygo.ErrSecretNotFound) {
+		return data, err
+	}
+	was, failed := m.old.Get(name)
+	if failed != nil {
+		return nil, err
+	}
+	// Taken from where it was only once it is kept here: else it would be
+	// kept nowhere.
+	if m.now.Set(name, was) == nil {
+		m.old.Delete(name)
+	}
+	return was, nil
+}
+
+func (m moved) Set(name string, value []byte) error { return m.now.Set(name, value) }
+func (m moved) Delete(name string) error            { return m.now.Delete(name) }
 
 // The sign-ins are one secret of the system, all the hosts in it: the
 // system asks the user whether the app may read each secret, so one is

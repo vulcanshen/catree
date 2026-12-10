@@ -25,7 +25,7 @@ SPIKES := $(GRAPH) $(MERGE) $(DUGITE)
 # at every start. Without it the app is not signed, and is asked each time.
 SIGN    ?=
 DEV_BIN := .local/bin/catree
-DEV_ID  := io.github.vulcanshen.catree.dev
+DEV_ID  := app.vulcanshen.catree.dev
 # The app run here keeps its settings here, apart from those of the app
 # installed on this computer.
 DEV_DATA := $(abspath .local/data)

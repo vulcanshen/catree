@@ -1,0 +1,132 @@
+package main
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/egoist/mygo"
+)
+
+// kept in memory, as the system keeps secrets: what is not there is said
+// so, and refused says that the user did not let the app read it.
+type memory struct {
+	of      map[string]string
+	refused error
+	asked   int
+}
+
+func (m *memory) Get(name string) ([]byte, error) {
+	m.asked++
+	if m.refused != nil {
+		return nil, m.refused
+	}
+	if v, ok := m.of[name]; ok {
+		return []byte(v), nil
+	}
+	return nil, mygo.ErrSecretNotFound
+}
+
+func (m *memory) Set(name string, value []byte) error {
+	if m.refused != nil {
+		return m.refused
+	}
+	m.of[name] = string(value)
+	return nil
+}
+
+func (m *memory) Delete(name string) error { delete(m.of, name); return nil }
+
+// What the app kept under the identifier it had before is brought over
+// the first time it is wanted, and is no longer kept there.
+func TestWhatWasKeptUnderTheOldIdentifierIsBroughtOver(t *testing.T) {
+	old := &memory{of: map[string]string{"sign-ins": "{}", "other": "x"}}
+	now := &memory{of: map[string]string{}}
+	s := moved{now: now, old: old}
+
+	data, err := s.Get("sign-ins")
+	if err != nil || string(data) != "{}" {
+		t.Fatalf("%q, %v", data, err)
+	}
+	if now.of["sign-ins"] != "{}" {
+		t.Error("it was not kept where secrets are kept now")
+	}
+	if _, there := old.of["sign-ins"]; there {
+		t.Error("it is still kept under the old identifier")
+	}
+	if old.of["other"] != "x" {
+		t.Error("what was not asked for was touched")
+	}
+
+	// The next time, the old place is not looked in.
+	asked := old.asked
+	if data, err := s.Get("sign-ins"); err != nil || string(data) != "{}" {
+		t.Fatalf("%q, %v", data, err)
+	}
+	if old.asked != asked {
+		t.Error("the old place was looked in for what is kept now")
+	}
+}
+
+// What is kept now is what counts: the old place is not read over it.
+func TestWhatIsKeptNowIsNotReplacedByWhatWasKept(t *testing.T) {
+	old := &memory{of: map[string]string{"sign-ins": "old"}}
+	now := &memory{of: map[string]string{"sign-ins": "new"}}
+	data, err := moved{now: now, old: old}.Get("sign-ins")
+	if err != nil || string(data) != "new" {
+		t.Fatalf("%q, %v", data, err)
+	}
+	if old.asked != 0 || old.of["sign-ins"] != "old" {
+		t.Error("the old place was touched")
+	}
+}
+
+// Kept in neither, it is not found: and where the user did not let the
+// app read the old place, it is as if nothing were there.
+func TestWhatWasNeverKeptIsNotFound(t *testing.T) {
+	for _, old := range []*memory{
+		{of: map[string]string{}},
+		{of: map[string]string{"sign-ins": "{}"}, refused: errors.New("the user said no")},
+	} {
+		now := &memory{of: map[string]string{}}
+		if _, err := (moved{now: now, old: old}).Get("sign-ins"); !errors.Is(err, mygo.ErrSecretNotFound) {
+			t.Errorf("%v", err)
+		}
+		if len(now.of) != 0 {
+			t.Error("something was kept")
+		}
+	}
+}
+
+// What cannot be kept where secrets are kept now is not taken from where
+// it was: it is still answered, and tried again the next time.
+func TestWhatCannotBeKeptStaysWhereItWas(t *testing.T) {
+	old := &memory{of: map[string]string{"sign-ins": "{}"}}
+	now := &refusing{}
+	data, err := moved{now: now, old: old}.Get("sign-ins")
+	if err != nil || string(data) != "{}" {
+		t.Fatalf("%q, %v", data, err)
+	}
+	if old.of["sign-ins"] != "{}" {
+		t.Error("it was taken from where it was, and is kept nowhere")
+	}
+}
+
+// refusing has nothing and keeps nothing.
+type refusing struct{}
+
+func (*refusing) Get(string) ([]byte, error) { return nil, mygo.ErrSecretNotFound }
+func (*refusing) Set(string, []byte) error   { return errors.New("no room") }
+func (*refusing) Delete(string) error        { return nil }
+
+// A reading that failed for another reason than there being nothing is
+// said as it is: the old place is not looked in on the strength of it.
+func TestAReadingThatFailedIsSaid(t *testing.T) {
+	failed := errors.New("the store is locked")
+	old := &memory{of: map[string]string{"sign-ins": "{}"}}
+	if _, err := (moved{now: &memory{refused: failed}, old: old}).Get("sign-ins"); !errors.Is(err, failed) {
+		t.Errorf("%v", err)
+	}
+	if old.asked != 0 {
+		t.Error("the old place was looked in")
+	}
+}
