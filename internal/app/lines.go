@@ -110,7 +110,7 @@ func across(hunks []editor.DiffHunk, line int, old bool) (int, bool) {
 }
 
 // The sizes of what shows under a line, at the text's own size.
-func noteWrite() float32 { return fs(126) } // where an answer is written, with its buttons
+func noteWrite() float32 { return fs(150) } // where an answer is written, with the way to read it over it and its buttons under
 func noteTalk() float32  { return fs(220) } // the most of a talk that shows without scrolling
 
 // noteHigh is about how high what somebody wrote shows: its lines are
