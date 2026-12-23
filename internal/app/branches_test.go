@@ -901,17 +901,29 @@ func TestARequestInTheApp(t *testing.T) {
 	wantTexts(t, tt, locales.ReviewAddToReview(), locales.ReviewCommentNow(), locales.ReviewSuggest())
 	// Its buttons are within the room kept for it under the line: the
 	// way from writing to reading, over the field, has its room too.
-	for _, n := range a.diff.Annotations {
-		if n.Key != "write" {
-			continue
-		}
-		over, _ := tt.Find(locales.ReviewLinesHint())
-		button, ok := tt.Find(locales.ReviewAddToReview())
-		// 14 is what is around what is written: 6 and 8, over it and under.
-		if top := over.Y - 14; !ok || button.Y+button.H+14 > top+n.Height {
-			t.Errorf("the buttons end at %v, %v under where the room kept ends", button.Y+button.H+14, button.Y+button.H+14-top-n.Height)
+	within := func(when string) {
+		t.Helper()
+		for _, n := range a.diff.Annotations {
+			if n.Key != "write" {
+				continue
+			}
+			over, _ := tt.Find(locales.ReviewLinesHint())
+			button, ok := tt.Find(locales.ReviewAddToReview())
+			// 14 is what is around what is written: 6 and 8, over it and under.
+			if top := over.Y - 14; !ok || button.Y+button.H+14 > top+n.Height {
+				t.Errorf("%s, the buttons end at %v, %v under where the room kept ends", when, button.Y+button.H+14, button.Y+button.H+14-top-n.Height)
+			}
 		}
 	}
+	within("written")
+	// And so has what the host says of what it refuses, which is two
+	// lines when it is long.
+	v.lineErr = strings.Repeat("The host refuses what was written on this line. ", 6)
+	tt.Frame()
+	tt.Frame()
+	within("refused")
+	v.lineErr = ""
+	tt.Frame()
 	// The line as it is, in the block the host reads as a change.
 	click(t, tt, locales.ReviewSuggest())
 	tt.Frame()

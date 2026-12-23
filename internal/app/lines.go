@@ -187,7 +187,11 @@ func (a *App) annotate() {
 			side = editor.DiffOld
 		}
 		// Over where it is written: the lines it is on, or how to take more.
-		notes = append(notes, editor.DiffAnnotation{Side: side, Line: v.at.line - 1, Height: noteWrite() + fs(20) + fs(18), Key: "write"})
+		high := noteWrite() + fs(20) + fs(18)
+		if v.lineErr != "" {
+			high += fs(40) // what the host says of it, on two lines at most
+		}
+		notes = append(notes, editor.DiffAnnotation{Side: side, Line: v.at.line - 1, Height: high, Key: "write"})
 	}
 	for i, k := range v.drafts {
 		if k.path != path || writing && v.at.draft == i+1 {
