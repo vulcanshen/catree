@@ -123,7 +123,16 @@ func (a *App) saveResolved() {
 	text := r.text()
 	a.busy, r.err = true, ""
 	a.Go(func() {
-		err := a.repo.WriteWorkFile(r.path, text)
+		// Resolved by hand elsewhere meanwhile, or given up: what is
+		// there is not this file any more, and is left.
+		now, _, err := a.repo.WorkFile(r.path)
+		// Written already, and not staged then, it is this one still.
+		if err == nil && now != r.was && now != text {
+			err = told(locales.ConflictMoved())
+		}
+		if err == nil {
+			err = a.repo.WriteWorkFile(r.path, text)
+		}
 		if err == nil {
 			err = a.repo.Stage(r.path)
 		}

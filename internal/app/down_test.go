@@ -297,3 +297,22 @@ func TestWhatIsResolvedStaysWhenTheRepositoryIsReadAgain(t *testing.T) {
 	}
 	wantTexts(t, tt, locales.ConflictSave())
 }
+
+// A file changed elsewhere since it was opened is not written over with
+// what was resolved of it as it was.
+func TestWhatIsResolvedIsNotWrittenOverAFileChangedSince(t *testing.T) {
+	s, _ := clashing(t)
+	a, tt := open(t, s)
+	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
+	click(t, tt, "README.md")
+	click(t, tt, locales.ConflictType())
+	a.resolve.typed[0] = "# From here"
+	tt.Frame()
+	s.Write("README.md", "# By hand, elsewhere\n")
+	click(t, tt, locales.ConflictSave())
+	tt.Frame()
+	if got := read(t, s, "README.md"); got != "# By hand, elsewhere\n" {
+		t.Errorf("the file has %q", got)
+	}
+	wantTexts(t, tt, locales.ConflictMoved())
+}

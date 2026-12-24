@@ -2128,6 +2128,22 @@ func (msgs Messages) ConflictUseBoth() string {
 	return Catalog.Format(msgs.locale, "conflictUseBoth", nil)
 }
 
+// ConflictMoved says "This file was changed outside Catree after it was opened here. Open it again to resolve it as it is now."
+// in the language the app shows.
+//
+// Shown over a file in conflict when saving its resolution is refused
+// because the file on disk is no longer the one that was read.
+func ConflictMoved() string { return In(i18n.Locale()).ConflictMoved() }
+
+// ConflictMoved says "This file was changed outside Catree after it was opened here. Open it again to resolve it as it is now."
+// in the language of msgs.
+//
+// Shown over a file in conflict when saving its resolution is refused
+// because the file on disk is no longer the one that was read.
+func (msgs Messages) ConflictMoved() string {
+	return Catalog.Format(msgs.locale, "conflictMoved", nil)
+}
+
 // ConflictNothing says "Nothing here: this side removed the lines"
 // in the language the app shows.
 //
