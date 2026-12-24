@@ -909,9 +909,18 @@ func TestARequestInTheApp(t *testing.T) {
 	answered(1)
 	a.loadLines(v)
 	answered(1)
-	if v.askedErr != "" {
-		t.Errorf("read again, it still says %q", v.askedErr)
+	if v.askedErr == "" {
+		t.Error("read again with the talk as it was, what the host refused of it is said no more: it may not have been seen")
 	}
+	onLines[0].Resolved = true // settled elsewhere since
+	a.loadLines(v)
+	answered(1)
+	if v.askedErr != "" {
+		t.Errorf("read again with the talk settled since, it still says %q", v.askedErr)
+	}
+	onLines[0].Resolved = false
+	a.loadLines(v)
+	answered(1)
 	// Nor is what is being sent changed: the lines it is on, the lines
 	// taken to be written on, what it says.
 	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 2, End: 2})

@@ -44,6 +44,20 @@ type lineDraft struct {
 	head string
 }
 
+// settledIn tells how a talk is in what was written on the lines of a
+// request: not there, there, or there and settled.
+func settledIn(lines []forge.LineComment, thread string) int {
+	for _, c := range lines {
+		if c.Thread == thread {
+			if c.Resolved {
+				return 2
+			}
+			return 1
+		}
+	}
+	return 0
+}
+
 // loadLines reads what was written on the lines of the request shown.
 func (a *App) loadLines(v *viewing) {
 	acc := a.Accounts
@@ -55,7 +69,13 @@ func (a *App) loadLines(v *viewing) {
 		lines, err := acc.LineComments(repo, number)
 		a.Post(func() {
 			if a.viewing == v && err == nil {
-				v.lines, v.askedErr = lines, "" // as the host has it now
+				// What the host refused of a talk is said until the talk is
+				// no more as it was then: read again as it was, it may not
+				// have been seen yet.
+				if settledIn(v.lines, v.askedErrAt) != settledIn(lines, v.askedErrAt) {
+					v.askedErr = ""
+				}
+				v.lines = lines
 			}
 		})
 	})
