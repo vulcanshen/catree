@@ -119,3 +119,26 @@ func TestTheStashAskedAboutIsTheOneDeleted(t *testing.T) {
 		t.Errorf("the stashes left: %q", got)
 	}
 }
+
+// What is written while a commit is made is of the next one, and stays.
+func TestAMessageWrittenWhileTheCommitIsMade(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Write("README.md", "# Changed\n")
+	s.Git("add", "-A")
+	a, tt := open(t, s)
+	var queue []func()
+	a.Go = func(f func()) { queue = append(queue, f) }
+	a.message = "The first"
+	a.commit()
+	a.message = "The next, half writ"
+	for _, f := range queue {
+		f()
+	}
+	tt.Frame()
+	if got := s.Git("log", "-1", "--format=%s"); got != "The first" {
+		t.Fatalf("committed %q", got)
+	}
+	if a.message != "The next, half writ" {
+		t.Errorf("the message is %q", a.message)
+	}
+}

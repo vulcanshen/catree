@@ -1404,7 +1404,11 @@ func (a *App) commit() {
 				a.commitErr = a.saying(applog.Git, err)
 				return
 			}
-			a.message, a.commitErr, a.amend = "", "", false
+			// Written since, it is of the next commit.
+			if a.message == message {
+				a.message = ""
+			}
+			a.commitErr, a.amend = "", false
 			a.reload("")
 		})
 	})
