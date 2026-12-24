@@ -99,12 +99,27 @@ func (a *App) selectedChanges() (r editor.DiffLineRange, n int) {
 	return r, n
 }
 
+// linesOf cuts a text into its lines as the diff counts them, each with
+// what ends it: a line feed, a carriage return and one, or a carriage
+// return alone. What is after the last is a line too, be it empty.
+func linesOf(text string) []string {
+	var lines []string
+	from := 0
+	for i := 0; i < len(text); i++ {
+		if text[i] == '\n' || text[i] == '\r' && (i+1 == len(text) || text[i+1] != '\n') {
+			lines = append(lines, text[from:i+1])
+			from = i + 1
+		}
+	}
+	return append(lines, text[from:])
+}
+
 // part is the text between the two of a diff: the old one with the
 // changes chosen, when with is set, or the new one without them. A line
 // chosen on the old side is one the change deletes, and on the new side
 // one it adds.
 func part(oldText, newText string, hunks []editor.DiffHunk, of chosen, with bool) string {
-	oldLines, newLines := strings.SplitAfter(oldText, "\n"), strings.SplitAfter(newText, "\n")
+	oldLines, newLines := linesOf(oldText), linesOf(newText)
 	var b strings.Builder
 	write := func(lines []string) {
 		for _, line := range lines {

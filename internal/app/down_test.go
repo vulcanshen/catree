@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"fmt"
+	"github.com/egoist/mygo/ui/editor"
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/locales"
 	"image"
@@ -80,5 +81,20 @@ func TestAPictureAnsweredOnceThoseThereAreForgotten(t *testing.T) {
 	}
 	if p.got != nil {
 		t.Errorf("an answer to what was asked before is kept: %v", p.got)
+	}
+}
+
+func TestAPartOfAFileWhoseLinesEndInACarriageReturnAlone(t *testing.T) {
+	// The diff counts such lines as it counts the others.
+	hunks := []editor.DiffHunk{{OldStart: 1, OldEnd: 2, NewStart: 1, NewEnd: 2}}
+	all := func(editor.DiffSide, int) bool { return true }
+	if got, want := part("a\rb\rc\r", "a\rB\rc\r", hunks, all, true), "a\rB\rc\r"; got != want {
+		t.Errorf("with the change: %q, want %q", got, want)
+	}
+	if got, want := part("a\rb\rc\r", "a\rB\rc\r", hunks, all, false), "a\rb\rc\r"; got != want {
+		t.Errorf("without the change: %q, want %q", got, want)
+	}
+	if got, want := part("a\r\nb\nc", "a\r\nB\nc", hunks, all, true), "a\r\nB\nc"; got != want {
+		t.Errorf("with the other endings: %q, want %q", got, want)
 	}
 }
