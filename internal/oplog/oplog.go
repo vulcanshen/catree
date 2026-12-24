@@ -117,6 +117,8 @@ type Log struct {
 	Done  int    `json:"done"` // Steps[:Done] are done, the rest undone
 	// kept are steps whose copies stay while a discard may yet be refused.
 	kept []Step
+	// tree names this work tree among those of its repository.
+	tree string
 }
 
 // Open reads the log of a repository, empty when it has none yet. A bare
@@ -331,6 +333,24 @@ func (l *Log) Redo() error {
 	return errors.Join(l.save(), err)
 }
 
+// outside reports whether what a step is to move, from one snapshot to
+// another, was moved since: HEAD, or one of the refs that differ between
+// the two. What else was done since is not the step's, and does not
+// refuse it: a tag a fetch in the background brought, another branch.
+func outside(now, from, to Snapshot) bool {
+	if now.Head != from.Head {
+		return true
+	}
+	for _, s := range []Snapshot{from, to} {
+		for name := range s.Refs {
+			if from.Refs[name] != to.Refs[name] && now.Refs[name] != from.Refs[name] {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // move takes the repository from one snapshot to another, the work tree
 // and the index too unless keepTree.
 func (l *Log) move(from, to Snapshot, keepTree bool) error {
@@ -339,7 +359,7 @@ func (l *Log) move(from, to Snapshot, keepTree bool) error {
 	if err != nil {
 		return err
 	}
-	if !now.Equal(from) {
+	if outside(now, from, to) {
 		return ErrChangedOutside
 	}
 	// Only what a ref is moved to can be gone: the others are where the

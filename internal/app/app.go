@@ -9,7 +9,6 @@ package app
 import (
 	"errors"
 	"fmt"
-	"maps"
 	"math"
 	"slices"
 	"sort"
@@ -1452,41 +1451,33 @@ func (a *App) record(kind, label string, do func() error) error {
 	}
 	before, snapErr := oplog.Take(a.repo)
 	failed := do()
-	// A fetch that failed for one remote, or was given up, brought what
-	// the others had all the same: unknown to the steps, it would have
-	// the repository changed outside for all of them.
-	if failed != nil && kind != "fetch" && !errors.Is(failed, git.ErrStopped) {
+	// What failed, or was given up, is no step. Nor is a fetch: there is
+	// nothing of it to undo, and the tags it brought refuse no step, none
+	// being a step's own. But where a remote is set to write the branches
+	// themselves, as a mirror is, it moves them as a pull does: that is a
+	// step, of those branches.
+	if failed != nil && kind != "fetch" {
 		return failed
 	}
 	after, err := oplog.Take(a.repo)
 	if err != nil || snapErr != nil {
 		return failed
 	}
-	// A fetch, or what failed, is no step: there is nothing of it to
-	// undo. The tags it brought are told to the steps, which are undone
-	// over them; with any branch moved meanwhile, as by a commit in the
-	// terminal, nothing is told, and the repository was changed outside.
-	//
-	// A remote set to bring the branches themselves, as a mirror is, has
-	// its fetch move them as a pull does: that is a step, undone as one.
-	if failed != nil || kind == "fetch" {
-		switch {
-		case sameBranches(before, after):
-			a.ops.Brought(before, after)
-		case kind == "fetch" && a.repo.FetchBringsBranches():
-			a.ops.Record(kind, label, before, after)
+	switch {
+	case kind == "fetch":
+		own := written(a.repo.FetchedBranches(), before, after)
+		if len(own) == 0 {
+			return failed
 		}
-		return failed
-	}
-	// A pull is a step of the branch it pulled alone: the tags it
-	// brought are told to the steps as those of a fetch are, and what was
-	// done elsewhere while it waited on the remote is not its to undo.
-	if kind == "pull" {
-		only := oplog.Only(before, after, "refs/heads/"+label)
-		a.ops.Brought(before, only)
-		before = only
-	} else if own, ok := owned(kind, label, before, after); ok {
 		before = oplog.Only(before, after, own...)
+	case kind == "pull":
+		// Of the branch it pulled alone: what was done elsewhere while
+		// it waited on the remote is not its to undo.
+		before = oplog.Only(before, after, "refs/heads/"+label)
+	default:
+		if own, ok := owned(kind, label, before, after); ok {
+			before = oplog.Only(before, after, own...)
+		}
 	}
 	a.ops.Record(kind, label, before, after)
 	return failed
@@ -1513,18 +1504,26 @@ func owned(kind, label string, before, after oplog.Snapshot) ([]string, bool) {
 	return nil, false
 }
 
-// sameBranches reports whether HEAD and every branch are where they were.
-func sameBranches(before, after oplog.Snapshot) bool {
-	heads := func(s oplog.Snapshot) map[string]string {
-		of := map[string]string{}
-		for name, at := range s.Refs {
-			if strings.HasPrefix(name, "refs/heads/") {
-				of[name] = at
+// written returns the branches, of before and after, that a fetch set
+// to write those patterns writes: refs/heads/* is every branch,
+// refs/heads/pr/* those under pr.
+func written(patterns []string, before, after oplog.Snapshot) []string {
+	var own []string
+	for _, snap := range []oplog.Snapshot{before, after} {
+		for name := range snap.Refs {
+			if !strings.HasPrefix(name, "refs/heads/") || slices.Contains(own, name) {
+				continue
+			}
+			for _, pattern := range patterns {
+				head, tail, starred := strings.Cut(pattern, "*")
+				if (starred && len(name) >= len(head)+len(tail) && strings.HasPrefix(name, head) && strings.HasSuffix(name, tail)) || (!starred && name == pattern) {
+					own = append(own, name)
+					break
+				}
 			}
 		}
-		return of
 	}
-	return before.Head == after.Head && maps.Equal(heads(before), heads(after))
+	return own
 }
 
 // reload reads the repository again after an operation, then selects the

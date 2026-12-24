@@ -252,3 +252,32 @@ func TestARebaseUndoneLeavesWhatWasDoneElsewhereMeanwhile(t *testing.T) {
 		t.Errorf("done again: %v", err)
 	}
 }
+
+// With git set to move the branches on the way as it rebases, they are
+// of the step too: undone, they go back with the branch rebased.
+func TestARebaseThatMovesTheBranchesOnTheWayIsUndoneWhole(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("config", "rebase.updateRefs", "true")
+	base := s.Git("rev-parse", "HEAD")
+	s.Git("checkout", "-q", "-b", "part1", "v1")
+	s.Commit("Part one", "part1.txt", "1\n")
+	one := s.Git("rev-parse", "HEAD")
+	s.Git("checkout", "-q", "-b", "part2")
+	s.Commit("Part two", "part2.txt", "2\n")
+	two := s.Git("rev-parse", "HEAD")
+	a, tt := open(t, s)
+	a.rebase(base)
+	tt.Frame()
+	if a.notice != "" || s.Git("rev-parse", "part1") == one {
+		t.Fatalf("notice %q, part1 at %s", a.notice, s.Git("rev-parse", "part1"))
+	}
+	if err := a.ops.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("rev-parse", "part2"); got != two {
+		t.Errorf("undone, the branch rebased is at %s", got)
+	}
+	if got := s.Git("rev-parse", "part1"); got != one {
+		t.Errorf("undone, the branch on the way is at %s, not %s", got, one)
+	}
+}

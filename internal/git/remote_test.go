@@ -1,6 +1,7 @@
 package git_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/vulcanshen/catree/internal/git"
@@ -42,27 +43,30 @@ func TestPullFilesAreSinceTheBaseOfTheRemote(t *testing.T) {
 	}
 }
 
-func TestWhetherAFetchBringsBranches(t *testing.T) {
-	for spec, want := range map[string]bool{
-		"+refs/heads/*:refs/remotes/origin/*": false,
-		"+refs/heads/*:refs/heads/*":          true,
-		"+refs/*:refs/*":                      true,
-		"refs/heads/main:refs/heads/main":     true,
-		"+refs/tags/*:refs/tags/*":            false,
-		"refs/heads/main":                     false,
+func TestTheBranchesAFetchWrites(t *testing.T) {
+	for spec, want := range map[string]string{
+		"+refs/heads/*:refs/remotes/origin/*": "",
+		"+refs/heads/*:refs/heads/*":          "refs/heads/*",
+		"+refs/*:refs/*":                      "refs/heads/*",
+		"refs/heads/main:refs/heads/main":     "refs/heads/main",
+		"+refs/heads/main:main":               "refs/heads/main",
+		"+refs/pull/*/head:refs/heads/pr/*":   "refs/heads/pr/*",
+		"+refs/tags/*:refs/tags/*":            "",
+		"refs/heads/main":                     "",
+		"^refs/heads/secret":                  "",
 	} {
 		s := gittest.Sample(t)
 		r, err := git.Open(s.Dir)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if r.FetchBringsBranches() {
-			t.Error("with no remote, it is said to")
+		if got := r.FetchedBranches(); len(got) != 0 {
+			t.Errorf("with no remote: %q", got)
 		}
 		s.Git("config", "remote.origin.url", "elsewhere")
 		s.Git("config", "remote.origin.fetch", spec)
-		if got := r.FetchBringsBranches(); got != want {
-			t.Errorf("%s: %v, want %v", spec, got, want)
+		if got := strings.Join(r.FetchedBranches(), " "); got != want {
+			t.Errorf("%s: %q, want %q", spec, got, want)
 		}
 	}
 }

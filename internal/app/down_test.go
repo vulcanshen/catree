@@ -1335,3 +1335,52 @@ func TestAStepIsOfWhatItsOperationMovedAlone(t *testing.T) {
 		})
 	}
 }
+
+// A fetch that brought nothing to the branches a remote is set to write
+// is no step of a commit made elsewhere meanwhile.
+func TestAFetchIsAStepOfTheBranchesItWritesAlone(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("config", "remote.origin.url", "elsewhere")
+	s.Git("config", "remote.origin.fetch", "+refs/pull/*/head:refs/heads/pr/*")
+	a, _ := open(t, s)
+	a.record("fetch", "", func() error {
+		s.Commit("Made meanwhile", "mine.txt", "mine\n")
+		return nil
+	})
+	if last := a.ops.Last(); last != nil {
+		t.Fatalf("a step of the commit made meanwhile: %+v", last)
+	}
+	made := s.Git("rev-parse", "HEAD")
+	a.record("fetch", "", func() error {
+		s.Git("branch", "pr/7", "v1")
+		s.Commit("And another", "more.txt", "more\n")
+		return nil
+	})
+	if last := a.ops.Last(); last == nil || last.Kind != "fetch" {
+		t.Fatalf("the last step is %+v", last)
+	}
+	if err := a.ops.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("branch", "--list", "pr/7"); got != "" {
+		t.Error("the branch it brought is there still")
+	}
+	if got := s.Git("rev-parse", "HEAD~1"); got != made {
+		t.Error("the commit made meanwhile was taken back")
+	}
+}
+
+// An upstream set elsewhere while a pull waited is not the pull's: one
+// that moved nothing is no step for it.
+func TestWhatWasSetElsewhereIsNotOfTheStep(t *testing.T) {
+	s := gittest.Sample(t)
+	a, _ := open(t, s)
+	a.record("pull", current(s), func() error {
+		s.Git("config", "branch.feature.remote", "origin")
+		s.Git("config", "branch.feature.merge", "refs/heads/feature")
+		return nil
+	})
+	if last := a.ops.Last(); last != nil {
+		t.Errorf("a step of it: %+v", last)
+	}
+}

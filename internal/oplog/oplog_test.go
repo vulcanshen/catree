@@ -487,43 +487,11 @@ func TestRedoingAHardResetRefusedKeepsTheChanges(t *testing.T) {
 func TestRedoingAHardResetRefusedOutsideKeepsTheStep(t *testing.T) {
 	f, _, _ := resetAndUndone(t)
 	saved := f.log.Next().Saved
-	f.s.Git("branch", "other")
+	f.s.Git("commit", "-q", "--allow-empty", "-m", "Made outside")
 	if err := f.log.Redo(); !errors.Is(err, oplog.ErrChangedOutside) {
-		t.Fatalf("redo after a branch made outside: %v", err)
+		t.Fatalf("redo after a commit made outside: %v", err)
 	}
 	f.want("what the step keeps", f.log.Next().Saved, saved)
-}
-
-// Tags brought meanwhile, as by a fetch, are known to the steps once
-// told: those done are undone over them, those undone done again, and a
-// step that made the tag itself still takes it away.
-func TestWhatWasBroughtIsKnownToTheSteps(t *testing.T) {
-	s := gittest.Sample(t)
-	f := open(t, s)
-	f.step("tag", func() { s.Git("tag", "mine") })
-	f.step("commit", func() { s.Commit("One", "one.txt", "1\n") })
-	f.step("commit", func() { s.Commit("Two", "two.txt", "2\n") })
-	if err := f.log.Undo(); err != nil {
-		t.Fatal(err)
-	}
-	before, _ := oplog.Take(f.r)
-	s.Git("tag", "brought")
-	s.Git("tag", "-f", "mine", "HEAD")
-	after, _ := oplog.Take(f.r)
-	if err := f.log.Brought(before, after); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.log.Redo(); err != nil {
-		t.Fatalf("done again: %v", err)
-	}
-	for range 3 {
-		if err := f.log.Undo(); err != nil {
-			t.Fatalf("undone: %v", err)
-		}
-	}
-	if got := s.Git("tag", "--list"); !strings.Contains(got, "brought") || strings.Contains(got, "mine") {
-		t.Errorf("the tags are %q", got)
-	}
 }
 
 // The steps an earlier version made of a fetch are steps no more as the
@@ -599,75 +567,6 @@ func TestAPartNotWrittenThroughLeavesTheFileAsItWas(t *testing.T) {
 	}
 }
 
-// What a hard reset keeps of the changes thrown away is kept for its own
-// work tree: the log of another work tree of the repository, which knows
-// nothing of it, does not take it away as it is saved.
-func TestWhatAHardResetKeepsIsItsWorkTreesOwn(t *testing.T) {
-	s := gittest.Sample(t)
-	f := open(t, s)
-	beside := filepath.Join(t.TempDir(), "beside")
-	s.Git("worktree", "add", "-q", beside, "feature")
-	r, err := git.Open(beside)
-	if err != nil {
-		t.Fatal(err)
-	}
-	other, err := oplog.Open(r)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	s.Write("README.md", "not committed\n")
-	if err := f.log.HardReset("here", s.Git("rev-parse", "HEAD")); err != nil {
-		t.Fatal(err)
-	}
-	saved := f.log.Last().Saved
-	if saved == "" {
-		t.Fatal("nothing kept")
-	}
-	// A step in the other work tree, whose log is saved.
-	before, _ := oplog.Take(r)
-	r.Git("tag", "beside")
-	after, _ := oplog.Take(r)
-	if err := other.Record("create tag", "beside", before, after); err != nil {
-		t.Fatal(err)
-	}
-	if refs := s.Git("for-each-ref", "--format=%(objectname)"); !strings.Contains(refs, saved) {
-		t.Error("what was kept has no ref any more: git may clean it up")
-	}
-	if refs, _ := r.Git("for-each-ref", "--format=%(objectname)"); strings.Contains(refs, saved) {
-		t.Error("it shows in the other work tree")
-	}
-	// The tag made beside is not of this log: told as a fetch's would be.
-	if err := f.log.Brought(before, after); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.log.Undo(); err != nil {
-		t.Fatal(err)
-	}
-	if data, _ := os.ReadFile(filepath.Join(s.Dir, "README.md")); string(data) != "not committed\n" {
-		t.Errorf("undone, the file has %q", data)
-	}
-}
-
-// One kept where they all were kept before, by a version before, is
-// given a ref of this work tree as the log that needs it is saved.
-func TestWhatWasKeptBeforeIsKeptStill(t *testing.T) {
-	s := gittest.Sample(t)
-	f := open(t, s)
-	s.Write("README.md", "not committed\n")
-	if err := f.log.HardReset("here", s.Git("rev-parse", "HEAD")); err != nil {
-		t.Fatal(err)
-	}
-	saved := f.log.Last().Saved
-	// As a version before kept it.
-	s.Git("update-ref", "refs/catree/saved/"+saved, saved)
-	s.Git("update-ref", "-d", "refs/worktree/catree/saved/"+saved)
-	f.step("create tag", func() { s.Git("tag", "after") })
-	if refs := s.Git("for-each-ref", "--format=%(refname)", "refs/worktree/catree/saved/"); !strings.Contains(refs, saved) {
-		t.Errorf("no ref of this work tree for it: %q", refs)
-	}
-}
-
 // A hard reset is a step of the branch checked out alone, as the others
 // are of what they moved.
 func TestAHardResetIsAStepOfItsBranchAlone(t *testing.T) {
@@ -688,5 +587,116 @@ func TestAHardResetIsAStepOfItsBranchAlone(t *testing.T) {
 	}
 	if got := s.Git("rev-parse", "HEAD"); got != was {
 		t.Errorf("undone, HEAD is %s", got)
+	}
+}
+
+// A step is undone, and done again, over what was done since to what is
+// not its own: a tag made, as a fetch in the background brings them, or
+// another branch moved. It is refused where its own branch was moved, or
+// another is checked out.
+func TestAStepIsUndoneOverWhatIsNotItsOwn(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("branch", "aside", "v1")
+	f := open(t, s)
+	on := s.Git("rev-parse", "--abbrev-ref", "HEAD")
+	was := s.Git("rev-parse", "HEAD")
+	f.step("commit", func() { s.Commit("One", "one.txt", "1\n") })
+	s.Git("tag", "brought")
+	s.Git("branch", "-f", "aside", "HEAD")
+	if err := f.log.Undo(); err != nil {
+		t.Fatalf("undone: %v", err)
+	}
+	if got := s.Git("rev-parse", "HEAD"); got != was {
+		t.Errorf("undone, HEAD is %s", got)
+	}
+	s.Git("tag", "later")
+	if err := f.log.Redo(); err != nil {
+		t.Fatalf("done again: %v", err)
+	}
+	if got := s.Git("tag", "--list"); !strings.Contains(got, "brought") || !strings.Contains(got, "later") {
+		t.Errorf("the tags are %q", got)
+	}
+
+	s.Commit("Outside", "outside.txt", "o\n")
+	if err := f.log.Undo(); !errors.Is(err, oplog.ErrChangedOutside) {
+		t.Errorf("with its branch moved since, undone: %v", err)
+	}
+	s.Git("reset", "-q", "--hard", "HEAD~1")
+	s.Git("checkout", "-q", "aside")
+	if err := f.log.Undo(); !errors.Is(err, oplog.ErrChangedOutside) {
+		t.Errorf("with another branch checked out, undone: %v", err)
+	}
+	s.Git("checkout", "-q", on)
+	if err := f.log.Undo(); err != nil {
+		t.Errorf("back as it was, undone: %v", err)
+	}
+}
+
+// What a hard reset keeps of the changes thrown away is kept from the
+// log of another work tree of the repository, which knows nothing of it,
+// and from git cleaning up there; and it is no commit of the graph.
+func TestWhatAHardResetKeepsIsKeptFromAnotherWorkTree(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	beside := filepath.Join(t.TempDir(), "beside")
+	s.Git("worktree", "add", "-q", beside, "feature")
+	r, err := git.Open(beside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := oplog.Open(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	commits := s.Git("rev-list", "--count", "--exclude=refs/stash", "--exclude=refs/catree/*", "--all")
+
+	s.Write("README.md", "not committed\n")
+	if err := f.log.HardReset("here", s.Git("rev-parse", "HEAD")); err != nil {
+		t.Fatal(err)
+	}
+	saved := f.log.Last().Saved
+	if saved == "" {
+		t.Fatal("nothing kept")
+	}
+	// A step in the other work tree, whose log is saved; and git cleaning
+	// up from there.
+	before, _ := oplog.Take(r)
+	r.Git("tag", "beside")
+	after, _ := oplog.Take(r)
+	if err := other.Record("create tag", "beside", before, after); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Git("gc", "-q", "--prune=now"); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("rev-list", "--count", "--exclude=refs/stash", "--exclude=refs/catree/*", "--all"); got != commits {
+		t.Errorf("the graph has %s commits, it had %s", got, commits)
+	}
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(filepath.Join(s.Dir, "README.md")); string(data) != "not committed\n" {
+		t.Errorf("undone, the file has %q", data)
+	}
+}
+
+// One kept as a version before kept them, all the work trees' together,
+// is given a ref of this work tree as the log that needs it is saved.
+func TestWhatWasKeptBeforeIsKeptStill(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	s.Write("README.md", "not committed\n")
+	if err := f.log.HardReset("here", s.Git("rev-parse", "HEAD")); err != nil {
+		t.Fatal(err)
+	}
+	saved := f.log.Last().Saved
+	for _, ref := range strings.Fields(s.Git("for-each-ref", "--format=%(refname)", "refs/catree/saved/")) {
+		s.Git("update-ref", "-d", ref)
+	}
+	s.Git("update-ref", "refs/catree/saved/"+saved, saved) // as a version before kept it
+	f.step("create tag", func() { s.Git("tag", "after") })
+	refs := strings.Fields(s.Git("for-each-ref", "--format=%(refname)", "refs/catree/saved/"))
+	if len(refs) != 2 {
+		t.Errorf("the refs for it: %q", refs)
 	}
 }

@@ -333,7 +333,9 @@ func (l *Log) unmoved(step *Step) error {
 	if err != nil {
 		return err
 	}
-	if !now.Equal(step.After) {
+	// A discard moves no ref: it is of the files of what is checked
+	// out, which is to be the same commit on the same branch still.
+	if now.Head != step.After.Head || now.Refs[now.Head] != step.After.Refs[step.After.Head] {
 		return ErrChangedOutside
 	}
 	return nil

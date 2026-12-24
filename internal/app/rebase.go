@@ -55,7 +55,13 @@ func (a *App) rebaseRun(do func() (*rebaseStep, error)) {
 			if after, snapErr := oplog.Take(a.repo); snapErr == nil {
 				// Of the branch rebased alone: it may have been stopped
 				// long, and what was done elsewhere meanwhile is not its.
-				a.ops.Record("rebase", step.label, oplog.Only(step.before, after, step.before.Head), after)
+				// Where git is set to move the branches on the way with
+				// it, they cannot be told from those: of all that moved.
+				before := step.before
+				if !a.repo.RebaseMovesOthers() {
+					before = oplog.Only(before, after, before.Head)
+				}
+				a.ops.Record("rebase", step.label, before, after)
 			}
 		}
 		a.Post(func() {

@@ -15,15 +15,27 @@ import (
 )
 
 // savedRefs name the commits that keep what hard resets threw away, so
-// that git does not clean them up while a step needs them. They are of
-// the work tree, as its log is: under refs/worktree git keeps the refs
-// of each work tree apart, and the log of one does not see, nor take
-// away, what another keeps.
-const savedRefs = "refs/worktree/catree/saved/"
+// that git does not clean them up while a step needs them: under it,
+// those of each work tree under a name of its own, as its log is its
+// own, so that the log of one does not take away what another keeps.
+// Through 1.1.2 they were under it with no such name, all together.
+//
+// Not under refs/worktree, which git keeps apart for each work tree: it
+// cleans up from one what another keeps there (git 2.56).
+const savedRefs = "refs/catree/saved/"
 
-// savedBefore is where they were kept through 1.1.2, by every work tree
-// of a repository together.
-const savedBefore = "refs/catree/saved/"
+// saved returns where this work tree's are kept.
+func (l *Log) saved() string {
+	if l.tree == "" {
+		l.tree = "main"
+		dir, _ := l.repo.Git("rev-parse", "--absolute-git-dir")
+		common, _ := l.repo.Git("rev-parse", "--path-format=absolute", "--git-common-dir")
+		if dir != "" && filepath.Clean(dir) != filepath.Clean(common) {
+			l.tree = "tree-" + filepath.Base(dir) // as git names it, in its worktrees
+		}
+	}
+	return savedRefs + l.tree + "/"
+}
 
 // ErrStashed: an undo put the branch back, but could not put back the
 // changes a hard reset threw away, for others made since. They are a
@@ -162,7 +174,7 @@ func (l *Log) keep() (string, error) {
 	if err != nil || hash == "" {
 		return "", err
 	}
-	_, err = l.repo.Git("update-ref", savedRefs+hash, hash)
+	_, err = l.repo.Git("update-ref", l.saved()+hash, hash)
 	return hash, err
 }
 
@@ -196,7 +208,7 @@ func (l *Log) rereset(step *Step) (saved string, err error) {
 	if err != nil {
 		return "", err
 	}
-	if !now.Equal(step.Before) {
+	if outside(now, step.Before, step.After) {
 		return "", ErrChangedOutside
 	}
 	if saved, err = l.keep(); err != nil {
@@ -232,34 +244,38 @@ func (l *Log) unkeep(saved, label string) error {
 
 // sweepSaved deletes the refs of the changes that no step needs any more.
 func (l *Log) sweepSaved() {
-	out, _ := l.repo.Git("for-each-ref", "--format=%(refname)", savedRefs)
+	mine := l.saved()
+	out, _ := l.repo.Git("for-each-ref", "--format=%(refname) %(committerdate:unix)", savedRefs)
 	there := map[string]bool{}
-	for ref := range strings.SplitSeq(out, "\n") {
-		there[ref] = true
+	for line := range strings.SplitSeq(out, "\n") {
+		ref, when, _ := strings.Cut(line, " ")
+		if ref == "" {
+			continue
+		}
+		if strings.HasPrefix(ref, mine) {
+			there[ref] = true
+			continue
+		}
+		// Of another work tree, or of them all as a version before kept
+		// them: none is needed once older than any step is kept.
+		if at, err := strconv.ParseInt(when, 10, 64); err == nil && time.Since(time.Unix(at, 0)) > maxAge {
+			l.repo.Git("update-ref", "-d", ref)
+		}
 	}
 	used := map[string]bool{}
 	for _, step := range l.Steps {
 		if step.Saved == "" {
 			continue
 		}
-		used[savedRefs+step.Saved] = true
-		// Kept by a version before where every work tree kept its own:
-		// here too from now on.
-		if !there[savedRefs+step.Saved] {
-			l.repo.Git("update-ref", savedRefs+step.Saved, step.Saved)
+		used[mine+step.Saved] = true
+		// Kept by a version before with those of every work tree: here
+		// too from now on.
+		if !there[mine+step.Saved] {
+			l.repo.Git("update-ref", mine+step.Saved, step.Saved)
 		}
 	}
 	for ref := range there {
-		if ref != "" && !used[ref] {
-			l.repo.Git("update-ref", "-d", ref)
-		}
-	}
-	// Those of before are of any work tree: none is needed once it is
-	// older than any step is kept.
-	out, _ = l.repo.Git("for-each-ref", "--format=%(refname) %(committerdate:unix)", savedBefore)
-	for line := range strings.SplitSeq(out, "\n") {
-		ref, when, _ := strings.Cut(line, " ")
-		if at, err := strconv.ParseInt(when, 10, 64); err == nil && time.Since(time.Unix(at, 0)) > maxAge {
+		if !used[ref] {
 			l.repo.Git("update-ref", "-d", ref)
 		}
 	}
