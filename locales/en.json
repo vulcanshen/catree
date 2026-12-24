@@ -2342,6 +2342,24 @@
   "@offMainTree": {
     "description": "Tooltip of the disabled Remove item of the main worktree."
   },
+  "worktreeRemoveAskTitle": "Remove this worktree?",
+  "@worktreeRemoveAskTitle": {
+    "description": "Title of the alert shown before removing a linked worktree."
+  },
+  "worktreeRemoveAskMessage": "The folder {name} will be deleted from disk, along with everything in it that git ignores, such as .env files or build output. Undo can't bring it back.",
+  "@worktreeRemoveAskMessage": {
+    "description": "Message of that alert. {name} is the worktree's directory.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "engine-hotfix"
+      }
+    }
+  },
+  "worktreeRemoveAskConfirm": "Remove",
+  "@worktreeRemoveAskConfirm": {
+    "description": "Button of that alert that removes the worktree."
+  },
   "worktreeDirty": "{name} has changes that are not committed: commit or discard them there first.",
   "@worktreeDirty": {
     "description": "Shown when a worktree cannot be removed because it has uncommitted changes. {name} is its directory."

@@ -315,6 +315,7 @@ type App struct {
 	compare    comparison
 	deleting   deletion
 	dropping   dropping
+	unhousing  unhousing
 	stashing   stashing
 	pending    []func() // what the view chose, to do once it is built
 
@@ -1896,6 +1897,7 @@ func (a *App) body(c *ui.Context) {
 	a.rewordView(c)
 	a.hardResetView(c)
 	a.droppingView(c)
+	a.unhousingView(c)
 	a.stashingView(c)
 	a.repoSettingsView(c)
 	a.settingsView(c)

@@ -381,7 +381,7 @@ func (a *App) placeRow(row ui.ListRow, r sideRow) {
 			path := w.Path
 			off := either(why(w.Main, locales.OffMainTree()), why(here, locales.OffHere()), why(a.busy, locales.OffBusy()))
 			if unlessItem(m.Item(locales.MenuRemoveWorktree()), off).Chosen() {
-				a.later(func() { a.removeWorktree(path) })
+				a.later(func() { a.askRemoveWorktree(path) })
 			}
 			return
 		}
@@ -390,6 +390,26 @@ func (a *App) placeRow(row ui.ListRow, r sideRow) {
 			a.later(func() { a.updateSubmodule(path) })
 		}
 	})
+}
+
+// An unhousing asks whether to take away a directory added to the
+// repository: git keeps one with changes not committed, but not the
+// files it ignores there, which nothing brings back.
+type unhousing struct {
+	open bool
+	path string
+}
+
+func (a *App) askRemoveWorktree(path string) { a.unhousing = unhousing{open: true, path: path} }
+
+func (a *App) unhousingView(c *ui.Context) {
+	d := &a.unhousing
+	answer := ui.AlertDialog(c, &d.open, locales.WorktreeRemoveAskTitle(), locales.WorktreeRemoveAskMessage(filepath.Base(d.path)),
+		locales.DialogCancel(), locales.WorktreeRemoveAskConfirm())
+	if answer == 1 {
+		path := d.path
+		a.later(func() { a.removeWorktree(path) })
+	}
 }
 
 // removeWorktree takes away a directory added to the repository; git

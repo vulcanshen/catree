@@ -471,3 +471,32 @@ func TestNoPartsOfALinkThatChanged(t *testing.T) {
 		t.Errorf("the diff of the link: %+v", a.diff)
 	}
 }
+
+// A directory added to the repository is taken away once the user said
+// so: files git ignores go with it, and nothing brings them back.
+func TestTakingAWorktreeAwayAsksFirst(t *testing.T) {
+	s := gittest.Sample(t)
+	side := filepath.Join(t.TempDir(), "side")
+	s.Git("worktree", "add", "-q", "-b", "side", side)
+	a, tt := open(t, s)
+	path := ""
+	for _, w := range a.trees {
+		if !w.Main {
+			path = w.Path
+		}
+	}
+	if path == "" {
+		t.Fatalf("the directories: %+v", a.trees)
+	}
+	a.askRemoveWorktree(path)
+	tt.Frame()
+	if _, err := os.Stat(side); err != nil {
+		t.Fatal("taken away without asking")
+	}
+	wantTexts(t, tt, locales.WorktreeRemoveAskTitle())
+	click(t, tt, locales.WorktreeRemoveAskConfirm())
+	tt.Frame()
+	if _, err := os.Stat(side); err == nil {
+		t.Error("still there once said so")
+	}
+}

@@ -7708,6 +7708,50 @@ func (msgs Messages) OffMainTree() string {
 	return Catalog.Format(msgs.locale, "offMainTree", nil)
 }
 
+// WorktreeRemoveAskTitle says "Remove this worktree?"
+// in the language the app shows.
+//
+// Title of the alert shown before removing a linked worktree.
+func WorktreeRemoveAskTitle() string { return In(i18n.Locale()).WorktreeRemoveAskTitle() }
+
+// WorktreeRemoveAskTitle says "Remove this worktree?"
+// in the language of msgs.
+//
+// Title of the alert shown before removing a linked worktree.
+func (msgs Messages) WorktreeRemoveAskTitle() string {
+	return Catalog.Format(msgs.locale, "worktreeRemoveAskTitle", nil)
+}
+
+// WorktreeRemoveAskMessage says "The folder {name} will be deleted from disk, along with everything in it that git ignores, such as .env files or buil…"
+// in the language the app shows.
+//
+// Message of that alert. {name} is the worktree's directory.
+func WorktreeRemoveAskMessage(name string) string {
+	return In(i18n.Locale()).WorktreeRemoveAskMessage(name)
+}
+
+// WorktreeRemoveAskMessage says "The folder {name} will be deleted from disk, along with everything in it that git ignores, such as .env files or buil…"
+// in the language of msgs.
+//
+// Message of that alert. {name} is the worktree's directory.
+func (msgs Messages) WorktreeRemoveAskMessage(name string) string {
+	return Catalog.Format(msgs.locale, "worktreeRemoveAskMessage", map[string]any{"name": name})
+}
+
+// WorktreeRemoveAskConfirm says "Remove"
+// in the language the app shows.
+//
+// Button of that alert that removes the worktree.
+func WorktreeRemoveAskConfirm() string { return In(i18n.Locale()).WorktreeRemoveAskConfirm() }
+
+// WorktreeRemoveAskConfirm says "Remove"
+// in the language of msgs.
+//
+// Button of that alert that removes the worktree.
+func (msgs Messages) WorktreeRemoveAskConfirm() string {
+	return Catalog.Format(msgs.locale, "worktreeRemoveAskConfirm", nil)
+}
+
 // WorktreeDirty says "{name} has changes that are not committed: commit or discard them there first."
 // in the language the app shows.
 //
