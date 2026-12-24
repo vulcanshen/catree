@@ -258,6 +258,9 @@ func (a *App) annotate() {
 // was written there, when something was; or, with from, on the lines
 // from that one to it, which is a talk of its own.
 func (a *App) writeOnLine(v *viewing, path string, line int, old bool, from int) {
+	if v.lineBusy {
+		return // what is being sent is still what is written
+	}
 	at := &lineAt{path: path, line: line, old: old, from: from}
 	for _, c := range v.lines {
 		if from == 0 && c.Path == path && c.Line == line && c.Old == old && !c.Outdated {
@@ -407,7 +410,7 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 				})
 			case at != nil && a.Accounts.SayOnLine != nil && v.detail.State == "open":
 				ui.Row(c).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
-					if ui.Button(c, locales.ReviewReply()).Clicked() {
+					if unless(c, ui.Button(c, locales.ReviewReply()), why(v.lineBusy, locales.OffBusy())).Clicked() {
 						path, line, old := at.Path, at.Line, at.Old
 						a.later(func() { a.writeOnLine(v, path, line, old, 0) })
 					}
@@ -967,9 +970,9 @@ func (a *App) draftNote(c *ui.Context, key string, i int) {
 				ui.Spacer(c)
 				// Written again where anything is written on a line, with
 				// what it says: given up, it stays as it was.
-				if unless(c, ui.Button(c, locales.ReviewDraftEdit()), why(v.submitting, locales.OffBusy())).Clicked() {
+				if unless(c, ui.Button(c, locales.ReviewDraftEdit()), why(v.submitting || v.lineBusy, locales.OffBusy())).Clicked() {
 					a.later(func() {
-						if i < len(v.drafts) {
+						if i < len(v.drafts) && !v.lineBusy {
 							v.at = &lineAt{path: k.path, line: k.line, from: k.from, old: k.old, draft: i + 1}
 							v.lineIn, v.lineErr, v.lineRead = newWriter(k.body), "", false
 						}

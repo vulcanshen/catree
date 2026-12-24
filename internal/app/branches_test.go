@@ -434,6 +434,9 @@ func TestARequestInTheApp(t *testing.T) {
 		},
 		LineComments: func(forge.Repo, int) ([]forge.LineComment, error) { return slices.Clone(onLines), nil },
 		SayOnLine: func(repo forge.Repo, d *forge.PullDetail, at forge.Place, thread, body string) error {
+			if refuses != nil {
+				return refuses
+			}
 			wrote = append(wrote, fmt.Sprintf("#%d %+v in %q: %s", d.Number, at, thread, body))
 			to := forge.LineComment{Thread: thread, Path: at.Path, Line: at.Line, Author: "me", Body: body}
 			if thread == "" {
@@ -775,7 +778,8 @@ func TestARequestInTheApp(t *testing.T) {
 	// What the host says of what it refuses has room under the talk it
 	// is about, and is under no other; let go of, what is written to
 	// answer takes it away.
-	v.lines = append(v.lines, forge.LineComment{Thread: "8", Path: "remote.txt", Line: 2, Author: "bob", Body: "And this one?"})
+	onLines = append(onLines, forge.LineComment{Thread: "8", Path: "remote.txt", Line: 2, Author: "bob", Body: "And this one?"})
+	a.loadLines(v)
 	tt.Frame()
 	room := func() map[any]float32 {
 		high := map[any]float32{}
@@ -830,8 +834,39 @@ func TestARequestInTheApp(t *testing.T) {
 	if v.askedErr != "" {
 		t.Errorf("settled after all, it still says %q", v.askedErr)
 	}
+	// While what is written is being sent, nothing is written elsewhere:
+	// it would go when the host answers, or be said refused in its place.
+	post := a.Post
+	var waits []func()
+	a.Post = func(f func()) { waits = append(waits, f) }
+	answered := func(n int) {
+		for _, f := range waits[:n] {
+			f()
+		}
+		waits = waits[n:]
+		tt.Frame()
+	}
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 0})
+	tt.Frame()
+	sending := v.at
+	v.lineIn = newWriter("And so?")
+	refuses = fmt.Errorf("not now")
+	a.sayOnLine(v)
+	refuses = nil
+	a.writeOnLine(v, "remote.txt", 2, false, 0)
+	a.writeOnLine(v, "remote.txt", 3, false, 0)
+	if v.at != sending || v.lineIn.text() != "And so?" {
+		t.Errorf("written elsewhere while it is sent: %+v, %q", v.at, v.lineIn.text())
+	}
+	answered(1)
+	if v.at != sending || v.lineErr == "" || v.lineIn.text() != "And so?" {
+		t.Errorf("refused: %+v, %q, %q", v.at, v.lineErr, v.lineIn.text())
+	}
+	v.at, v.lineErr = nil, ""
+	a.Post = post
 	settled = settled[:2]
-	v.lines = v.lines[:len(v.lines)-1]
+	onLines = onLines[:len(onLines)-1]
+	a.loadLines(v)
 	tt.Frame()
 
 	// What somebody suggests of the lines is made so from under what they
