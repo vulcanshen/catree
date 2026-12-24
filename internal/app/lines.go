@@ -692,6 +692,7 @@ func (a *App) apply(v *viewing, i, n int) {
 			v.applying, v.applyAt = false, ""
 			if err != nil {
 				v.askedErr, v.askedErrAt = a.forgeFailed(err), thread
+				v.unfold(thread, true) // folded, it would say nothing of it
 				return
 			}
 			if lerr == nil && lines != nil {

@@ -932,6 +932,20 @@ func TestARequestInTheApp(t *testing.T) {
 	}
 	answered(1)
 	v.at, v.lineErr, v.taken, v.takenIn = nil, "", nil, ""
+	// And so does one whose suggestion the host refuses to make so.
+	a.settle(v, "7", true)
+	answered(1)
+	v.unfold("7", true)
+	suggested = slices.IndexFunc(v.lines, func(c forge.LineComment) bool { return len(c.Suggestions) > 0 })
+	a.apply(v, suggested, 0)
+	v.unfold("7", false)
+	answered(1)
+	if !v.unfolded["7"] || v.askedErr == "" || v.askedErrAt != "7" {
+		t.Errorf("a suggestion refused once folded: shown %v, %q under %q", v.unfolded["7"], v.askedErr, v.askedErrAt)
+	}
+	applied = nil
+	a.settle(v, "7", false)
+	answered(1)
 	a.Post = post
 	settled = settled[:2]
 	onLines = onLines[:len(onLines)-1]
