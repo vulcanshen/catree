@@ -145,12 +145,33 @@ func call(ctx context.Context, client *http.Client, method, address, token strin
 	if client == nil {
 		client = http.DefaultClient
 	}
+	if method != http.MethodGet && method != http.MethodHead {
+		// Sent elsewhere as something to read, what was to be written
+		// is not: the answer of the host is taken as it is, and said.
+		follows := *client
+		follows.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+			if next.Method != via[0].Method {
+				return http.ErrUseLastResponse
+			}
+			if client.CheckRedirect != nil {
+				return client.CheckRedirect(next, via)
+			}
+			if len(via) >= 10 {
+				return errors.New("stopped after 10 redirects")
+			}
+			return nil
+		}
+		client = &follows
+	}
 	res, err := client.Do(req)
 	if err != nil {
 		return err
 	}
 	defer res.Body.Close()
 	answered(ctx, res)
+	if res.StatusCode >= 300 && res.StatusCode < 400 {
+		return &ErrNotAllowed{Why: "the host has moved to " + res.Header.Get("Location") + ": nothing was sent", Status: res.StatusCode}
+	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
 	if err != nil {
 		return err
