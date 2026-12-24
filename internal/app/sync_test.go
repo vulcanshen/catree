@@ -382,3 +382,30 @@ func TestNothingIsSaidOfWhatIsNotBegun(t *testing.T) {
 		a.working, a.workingOn = "", ""
 	}
 }
+
+// A push refused to a branch of the remote that is not the one followed
+// asks to push over it with what that branch has, not with what the one
+// followed has: the commits of somebody else there are said, and not
+// taken for commits of this branch made anew.
+func TestPushingOverAnotherBranchSaysWhatItHas(t *testing.T) {
+	s := gittest.WithRemote(t)
+	// A branch of that name is on the remote already, with a commit of
+	// somebody else, fetched.
+	s.Git("checkout", "-q", "-b", "theirs", "v1")
+	s.Commit("Somebody else's", "theirs.txt", "t\n")
+	s.Git("push", "-q", "origin", "theirs:mine")
+	s.Git("checkout", "-q", "main")
+	s.Git("branch", "-q", "-D", "theirs")
+	s.Git("fetch", "-q", "origin")
+	s.Git("checkout", "-q", "-b", "mine", "--track", "origin/main")
+	s.Commit("Mine", "mine.txt", "m\n")
+	a, tt := open(t, s)
+	a.pushAsk = pushAsk{true, "mine", "origin", "origin/main", "mine"}
+	tt.Frame()
+	click(t, tt, locales.PushAskConfirm("origin"))
+	tt.Frame()
+	if !a.forcing {
+		t.Fatalf("not asked to push over it: notice %q", a.notice)
+	}
+	wantTexts(t, tt, locales.ForceAskBehind(1))
+}

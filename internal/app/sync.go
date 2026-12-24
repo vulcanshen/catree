@@ -188,7 +188,8 @@ func (a *App) push() {
 		err := a.repo.Push()
 		if errors.Is(err, git.ErrRejected) {
 			// Asked rather than said: it can be pushed over what is there.
-			a.Post(func() { a.forcing, a.forceTo = true, "" })
+			lost := a.repo.ForceLoses("")
+			a.Post(func() { a.forcing, a.forceTo, a.forceLost = true, "", lost })
 			return nil
 		}
 		if errors.Is(err, git.ErrOtherName) {
@@ -230,7 +231,8 @@ func (a *App) pushAskView(c *ui.Context) {
 			a.operate("", "", a.chosenHash(), func() error {
 				err := a.repo.PushAs(branch, name)
 				if errors.Is(err, git.ErrRejected) {
-					a.Post(func() { a.forcing, a.forceTo = true, name })
+					lost := a.repo.ForceLoses(name)
+					a.Post(func() { a.forcing, a.forceTo, a.forceLost = true, name, lost })
 					return nil
 				}
 				return err
@@ -309,8 +311,10 @@ func (a *App) forcePush() {
 // what it has: with how many commits of others would be lost, when the
 // branch is behind, or none, when it only made its own again.
 func (a *App) forceView(c *ui.Context) {
+	// Of the branch the push goes over, which is not always the one
+	// followed: it may have somebody else's commits.
 	message := locales.ForceAskRewritten()
-	if n := a.behind(); n > 0 {
+	if n := a.forceLost; n > 0 {
 		message = locales.ForceAskBehind(n)
 	}
 	answer := ui.AlertDialog(c, &a.forcing, locales.ForceAskTitle(a.current()), message,

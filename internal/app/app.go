@@ -347,6 +347,7 @@ type App struct {
 	// What was under way, and how far, for the note of it as it goes.
 	wasWorking, wasProgress string
 	forceTo                 string // the branch there the push refused was to, "" for the one followed
+	forceLost               int    // the commits it has that this branch has not, as of the last fetch
 	pushAsk                 pushAsk
 	aborting                bool // asking whether to give up what is stopped halfway
 	clashMost               int  // the most files that were in conflict in it, as far as seen
