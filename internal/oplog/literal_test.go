@@ -1,6 +1,8 @@
 package oplog_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -343,5 +345,28 @@ func TestAPartNotThrownAwayIsNoStep(t *testing.T) {
 	}
 	if got := s.Git("status", "--porcelain"); got != "" {
 		t.Errorf("done again, it leaves %q", got)
+	}
+}
+
+// A copy left short by a disk that was full is not taken for the copy:
+// it is written again, or the undo would put back the short one.
+func TestACopyLeftShortIsWrittenAgain(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	s.Write("README.md", "the whole of my work\n")
+	sum := sha256.Sum256([]byte("the whole of my work\n"))
+	dir := filepath.Join(s.Dir, ".catree", "backup")
+	os.MkdirAll(dir, 0o755)
+	if err := os.WriteFile(filepath.Join(dir, hex.EncodeToString(sum[:])), []byte("the wh"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.log.Discard("discard", []string{"README.md"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(filepath.Join(s.Dir, "README.md")); string(data) != "the whole of my work\n" {
+		t.Errorf("put back, it has %q", data)
 	}
 }

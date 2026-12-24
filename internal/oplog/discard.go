@@ -79,10 +79,8 @@ func (l *Log) Discard(label string, paths []string) error {
 			return err
 		default:
 			f.Blob, f.Mode = hash, mode
-			if blob := filepath.Join(l.backups(), hash); !exists(blob) {
-				if err := os.WriteFile(blob, data, 0o644); err != nil {
-					return err
-				}
+			if err := l.copy(hash, data); err != nil {
+				return err
 			}
 		}
 		files = append(files, f)
@@ -160,10 +158,8 @@ func (l *Log) DiscardText(label, path, text string) error {
 	sum := sha256.Sum256([]byte(text))
 	f := File{Path: path, Blob: hash, Mode: mode, After: hex.EncodeToString(sum[:])}
 	for name, data := range map[string][]byte{f.Blob: data, f.After: []byte(text)} {
-		if blob := filepath.Join(l.backups(), name); !exists(blob) {
-			if err := os.WriteFile(blob, data, 0o644); err != nil {
-				return err
-			}
+		if err := l.copy(name, data); err != nil {
+			return err
 		}
 	}
 	// As for whole files: those undone are kept, with their copies,
@@ -212,7 +208,7 @@ func (l *Log) discard(files []File) error {
 			if err != nil {
 				return err
 			}
-			if err := os.WriteFile(l.abs(f.Path), data, f.Mode.Perm()); err != nil {
+			if err := whole(l.abs(f.Path), data, f.Mode); err != nil {
 				return err
 			}
 			continue
@@ -354,4 +350,44 @@ func (l *Log) sweep() {
 func gone(path string) bool {
 	_, err := os.Lstat(path)
 	return errors.Is(err, os.ErrNotExist)
+}
+
+// copy keeps data under its name among the copies, whole: one that is
+// there holds the same unless it was left short, as by a disk that was
+// full, and is written again then.
+func (l *Log) copy(name string, data []byte) error {
+	blob := filepath.Join(l.backups(), name)
+	if info, err := os.Stat(blob); err == nil && info.Size() == int64(len(data)) {
+		return nil
+	}
+	return whole(blob, data, 0o644)
+}
+
+// whole writes a file whole or not at all: beside it first, then in its
+// place, so that what could not be written through leaves the file as it
+// was. A link is written through, as it was.
+func whole(path string, data []byte, mode os.FileMode) error {
+	if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
+		return os.WriteFile(path, data, mode.Perm())
+	} else if err == nil && info.Mode().Perm()&0o200 == 0 {
+		return &os.PathError{Op: "write", Path: path, Err: os.ErrPermission} // as writing in it would say
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".catree-*")
+	if err != nil {
+		return os.WriteFile(path, data, mode.Perm()) // nowhere beside it: in it
+	}
+	_, err = tmp.Write(data)
+	if closed := tmp.Close(); err == nil {
+		err = closed
+	}
+	if err == nil {
+		err = os.Chmod(tmp.Name(), mode.Perm())
+	}
+	if err == nil {
+		err = os.Rename(tmp.Name(), path)
+	}
+	if err != nil {
+		os.Remove(tmp.Name())
+	}
+	return err
 }

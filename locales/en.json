@@ -854,6 +854,16 @@
   "@amendMoved": {
     "description": "Shown under the commit message when an amend is refused because the last commit is another than when the check box “Amend the last commit” was ticked. The name of the check box is that of commitAmend."
   },
+  "amendOther": "This is the message of another commit ({hash}), so nothing was done. Write the message for this one, or empty the field and tick “Amend the last commit” again to get its own.",
+  "@amendOther": {
+    "description": "Shown under the commit message when an amend is refused because the message in the field is the one the app offered for another commit, whose short hash is {hash}. The name of the check box is that of commitAmend.",
+    "placeholders": {"hash": {"type": "String"}}
+  },
+  "concludeOther": "This is the message of another commit ({hash}), not of what is being concluded, so nothing was done. Write the message for it.",
+  "@concludeOther": {
+    "description": "Shown under the commit message when the commit that concludes a merge or the like is refused because the message in the field is the one the app offered for amending another commit, whose short hash is {hash}.",
+    "placeholders": {"hash": {"type": "String"}}
+  },
   "commitAmend": "Amend the last commit",
   "@commitAmend": {
     "description": "Check box under the commit message: what is staged is added to the last commit instead of making a new one."

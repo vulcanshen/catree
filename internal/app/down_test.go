@@ -1226,17 +1226,87 @@ func TestTheMessageOfferedGoesWithItsCommit(t *testing.T) {
 	}
 }
 
-// A fetch that brought a branch, as a remote set to bring them does, is
-// a step, while the branch checked out is where it was.
-func TestAFetchThatBroughtABranchIsAStep(t *testing.T) {
+// A fetch is no step where any branch moved meanwhile, not the one
+// checked out alone: a commit made on another, as in a work tree beside,
+// would be taken off it by the undo.
+func TestAFetchIsNoStepOfABranchMovedBeside(t *testing.T) {
 	s := gittest.Sample(t)
 	a, _ := open(t, s)
 	before := a.ops.Last()
 	a.record("fetch", "", func() error {
-		s.Git("branch", "pr/1", "HEAD~1")
+		s.Git("tag", "brought")
+		s.Git("branch", "-f", "feature", "HEAD")
 		return nil
 	})
-	if a.ops.Last() == before {
-		t.Error("the branch it brought is no step")
+	if a.ops.Last() != before {
+		t.Errorf("a step holds the branch moved beside: %+v", a.ops.Last())
+	}
+}
+
+// The message offered of a commit is known for that commit's however it
+// comes back in the field, as put back after a model wrote another: it
+// is not written over another commit, nor given to a merge.
+func TestTheMessageOfACommitIsNotGivenToAnother(t *testing.T) {
+	s := dirty(t)
+	a, tt := open(t, s)
+	a.choose(0)
+	tt.Frame()
+	a.message = ""
+	a.amend = true
+	tt.Frame()
+	tt.Frame()
+	offered := a.message
+	if offered == "" {
+		t.Fatal("no message offered")
+	}
+	a.message = "written by a model"
+	a.amend = false
+	tt.Frame()
+	a.message = strings.ReplaceAll(offered, "\n", "\r\n") + "\r\n" // put back, as it was read
+	s.Commit("Made elsewhere", "since.txt", "1\n")
+	s.Write("again.txt", "1\n")
+	s.Git("add", "again.txt")
+	a.Load()
+	tt.Frame()
+	a.choose(0)
+	tt.Frame()
+	a.amend = true
+	tt.Frame()
+	tt.Frame()
+	a.commit()
+	tt.Frame()
+	if got := s.Git("log", "-1", "--format=%s"); got != "Made elsewhere" {
+		t.Errorf("the commit made elsewhere is now %q", got)
+	}
+	if a.commitErr == "" {
+		t.Error("nothing says why")
+	}
+}
+
+func TestTheMessageOfACommitIsNotGivenToAMerge(t *testing.T) {
+	s, _ := clashing(t)
+	a, tt := open(t, s)
+	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
+	tt.Frame()
+	s.Write("README.md", "# Both\n")
+	s.Git("add", "README.md")
+	a.Load()
+	tt.Frame()
+	if a.doing.Kind == "" {
+		t.Skip("no merge under way")
+	}
+	a.amendSaidOf = map[string]string{"Say more": a.head}
+	a.message = "Say more\n"
+	there := s.Git("rev-parse", "HEAD")
+	a.commit()
+	tt.Frame()
+	if s.Git("rev-parse", "HEAD") != there || a.commitErr == "" {
+		t.Errorf("concluded as %q, saying %q", s.Git("log", "-1", "--format=%s"), a.commitErr)
+	}
+	a.message = "Merge clash, by hand"
+	a.commit()
+	tt.Frame()
+	if got := s.Git("log", "-1", "--format=%s"); got != "Merge clash, by hand" {
+		t.Errorf("with its own message it is %q, saying %q", got, a.commitErr)
 	}
 }

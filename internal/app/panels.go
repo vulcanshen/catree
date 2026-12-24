@@ -1571,9 +1571,8 @@ func (a *App) stagingView(c *ui.Context) {
 				case !a.amendWas:
 					a.amendOf = a.head
 					a.takeBackOffered()
-					if strings.TrimSpace(a.message) == "" {
-						a.later(a.offerLastMessage)
-					}
+					a.later(a.offerLastMessage) // into a field that is empty
+
 				}
 				a.amendWas = a.amend
 			}

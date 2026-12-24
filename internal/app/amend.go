@@ -18,6 +18,10 @@ func (a *App) offerLastMessage() {
 			if a.amend {
 				a.amendOf = head
 			}
+			if a.amendSaidOf == nil {
+				a.amendSaidOf = map[string]string{}
+			}
+			a.amendSaidOf[sameSaid(message)] = head
 			if a.amend && strings.TrimSpace(a.message) == "" {
 				a.message, a.amendSaid = message, message
 			}
@@ -25,11 +29,17 @@ func (a *App) offerLastMessage() {
 	})
 }
 
+// sameSaid is a message as it is told from another: however its lines
+// end, and whatever is around it.
+func sameSaid(message string) string {
+	return strings.TrimSpace(strings.ReplaceAll(message, "\r\n", "\n"))
+}
+
 // takeBackOffered empties the field of the message offered of a commit,
 // when it still is that: it is of that commit, not of the next one made
 // nor of another one amended. Changed by hand, it is the user's.
 func (a *App) takeBackOffered() {
-	if a.amendSaid != "" && a.message == a.amendSaid {
+	if a.amendSaid != "" && sameSaid(a.message) == sameSaid(a.amendSaid) {
 		a.message = ""
 	}
 	a.amendSaid = ""

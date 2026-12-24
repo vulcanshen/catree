@@ -9,6 +9,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"sort"
@@ -370,8 +371,10 @@ type App struct {
 	sideButtoned bool
 	// The commit to amend, and the message of it that was offered.
 	amendOf, amendSaid string
-	terminal           termPane
-	centerPct          float32
+	// The commits whose message was offered, by the message.
+	amendSaidOf map[string]string
+	terminal    termPane
+	centerPct   float32
 	// middle is how wide what is between the panels at the sides is in
 	// this frame, known as they are built.
 	middle float32
@@ -1421,9 +1424,15 @@ func (a *App) commit() {
 	// The commit that concludes a merge is undone as the merge is: back
 	// to before it, the work tree too, not with its result left staged.
 	kind, do := "commit", func() error { return a.repo.Commit(message) }
+	// The commit this message was offered for, however it came back in
+	// the field: it is that one's, and no other's.
+	of, offered := a.amendSaidOf[sameSaid(message)]
 	switch {
 	case a.doing.Kind != "":
 		kind = "conclude"
+		if offered {
+			do = func() error { return told(locales.ConcludeOther(short(of))) }
+		}
 	case a.amend && a.head != "":
 		head := a.amendOf
 		if head == "" {
@@ -1433,6 +1442,9 @@ func (a *App) commit() {
 			// The commit whose message was offered, not one made since.
 			if a.repo.Head() != head {
 				return told(locales.AmendMoved())
+			}
+			if offered && of != head {
+				return told(locales.AmendOther(short(of)))
 			}
 			return a.repo.Amend(message, false)
 		}
@@ -1474,27 +1486,30 @@ func (a *App) record(kind, label string, do func() error) error {
 	if err != nil || snapErr != nil {
 		return failed
 	}
-	// A fetch, or what failed, is a step of what it brought, tags and
-	// the branches a remote is set to bring: with the branch checked out
-	// moved meanwhile, as by a commit in the terminal, it is none, or
-	// undone it would take that commit off its branch.
-	if (failed != nil || kind == "fetch") && !sameTip(before, after) {
+	// A fetch, or what failed, is a step of what it brought, the tags:
+	// with any branch moved meanwhile, as by a commit in the terminal or
+	// in a work tree beside, it is none, or undone it would take that
+	// commit off its branch. What moved it cannot be told from here; a
+	// remote set to bring branches has its fetch be no step.
+	if (failed != nil || kind == "fetch") && !sameBranches(before, after) {
 		return failed
 	}
 	a.ops.Record(kind, label, before, after)
 	return failed
 }
 
-// sameTip reports whether what is checked out is where it was: the same
-// branch, ending with the same commit, or the same commit alone.
-func sameTip(before, after oplog.Snapshot) bool {
-	tip := func(s oplog.Snapshot) string {
-		if at, ok := s.Refs[s.Head]; ok {
-			return at
+// sameBranches reports whether HEAD and every branch are where they were.
+func sameBranches(before, after oplog.Snapshot) bool {
+	heads := func(s oplog.Snapshot) map[string]string {
+		of := map[string]string{}
+		for name, at := range s.Refs {
+			if strings.HasPrefix(name, "refs/heads/") {
+				of[name] = at
+			}
 		}
-		return s.Head
+		return of
 	}
-	return before.Head == after.Head && tip(before) == tip(after)
+	return before.Head == after.Head && maps.Equal(heads(before), heads(after))
 }
 
 // reload reads the repository again after an operation, then selects the
