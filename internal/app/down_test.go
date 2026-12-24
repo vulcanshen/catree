@@ -701,3 +701,25 @@ func TestCommitsAreNotMadeAgainOverOneMadeSince(t *testing.T) {
 		t.Errorf("the last commit is %q", got)
 	}
 }
+
+// So with the name of a branch, of a tag, and of what is put away.
+func TestANameWrittenWhileSomethingIsUnderWay(t *testing.T) {
+	s := dirty(t)
+	a, tt := open(t, s)
+	a.askNewBranch(a.head)
+	a.dialog.name = "topic"
+	a.stashing = stashing{open: true, name: "half done"}
+	a.busy = true
+	a.submitBranch()
+	a.submitStash()
+	tt.Frame()
+	if !a.dialog.open || a.dialog.name != "topic" || !a.stashing.open || a.stashing.name != "half done" {
+		t.Errorf("the dialogs: %+v, %+v", a.dialog, a.stashing)
+	}
+	a.busy = false
+	a.submitBranch()
+	tt.Frame()
+	if got := s.Git("branch", "--list", "topic"); got == "" {
+		t.Error("said again once nothing is under way, there is no branch")
+	}
+}

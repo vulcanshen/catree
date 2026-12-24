@@ -216,6 +216,9 @@ func (a *App) askRename(branch string) {
 // submitBranch does what the dialog asks, or says why its name won't do.
 func (a *App) submitBranch() {
 	d := &a.dialog
+	if a.busy {
+		return // under way, nothing would be done of it: it stays to be said
+	}
 	name := strings.TrimSpace(d.name)
 	if name == d.rename && name != "" {
 		d.open = false

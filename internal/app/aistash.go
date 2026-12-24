@@ -32,8 +32,8 @@ func (a *App) askStash() {
 // none.
 func (a *App) submitStash() {
 	d := &a.stashing
-	if !d.open || d.aiAsking {
-		return
+	if !d.open || d.aiAsking || a.busy {
+		return // under way, nothing would be done of it: it stays to be said
 	}
 	name := strings.Join(strings.Fields(d.name), " ")
 	a.stashing = stashing{}
