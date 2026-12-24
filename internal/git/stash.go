@@ -9,7 +9,9 @@ import (
 // the work tree as HEAD has it. With a name, the stash is told by it;
 // with none, by the commit it was made on, as git does.
 func (r *Repo) Stash(name string) error {
-	args := []string{"stash", "push", "--include-untracked", "--quiet"}
+	// Not with names taken to the letter: git then leaves the files it
+	// does not know where they are.
+	args := []string{"--no-literal-pathspecs", "stash", "push", "--include-untracked", "--quiet"}
 	if name != "" {
 		args = append(args, "-m", name)
 	}
