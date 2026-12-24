@@ -72,8 +72,10 @@ func (a *App) loadLines(v *viewing) {
 				// What the host refused of a talk is said until the talk is
 				// no more as it was then: read again as it was, it may not
 				// have been seen yet.
-				if settledIn(v.lines, v.askedErrAt) != settledIn(lines, v.askedErrAt) {
-					v.askedErr = ""
+				for thread := range v.refused {
+					if settledIn(v.lines, thread) != settledIn(lines, thread) {
+						delete(v.refused, thread)
+					}
 				}
 				v.lines = lines
 			}
@@ -203,7 +205,7 @@ func (a *App) annotate() {
 		} else if acc.SayOnLine != nil {
 			notes[i].Height += fs(34)
 		}
-		if v.askedErr != "" && v.askedErrAt == thread {
+		if v.refused[thread] != "" {
 			notes[i].Height += fs(40)
 		}
 	}
@@ -457,8 +459,8 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 					}
 				})
 			}
-			if v.askedErr != "" && v.askedErrAt == thread && thread != "" {
-				ui.Text(c, v.askedErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(2)
+			if thread != "" && v.refused[thread] != "" {
+				ui.Text(c, v.refused[thread]).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(2)
 			}
 		})
 	})
@@ -711,7 +713,7 @@ func (a *App) apply(v *viewing, i, n int) {
 		a.Post(func() {
 			v.applying, v.applyAt = false, ""
 			if err != nil {
-				v.askedErr, v.askedErrAt = a.forgeFailed(err), thread
+				v.asked(thread, a.forgeFailed(err))
 				v.unfold(thread, true) // folded, it would say nothing of it
 				return
 			}
@@ -729,13 +731,18 @@ func (a *App) apply(v *viewing, i, n int) {
 	})
 }
 
-// asked is told when something is asked of a talk again: what the host
-// refused of it before is said no more, and what it refused of another
-// stays.
+// asked is told when something is asked of a talk, with nothing said,
+// and when the host refuses it, with what it says: what it refused of
+// that talk before is said no more, and what it refused of another stays.
 func (v *viewing) asked(thread, said string) {
-	if v.askedErrAt == thread {
-		v.askedErr = said
+	if said == "" {
+		delete(v.refused, thread)
+		return
 	}
+	if v.refused == nil {
+		v.refused = map[string]string{}
+	}
+	v.refused[thread] = said
 }
 
 // unfold shows a settled talk in full, or folds it back to its line.
@@ -766,7 +773,7 @@ func (a *App) settle(v *viewing, thread string, settled bool) {
 		a.Post(func() {
 			v.settling = ""
 			if err != nil {
-				v.askedErr, v.askedErrAt = a.forgeFailed(err), thread
+				v.asked(thread, a.forgeFailed(err))
 				v.unfold(thread, true) // folded, it would say nothing of it
 				return
 			}

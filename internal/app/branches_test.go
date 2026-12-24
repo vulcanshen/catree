@@ -788,20 +788,21 @@ func TestARequestInTheApp(t *testing.T) {
 		}
 		return high
 	}
+	says := func(thread string) string { return v.refused[thread] }
 	had := room()
 	refuses = fmt.Errorf("%s", strings.Repeat("The host refuses to settle this talk. ", 8))
 	click(t, tt, locales.ReviewResolve())
 	tt.Frame()
 	tt.Frame()
 	refuses = nil
-	said, ok := tt.Find(v.askedErr)
-	if after := room(); !ok || v.askedErr == "" || v.lineErr != "" || after["talk 7"] < had["talk 7"]+said.H || after["talk 8"] != had["talk 8"] {
-		t.Errorf("refused, %q takes %v: the talk had %v and has %v, the other had %v and has %v", v.askedErr, said.H, had["talk 7"], after["talk 7"], had["talk 8"], after["talk 8"])
+	said, ok := tt.Find(says("7"))
+	if after := room(); !ok || says("7") == "" || v.lineErr != "" || after["talk 7"] < had["talk 7"]+said.H || after["talk 8"] != had["talk 8"] {
+		t.Errorf("refused, %q takes %v: the talk had %v and has %v, the other had %v and has %v", says("7"), said.H, had["talk 7"], after["talk 7"], had["talk 8"], after["talk 8"])
 	}
 	// It is not of what is written to answer: it stays under the talk
 	// while that is written, and when that is let go of, which takes
 	// away only what the host said of what was written.
-	refused := v.askedErr
+	refused := says("7")
 	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 0})
 	tt.Frame()
 	wantTexts(t, tt, refused)
@@ -810,8 +811,8 @@ func TestARequestInTheApp(t *testing.T) {
 	wantTexts(t, tt, refused, v.lineErr)
 	click(t, tt, locales.DialogCancel())
 	tt.Frame()
-	if v.at != nil || v.lineErr != "" || v.askedErr != refused {
-		t.Errorf("let go of: %+v, %q, %q", v.at, v.lineErr, v.askedErr)
+	if v.at != nil || v.lineErr != "" || says("7") != refused {
+		t.Errorf("let go of: %+v, %q, %q", v.at, v.lineErr, says("7"))
 	}
 	wantTexts(t, tt, refused)
 	// Refused while an answer is written, it is under the talk all the
@@ -822,8 +823,8 @@ func TestARequestInTheApp(t *testing.T) {
 	a.settle(v, "7", true)
 	tt.Frame()
 	refuses = nil
-	if v.lineErr != "" || v.askedErr == "" || v.askedErr == refused || !tt.HasText(v.askedErr) {
-		t.Errorf("refused while an answer is written: %q, %q", v.lineErr, v.askedErr)
+	if v.lineErr != "" || says("7") == "" || says("7") == refused || !tt.HasText(says("7")) {
+		t.Errorf("refused while an answer is written: %q, %q", v.lineErr, says("7"))
 	}
 	v.at = nil
 	// Settled after all, nothing is said of it any more.
@@ -831,8 +832,8 @@ func TestARequestInTheApp(t *testing.T) {
 	tt.Frame()
 	a.settle(v, "7", false)
 	tt.Frame()
-	if v.askedErr != "" {
-		t.Errorf("settled after all, it still says %q", v.askedErr)
+	if says("7") != "" {
+		t.Errorf("settled after all, it still says %q", says("7"))
 	}
 	// While what is written is being sent, nothing is written elsewhere:
 	// it would go when the host answers, or be said refused in its place.
@@ -871,18 +872,19 @@ func TestARequestInTheApp(t *testing.T) {
 	refuses = nil
 	a.apply(v, suggested, 0)
 	answered(1)
-	if v.askedErr == "" || v.askedErrAt != "8" {
-		t.Errorf("of two asked at once, the first refused: %q under %q", v.askedErr, v.askedErrAt)
+	first := says("8")
+	if first == "" || says("7") != "" {
+		t.Errorf("of two asked at once, the first refused: %q under it, %q under the other", says("8"), says("7"))
 	}
 	answered(1)
-	if v.askedErr == "" || v.askedErrAt != "7" {
-		t.Errorf("of two asked at once, the second refused: %q under %q", v.askedErr, v.askedErrAt)
+	if says("7") == "" || says("8") != first {
+		t.Errorf("of two asked at once, both refused: %q under one, %q under the other", says("7"), says("8"))
 	}
 	// And asking of one leaves what was refused of another.
 	refuses = fmt.Errorf("nor this")
 	a.settle(v, "8", true)
-	if v.askedErr == "" || v.askedErrAt != "7" {
-		t.Errorf("asked of another: %q under %q", v.askedErr, v.askedErrAt)
+	if says("7") == "" || says("8") != "" {
+		t.Errorf("asked of another: %q under one, %q under the one asked of", says("7"), says("8"))
 	}
 	refuses = nil
 	answered(1)
@@ -896,8 +898,8 @@ func TestARequestInTheApp(t *testing.T) {
 	refuses = nil
 	v.unfold("7", false)
 	answered(1)
-	if !v.unfolded["7"] || !tt.HasText(v.askedErr) || v.askedErr == "" {
-		t.Errorf("refused once folded: shown %v, %q", v.unfolded["7"], v.askedErr)
+	if !v.unfolded["7"] || !tt.HasText(says("7")) || says("7") == "" {
+		t.Errorf("refused once folded: shown %v, %q", v.unfolded["7"], says("7"))
 	}
 	a.settle(v, "7", false)
 	answered(1)
@@ -909,14 +911,14 @@ func TestARequestInTheApp(t *testing.T) {
 	answered(1)
 	a.loadLines(v)
 	answered(1)
-	if v.askedErr == "" {
+	if says("7") == "" {
 		t.Error("read again with the talk as it was, what the host refused of it is said no more: it may not have been seen")
 	}
 	onLines[0].Resolved = true // settled elsewhere since
 	a.loadLines(v)
 	answered(1)
-	if v.askedErr != "" {
-		t.Errorf("read again with the talk settled since, it still says %q", v.askedErr)
+	if says("7") != "" {
+		t.Errorf("read again with the talk settled since, it still says %q", says("7"))
 	}
 	onLines[0].Resolved = false
 	a.loadLines(v)
@@ -949,8 +951,8 @@ func TestARequestInTheApp(t *testing.T) {
 	a.apply(v, suggested, 0)
 	v.unfold("7", false)
 	answered(1)
-	if !v.unfolded["7"] || v.askedErr == "" || v.askedErrAt != "7" {
-		t.Errorf("a suggestion refused once folded: shown %v, %q under %q", v.unfolded["7"], v.askedErr, v.askedErrAt)
+	if !v.unfolded["7"] || says("7") == "" {
+		t.Errorf("a suggestion refused once folded: shown %v, %q under %q", v.unfolded["7"], says("7"), "7")
 	}
 	applied = nil
 	a.settle(v, "7", false)
