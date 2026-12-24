@@ -188,8 +188,14 @@ func rejected(err error) error {
 // whose commits that the branch has not are lost: unless the remote has
 // moved since the last fetch, which fails as ErrRejected.
 func (r *Repo) ForcePush() error {
-	if r.Branch() == "" {
+	branch := r.Branch()
+	if branch == "" {
 		return ErrDetached
+	}
+	// Said where to: left to the configuration, a push may take other
+	// branches along, and those would be forced as well.
+	if remote, ref, ok := r.upstreamOf(branch); ok {
+		return rejected(r.network("push", "--quiet", "--force-with-lease", remote, "refs/heads/"+branch+":"+ref))
 	}
 	return rejected(r.network("push", "--quiet", "--force-with-lease"))
 }
