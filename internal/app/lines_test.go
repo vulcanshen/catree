@@ -3,6 +3,8 @@ package app
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -559,5 +561,30 @@ func TestWhatWasSentIsGoneFromTheFileAtOnce(t *testing.T) {
 	again.showPull(&forge.Pull{Number: 12})
 	if n := len(again.viewing.drafts); n != 0 {
 		t.Errorf("opened again, %d kept still", n)
+	}
+}
+
+// A file of what is kept that cannot be read as one is not written over
+// with what is kept next: it is put aside as it is.
+func TestAFileOfWhatIsKeptThatCannotBeReadIsPutAside(t *testing.T) {
+	s := gittest.Sample(t)
+	dir := filepath.Join(s.Dir, ".catree")
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(dir, "drafts.json"), []byte("{\"host/o/n#7\": [{\"body\": \"cut sho"), 0o600)
+	a, tt := open(t, s)
+	a.Accounts = &Accounts{Detail: func(repo forge.Repo, number int) (*forge.PullDetail, error) {
+		return &forge.PullDetail{Pull: forge.Pull{Number: number}, State: "open", Head: s.Git("rev-parse", "feature")}, nil
+	}}
+	a.showPull(&forge.Pull{Number: 12})
+	tt.Frame()
+	a.openPull = 12
+	keepOn(a, a.viewing, 1, "Kept next")
+	tt.Frame()
+	aside, err := os.ReadFile(filepath.Join(dir, "drafts.unread.json"))
+	if err != nil || !strings.Contains(string(aside), "cut sho") {
+		t.Errorf("put aside: %q, %v", aside, err)
+	}
+	if now, _ := os.ReadFile(filepath.Join(dir, "drafts.json")); !strings.Contains(string(now), "Kept next") {
+		t.Errorf("the file has %q", now)
 	}
 }

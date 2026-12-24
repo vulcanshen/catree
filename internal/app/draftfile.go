@@ -13,6 +13,9 @@ import (
 // down, the app has it on being opened again.
 const draftsFile = "drafts.json"
 
+// draftsUnread is where a file that could not be read as one is put.
+const draftsUnread = "drafts.unread.json"
+
 // keptDraft is a lineDraft as the file has it.
 type keptDraft struct {
 	Path string      `json:"path"`
@@ -42,6 +45,8 @@ func (a *App) readDrafts() {
 	}
 	var kept map[string][]keptDraft
 	if json.Unmarshal(data, &kept) != nil {
+		// Not to be written over with what is kept next: aside, as it is.
+		a.ops.Put(draftsUnread, data)
 		return
 	}
 	for of, drafts := range kept {
