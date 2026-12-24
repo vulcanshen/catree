@@ -957,6 +957,45 @@ func TestARequestInTheApp(t *testing.T) {
 	applied = nil
 	a.settle(v, "7", false)
 	answered(1)
+	// Left for another request, or for none, a request with something
+	// being written on a line, being sent, or refused, is kept aside as
+	// one with something kept is: the host answers to it, and coming
+	// back finds it as it was. One with none of those is let go.
+	v.refused = nil
+	a.view(nil)
+	if len(a.kept) != 0 {
+		t.Errorf("with nothing under way, kept aside: %v", a.kept)
+	}
+	a.view(v)
+	for _, c := range []struct {
+		name string
+		set  func()
+	}{
+		{"being written", func() { v.at, v.lineIn = &lineAt{path: "remote.txt", line: 3}, newWriter("Half of a thought") }},
+		{"being sent", func() { v.lineBusy = true }},
+		{"refused when sent", func() { v.at, v.lineIn, v.lineErr = &lineAt{path: "remote.txt", line: 3}, newWriter(""), "No." }},
+		{"being settled", func() { v.settling = "7" }},
+		{"being made so", func() { v.applying = true }},
+		{"refused of a talk", func() { v.asked("7", "No.") }},
+	} {
+		c.set()
+		a.view(nil)
+		if a.kept[12] != v {
+			t.Errorf("%s, it is not kept aside: %v", c.name, a.kept)
+		}
+		delete(a.kept, 12)
+		a.view(v)
+		v.at, v.lineIn, v.lineErr, v.lineBusy, v.settling, v.applying = nil, newWriter(""), "", false, "", false
+		v.asked("7", "")
+	}
+	// Nothing but blanks written is nothing.
+	v.at, v.lineIn = &lineAt{path: "remote.txt", line: 3}, newWriter("  \n")
+	a.view(nil)
+	if len(a.kept) != 0 {
+		t.Errorf("with blanks written, kept aside: %v", a.kept)
+	}
+	a.view(v)
+	v.at = nil
 	a.Post = post
 	settled = settled[:2]
 	onLines = onLines[:len(onLines)-1]

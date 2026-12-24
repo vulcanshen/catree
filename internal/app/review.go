@@ -266,10 +266,15 @@ func (a *App) talkView(c *ui.Context, v *viewing) {
 
 // view makes a request the one shown in the right panel, nil for none.
 // The one shown until then is kept aside when the user has something
-// kept to be sent with it, or it is being sent: looking at another
-// request, or closing the panel, loses none of it.
+// kept to be sent with it, or is writing on one of its lines, or
+// something asked of it is under way or was refused: looking at another
+// request, or closing the panel, loses none of it, and what the host
+// answers meanwhile is there on coming back.
 func (a *App) view(v *viewing) {
-	with := func(v *viewing) bool { return len(v.drafts) > 0 || v.submitting }
+	with := func(v *viewing) bool {
+		return len(v.drafts) > 0 || v.submitting || v.lineBusy || v.lineErr != "" || v.settling != "" || v.applying || len(v.refused) > 0 ||
+			v.at != nil && v.lineIn != nil && strings.TrimSpace(v.lineIn.text()) != ""
+	}
 	// Those with nothing kept any more, sent since, are let go.
 	maps.DeleteFunc(a.kept, func(_ int, k *viewing) bool { return !with(k) })
 	if was := a.viewing; was != nil && was != v && with(was) {
