@@ -69,7 +69,9 @@ func (a *App) droppingView(c *ui.Context) {
 
 // stashMenu is the menu of a stash.
 func (a *App) stashMenu(m *ui.Menu, ref git.Ref) {
-	name := ref.Name
+	// By its commit: its name is its place among them, which another
+	// pushed meanwhile changes.
+	name := ref.Hash
 	if m.Item(locales.MenuStashApply()).Chosen() {
 		a.later(func() { a.applyStash(name) })
 	}

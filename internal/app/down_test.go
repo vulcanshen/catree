@@ -8,6 +8,7 @@ import (
 	"github.com/vulcanshen/catree/locales"
 	"image"
 	"image/png"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -96,5 +97,25 @@ func TestAPartOfAFileWhoseLinesEndInACarriageReturnAlone(t *testing.T) {
 	}
 	if got, want := part("a\r\nb\nc", "a\r\nB\nc", hunks, all, true), "a\r\nB\nc"; got != want {
 		t.Errorf("with the other endings: %q, want %q", got, want)
+	}
+}
+
+// The stash asked about is the one deleted, whatever its place among
+// them by then.
+func TestTheStashAskedAboutIsTheOneDeleted(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Write("README.md", "# Old\n")
+	s.Git("stash", "push", "-q", "-m", "old-one")
+	a, tt := open(t, s)
+	menu(t, tt, "stash@{0}", locales.MenuStashDrop())
+	if !a.dropping.open {
+		t.Fatal("deleted without asking")
+	}
+	s.Write("README.md", "# New\n")
+	s.Git("stash", "push", "-q", "-m", "new-one")
+	click(t, tt, locales.DeleteAskConfirm())
+	tt.Frame()
+	if got := s.Git("stash", "list"); !strings.Contains(got, "new-one") || strings.Contains(got, "old-one") {
+		t.Errorf("the stashes left: %q", got)
 	}
 }
