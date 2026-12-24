@@ -3,6 +3,7 @@ package git
 import (
 	"errors"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 )
@@ -38,8 +39,8 @@ func failed(cmd *exec.Cmd, began time.Time, said string, err error) error {
 		args = args[1:]
 	}
 	// What command gives every command of a repository.
-	if len(args) >= 5 && args[0] == "-C" && args[2] == "--no-optional-locks" && args[3] == "-c" {
-		args = args[5:]
+	if n := 2 + len(always); len(args) >= n && args[0] == "-C" && slices.Equal(args[2:n], always) {
+		args = args[n:]
 	}
 	e := &Error{Args: append([]string(nil), args...), Code: -1, Took: time.Since(began), said: said, err: err}
 	var exit *exec.ExitError

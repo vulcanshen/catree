@@ -84,13 +84,16 @@ next:
 // them to has not returned, no more are read, and git waits.
 var Batch = 2000
 
+// always is what every command of a repository is given.
+var always = []string{"--no-optional-locks", "--literal-pathspecs", "-c", "core.quotepath=false", "-c", "log.showSignature=false"}
+
 // command is git in the repository. It takes no lock it can do without:
 // a look at the status that wrote the index would be a change in the
 // repository, for whoever watches its files, this app first. A file it
 // is given is that file: a name is no pattern, or "[id].txt" would be
 // "d.txt" as well.
 func (r *Repo) command(args ...string) *exec.Cmd {
-	cmd := exec.Command(r.Bin, append([]string{"-C", r.Dir, "--no-optional-locks", "--literal-pathspecs", "-c", "core.quotepath=false", "-c", "log.showSignature=false"}, args...)...)
+	cmd := exec.Command(r.Bin, append(append([]string{"-C", r.Dir}, always...), args...)...)
 	cmd.Env = bundled.Environ()
 	bundled.Quiet(cmd)
 	return cmd
