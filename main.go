@@ -39,6 +39,12 @@ func main() {
 	if dir := os.Getenv("CATREE_DATA"); dir != "" {
 		mygo.App.SetPath(mygo.PathUserData, dir)
 	}
+	// One Catree at a time has the settings: started again, the one that
+	// runs is shown, with what this one was started for. With settings of
+	// its own, as from the sources and in tests, it runs beside.
+	if os.Getenv("CATREE_DATA") == "" && !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
 	s := app.NewShell()
 	if s.Version = mygo.App.Version(); s.Version == "" {
 		var c struct{ Version string }
@@ -359,6 +365,14 @@ func main() {
 		// Files change while the user is in an editor or a terminal: the
 		// window looks again when it gets the focus, and every couple of
 		// seconds, for what the watches of the repositories do not tell.
+		mygo.App.OnSecondInstance(func(args []string, dir string) {
+			win.Update(func() { s.OpenFrom(args, dir) })
+			if win.IsMinimized() {
+				win.Restore()
+			}
+			win.Show()
+			win.Focus()
+		})
 		win.OnFocus(s.Tick)
 		go func() {
 			for range time.Tick(2 * time.Second) {

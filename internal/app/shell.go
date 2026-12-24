@@ -1,6 +1,7 @@
 package app
 
 import (
+	"log"
 	"os"
 	"path/filepath"
 	"slices"
@@ -119,6 +120,20 @@ func (a *App) Dir() string { return a.repo.Dir }
 
 // Open shows the repository a directory is in, in a tab of its own, or
 // the tab it already has.
+// OpenFrom opens the repositories the app was started again with while
+// it ran, named from the directory it was started in: the last is the
+// one shown. What is no repository is passed over.
+func (s *Shell) OpenFrom(args []string, dir string) {
+	for _, arg := range args {
+		if !filepath.IsAbs(arg) {
+			arg = filepath.Join(dir, arg)
+		}
+		if err := s.Open(arg); err != nil {
+			log.Print(err)
+		}
+	}
+}
+
 func (s *Shell) Open(dir string) error {
 	repo, err := git.Open(dir)
 	if err != nil {

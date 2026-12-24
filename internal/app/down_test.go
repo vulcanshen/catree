@@ -854,3 +854,23 @@ func TestWhatIsDoneWithARemoteIsGivenUp(t *testing.T) {
 		t.Error("a fetch given up is said to have failed")
 	}
 }
+
+// The app started again while it runs is the one that runs, shown what
+// the other was started with: the repositories named, from the
+// directory it was started in, each in a tab, one that is open already
+// shown and not opened twice.
+func TestWhatTheAppIsStartedAgainWith(t *testing.T) {
+	one, two := gittest.Sample(t), gittest.Sample(t)
+	s := NewShell()
+	if err := s.Open(one.Dir); err != nil {
+		t.Fatal(err)
+	}
+	s.OpenFrom([]string{filepath.Base(two.Dir), "not-there"}, filepath.Dir(two.Dir))
+	if len(s.tabs) != 2 || filepath.Base(s.tabs[s.active].repo.Dir) != filepath.Base(two.Dir) {
+		t.Fatalf("%d tabs, the one shown is %d", len(s.tabs), s.active)
+	}
+	s.OpenFrom([]string{one.Dir}, "/")
+	if len(s.tabs) != 2 || filepath.Base(s.tabs[s.active].repo.Dir) != filepath.Base(one.Dir) {
+		t.Errorf("%d tabs, the one shown is %d", len(s.tabs), s.active)
+	}
+}
