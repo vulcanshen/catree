@@ -65,3 +65,27 @@ func TestASideThatCannotBeTakenDeletesNothing(t *testing.T) {
 		t.Errorf("the file is no longer in conflict: %q", got)
 	}
 }
+
+// A commit reworded that came to nothing leaves the one before it with
+// the message it had.
+func TestRewordingACommitThatComesToNothing(t *testing.T) {
+	s := gittest.Sample(t)
+	base := s.Git("rev-parse", "HEAD")
+	was := s.Git("log", "-1", "--format=%s", base)
+	one := s.Commit("One", "file.txt", "1\n")
+	two := s.Commit("Two", "file.txt", "1\n2\n")
+	r := open(t, s.Dir)
+	todos := []git.Todo{{Action: git.Drop, Hash: one}, {Action: git.Reword, Hash: two, Message: "Two, said again"}}
+	if err := r.Rework(base, todos); err != git.ErrConflicts {
+		t.Fatalf("the rework says %v", err)
+	}
+	if err := r.TakeSide("file.txt", false); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.ContinueRebase(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("log", "-1", "--format=%s"); got != was {
+		t.Errorf("the commit before says %q, and said %q", got, was)
+	}
+}

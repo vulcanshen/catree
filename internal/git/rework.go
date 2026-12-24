@@ -59,7 +59,13 @@ func (r *Repo) Rework(base string, todos []Todo) error {
 			if err := os.WriteFile(message, []byte(todo.Message), 0o644); err != nil {
 				return err
 			}
-			fmt.Fprintf(&list, "pick %s\nexec git commit -q --amend --no-verify -F %s\n", todo.Hash, quote(message))
+			// The message goes to the commit picked: one that came to
+			// nothing, at conflicts resolved to what was there, leaves the
+			// one before it at the tip, which is not to be told so.
+			before := quote(filepath.Join(dir, fmt.Sprintf("before-%d", i)))
+			fmt.Fprintf(&list, "exec git rev-parse -q --verify HEAD >%s || true\n", before)
+			fmt.Fprintf(&list, "pick %s\n", todo.Hash)
+			fmt.Fprintf(&list, "exec test \"$(git rev-parse -q --verify HEAD)\" = \"$(cat %s)\" || git commit -q --amend --no-verify -F %s\n", before, quote(message))
 		// One left out is said to be: missing from the list, git may
 		// take it for forgotten, and refuse.
 		case Keep, Squash, Fixup, Drop:
