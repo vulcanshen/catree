@@ -57,6 +57,9 @@ type viewing struct {
 	lineRead bool
 	lineBusy bool
 	lineErr  string
+	// lineErrAt is the talk what the host refused is about, when it was
+	// not something written.
+	lineErrAt string
 	// unfolded are the settled talks shown in full, and settling the one
 	// being said settled, or not after all.
 	unfolded map[string]bool

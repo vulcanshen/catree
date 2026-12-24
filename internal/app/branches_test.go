@@ -420,6 +420,7 @@ func TestARequestInTheApp(t *testing.T) {
 		{Thread: "9", Path: "elsewhere.txt", Line: 3, Author: "bob", Body: "Not here."},
 		{Thread: "4", Path: "remote.txt", Line: 8, Outdated: true, Author: "eve", Body: "On what was there before."}}
 	var settled, reviewed []string
+	var refuses error
 	var wrote []string
 	var applied []string
 	a.Accounts = &Accounts{
@@ -450,6 +451,9 @@ func TestARequestInTheApp(t *testing.T) {
 			return nil
 		},
 		Resolve: func(repo forge.Repo, number int, thread string, resolved bool) error {
+			if refuses != nil {
+				return refuses
+			}
 			settled = append(settled, fmt.Sprintf("#%d %s %v", number, thread, resolved))
 			for i := range onLines {
 				if onLines[i].Thread == thread {
@@ -767,6 +771,40 @@ func TestARequestInTheApp(t *testing.T) {
 		t.Errorf("not settled after all: %q", settled)
 	}
 	wantTexts(t, tt, "Why this line?", locales.ReviewResolve())
+
+	// What the host says of what it refuses has room under the talk it
+	// is about, and is under no other; let go of, what is written to
+	// answer takes it away.
+	v.lines = append(v.lines, forge.LineComment{Thread: "8", Path: "remote.txt", Line: 2, Author: "bob", Body: "And this one?"})
+	tt.Frame()
+	room := func() map[any]float32 {
+		high := map[any]float32{}
+		for _, n := range a.diff.Annotations {
+			high[n.Key] = n.Height
+		}
+		return high
+	}
+	had := room()
+	refuses = fmt.Errorf("%s", strings.Repeat("The host refuses to settle this talk. ", 8))
+	click(t, tt, locales.ReviewResolve())
+	tt.Frame()
+	tt.Frame()
+	refuses = nil
+	said, ok := tt.Find(v.lineErr)
+	if after := room(); !ok || v.lineErr == "" || after["talk 7"] < had["talk 7"]+said.H || after["talk 8"] != had["talk 8"] {
+		t.Errorf("refused, %q takes %v: the talk had %v and has %v, the other had %v and has %v", v.lineErr, said.H, had["talk 7"], after["talk 7"], had["talk 8"], after["talk 8"])
+	}
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 0})
+	tt.Frame()
+	v.lineErr = "The host refuses what was written on this line."
+	tt.Frame()
+	click(t, tt, locales.DialogCancel())
+	tt.Frame()
+	if v.at != nil || v.lineErr != "" {
+		t.Errorf("let go of: %+v, %q", v.at, v.lineErr)
+	}
+	v.lines = v.lines[:len(v.lines)-1]
+	tt.Frame()
 
 	// What somebody suggests of the lines is made so from under what they
 	// wrote: asked first, for it is a commit on the host; what the host

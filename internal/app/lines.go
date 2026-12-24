@@ -177,8 +177,14 @@ func (a *App) annotate() {
 		}
 		if writing && v.at.thread == thread {
 			notes[i].Height += noteWrite()
+			if v.lineErr != "" {
+				notes[i].Height += fs(40) // what the host says of it, on two lines at most
+			}
 		} else if acc.SayOnLine != nil {
 			notes[i].Height += fs(34)
+			if v.lineErr != "" && v.lineErrAt == thread && v.at == nil {
+				notes[i].Height += fs(40)
+			}
 		}
 	}
 	if writing && v.at.thread == "" {
@@ -396,7 +402,7 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 						}
 					}
 					if unless(c, ui.Button(c, locales.DialogCancel()), why(v.lineBusy, locales.OffBusy())).Clicked() {
-						a.later(func() { v.at = nil })
+						a.later(func() { v.at, v.lineErr = nil, "" })
 					}
 				})
 			case at != nil && a.Accounts.SayOnLine != nil && v.detail.State == "open":
@@ -424,7 +430,7 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 						}
 					}
 				})
-				if v.lineErr != "" && v.at == nil {
+				if v.lineErr != "" && v.lineErrAt == thread && v.at == nil {
 					ui.Text(c, v.lineErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(2)
 				}
 			}
@@ -656,7 +662,7 @@ func (a *App) apply(v *viewing, i, n int) {
 	if acc == nil || acc.Apply == nil || v.applying || v.detail == nil || i >= len(v.lines) || n >= len(v.lines[i].Suggestions) {
 		return
 	}
-	v.applying, v.lineErr = true, ""
+	v.applying, v.lineErr, v.lineErrAt = true, "", v.lines[i].Thread
 	repo, d, path, s := a.forge, v.detail, v.lines[i].Path, v.lines[i].Suggestions[n]
 	// Who suggested it is named in the commit when the user set so, and
 	// never the user themselves.
@@ -706,7 +712,7 @@ func (a *App) settle(v *viewing, thread string, settled bool) {
 	if acc == nil || acc.Resolve == nil || v.settling != "" {
 		return
 	}
-	v.settling, v.lineErr = thread, ""
+	v.settling, v.lineErr, v.lineErrAt = thread, "", thread
 	repo, number := a.forge, v.pull.Number
 	a.Go(func() {
 		err := acc.Resolve(repo, number, thread, settled)
