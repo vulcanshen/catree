@@ -83,6 +83,11 @@ func (v *viewing) told(lines []forge.LineComment) {
 		}
 	}
 	v.lines = lines
+	// What was asked about is named by where it was among them: it may
+	// be another's place now.
+	if !v.applying {
+		v.applyAt = ""
+	}
 }
 
 // loadLines reads what was written on the lines of the request shown.
@@ -754,6 +759,9 @@ func (a *App) apply(v *viewing, i, n int) {
 			}
 			if lerr == nil && lines != nil {
 				v.told(lines)
+			} else if i < len(v.lines) && v.lines[i].Thread == thread && n < len(v.lines[i].Suggestions) {
+				// Not read again, it is made all the same: not twice.
+				v.lines[i].Suggestions[n].Applied = true
 			}
 			if a.viewing != v {
 				return
@@ -905,7 +913,10 @@ func (a *App) keepOnLine(v *viewing) {
 		}
 		// Where it was written, it stays: the commit, and the place,
 		// which is told of the lines that showed then.
-		kept.head, kept.at = v.drafts[i].head, v.drafts[i].at
+		// Unless it is written again on other lines.
+		if was := v.drafts[i]; was.path == kept.path && was.line == kept.line && was.from == kept.from && was.old == kept.old {
+			kept.head, kept.at = was.head, was.at
+		}
 		v.drafts[i] = kept // written again
 	} else {
 		v.drafts = append(v.drafts, kept)

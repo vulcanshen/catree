@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/vulcanshen/catree/internal/ai"
@@ -721,5 +722,41 @@ func TestANameWrittenWhileSomethingIsUnderWay(t *testing.T) {
 	tt.Frame()
 	if got := s.Git("branch", "--list", "topic"); got == "" {
 		t.Error("said again once nothing is under way, there is no branch")
+	}
+}
+
+// A change suggested is made once, and the one asked about: not again
+// where the request could not be read after, and not another when what
+// is written on the lines was read anew while it was asked.
+func TestAChangeSuggestedIsMadeOnce(t *testing.T) {
+	a, tt, _, _ := underReview(t)
+	v := a.viewing
+	v.lines = []forge.LineComment{{Thread: "7", Path: "parser.go", Line: 1, Author: "bob", Body: "x",
+		Suggestions: []forge.Suggestion{{From: 1, To: 1, Lines: []string{"better"}, Able: true}}}}
+	made := 0
+	a.Accounts.Apply = func(forge.Repo, *forge.PullDetail, string, forge.Suggestion, string) error { made++; return nil }
+	a.Accounts.LineComments = func(forge.Repo, int) ([]forge.LineComment, error) { return nil, errors.New("no answer") }
+	a.apply(v, 0, 0)
+	tt.Frame()
+	if made != 1 || !v.lines[0].Suggestions[0].Applied {
+		t.Errorf("made %d times, and offered still: %+v", made, v.lines[0].Suggestions[0])
+	}
+
+	v.applyAt = "0/0"
+	v.told([]forge.LineComment{{Thread: "9", Path: "parser.go", Line: 2}, v.lines[0]})
+	if v.applyAt != "" {
+		t.Errorf("asked still, of another now: %q", v.applyAt)
+	}
+}
+
+// Written again on other lines, what is kept is of those lines.
+func TestWhatIsKeptIsOfTheLinesItIsWrittenAgainOn(t *testing.T) {
+	a, _, _, _ := underReview(t)
+	v := a.viewing
+	keepOn(a, v, 1, "on one line")
+	v.at, v.lineIn = &lineAt{path: v.drafts[0].path, line: 3, from: 2, draft: 1}, newWriter("on two lines")
+	a.keepOnLine(v)
+	if k := v.drafts[0]; k.line != 3 || k.from != 2 || k.at.Line != 3 || k.at.From != 2 {
+		t.Errorf("kept on %d-%d, sent to %+v", k.from, k.line, k.at)
 	}
 }

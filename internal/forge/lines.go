@@ -146,6 +146,7 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 		Was     int       `json:"original_line"`
 		WasFrom int       `json:"original_start_line"`
 		Side    string    `json:"side"`
+		Start   string    `json:"start_side"`
 		Body    string    `json:"body"`
 		When    time.Time `json:"created_at"`
 		User    struct {
@@ -171,7 +172,11 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 			// No longer on a line of what the request brings.
 			to.Line, to.From, to.Outdated = c.Was, c.WasFrom, true
 		}
-		if to.From >= to.Line {
+		// From a line of the file as it was to one of the file as it is,
+		// or the other way: the first is not a line of the file of the
+		// last, and it is shown on the last alone.
+		across := c.Start != "" && c.Start != c.Side
+		if to.From >= to.Line || across {
 			to.From = 0
 		}
 		// Of the lines it is on, while they are as they were: those of
@@ -180,7 +185,7 @@ func LineComments(ctx context.Context, client *http.Client, repo Repo, token str
 		if from == 0 {
 			from = to.Line
 		}
-		to.Suggestions = suggested(c.Body, from, to.Line, !to.Old && !to.Outdated)
+		to.Suggestions = suggested(c.Body, from, to.Line, !to.Old && !to.Outdated && !across)
 		said = append(said, to)
 	}
 	slices.SortStableFunc(said, func(a, b LineComment) int { return a.When.Compare(b.When) })
