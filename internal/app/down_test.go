@@ -267,3 +267,33 @@ func TestTheKeyOfOneVendorIsNotSentToAnother(t *testing.T) {
 		t.Errorf("the key is still kept: %q", kept)
 	}
 }
+
+// What is resolved of a file and not saved yet stays when the
+// repository is read again, for a branch made elsewhere or anything.
+func TestWhatIsResolvedStaysWhenTheRepositoryIsReadAgain(t *testing.T) {
+	s, _ := clashing(t)
+	a, tt := open(t, s)
+	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
+	click(t, tt, "README.md")
+	click(t, tt, locales.ConflictType())
+	a.resolve.typed[0] = "# Half written"
+	tt.Frame()
+	s.Git("branch", "made-elsewhere")
+	a.Refresh()
+	for range 4 {
+		tt.Frame()
+	}
+	r := a.resolve
+	if r == nil || !r.typing[0] || r.typed[0] != "# Half written" {
+		t.Fatalf("after the repository was read again: %+v", r)
+	}
+	// Gone to another file and back, it is as it was left too.
+	a.closeDiff()
+	tt.Frame()
+	click(t, tt, "README.md")
+	tt.Frame()
+	if r := a.resolve; r == nil || r.typed[0] != "# Half written" {
+		t.Errorf("opened again: %+v", r)
+	}
+	wantTexts(t, tt, locales.ConflictSave())
+}

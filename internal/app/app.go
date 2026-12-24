@@ -318,7 +318,9 @@ type App struct {
 	stashing   stashing
 	pending    []func() // what the view chose, to do once it is built
 
-	resolve     *resolving // the file in conflict that replaces the graph
+	resolve *resolving // the file in conflict that replaces the graph
+	// Those left half resolved, by their paths.
+	resolved    map[string]*resolving
 	resolveLoad int
 	open        *openFile // the file whose diff replaces the graph
 	diff        *editor.DiffState
@@ -1164,6 +1166,15 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 }
 
 func (a *App) closeDiff() {
+	// What is resolved of a file and not saved is kept for when the file
+	// is opened again: this is closed for much that is not of the
+	// user's doing, as the repository read again.
+	if r := a.resolve; r != nil && r.picked() > 0 {
+		if a.resolved == nil {
+			a.resolved = map[string]*resolving{}
+		}
+		a.resolved[r.path] = r
+	}
 	a.open, a.diff, a.diffBinary, a.diffErr, a.diffLFS = nil, nil, false, nil, nil
 	a.openEntry = nil
 	a.openPull = 0 // no file shows, of a request or not
@@ -1378,6 +1389,7 @@ func (a *App) toResolve() {
 // abort gives up what is stopped halfway.
 func (a *App) abort() {
 	a.message, a.commitErr, a.rebasing = "", "", nil
+	a.resolve, a.resolved = nil, nil
 	a.operate("", "", "", a.repo.Abort)
 }
 
@@ -1438,9 +1450,24 @@ func (a *App) record(kind, label string, do func() error) error {
 // commit to keep, if it is still there, or what the operation left: the
 // uncommitted changes if there are any, else HEAD.
 func (a *App) reload(keep string) {
+	// A file being resolved shows again once all is read, if it still
+	// is in conflict.
+	resolving := ""
+	if r := a.resolve; r != nil && r.picked() > 0 {
+		resolving = r.path
+	}
 	a.closeDiff()
 	a.detailFor, a.notice = "", ""
 	a.Load(func() {
+		defer func() {
+			for _, e := range a.status {
+				if resolving != "" && e.Path == resolving && e.Unstaged == 'U' {
+					a.choose(0)
+					a.showDetail()
+					a.openConflict(e)
+				}
+			}
+		}()
 		if _, ok := a.rowOf[keep]; ok {
 			a.reveal(keep)
 		} else if a.more && keep != "" {

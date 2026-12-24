@@ -17,7 +17,9 @@ import (
 // A resolving is a file in conflict, shown conflict by conflict in place
 // of the graph, with the side picked for each.
 type resolving struct {
-	path   string
+	path string
+	// The file as it was read, which what is resolved is of.
+	was    string
 	blocks []conflict.Block
 	picks  []conflict.Pick // one for each conflict, in order
 	// What is typed for a conflict in place of its sides, when typing is
@@ -98,7 +100,13 @@ func (a *App) openConflict(e git.StatusEntry) {
 					n++
 				}
 			}
-			a.resolve = &resolving{path: e.Path, blocks: blocks, picks: make([]conflict.Pick, n), typed: make([]string, n), typing: make([]bool, n), ai: make([]conflictAI, n)}
+			r := &resolving{path: e.Path, was: text, blocks: blocks, picks: make([]conflict.Pick, n), typed: make([]string, n), typing: make([]bool, n), ai: make([]conflictAI, n)}
+			// Left half resolved, and the file as it was: gone on with.
+			if left := a.resolved[e.Path]; left != nil && left.was == text {
+				r = left
+			}
+			delete(a.resolved, e.Path)
+			a.resolve = r
 		})
 	})
 }
@@ -139,6 +147,7 @@ func (a *App) saveResolved() {
 			if !left {
 				a.closeDiff()
 			}
+			delete(a.resolved, r.path)
 			a.setDoing(doing)
 			a.setStatus(status)
 			if !left {
