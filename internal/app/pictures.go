@@ -77,7 +77,8 @@ func (a *App) pictureBy(email string, ask func(repo forge.Repo, key string, anyw
 			return
 		}
 		a.Post(func() {
-			if bmp, err := ui.DecodeBitmapScaled(data, 192); err == nil && p.mode == mode {
+			// Forgotten meanwhile, what was asked before is no answer any more.
+			if bmp, err := ui.DecodeBitmapScaled(data, 192); err == nil && p.mode == mode && p.got != nil {
 				p.got[key] = bmp
 			}
 		})

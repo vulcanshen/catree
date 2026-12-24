@@ -1,9 +1,12 @@
 package app
 
 import (
+	"bytes"
 	"fmt"
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/locales"
+	"image"
+	"image/png"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -59,4 +62,23 @@ func TestOtherRequestsChosenWhileThoseFoundAloneShow(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	wantTexts(t, tt, "fix 0", "fix 4")
+}
+
+func TestAPictureAnsweredOnceThoseThereAreForgotten(t *testing.T) {
+	s := gittest.Sample(t)
+	a, _ := open(t, s)
+	var queue []func()
+	a.Go = func(f func()) { queue = append(queue, f) }
+	var file bytes.Buffer
+	png.Encode(&file, image.NewRGBA(image.Rect(0, 0, 4, 4)))
+	p := &Pictures{Lookup: func(forge.Repo, string, string, bool) ([]byte, error) { return file.Bytes(), nil }}
+	a.Pictures = p
+	a.picture("x@y.z", "abc") // asked, and on its way
+	p.forget()                // signed in, or out, meanwhile
+	for _, f := range queue {
+		f()
+	}
+	if p.got != nil {
+		t.Errorf("an answer to what was asked before is kept: %v", p.got)
+	}
 }
