@@ -1540,7 +1540,8 @@ func (a *App) stagingView(c *ui.Context) {
 			if a.messageIn == nil || a.message != a.messageWas {
 				a.messageIn = newWriter(a.message)
 			}
-			a.writerView(c, "message", a.messageIn, locales.CommitMessage(), false, high, &a.messageRead)
+			// Not while a model writes it: that would be written over.
+			a.writerView(c, "message", a.messageIn, locales.CommitMessage(), a.aiWriting, high, &a.messageRead)
 			a.message = a.messageIn.text()
 			a.messageWas = a.message
 			if a.commitErr != "" {

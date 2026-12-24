@@ -626,3 +626,41 @@ func TestTheLinesCountedAsTheDiffCountsThem(t *testing.T) {
 		}
 	}
 }
+
+// While a model writes the message of a commit, nothing is written
+// there by hand: it would be written over as more of it came, and gone
+// when the model was stopped.
+func TestNothingIsWrittenWhereAModelWrites(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Write("NOTES.txt", "one\n")
+	s.Git("add", "NOTES.txt")
+	a, tt := open(t, s)
+	a.AI = &AI{
+		Key: func(string) string { return "k" },
+		Ask: func(context.Context, ai.Question, func(string)) (string, error) { return "feat: notes", nil },
+	}
+	a.Settings.AIVendor, a.Settings.AIModel = "gemini", "flash"
+	click(t, tt, locales.WipTitle())
+	var held []func()
+	hold := a.Go
+	a.Go = func(f func()) { held = append(held, f) }
+	click(t, tt, locales.AiWrite())
+	a.Go = hold
+	if !a.aiWriting {
+		t.Fatal("the model is not asked")
+	}
+	tt.Click(locales.CommitMessage())
+	tt.Frame()
+	tt.Type("mine")
+	tt.Frame()
+	if a.message != "" {
+		t.Errorf("written while the model writes: %q", a.message)
+	}
+	for _, f := range held {
+		f()
+	}
+	tt.Frame()
+	if a.message != "feat: notes" {
+		t.Errorf("the message is %q", a.message)
+	}
+}
