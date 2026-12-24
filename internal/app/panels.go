@@ -531,6 +531,7 @@ func dotScale(merge bool) float32 {
 // graphBar is the bar over the graph: which line it keeps on the left.
 func (a *App) graphBar(c *ui.Context) {
 	ui.Row(c).Padding(6, 12).Gap(8).AlignItems(ui.Center).FillWidth().Children(func() {
+		a.sideButton(c)
 		scope := 0
 		if a.all {
 			scope = 1

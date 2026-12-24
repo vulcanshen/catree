@@ -1812,3 +1812,56 @@ func menuOf(t *testing.T, tt *ui.Tester, text, item string) {
 	}
 	t.Fatalf("no %q with %q in its menu", text, item)
 }
+
+// The sidebar is shut and opened by the user too, from a button at the
+// head of what is beside it: the graph, and what shows in its place. It
+// slides as it does for a screen, stays shut from one of them to the
+// next, and is as wide after as it was.
+func TestTheSidebarIsShutByTheUser(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	a.sidebarW = 260
+	settle := func() {
+		prev := a.shownLeft
+		for range 30 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+			if step := a.shownLeft - prev; step > 160 || step < -160 {
+				t.Errorf("the sidebar went by %.0f in a frame", step)
+			}
+			prev = a.shownLeft
+		}
+	}
+	settle()
+	if tt.HasText(locales.SidebarShow()) {
+		t.Fatal("it is offered to be shown, and shows")
+	}
+	click(t, tt, locales.SidebarHide())
+	tt.Advance(16 * time.Millisecond)
+	tt.Frame()
+	if a.shownLeft <= 0 || a.shownLeft >= 260 {
+		t.Errorf("a frame after, the sidebar is %.0f wide: it does not slide", a.shownLeft)
+	}
+	settle()
+	if a.shownLeft != 0 || tt.HasText(locales.SidebarHide()) || tt.HasText(locales.SidebarBranches()) {
+		t.Fatalf("shut, the sidebar is %.0f wide: %q", a.shownLeft, tt.Texts())
+	}
+	// In the place of the graph, the button is before the way back.
+	a.show(screenReflog)
+	settle()
+	show, ok := tt.Find(locales.SidebarShow())
+	back, there := tt.Find(locales.DiffBack())
+	if a.shownLeft != 0 || !ok || !there || show.X >= back.X {
+		t.Fatalf("at the reflog the sidebar is %.0f wide, the button at %v and the way back at %v", a.shownLeft, show, back)
+	}
+	click(t, tt, locales.SidebarShow())
+	settle()
+	if a.shownLeft != 260 || a.sidebarW != 260 || !tt.HasText(locales.SidebarHide()) {
+		t.Errorf("opened, the sidebar is %.0f wide of %.0f", a.shownLeft, a.sidebarW)
+	}
+	// Where a screen has no use for the sidebar, there is nothing to shut.
+	a.show(screenPulls)
+	settle()
+	if tt.HasText(locales.SidebarHide()) || tt.HasText(locales.SidebarShow()) {
+		t.Error("the button shows at the requests, where there is no sidebar")
+	}
+}

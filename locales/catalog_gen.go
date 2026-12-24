@@ -4326,6 +4326,36 @@ func (msgs Messages) SettingsTerminalShellHint() string {
 	return Catalog.Format(msgs.locale, "settingsTerminalShellHint", nil)
 }
 
+// SidebarHide says "Hide the sidebar"
+// in the language the app shows.
+//
+// Tooltip of the button at the left of the bar over the graph, that slides
+// the sidebar of branches away.
+func SidebarHide() string { return In(i18n.Locale()).SidebarHide() }
+
+// SidebarHide says "Hide the sidebar"
+// in the language of msgs.
+//
+// Tooltip of the button at the left of the bar over the graph, that slides
+// the sidebar of branches away.
+func (msgs Messages) SidebarHide() string {
+	return Catalog.Format(msgs.locale, "sidebarHide", nil)
+}
+
+// SidebarShow says "Show the sidebar"
+// in the language the app shows.
+//
+// Tooltip of the same button when the sidebar is hidden: it slides back.
+func SidebarShow() string { return In(i18n.Locale()).SidebarShow() }
+
+// SidebarShow says "Show the sidebar"
+// in the language of msgs.
+//
+// Tooltip of the same button when the sidebar is hidden: it slides back.
+func (msgs Messages) SidebarShow() string {
+	return Catalog.Format(msgs.locale, "sidebarShow", nil)
+}
+
 // TerminalMaximize says "Maximize the terminal (⌃⇧`)"
 // in the language the app shows.
 //

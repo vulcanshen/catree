@@ -1470,6 +1470,14 @@
   "@settingsTerminalShellHint": {
     "description": "Under the Shell setting: what to type, and when it applies."
   },
+  "sidebarHide": "Hide the sidebar",
+  "@sidebarHide": {
+    "description": "Tooltip of the button at the left of the bar over the graph, that slides the sidebar of branches away."
+  },
+  "sidebarShow": "Show the sidebar",
+  "@sidebarShow": {
+    "description": "Tooltip of the same button when the sidebar is hidden: it slides back."
+  },
   "terminalMaximize": "Maximize the terminal (⌃⇧`)",
   "@terminalMaximize": {
     "description": "Tooltip of the button of the terminal's bar that makes the terminal take all the room under the toolbar, with its shortcut Control+Shift+backquote."

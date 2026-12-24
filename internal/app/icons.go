@@ -114,6 +114,10 @@ var (
 	iconDone  = icon(`<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.8"/>`)
 	iconCheck = icon(`<path d="M20 6 9 17l-5-5"/>`)
 	// Arrows to the corners, and from them.
+	// The sidebar, a panel at the left of a window, with an arrow head
+	// to where it goes: away, and back.
+	iconSideShut = icon(`<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>`)
+	iconSideOpen = icon(`<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/>`)
 	iconMaximize = icon(`<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="M9 21H3v-6"/><path d="m3 21 7-7"/>`)
 	iconRestore  = icon(`<path d="M14 4v6h6"/><path d="m14 10 7-7"/><path d="M10 20v-6H4"/><path d="m10 14-7 7"/>`)
 	iconTerminal = icon(`<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 10 3 2-3 2"/><path d="M12 15h5"/>`)

@@ -362,6 +362,7 @@ type App struct {
 	blame      *blame
 
 	sidebarW  float32
+	sideShut  bool // the user shut the sidebar
 	terminal  termPane
 	centerPct float32
 	// middle is how wide what is between the panels at the sides is in
@@ -1937,7 +1938,7 @@ func (a *App) panels(c *ui.Context) ui.Element {
 		return 0
 	}
 	// How far each is shut, from 0 to 1.
-	l := box.Animate("left", shut(a.leftHidden()), 200*time.Millisecond)
+	l := box.Animate("left", shut(a.leftHidden() || a.sideShut), 200*time.Millisecond)
 	r := box.Animate("right", shut(a.rightHidden()), 200*time.Millisecond)
 	box.Clip()
 	whole := a.widthOf(c, box, "panels")
@@ -2034,6 +2035,29 @@ func (a *App) panelGrip(c *ui.Context, key string) (dx float32, again bool) {
 // the branches is done before it is concluded or given up.
 func (a *App) leftHidden() bool {
 	return a.screen == screenPulls || (a.screen == "" && a.doing.Kind != "")
+}
+
+// sideButton shuts the sidebar and opens it again, at the head of what
+// is beside it: it is not there where the screen has no sidebar.
+func (a *App) sideButton(c *ui.Context) {
+	if a.leftHidden() {
+		return
+	}
+	mark, label := iconSideShut, locales.SidebarHide()
+	if a.sideShut {
+		mark, label = iconSideOpen, locales.SidebarShow()
+	}
+	t := c.Theme()
+	size := fs(24)
+	btn := ui.Row(c.Key("side-button")).Role(ui.RoleButton).Label(label).Tooltip(label).Size(size, size).Shrink(0).Radius(4).
+		Center().Cursor(ui.CursorPointer)
+	if btn.Hovered() {
+		btn.Background(theme.Mix(t.Background, t.Text, 0.16))
+	}
+	btn.Children(func() { ui.Icon(c, mark).FontSize(fs(15)).TextColor(t.TextMuted) })
+	if btn.Clicked() {
+		a.later(func() { a.sideShut = !a.sideShut })
+	}
 }
 
 // rightHidden tells whether the screen has nothing to show in the right
