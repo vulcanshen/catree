@@ -790,19 +790,47 @@ func TestARequestInTheApp(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	refuses = nil
-	said, ok := tt.Find(v.lineErr)
-	if after := room(); !ok || v.lineErr == "" || after["talk 7"] < had["talk 7"]+said.H || after["talk 8"] != had["talk 8"] {
-		t.Errorf("refused, %q takes %v: the talk had %v and has %v, the other had %v and has %v", v.lineErr, said.H, had["talk 7"], after["talk 7"], had["talk 8"], after["talk 8"])
+	said, ok := tt.Find(v.askedErr)
+	if after := room(); !ok || v.askedErr == "" || v.lineErr != "" || after["talk 7"] < had["talk 7"]+said.H || after["talk 8"] != had["talk 8"] {
+		t.Errorf("refused, %q takes %v: the talk had %v and has %v, the other had %v and has %v", v.askedErr, said.H, had["talk 7"], after["talk 7"], had["talk 8"], after["talk 8"])
 	}
+	// It is not of what is written to answer: it stays under the talk
+	// while that is written, and when that is let go of, which takes
+	// away only what the host said of what was written.
+	refused := v.askedErr
 	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 0})
 	tt.Frame()
+	wantTexts(t, tt, refused)
 	v.lineErr = "The host refuses what was written on this line."
 	tt.Frame()
+	wantTexts(t, tt, refused, v.lineErr)
 	click(t, tt, locales.DialogCancel())
 	tt.Frame()
-	if v.at != nil || v.lineErr != "" {
-		t.Errorf("let go of: %+v, %q", v.at, v.lineErr)
+	if v.at != nil || v.lineErr != "" || v.askedErr != refused {
+		t.Errorf("let go of: %+v, %q, %q", v.at, v.lineErr, v.askedErr)
 	}
+	wantTexts(t, tt, refused)
+	// Refused while an answer is written, it is under the talk all the
+	// same, and not as if what is written had been refused.
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 0, End: 0})
+	tt.Frame()
+	refuses = fmt.Errorf("no again")
+	a.settle(v, "7", true)
+	tt.Frame()
+	refuses = nil
+	if v.lineErr != "" || v.askedErr == "" || v.askedErr == refused || !tt.HasText(v.askedErr) {
+		t.Errorf("refused while an answer is written: %q, %q", v.lineErr, v.askedErr)
+	}
+	v.at = nil
+	// Settled after all, nothing is said of it any more.
+	a.settle(v, "7", true)
+	tt.Frame()
+	a.settle(v, "7", false)
+	tt.Frame()
+	if v.askedErr != "" {
+		t.Errorf("settled after all, it still says %q", v.askedErr)
+	}
+	settled = settled[:2]
 	v.lines = v.lines[:len(v.lines)-1]
 	tt.Frame()
 

@@ -182,9 +182,9 @@ func (a *App) annotate() {
 			}
 		} else if acc.SayOnLine != nil {
 			notes[i].Height += fs(34)
-			if v.lineErr != "" && v.lineErrAt == thread && v.at == nil {
-				notes[i].Height += fs(40)
-			}
+		}
+		if v.askedErr != "" && v.askedErrAt == thread {
+			notes[i].Height += fs(40)
 		}
 	}
 	if writing && v.at.thread == "" {
@@ -430,9 +430,9 @@ func (a *App) lineNote(c *ui.Context, note editor.DiffAnnotation) {
 						}
 					}
 				})
-				if v.lineErr != "" && v.lineErrAt == thread && v.at == nil {
-					ui.Text(c, v.lineErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(2)
-				}
+			}
+			if v.askedErr != "" && v.askedErrAt == thread && thread != "" {
+				ui.Text(c, v.askedErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(2)
 			}
 		})
 	})
@@ -646,7 +646,7 @@ func (a *App) suggestion(cc *ui.Context, v *viewing, i, n int, lines []string) {
 					}
 				default:
 					if unless(sc, ui.Button(sc, locales.ReviewApply()), why(v.applying, locales.OffBusy())).Clicked() {
-						a.later(func() { v.applyAt, v.lineErr = id, "" })
+						a.later(func() { v.applyAt, v.askedErr = id, "" })
 					}
 				}
 			})
@@ -662,7 +662,7 @@ func (a *App) apply(v *viewing, i, n int) {
 	if acc == nil || acc.Apply == nil || v.applying || v.detail == nil || i >= len(v.lines) || n >= len(v.lines[i].Suggestions) {
 		return
 	}
-	v.applying, v.lineErr, v.lineErrAt = true, "", v.lines[i].Thread
+	v.applying, v.askedErr, v.askedErrAt = true, "", v.lines[i].Thread
 	repo, d, path, s := a.forge, v.detail, v.lines[i].Path, v.lines[i].Suggestions[n]
 	// Who suggested it is named in the commit when the user set so, and
 	// never the user themselves.
@@ -680,7 +680,7 @@ func (a *App) apply(v *viewing, i, n int) {
 		a.Post(func() {
 			v.applying, v.applyAt = false, ""
 			if err != nil {
-				v.lineErr = a.forgeFailed(err)
+				v.askedErr = a.forgeFailed(err)
 				return
 			}
 			if lerr == nil && lines != nil {
@@ -712,7 +712,7 @@ func (a *App) settle(v *viewing, thread string, settled bool) {
 	if acc == nil || acc.Resolve == nil || v.settling != "" {
 		return
 	}
-	v.settling, v.lineErr, v.lineErrAt = thread, "", thread
+	v.settling, v.askedErr, v.askedErrAt = thread, "", thread
 	repo, number := a.forge, v.pull.Number
 	a.Go(func() {
 		err := acc.Resolve(repo, number, thread, settled)
@@ -724,7 +724,7 @@ func (a *App) settle(v *viewing, thread string, settled bool) {
 		a.Post(func() {
 			v.settling = ""
 			if err != nil {
-				v.lineErr = a.forgeFailed(err)
+				v.askedErr = a.forgeFailed(err)
 				return
 			}
 			v.unfold(thread, false) // settled, it folds; not after all, it shows as any other
@@ -822,7 +822,7 @@ func (a *App) keepOnLine(v *viewing) {
 	} else {
 		v.drafts = append(v.drafts, kept)
 	}
-	v.at = nil
+	v.at, v.lineErr = nil, ""
 }
 
 // shownOf is the commit of a request whose lines show in the file that
