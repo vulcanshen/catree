@@ -371,6 +371,31 @@ func (a *App) aiRow(c *ui.Context, i int, s settings.AIService) {
 	})
 }
 
+// aiOf makes the one being set one of another vendor.
+func (a *App) aiOf(s *settings.AIService, vendor string) {
+	h := a.AI
+	s.Vendor, s.Model, s.Base, h.input = vendor, "", "", ""
+	s.Verified = false
+	h.tried, h.tryErr = "", ""
+	a.changed()
+	// The key of one is not that of another: forgotten first, and the
+	// models read once it is. Read meanwhile, they would be asked of the
+	// new vendor with the key of the old.
+	if h.has {
+		h.loaded = s.ID + " " + s.Vendor + " " + strconv.Itoa(h.again)
+		a.later(func() { a.aiKeep("") })
+	}
+}
+
+// aiLoad has the key and the models of the one being set read, when
+// those read are not its own.
+func (a *App) aiLoad(s *settings.AIService) {
+	h := a.AI
+	if want := s.ID + " " + s.Vendor + " " + strconv.Itoa(h.again); h.loaded != want && !h.loading {
+		a.later(func() { a.aiRead(want) })
+	}
+}
+
 // aiForm is where one of those set is set: which of those people use,
 // the address of one that has none of its own, the key it gave the
 // user, and the model, tried once chosen.
@@ -388,26 +413,19 @@ func (a *App) aiForm(c *ui.Context, s *settings.AIService) {
 				chosen = aiName(v)
 			}
 		}
-		if ui.Select(c.Key("vendor "+s.ID), &chosen, options).Label(locales.AiVendor()).Width(fs(300)).Changed() {
-			s.Vendor, s.Model, s.Base, h.input = "", "", "", ""
-			unverify()
+		if ui.Select(c.Key("vendor "+s.ID), &chosen, options).Label(locales.AiVendor()).Width(fs(300)).Disabled(h.loading).Changed() {
+			vendor := ""
 			if i := slices.Index(options, chosen); i > 0 {
-				s.Vendor = ai.Vendors[i-1].ID
+				vendor = ai.Vendors[i-1].ID
 			}
-			a.changed()
-			// The key of one is not that of another.
-			if h.has {
-				a.later(func() { a.aiKeep("") })
-			}
+			a.aiOf(s, vendor)
 		}
 	})
 	v, ok := ai.VendorOf(s.Vendor)
 	if !ok {
 		return
 	}
-	if want := s.ID + " " + s.Vendor + " " + strconv.Itoa(h.again); h.loaded != want && !h.loading {
-		a.later(func() { a.aiRead(want) })
-	}
+	a.aiLoad(s)
 	// What leaves the computer, said before anything does.
 	sends := locales.AiSends(aiName(v))
 	if v.Local {

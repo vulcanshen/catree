@@ -217,3 +217,53 @@ func TestTheModelsReadAgainOnceOpenedAgain(t *testing.T) {
 		t.Error("still reading the models, with nothing being read")
 	}
 }
+
+// The key kept for one vendor is not sent to the one chosen in its
+// place, whichever of forgetting it and reading the models comes first.
+func TestTheKeyOfOneVendorIsNotSentToAnother(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	var work []func()
+	a.Go = func(f func()) { work = append(work, f) }
+	kept := "KEY-OF-THE-FIRST"
+	var listed []string
+	a.AI = &AI{
+		Key:  func(string) string { return kept },
+		Save: func(id, key string) error { kept = key; return nil },
+		Models: func(base, key string) ([]string, error) {
+			listed = append(listed, base+" "+key)
+			return []string{"m"}, nil
+		},
+	}
+	first, second := ai.Vendors[0], ai.Vendors[1]
+	if first.Local || second.Local {
+		t.Fatal("the first two vendors are to be ones with a key")
+	}
+	a.Settings.AIServices = []settings.AIService{{ID: "x", Vendor: first.ID}}
+	one := a.aiService("x")
+	h := a.AI
+	h.edit, h.has, h.loaded = "x", true, "x "+first.ID+" 0"
+	// As the form does it: another vendor chosen, then what is to be read.
+	a.aiOf(one, second.ID)
+	a.aiLoad(one)
+	for range 4 {
+		tt.Frame()
+		// The last asked first: nothing says which is done first.
+		for len(work) > 0 {
+			f := work[len(work)-1]
+			work = work[:len(work)-1]
+			f()
+		}
+		if !h.loading {
+			a.aiLoad(one)
+		}
+	}
+	for _, said := range listed {
+		if strings.Contains(said, "KEY-OF-THE-FIRST") {
+			t.Errorf("the key of %s went to %s", first.ID, said)
+		}
+	}
+	if kept != "" {
+		t.Errorf("the key is still kept: %q", kept)
+	}
+}
