@@ -139,6 +139,7 @@ func Open(r *git.Repo) (*Log, error) {
 		l.Steps, l.Done = nil, 0
 	}
 	l.Done = max(0, min(l.Done, len(l.Steps)))
+	l.fetched()
 	l.prune(time.Now())
 	return l, nil
 }

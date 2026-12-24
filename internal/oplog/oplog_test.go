@@ -524,3 +524,47 @@ func TestWhatWasBroughtIsKnownToTheSteps(t *testing.T) {
 		t.Errorf("the tags are %q", got)
 	}
 }
+
+// The steps an earlier version made of a fetch are steps no more as the
+// log is read: what was done before and after them is undone over what
+// they brought. One that moved a branch stays, as it has that to undo.
+func TestTheStepsOfAFetchAreDroppedAsTheLogIsRead(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	was := s.Git("rev-parse", "HEAD")
+	f.step("commit", func() { s.Commit("One", "one.txt", "1\n") })
+	f.step("fetch", func() { s.Git("tag", "brought") })
+	f.step("commit", func() { s.Commit("Two", "two.txt", "2\n") })
+	f.step("fetch", func() { s.Git("tag", "later") })
+	l, err := oplog.Open(f.r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if last := l.Last(); last == nil || last.Kind != "commit" {
+			t.Fatalf("the step to undo is %+v", last)
+		}
+		if err := l.Undo(); err != nil {
+			t.Fatalf("undone: %v", err)
+		}
+	}
+	if l.Last() != nil {
+		t.Errorf("a step is left: %+v", l.Last())
+	}
+	if got := s.Git("rev-parse", "HEAD"); got != was {
+		t.Errorf("undone, HEAD is %s, not %s", got, was)
+	}
+	if got := s.Git("tag", "--list"); !strings.Contains(got, "brought") || !strings.Contains(got, "later") {
+		t.Errorf("the tags are %q", got)
+	}
+	for range 2 {
+		if err := l.Redo(); err != nil {
+			t.Fatalf("done again: %v", err)
+		}
+	}
+
+	f.step("fetch", func() { s.Git("branch", "-f", "feature", "HEAD") })
+	if l, _ = oplog.Open(f.r); l.Last() == nil || l.Last().Kind != "fetch" {
+		t.Errorf("the one that moved a branch is gone: %+v", l.Last())
+	}
+}
