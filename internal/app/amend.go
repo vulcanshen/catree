@@ -12,8 +12,10 @@ import (
 // for an amend that keeps it or changes it.
 func (a *App) offerLastMessage() {
 	a.Go(func() {
-		message := a.repo.LastMessage()
+		head, message := a.repo.Head(), a.repo.LastMessage()
 		a.Post(func() {
+			// The commit to amend is this one, whatever is made since.
+			a.amendOf = head
 			if a.amend && strings.TrimSpace(a.message) == "" {
 				a.message = message
 			}

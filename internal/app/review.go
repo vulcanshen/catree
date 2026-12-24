@@ -368,7 +368,7 @@ func (a *App) showPull(p *forge.Pull) {
 		}
 		// Its commit, wherever its branch is, then what it changes since
 		// it left its base.
-		base, files, ferr := a.repo.PullFiles(repo.PullRef(number), d.Head, d.Base)
+		base, files, ferr := a.repo.Aside().PullFiles(repo.PullRef(number), d.Head, d.Base)
 		a.Post(func() {
 			if a.viewing != v || v.read != read {
 				return
@@ -980,7 +980,7 @@ func (a *App) submitPull() {
 	mine := func() bool { return a.drafting.body == body }
 	a.Go(func() {
 		if push {
-			if err := a.repo.PushNew(n.Branch); err != nil {
+			if err := a.repo.Aside().PushNew(n.Branch); err != nil {
 				a.Post(func() {
 					if !mine() {
 						a.notice = a.explain(err)

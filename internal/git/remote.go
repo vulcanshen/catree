@@ -489,3 +489,9 @@ func (r *Repo) Between(from, to string) ([]FileChange, error) {
 	}
 	return files, nil
 }
+
+// Aside is the repository for what is done with a remote beside what the
+// user asked for and may give up, as the files of a request read while a
+// push is under way: StopNetwork does not end it, and it is not told how
+// far it is.
+func (r *Repo) Aside() *Repo { return &Repo{Dir: r.Dir, Bin: r.Bin, Auth: r.Auth} }

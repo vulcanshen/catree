@@ -1063,3 +1063,42 @@ func TestOneButtonShutsTheSidebar(t *testing.T) {
 		t.Error("Escape did not close the file")
 	}
 }
+
+// So once the commit made since is read: the message offered is still
+// that of the one before it.
+func TestTheLastCommitIsNotAmendedOnceTheOneMadeSinceIsRead(t *testing.T) {
+	s := dirty(t)
+	a, tt := open(t, s)
+	a.amend = true
+	a.offerLastMessage()
+	tt.Frame()
+	offered := a.message
+	s.Commit("Made elsewhere", "since.txt", "1\n")
+	a.Load()
+	tt.Frame()
+	a.commit()
+	tt.Frame()
+	if got := s.Git("log", "-1", "--format=%s"); got != "Made elsewhere" {
+		t.Errorf("the last commit is %q, the message offered was %q", got, offered)
+	}
+	if a.commitErr == "" {
+		t.Error("nothing says why")
+	}
+}
+
+// What a fetch that failed is made a step of is what it brought, not a
+// commit made meanwhile elsewhere: undone, the fetch would take it off
+// its branch.
+func TestAFetchThatFailedIsNoStepOfWhatWasDoneMeanwhile(t *testing.T) {
+	s := gittest.Sample(t)
+	a, _ := open(t, s)
+	before := a.ops.Last()
+	a.record("fetch", "", func() error {
+		s.Git("tag", "brought")
+		s.Commit("Made meanwhile", "mine.txt", "mine\n")
+		return errors.New("could not fetch other")
+	})
+	if a.ops.Last() != before {
+		t.Errorf("a step holds the commit made meanwhile: %+v", a.ops.Last())
+	}
+}

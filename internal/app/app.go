@@ -9,6 +9,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"sort"
@@ -368,8 +369,10 @@ type App struct {
 	sideShut bool // the user shut the sidebar
 	// The button that shuts it is built, in what is being built now.
 	sideButtoned bool
-	terminal     termPane
-	centerPct    float32
+	// The commit whose message was offered to be amended.
+	amendOf   string
+	terminal  termPane
+	centerPct float32
 	// middle is how wide what is between the panels at the sides is in
 	// this frame, known as they are built.
 	middle float32
@@ -1423,7 +1426,10 @@ func (a *App) commit() {
 	case a.doing.Kind != "":
 		kind = "conclude"
 	case a.amend && a.head != "":
-		head := a.head
+		head := a.amendOf
+		if head == "" {
+			head = a.head
+		}
 		kind, do = "amend", func() error {
 			// The commit whose message was offered, not one made since.
 			if a.repo.Head() != head {
@@ -1444,7 +1450,7 @@ func (a *App) commit() {
 			if a.message == message {
 				a.message = ""
 			}
-			a.commitErr, a.amend = "", false
+			a.commitErr, a.amend, a.amendOf = "", false, ""
 			a.reload("")
 		})
 	})
@@ -1465,10 +1471,32 @@ func (a *App) record(kind, label string, do func() error) error {
 	if failed != nil && kind != "fetch" && !errors.Is(failed, git.ErrStopped) {
 		return failed
 	}
-	if after, err := oplog.Take(a.repo); err == nil && snapErr == nil {
-		a.ops.Record(kind, label, before, after)
+	after, err := oplog.Take(a.repo)
+	if err != nil || snapErr != nil {
+		return failed
 	}
+	// Having failed, it is a step of what it brought, the tags: with a
+	// branch moved meanwhile, as by a commit in the terminal, it is none,
+	// or undone it would take that commit off its branch.
+	if failed != nil && !sameBranches(before, after) {
+		return failed
+	}
+	a.ops.Record(kind, label, before, after)
 	return failed
+}
+
+// sameBranches reports whether HEAD and every branch are where they were.
+func sameBranches(before, after oplog.Snapshot) bool {
+	heads := func(s oplog.Snapshot) map[string]string {
+		of := map[string]string{}
+		for name, at := range s.Refs {
+			if strings.HasPrefix(name, "refs/heads/") {
+				of[name] = at
+			}
+		}
+		return of
+	}
+	return before.Head == after.Head && maps.Equal(heads(before), heads(after))
 }
 
 // reload reads the repository again after an operation, then selects the
@@ -1870,7 +1898,7 @@ func (a *App) body(c *ui.Context) {
 	// Escape in the terminal is its program's.
 	if a.wide.word != "" {
 		// Escape is the message's that shows whole, which it closes.
-	} else if a.sideFinding && !a.sideShut && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
+	} else if a.sideFinding && !a.sideShut && !a.leftHidden() && !a.compareNamed() && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
 		a.sideFindClose()
 	} else if (a.open != nil || a.history != nil || a.blame != nil) && !a.terminal.focused && c.Shortcut(0, ui.KeyEscape) {
 		a.closeDiff()

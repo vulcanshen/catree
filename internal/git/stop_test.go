@@ -62,6 +62,28 @@ func TestWhatIsDoneWithARemoteIsStopped(t *testing.T) {
 		}
 		r.LetNetwork()
 	}
+	// What is done aside, as the files of a request read, is not what
+	// the user gave up: it goes on.
+	aside := r.Aside()
+	went := make(chan error, 1)
+	go func() { went <- aside.Fetch() }()
+	select {
+	case conn := <-taken:
+		defer conn.Close()
+	case <-time.After(20 * time.Second):
+		t.Fatal("git did not reach the remote")
+	}
+	r.StopNetwork()
+	select {
+	case err := <-went:
+		t.Fatalf("what was done aside ended with the rest: %v", err)
+	case <-time.After(500 * time.Millisecond):
+	}
+	aside.StopNetwork()
+	if err := <-went; !errors.Is(err, git.ErrStopped) {
+		t.Errorf("stopped, it says: %v", err)
+	}
+	r.LetNetwork()
 	// Two at once, as the files of a request read while a push is under
 	// way, are both given up.
 	ended := make(chan error, 2)
