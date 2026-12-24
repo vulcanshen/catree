@@ -26,6 +26,7 @@ type reword struct {
 	open    bool
 	message string
 	head    string // the commit it is the message of
+	moved   bool   // a commit was made since: it is not that one's
 }
 
 func (a *App) askReword() {
@@ -41,12 +42,17 @@ func (a *App) submitReword() {
 	if strings.TrimSpace(message) == "" || a.busy {
 		return // under way, nothing would be done of it: it stays to be said
 	}
+	// Of the commit it was read from: with one made since, what was
+	// written stays here, to be taken from.
+	head := d.head
+	if d.moved = a.repo.Head() != head; d.moved {
+		return
+	}
 	d.open = false
 	if !a.settled() {
 		return
 	}
 	subject, _, _ := strings.Cut(strings.TrimSpace(message), "\n")
-	head := d.head
 	a.operate("amend", subject, "", func() error {
 		// Of the commit it was read from, not of one made since.
 		if a.repo.Head() != head {
@@ -66,6 +72,9 @@ func (a *App) rewordView(c *ui.Context) {
 			}
 			ui.TextArea(c, &d.message).Placeholder(locales.CommitMessage()).Label(locales.CommitMessage()).
 				AutoFocus().Height(120).FillWidth()
+			if d.moved {
+				ui.Text(c, locales.BranchMoved()).FontSize(fs(12)).TextColor(c.Theme().Danger)
+			}
 			ui.Row(c).Gap(8).Justify(ui.End).FillWidth().Children(func() {
 				if ui.Button(c, locales.DialogCancel()).Clicked() {
 					d.open = false

@@ -18,7 +18,9 @@ type rework struct {
 	open bool
 	base string // the commit they come after, "" when they are all there is
 	head string // the commit the branch ended at when it was asked
-	rows []reworkRow
+	// moved is that it ends elsewhere since: they are not its commits.
+	moved bool
+	rows  []reworkRow
 	// pushed is how many of the rows, the oldest, are on the upstream of
 	// the branch.
 	pushed int
@@ -133,6 +135,10 @@ func (a *App) submitRework() {
 	if d.problem() != "" || a.busy {
 		return // under way, nothing would be done of it: it stays to be said
 	}
+	// With a commit made since, what was chosen and written stays here.
+	if a.reworking.moved = a.repo.Head() != d.head; a.reworking.moved {
+		return
+	}
 	a.reworking.open = false
 	base, label, head := d.base, a.current(), d.head
 	if label == "" {
@@ -215,6 +221,9 @@ func (a *App) reworkView(c *ui.Context) {
 			ui.Column(c).MinHeight(fs(18)).FillWidth().Children(func() {
 				if problem != "" {
 					ui.Text(c, problem).FontSize(fs(12)).TextColor(t.Danger)
+				}
+				if d.moved {
+					ui.Text(c, locales.BranchMoved()).FontSize(fs(12)).TextColor(t.Danger)
 				}
 				if d.aiErr != "" {
 					ui.Text(c, d.aiErr).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(3)

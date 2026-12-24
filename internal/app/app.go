@@ -364,10 +364,12 @@ type App struct {
 	historyPct float32
 	blame      *blame
 
-	sidebarW  float32
-	sideShut  bool // the user shut the sidebar
-	terminal  termPane
-	centerPct float32
+	sidebarW float32
+	sideShut bool // the user shut the sidebar
+	// The button that shuts it is built, in what is being built now.
+	sideButtoned bool
+	terminal     termPane
+	centerPct    float32
 	// middle is how wide what is between the panels at the sides is in
 	// this frame, known as they are built.
 	middle float32
@@ -1421,7 +1423,14 @@ func (a *App) commit() {
 	case a.doing.Kind != "":
 		kind = "conclude"
 	case a.amend && a.head != "":
-		kind, do = "amend", func() error { return a.repo.Amend(message, false) }
+		head := a.head
+		kind, do = "amend", func() error {
+			// The commit whose message was offered, not one made since.
+			if a.repo.Head() != head {
+				return told(locales.BranchMoved())
+			}
+			return a.repo.Amend(message, false)
+		}
 	}
 	a.Go(func() {
 		err := a.record(kind, subject, do)
@@ -1849,6 +1858,7 @@ func (a *App) View(c *ui.Context) {
 
 // body builds the repository, in the theme set.
 func (a *App) body(c *ui.Context) {
+	a.sideButtoned = false
 	if a.err != nil && len(a.commits) == 0 {
 		t := c.Theme()
 		ui.Column(c).Fill().Center().Gap(8).Padding(24).Children(func() {
@@ -1860,7 +1870,7 @@ func (a *App) body(c *ui.Context) {
 	// Escape in the terminal is its program's.
 	if a.wide.word != "" {
 		// Escape is the message's that shows whole, which it closes.
-	} else if a.sideFinding && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
+	} else if a.sideFinding && !a.sideShut && !a.terminal.focused && !a.settingsUI && c.Shortcut(0, ui.KeyEscape) {
 		a.sideFindClose()
 	} else if (a.open != nil || a.history != nil || a.blame != nil) && !a.terminal.focused && c.Shortcut(0, ui.KeyEscape) {
 		a.closeDiff()
@@ -2084,9 +2094,12 @@ func (a *App) underWay(c *ui.Context, bar ui.Element) {
 // sideButton shuts the sidebar and opens it again, at the head of what
 // is beside it: it is not there where the screen has no sidebar.
 func (a *App) sideButton(c *ui.Context) {
-	if a.leftHidden() {
+	// One, at the head of the first bar beside the sidebar: the graph
+	// across has the bar of a file under its own.
+	if a.leftHidden() || a.sideButtoned {
 		return
 	}
+	a.sideButtoned = true
 	mark, label := iconSideShut, locales.SidebarHide()
 	if a.sideShut {
 		mark, label = iconSideOpen, locales.SidebarShow()

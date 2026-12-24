@@ -688,6 +688,7 @@ func TestCommitsAreNotMadeAgainOverOneMadeSince(t *testing.T) {
 		t.Errorf("nothing says why: %q", a.notice)
 	}
 
+	a.reworking.open = false
 	a.Load()
 	tt.Frame()
 	menu(t, tt, "Made elsewhere", locales.MenuReword())
@@ -962,5 +963,103 @@ func TestAFetchThatFailedHalfwayIsAStep(t *testing.T) {
 	}
 	if a.ops.Last() == before {
 		t.Error("what it brought is no step")
+	}
+}
+
+// Refused for a commit made since, what was written of the commits stays
+// in its dialog, to be read and taken from: closed first, it was lost.
+func TestWhatWasWrittenOfCommitsStaysWhenRefused(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Commit("One", "one.txt", "1\n")
+	s.Commit("Two", "two.txt", "2\n")
+	a, tt := open(t, s)
+	choose(t, tt, "One", locales.MenuRework())
+	a.reworking.rows[0].action = git.Drop
+	tt.Frame()
+	s.Commit("Made elsewhere", "three.txt", "3\n")
+	click(t, tt, locales.ReworkStart())
+	tt.Frame()
+	if !a.reworking.open || !tt.HasText(locales.BranchMoved()) {
+		t.Errorf("open %v, said %v", a.reworking.open, tt.HasText(locales.BranchMoved()))
+	}
+	a.reworking.open = false
+	a.Load()
+	tt.Frame()
+	menu(t, tt, "Made elsewhere", locales.MenuReword())
+	s.Commit("Another since", "four.txt", "4\n")
+	tt.Type(", said otherwise")
+	tt.Frame()
+	click(t, tt, locales.RewordSave())
+	tt.Frame()
+	if !a.rewording.open || !strings.Contains(a.rewording.message, "said otherwise") || !tt.HasText(locales.BranchMoved()) {
+		t.Errorf("open %v with %q", a.rewording.open, a.rewording.message)
+	}
+}
+
+// The last commit is amended from the panel only while it is the one
+// whose message was offered: a commit made elsewhere since is not given
+// the message of the one before it.
+func TestTheLastCommitIsNotAmendedOverOneMadeSince(t *testing.T) {
+	s := dirty(t)
+	a, tt := open(t, s)
+	a.amend, a.message = true, "the message of the one before"
+	tt.Frame()
+	s.Commit("Made elsewhere", "since.txt", "1\n")
+	a.commit()
+	tt.Frame()
+	if got := s.Git("log", "-1", "--format=%s"); got != "Made elsewhere" {
+		t.Errorf("the last commit is %q", got)
+	}
+	if a.commitErr == "" || a.message != "the message of the one before" {
+		t.Errorf("it says %q, with %q", a.commitErr, a.message)
+	}
+}
+
+// What the host refused of a request, and what a model said of it, stay
+// with it while others are looked at.
+func TestWhatWasSaidOfARequestStaysWithIt(t *testing.T) {
+	a, _ := open(t, gittest.Sample(t))
+	one := &viewing{pull: forge.Pull{Number: 1}, said: "refused"}
+	two := &viewing{pull: forge.Pull{Number: 2}, aiErr: "no answer"}
+	a.view(one)
+	a.view(two)
+	a.view(&viewing{pull: forge.Pull{Number: 3}})
+	a.view(&viewing{pull: forge.Pull{Number: 4}})
+	if a.kept[1] != one || a.kept[2] != two {
+		t.Errorf("kept %v", a.kept)
+	}
+}
+
+// The sidebar is shut from one button, whatever shows beside it, and
+// shut, what it was searched for no longer takes Escape.
+func TestOneButtonShutsTheSidebar(t *testing.T) {
+	s := dirty(t)
+	a, tt := open(t, s)
+	a.sideways = true
+	tt.Frame()
+	a.choose(0)
+	tt.Frame()
+	if len(a.status) == 0 {
+		t.Skip("nothing changed")
+	}
+	a.openChangeDiff(a.status[0], false)
+	tt.Frame()
+	tt.Frame()
+	n := 0
+	for _, text := range tt.Texts() {
+		if text == locales.SidebarHide() {
+			n++
+		}
+	}
+	if a.open == nil || n != 1 {
+		t.Errorf("a file open: %v, with %d buttons", a.open != nil, n)
+	}
+	a.sideFindOpen()
+	a.sideShut = true
+	tt.Frame()
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.open != nil {
+		t.Error("Escape did not close the file")
 	}
 }
