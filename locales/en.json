@@ -798,6 +798,10 @@
   "@conflictUseBoth": {
     "description": "Button under a conflict: resolve it with both sides, one after the other."
   },
+  "branchMoved": "The branch changed after this was opened, so nothing was done. Open it again to work on the commits as they are now.",
+  "@branchMoved": {
+    "description": "Shown when reworking or rewording commits is refused because the branch has another last commit than when the dialog was opened."
+  },
   "conflictMoved": "This file was changed outside Catree after it was opened here. Open it again to resolve it as it is now.",
   "@conflictMoved": {
     "description": "Shown over a file in conflict when saving its resolution is refused because the file on disk is no longer the one that was read."

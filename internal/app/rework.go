@@ -17,6 +17,7 @@ import (
 type rework struct {
 	open bool
 	base string // the commit they come after, "" when they are all there is
+	head string // the commit the branch ended at when it was asked
 	rows []reworkRow
 	// pushed is how many of the rows, the oldest, are on the upstream of
 	// the branch.
@@ -86,7 +87,7 @@ func (a *App) reworkItem(m *ui.Menu, hash string) {
 }
 
 func (a *App) askRework(commits []git.Commit) {
-	d := rework{open: true, heights: map[string]float32{}}
+	d := rework{open: true, heights: map[string]float32{}, head: a.head}
 	for _, cm := range commits {
 		d.rows = append(d.rows, reworkRow{Commit: cm, action: git.Keep, subject: cm.Subject})
 	}
@@ -133,13 +134,18 @@ func (a *App) submitRework() {
 		return // under way, nothing would be done of it: it stays to be said
 	}
 	a.reworking.open = false
-	base, label := d.base, a.current()
+	base, label, head := d.base, a.current(), d.head
 	if label == "" {
 		label = a.head[:7]
 	}
 	rows := slices.Clone(d.rows)
 	slices.Reverse(rows) // from the oldest, as git lists them
 	a.rebaseRun(func() (*rebaseStep, error) {
+		// The commits listed are those of then: one made since is not
+		// among them, and would not be among those made again.
+		if a.repo.Head() != head {
+			return nil, told(locales.BranchMoved())
+		}
 		before, err := oplog.Take(a.repo)
 		if err != nil {
 			return nil, err

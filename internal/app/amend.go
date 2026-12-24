@@ -25,12 +25,13 @@ func (a *App) offerLastMessage() {
 type reword struct {
 	open    bool
 	message string
+	head    string // the commit it is the message of
 }
 
 func (a *App) askReword() {
 	a.Go(func() {
-		message := a.repo.LastMessage()
-		a.Post(func() { a.rewording = reword{open: true, message: message} })
+		head, message := a.repo.Head(), a.repo.LastMessage()
+		a.Post(func() { a.rewording = reword{open: true, message: message, head: head} })
 	})
 }
 
@@ -45,7 +46,14 @@ func (a *App) submitReword() {
 		return
 	}
 	subject, _, _ := strings.Cut(strings.TrimSpace(message), "\n")
-	a.operate("amend", subject, "", func() error { return a.repo.Amend(message, true) })
+	head := d.head
+	a.operate("amend", subject, "", func() error {
+		// Of the commit it was read from, not of one made since.
+		if a.repo.Head() != head {
+			return told(locales.BranchMoved())
+		}
+		return a.repo.Amend(message, true)
+	})
 }
 
 func (a *App) rewordView(c *ui.Context) {

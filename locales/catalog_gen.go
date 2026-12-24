@@ -2128,6 +2128,22 @@ func (msgs Messages) ConflictUseBoth() string {
 	return Catalog.Format(msgs.locale, "conflictUseBoth", nil)
 }
 
+// BranchMoved says "The branch changed after this was opened, so nothing was done. Open it again to work on the commits as they are now."
+// in the language the app shows.
+//
+// Shown when reworking or rewording commits is refused because the branch
+// has another last commit than when the dialog was opened.
+func BranchMoved() string { return In(i18n.Locale()).BranchMoved() }
+
+// BranchMoved says "The branch changed after this was opened, so nothing was done. Open it again to work on the commits as they are now."
+// in the language of msgs.
+//
+// Shown when reworking or rewording commits is refused because the branch
+// has another last commit than when the dialog was opened.
+func (msgs Messages) BranchMoved() string {
+	return Catalog.Format(msgs.locale, "branchMoved", nil)
+}
+
 // ConflictMoved says "This file was changed outside Catree after it was opened here. Open it again to resolve it as it is now."
 // in the language the app shows.
 //

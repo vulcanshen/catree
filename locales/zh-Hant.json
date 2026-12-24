@@ -143,6 +143,7 @@
   "conflictUseOurs": "用這邊",
   "conflictUseTheirs": "用合進來的",
   "conflictUseBoth": "兩邊都留，這邊的在前",
+  "branchMoved": "這個對話框打開之後分支有變動，所以什麼都沒做。請重新開一次，照現在的 commit 來改。",
   "conflictMoved": "這個檔案打開之後在 Catree 外面被改過了。再點它一次，照現在的內容來解。",
   "conflictNothing": "這邊沒有內容：這幾行被刪掉了",
   "conflictProgress": "已決定 {picked}／{count} 處衝突",

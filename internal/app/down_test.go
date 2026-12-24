@@ -436,7 +436,7 @@ func TestAMessageWrittenAgainWhileSomethingIsUnderWay(t *testing.T) {
 	s := gittest.Sample(t)
 	a, tt := open(t, s)
 	was := s.Git("log", "-1", "--format=%s")
-	a.rewording = reword{open: true, message: "Written at length"}
+	a.rewording = reword{open: true, message: "Written at length", head: s.Git("rev-parse", "HEAD")}
 	a.busy = true
 	a.submitReword()
 	tt.Frame()
@@ -662,5 +662,42 @@ func TestNothingIsWrittenWhereAModelWrites(t *testing.T) {
 	tt.Frame()
 	if a.message != "feat: notes" {
 		t.Errorf("the message is %q", a.message)
+	}
+}
+
+// The commits asked to be made again, or the last one to be said
+// otherwise, are those of when it was asked: with a commit made elsewhere
+// since, nothing is done, and that commit stays.
+func TestCommitsAreNotMadeAgainOverOneMadeSince(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Commit("One", "one.txt", "1\n")
+	s.Commit("Two", "two.txt", "2\n")
+	a, tt := open(t, s)
+	choose(t, tt, "One", locales.MenuRework())
+	a.reworking.rows[0].action = git.Drop
+	tt.Frame()
+	s.Commit("Made elsewhere", "three.txt", "3\n")
+	click(t, tt, locales.ReworkStart())
+	tt.Frame()
+	if log := s.Git("log", "--format=%s", "-3"); !strings.Contains(log, "Made elsewhere") || !strings.Contains(log, "Two") {
+		t.Errorf("after the rework the branch has:\n%s", log)
+	}
+	if !tt.HasText(locales.BranchMoved()) {
+		t.Errorf("nothing says why: %q", a.notice)
+	}
+
+	a.Load()
+	tt.Frame()
+	menu(t, tt, "Made elsewhere", locales.MenuReword())
+	if !a.rewording.open {
+		t.Fatal("the last commit is not said otherwise")
+	}
+	s.Commit("Another since", "four.txt", "4\n")
+	tt.Type(", said otherwise")
+	tt.Frame()
+	click(t, tt, locales.RewordSave())
+	tt.Frame()
+	if got := s.Git("log", "-1", "--format=%s"); got != "Another since" {
+		t.Errorf("the last commit is %q", got)
 	}
 }
