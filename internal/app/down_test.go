@@ -193,3 +193,27 @@ func TestAnAnswerToARepositoryNotShownKeepsTheSettings(t *testing.T) {
 		t.Errorf("the model that answered: %+v", saved.AIServices)
 	}
 }
+
+// Shut while its models were read and opened again, the one being set
+// reads them again: it does not wait for ever.
+func TestTheModelsReadAgainOnceOpenedAgain(t *testing.T) {
+	s := gittest.Sample(t)
+	a, _ := open(t, s)
+	var waits []func()
+	a.Go = func(f func()) { f() }
+	post := a.Post
+	a.Post = func(f func()) { waits = append(waits, f) }
+	a.AI = &AI{Models: func(base, key string) ([]string, error) { return []string{"m"}, nil }}
+	a.Settings.AIServices = []settings.AIService{{ID: "a", Vendor: "local"}}
+	a.aiEdit("a")
+	a.aiRead("a local 0")
+	a.aiEdit("a") // shut
+	a.aiEdit("a") // and open again
+	for _, f := range waits {
+		f()
+	}
+	a.Post = post
+	if a.AI.loading {
+		t.Error("still reading the models, with nothing being read")
+	}
+}

@@ -72,6 +72,9 @@ func (a *App) aiRead(want string) {
 		}
 		a.Post(func() {
 			if h.loaded != want {
+				// Of one shut since: nothing is read now, and what is
+				// open reads its own.
+				h.loading = false
 				return
 			}
 			h.loading, h.has, h.models, h.err = false, key != "", models, aiError(err)
