@@ -18,7 +18,8 @@ func Only(before, after Snapshot, own ...string) Snapshot {
 	}
 	mine := func(key string) bool {
 		for _, name := range own {
-			if branch, ok := strings.CutPrefix(name, "refs/heads/"); ok && strings.HasPrefix(key, "branch."+branch+".") {
+			// branch.<name>.<what>: a name may have dots, what has none.
+			if branch, ok := strings.CutPrefix(name, "refs/heads/"); ok && key[:max(0, strings.LastIndex(key, "."))] == "branch."+branch {
 				return true
 			}
 		}

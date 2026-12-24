@@ -700,3 +700,99 @@ func TestWhatWasKeptBeforeIsKeptStill(t *testing.T) {
 		t.Errorf("the refs for it: %q", refs)
 	}
 }
+
+// A step undone over a commit made since on the branch checked out,
+// which is not its own, leaves that commit checked out: the files, and
+// what is staged, are not taken back to where the branch was.
+func TestAStepUndoneLeavesWhatIsCheckedOutWhereItIsNow(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	f.step("create tag", func() { s.Git("tag", "made") })
+	s.Commit("Outside", "out.txt", "out\n")
+	at := s.Git("rev-parse", "HEAD")
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("status", "--porcelain"); got != "" {
+		t.Errorf("undone, git says %q", got)
+	}
+	if got := s.Git("rev-parse", "HEAD"); got != at {
+		t.Errorf("undone, HEAD is %s", got)
+	}
+	if got := s.Git("tag", "--list", "made"); got != "" {
+		t.Error("the tag is there still")
+	}
+	if err := f.log.Redo(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("status", "--porcelain"); got != "" {
+		t.Errorf("done again, git says %q", got)
+	}
+}
+
+// Undone, a checkout goes back to the branch where it is now, moved
+// since or not; with the branch gone since, it is refused.
+func TestACheckoutUndoneGoesToTheBranchWhereItIsNow(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	on := s.Git("rev-parse", "--abbrev-ref", "HEAD")
+	f.step("checkout", func() { s.Git("checkout", "-q", "-b", "other") })
+	s.Git("update-ref", "refs/heads/"+on, s.Git("rev-parse", "v1"))
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("rev-parse", "--abbrev-ref", "HEAD"); got != on {
+		t.Errorf("undone, on %s", got)
+	}
+	if got := s.Git("status", "--porcelain"); got != "" {
+		t.Errorf("undone, git says %q", got)
+	}
+	if err := f.log.Redo(); err != nil {
+		t.Fatal(err)
+	}
+	s.Git("branch", "-q", "-D", on)
+	if err := f.log.Undo(); !errors.Is(err, oplog.ErrChangedOutside) {
+		t.Fatalf("with the branch gone, undone: %v", err)
+	}
+	if got := s.Git("rev-parse", "--abbrev-ref", "HEAD"); got != "other" {
+		t.Errorf("refused, on %s", got)
+	}
+}
+
+// A hard reset undone over a commit made since leaves that commit
+// checked out, and puts back the changes thrown away over it.
+func TestAHardResetUndoneLeavesACommitMadeSince(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	s.Write("README.md", "not committed\n")
+	if err := f.log.HardReset("here", s.Git("rev-parse", "HEAD")); err != nil {
+		t.Fatal(err)
+	}
+	s.Commit("Outside", "out.txt", "out\n")
+	at := s.Git("rev-parse", "HEAD")
+	if err := f.log.Undo(); err != nil && !errors.Is(err, oplog.ErrStashed) {
+		t.Fatal(err)
+	}
+	if got := s.Git("rev-parse", "HEAD"); got != at {
+		t.Errorf("undone, HEAD is %s", got)
+	}
+	if got := s.Git("status", "--porcelain"); strings.Contains(got, "out.txt") {
+		t.Errorf("undone, git says %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(s.Dir, "out.txt")); err != nil {
+		t.Errorf("the file committed since: %v", err)
+	}
+}
+
+// The upstream of a branch whose name starts as that of the step does is
+// not of the step.
+func TestTheConfigurationOfABranchNamedAlikeIsNotOfTheStep(t *testing.T) {
+	before := oplog.Snapshot{Head: "refs/heads/release", Refs: map[string]string{"refs/heads/release": "a"},
+		Config: map[string][]string{"branch.release.remote": {"origin"}}}
+	after := oplog.Snapshot{Head: "refs/heads/release", Refs: map[string]string{"refs/heads/release": "b"},
+		Config: map[string][]string{"branch.release.remote": {"origin"}, "branch.release.x.remote": {"elsewhere"}}}
+	only := oplog.Only(before, after, "refs/heads/release")
+	if got := only.Config["branch.release.x.remote"]; len(got) != 1 {
+		t.Errorf("what was set to another branch meanwhile is taken for the step: %q", only.Config)
+	}
+}

@@ -199,6 +199,7 @@ func (a *App) reviewFromAI(v *viewing) {
 				drafts[i].head = to // the commit it read
 			}
 			v.drafts = append(slices.DeleteFunc(v.drafts, func(k lineDraft) bool { return k.ai }), drafts...)
+			a.keepDrafts()
 			v.aiSaid = said
 		}
 	}

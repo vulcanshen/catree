@@ -543,3 +543,21 @@ func TestWhatIsKeptIsThereWhenTheAppIsOpenedAgain(t *testing.T) {
 		t.Errorf("sent, %d kept still", n)
 	}
 }
+
+// What was sent is kept no more in the file at once, whether or not the
+// repository is drawn again before the app is closed.
+func TestWhatWasSentIsGoneFromTheFileAtOnce(t *testing.T) {
+	a, tt, _, _ := underReview(t)
+	keepOn(a, a.viewing, 1, "Sent before closing")
+	tt.Frame()
+	a.submitReview(a.viewing)
+
+	again := New(a.repo)
+	again.Go = func(f func()) { f() }
+	again.Accounts = a.Accounts
+	again.Load()
+	again.showPull(&forge.Pull{Number: 12})
+	if n := len(again.viewing.drafts); n != 0 {
+		t.Errorf("opened again, %d kept still", n)
+	}
+}

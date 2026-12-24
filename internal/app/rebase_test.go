@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/vulcanshen/catree/internal/oplog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -279,5 +280,30 @@ func TestARebaseThatMovesTheBranchesOnTheWayIsUndoneWhole(t *testing.T) {
 	}
 	if got := s.Git("rev-parse", "part1"); got != one {
 		t.Errorf("undone, the branch on the way is at %s, not %s", got, one)
+	}
+}
+
+// Of the branches that moved while a rebase ran, those it moved are the
+// ones on the way of the branch rebased: one made meanwhile, or one that
+// was moved elsewhere, is not.
+func TestTheBranchesARebaseMoved(t *testing.T) {
+	s := gittest.Sample(t)
+	base := s.Git("rev-parse", "HEAD")
+	s.Git("checkout", "-q", "-b", "part1", "v1")
+	s.Commit("Part one", "part1.txt", "1\n")
+	s.Git("checkout", "-q", "-b", "part2")
+	s.Commit("Part two", "part2.txt", "2\n")
+	a, _ := open(t, s)
+	before, _ := oplog.Take(a.repo)
+	s.Git("config", "rebase.updateRefs", "true")
+	s.Git("rebase", "-q", base)
+	s.Git("branch", "made-meanwhile", "v1")
+	s.Git("tag", "brought")
+	s.Git("update-ref", "refs/heads/feature", base)
+	after, _ := oplog.Take(a.repo)
+	got := a.rebased(before, after)
+	slices.Sort(got)
+	if want := []string{"refs/heads/part1", "refs/heads/part2"}; !slices.Equal(got, want) {
+		t.Errorf("moved by it: %q, want %q", got, want)
 	}
 }

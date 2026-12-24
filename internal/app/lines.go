@@ -1009,6 +1009,9 @@ func (a *App) submitReview(v *viewing) {
 			if len(v.drafts) == 0 {
 				v.drafts = nil
 			}
+			// At once: the repository may not be drawn again, another
+			// being shown, before the app is closed.
+			a.keepDrafts()
 		})
 	})
 }
@@ -1140,6 +1143,7 @@ func (a *App) sayOnLine(v *viewing) {
 				if i := slices.Index(v.drafts, *kept); i >= 0 {
 					v.drafts = slices.Delete(v.drafts, i, i+1)
 				}
+				a.keepDrafts()
 			}
 			v.at = nil
 			if lerr == nil {

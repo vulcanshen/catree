@@ -348,6 +348,13 @@ func outside(now, from, to Snapshot) bool {
 			}
 		}
 	}
+	// The branch to be checked out, which the step did not move, is to
+	// be there still.
+	if _, was := to.Refs[to.Head]; was && from.Refs[to.Head] == to.Refs[to.Head] {
+		if _, is := now.Refs[to.Head]; !is {
+			return true
+		}
+	}
 	return false
 }
 
@@ -381,9 +388,13 @@ func (l *Log) move(from, to Snapshot, keepTree bool) error {
 
 	// The work tree first, as it is what can refuse: to the commit HEAD
 	// will be at, with the changes not committed kept.
+	// Where its branch will be: where the step puts it, or, the step not
+	// moving it, where it is now, whatever was committed on it since.
 	target := to.Head
 	if hash, ok := to.Refs[to.Head]; ok {
-		target = hash
+		if target = hash; from.Refs[to.Head] == hash {
+			target = now.Refs[to.Head]
+		}
 	} else if strings.HasPrefix(to.Head, "refs/") {
 		target = "" // a branch with no commit yet
 	}
