@@ -44,18 +44,45 @@ type lineDraft struct {
 	head string
 }
 
-// settledIn tells how a talk is in what was written on the lines of a
-// request: not there, there, or there and settled.
-func settledIn(lines []forge.LineComment, thread string) int {
-	for _, c := range lines {
-		if c.Thread == thread {
-			if c.Resolved {
-				return 2
-			}
-			return 1
+// talkIn tells how a talk is in what was written on the lines of a
+// request: what is said in it, whether it is settled, whether its lines
+// have changed since, and which of what it suggests is made so.
+func talkIn(lines []forge.LineComment, thread string) string {
+	var as strings.Builder
+	bit := func(on bool) {
+		if on {
+			as.WriteByte('1')
+		} else {
+			as.WriteByte('0')
 		}
 	}
-	return 0
+	for _, c := range lines {
+		if c.Thread != thread {
+			continue
+		}
+		bit(c.Resolved)
+		bit(c.Outdated)
+		as.WriteString(strconv.Itoa(len(c.Body)))
+		for _, s := range c.Suggestions {
+			bit(s.Applied)
+			bit(s.Able)
+		}
+		as.WriteByte('|')
+	}
+	return as.String()
+}
+
+// told takes what is written on the lines of the request as the host
+// has it now. What the host refused of a talk is said until the talk is
+// no more as it was then: read again as it was, it may not have been
+// seen yet.
+func (v *viewing) told(lines []forge.LineComment) {
+	for thread := range v.refused {
+		if talkIn(v.lines, thread) != talkIn(lines, thread) {
+			delete(v.refused, thread)
+		}
+	}
+	v.lines = lines
 }
 
 // loadLines reads what was written on the lines of the request shown.
@@ -69,15 +96,7 @@ func (a *App) loadLines(v *viewing) {
 		lines, err := acc.LineComments(repo, number)
 		a.Post(func() {
 			if a.viewing == v && err == nil {
-				// What the host refused of a talk is said until the talk is
-				// no more as it was then: read again as it was, it may not
-				// have been seen yet.
-				for thread := range v.refused {
-					if settledIn(v.lines, thread) != settledIn(lines, thread) {
-						delete(v.refused, thread)
-					}
-				}
-				v.lines = lines
+				v.told(lines)
 			}
 		})
 	})
@@ -718,7 +737,7 @@ func (a *App) apply(v *viewing, i, n int) {
 				return
 			}
 			if lerr == nil && lines != nil {
-				v.lines = lines
+				v.told(lines)
 			}
 			if a.viewing != v {
 				return
@@ -779,7 +798,7 @@ func (a *App) settle(v *viewing, thread string, settled bool) {
 			}
 			v.unfold(thread, false) // settled, it folds; not after all, it shows as any other
 			if lerr == nil {
-				v.lines = lines
+				v.told(lines)
 			}
 		})
 	})
@@ -925,7 +944,7 @@ func (a *App) submitReview(v *viewing) {
 		a.Post(func() {
 			v.submitting = false
 			if lerr == nil && lines != nil {
-				v.lines = lines
+				v.told(lines)
 			}
 			// What the host took is kept no more: all of what was sent,
 			// or what GitLab took of it before it refused one, which
@@ -1094,7 +1113,7 @@ func (a *App) sayOnLine(v *viewing) {
 			}
 			v.at = nil
 			if lerr == nil {
-				v.lines = lines
+				v.told(lines)
 			}
 		})
 	})

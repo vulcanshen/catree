@@ -1004,6 +1004,20 @@ func TestARequestInTheApp(t *testing.T) {
 	if a.viewing != v || v.detail == nil {
 		t.Fatalf("asked anew while it was read again: %+v", a.viewing)
 	}
+	// However the lines come to be read again: here, for another talk.
+	refuses = fmt.Errorf("not yet")
+	a.settle(v, "7", true)
+	refuses = nil
+	answered(1)
+	onLines[0].Resolved = true // settled elsewhere since
+	a.settle(v, "8", true)
+	answered(1)
+	if says("7") != "" {
+		t.Errorf("read again for another talk, with this one settled since, it still says %q", says("7"))
+	}
+	onLines[0].Resolved = false
+	a.settle(v, "8", false)
+	answered(1)
 	a.Post = post
 	settled = settled[:2]
 	onLines = onLines[:len(onLines)-1]
