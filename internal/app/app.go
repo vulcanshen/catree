@@ -1479,6 +1479,14 @@ func (a *App) record(kind, label string, do func() error) error {
 		}
 		return failed
 	}
+	// A pull is a step of the branch it pulled alone: the tags it
+	// brought are told to the steps as those of a fetch are, and what was
+	// done elsewhere while it waited on the remote is not its to undo.
+	if kind == "pull" {
+		only := oplog.Only(before, after, "refs/heads/"+label)
+		a.ops.Brought(before, only)
+		before = only
+	}
 	a.ops.Record(kind, label, before, after)
 	return failed
 }

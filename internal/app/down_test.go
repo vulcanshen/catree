@@ -1228,3 +1228,79 @@ func TestADiskThatIsFullIsSaidSo(t *testing.T) {
 		t.Errorf("of another it says %q", got)
 	}
 }
+
+// A pull is a step of the branch it pulled, and of nothing else: the
+// tags it brought stay as it is undone, as those of a fetch do, and what
+// was done before it is undone over them.
+func TestAPullUndoneLeavesTheTagsItBrought(t *testing.T) {
+	s := gittest.Sample(t)
+	a, _ := open(t, s)
+	branch := current(s)
+	first := s.Git("rev-parse", "HEAD")
+	a.record("commit", "Mine", func() error {
+		s.Commit("Mine", "mine.txt", "mine\n")
+		return nil
+	})
+	was := s.Git("rev-parse", "HEAD")
+	a.record("pull", branch, func() error {
+		s.Git("tag", "brought")
+		s.Commit("Theirs", "theirs.txt", "theirs\n")
+		return nil
+	})
+	if last := a.ops.Last(); last == nil || last.Kind != "pull" {
+		t.Fatalf("the last step is %+v", last)
+	}
+	if err := a.ops.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("rev-parse", "HEAD"); got != was {
+		t.Errorf("undone, the branch is at %s, not %s", got, was)
+	}
+	if got := s.Git("tag", "--list", "brought"); got != "brought" {
+		t.Error("the tag it brought is gone")
+	}
+	if err := a.ops.Undo(); err != nil {
+		t.Fatalf("what was done before it is not undone: %v", err)
+	}
+	if got := s.Git("rev-parse", "HEAD"); got != first {
+		t.Errorf("undone again, the branch is at %s, not %s", got, first)
+	}
+}
+
+// Nor is it a step of what was done elsewhere while it waited on the
+// remote: a branch moved in a terminal meanwhile stays where it was put.
+func TestAPullUndoneLeavesWhatWasDoneElsewhereMeanwhile(t *testing.T) {
+	s := gittest.Sample(t)
+	a, _ := open(t, s)
+	branch := current(s)
+	was := s.Git("rev-parse", "HEAD")
+	a.record("pull", branch, func() error {
+		s.Git("branch", "-f", "feature", "HEAD")
+		s.Commit("Theirs", "theirs.txt", "theirs\n")
+		return nil
+	})
+	moved := s.Git("rev-parse", "feature")
+	if err := a.ops.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("rev-parse", "HEAD"); got != was {
+		t.Errorf("undone, the branch is at %s, not %s", got, was)
+	}
+	if got := s.Git("rev-parse", "feature"); got != moved {
+		t.Errorf("the branch moved elsewhere went back to %s", got)
+	}
+}
+
+// A pull that moved nothing, stopped at conflicts or asking how to bring
+// two sides together, is no step for the tags it brought.
+func TestAPullThatMovedNothingIsNoStep(t *testing.T) {
+	s := gittest.Sample(t)
+	a, _ := open(t, s)
+	a.record("pull", current(s), func() error {
+		s.Git("tag", "brought")
+		return nil
+	})
+	if last := a.ops.Last(); last != nil {
+		t.Errorf("a step of it: %+v", last)
+	}
+}
