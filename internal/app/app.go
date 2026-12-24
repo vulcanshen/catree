@@ -133,8 +133,12 @@ type App struct {
 	// keptAt is where the repository was last known to be hosted, which
 	// the requests shown and kept are of: not read for once, it is there
 	// still.
-	keptAt   forge.Repo
-	markdown markdown.Options
+	keptAt forge.Repo
+	// draftsOn is what the file of what was kept for requests has, by
+	// request, once it was read.
+	draftsOn   map[string][]lineDraft
+	draftsRead bool
+	markdown   markdown.Options
 	// codeMarkdown is how lines of code are shown in their colors where
 	// no diff shows them.
 	codeMarkdown markdown.Options
@@ -1914,6 +1918,7 @@ func (a *App) View(c *ui.Context) {
 // body builds the repository, in the theme set.
 func (a *App) body(c *ui.Context) {
 	a.sideButtoned = false
+	a.keepDrafts()
 	if a.err != nil && len(a.commits) == 0 {
 		t := c.Theme()
 		ui.Column(c).Fill().Center().Gap(8).Padding(24).Children(func() {

@@ -335,6 +335,9 @@ func (a *App) showPull(p *forge.Pull) {
 		delete(a.kept, p.Number)
 	}
 	v := &viewing{pull: *p, row: -1, saying: newWriter("")}
+	// With what was kept for it when the app was open last.
+	a.readDrafts()
+	v.drafts = slices.Clone(a.draftsOn[a.draftsOf(p.Number)])
 	if was := a.viewing; was != nil && was.pull.Number == p.Number {
 		// The same one, read anew, is the same still: where the user
 		// was, what they were writing and had kept, and what is being

@@ -503,3 +503,43 @@ func TestAFileClosedIsOfNoRequestAnyMore(t *testing.T) {
 		t.Error("the conflict being resolved was closed")
 	}
 }
+
+// What is kept for a request is there when the app is opened again, for
+// that request and no other; sent, it is kept no more.
+func TestWhatIsKeptIsThereWhenTheAppIsOpenedAgain(t *testing.T) {
+	a, tt, _, _ := underReview(t)
+	keepOn(a, a.viewing, 1, "Kept over a restart")
+	tt.Frame()
+
+	again := New(a.repo)
+	again.Go = func(f func()) { f() }
+	again.Accounts = a.Accounts
+	again.Load()
+	at := ui.NewTester(again.View, 1200, 700)
+	at.Frame()
+	again.showPull(&forge.Pull{Number: 13})
+	at.Frame()
+	if n := len(again.viewing.drafts); n != 0 {
+		t.Fatalf("another request has %d kept", n)
+	}
+	again.showPull(&forge.Pull{Number: 12})
+	at.Frame()
+	v := again.viewing
+	if len(v.drafts) != 1 || v.drafts[0].body != "Kept over a restart" || v.drafts[0].head == "" {
+		t.Fatalf("opened again, kept: %+v", v.drafts)
+	}
+	again.submitReview(v)
+	at.Frame()
+
+	third := New(a.repo)
+	third.Go = func(f func()) { f() }
+	third.Accounts = a.Accounts
+	third.Load()
+	tt3 := ui.NewTester(third.View, 1200, 700)
+	tt3.Frame()
+	third.showPull(&forge.Pull{Number: 12})
+	tt3.Frame()
+	if n := len(third.viewing.drafts); n != 0 {
+		t.Errorf("sent, %d kept still", n)
+	}
+}
