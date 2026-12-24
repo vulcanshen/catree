@@ -814,7 +814,7 @@ func (msgs Messages) DiskFull() string {
 	return Catalog.Format(msgs.locale, "diskFull", nil)
 }
 
-// SecretsLocked says "The system’s keyring is locked, so this was not saved. Unlock it when it asks for your password, then try again."
+// SecretsLocked says "The system’s keyring is locked, so this was not saved. Unlock the keyring, then try again."
 // in the language the app shows.
 //
 // Shown when a sign-in or an AI key could not be saved because the keyring
@@ -822,7 +822,7 @@ func (msgs Messages) DiskFull() string {
 // user dismissed its password prompt.
 func SecretsLocked() string { return In(i18n.Locale()).SecretsLocked() }
 
-// SecretsLocked says "The system’s keyring is locked, so this was not saved. Unlock it when it asks for your password, then try again."
+// SecretsLocked says "The system’s keyring is locked, so this was not saved. Unlock the keyring, then try again."
 // in the language of msgs.
 //
 // Shown when a sign-in or an AI key could not be saved because the keyring

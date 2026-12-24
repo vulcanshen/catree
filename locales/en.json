@@ -308,7 +308,7 @@
   "@diskFull": {
     "description": "Shown when something the app writes itself, such as throwing away part of a file's changes, fails because the disk has no space left. What was being done has been rolled back."
   },
-  "secretsLocked": "The system’s keyring is locked, so this was not saved. Unlock it when it asks for your password, then try again.",
+  "secretsLocked": "The system’s keyring is locked, so this was not saved. Unlock the keyring, then try again.",
   "@secretsLocked": {
     "description": "Shown when a sign-in or an AI key could not be saved because the keyring of the system (GNOME Keyring and the like, on Linux) is locked and the user dismissed its password prompt."
   },
