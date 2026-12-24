@@ -86,9 +86,11 @@ var Batch = 2000
 
 // command is git in the repository. It takes no lock it can do without:
 // a look at the status that wrote the index would be a change in the
-// repository, for whoever watches its files, this app first.
+// repository, for whoever watches its files, this app first. A file it
+// is given is that file: a name is no pattern, or "[id].txt" would be
+// "d.txt" as well.
 func (r *Repo) command(args ...string) *exec.Cmd {
-	cmd := exec.Command(r.Bin, append([]string{"-C", r.Dir, "--no-optional-locks", "-c", "core.quotepath=false"}, args...)...)
+	cmd := exec.Command(r.Bin, append([]string{"-C", r.Dir, "--no-optional-locks", "--literal-pathspecs", "-c", "core.quotepath=false"}, args...)...)
 	cmd.Env = bundled.Environ()
 	bundled.Quiet(cmd)
 	return cmd
