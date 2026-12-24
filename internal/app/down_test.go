@@ -996,25 +996,6 @@ func TestWhatWasWrittenOfCommitsStaysWhenRefused(t *testing.T) {
 	}
 }
 
-// The last commit is amended from the panel only while it is the one
-// whose message was offered: a commit made elsewhere since is not given
-// the message of the one before it.
-func TestTheLastCommitIsNotAmendedOverOneMadeSince(t *testing.T) {
-	s := dirty(t)
-	a, tt := open(t, s)
-	a.amend, a.message = true, "the message of the one before"
-	tt.Frame()
-	s.Commit("Made elsewhere", "since.txt", "1\n")
-	a.commit()
-	tt.Frame()
-	if got := s.Git("log", "-1", "--format=%s"); got != "Made elsewhere" {
-		t.Errorf("the last commit is %q", got)
-	}
-	if a.commitErr == "" || a.message != "the message of the one before" {
-		t.Errorf("it says %q, with %q", a.commitErr, a.message)
-	}
-}
-
 // What the host refused of a request, and what a model said of it, stay
 // with it while others are looked at.
 func TestWhatWasSaidOfARequestStaysWithIt(t *testing.T) {
@@ -1064,28 +1045,6 @@ func TestOneButtonShutsTheSidebar(t *testing.T) {
 	}
 }
 
-// So once the commit made since is read: the message offered is still
-// that of the one before it.
-func TestTheLastCommitIsNotAmendedOnceTheOneMadeSinceIsRead(t *testing.T) {
-	s := dirty(t)
-	a, tt := open(t, s)
-	a.amend = true
-	a.offerLastMessage()
-	tt.Frame()
-	offered := a.message
-	s.Commit("Made elsewhere", "since.txt", "1\n")
-	a.Load()
-	tt.Frame()
-	a.commit()
-	tt.Frame()
-	if got := s.Git("log", "-1", "--format=%s"); got != "Made elsewhere" {
-		t.Errorf("the last commit is %q, the message offered was %q", got, offered)
-	}
-	if a.commitErr == "" {
-		t.Error("nothing says why")
-	}
-}
-
 // What a fetch that failed is made a step of is what it brought, not a
 // commit made meanwhile elsewhere: undone, the fetch would take it off
 // its branch.
@@ -1100,60 +1059,6 @@ func TestAFetchThatFailedIsNoStepOfWhatWasDoneMeanwhile(t *testing.T) {
 	})
 	if a.ops.Last() != before {
 		t.Errorf("a step holds the commit made meanwhile: %+v", a.ops.Last())
-	}
-}
-
-// The commit to amend is the last one as the box is ticked, each time it
-// is: ticked before for another, a commit is amended all the same; and
-// left ticked while the branch moved, it says to tick it again.
-func TestTheCommitToAmendIsTheOneOfWhenItWasTicked(t *testing.T) {
-	s := dirty(t)
-	a, tt := open(t, s)
-	a.choose(0)
-	tt.Frame()
-	a.amend = true
-	tt.Frame()
-	tt.Frame()
-	a.amend = false
-	tt.Frame()
-	s.Commit("Made elsewhere", "since.txt", "1\n")
-	a.Load()
-	tt.Frame()
-	a.choose(0)
-	a.message = "said by hand"
-	a.amend = true
-	tt.Frame()
-	tt.Frame()
-	a.commit()
-	tt.Frame()
-	if got := s.Git("log", "-2", "--format=%s"); !strings.HasPrefix(got, "said by hand") || strings.Contains(got, "Made elsewhere") {
-		t.Errorf("amended, the branch ends with:\n%s\nand it says %q", got, a.commitErr)
-	}
-
-	// Left ticked while a commit is made elsewhere and read.
-	s.Write("more-staged.txt", "1\n")
-	s.Git("add", "more-staged.txt")
-	a.Load()
-	tt.Frame()
-	a.choose(0)
-	tt.Frame()
-	a.message = "the next"
-	a.amend = true
-	tt.Frame()
-	tt.Frame()
-	if a.amendOf == "" {
-		t.Fatalf("ticked for no commit, at %q with %d changed", a.head, len(a.status))
-	}
-	s.Commit("Another since", "more.txt", "1\n")
-	a.Load()
-	tt.Frame()
-	a.commit()
-	tt.Frame()
-	if got := s.Git("log", "-1", "--format=%s"); got != "Another since" {
-		t.Errorf("the last commit is %q", got)
-	}
-	if !strings.Contains(a.commitErr, locales.AmendMoved()) {
-		t.Errorf("it says %q", a.commitErr)
 	}
 }
 
@@ -1187,27 +1092,6 @@ func TestAFetchIsNoStepOfABranchMovedBeside(t *testing.T) {
 	})
 	if a.ops.Last() != before {
 		t.Errorf("a step holds the branch moved beside: %+v", a.ops.Last())
-	}
-}
-
-// Ticked over a message written by hand for the commit that shows, the
-// box is for that commit: one made since, and not read yet, is not
-// amended with it.
-func TestWrittenForTheCommitThatShowsIsNotGivenToOneNotRead(t *testing.T) {
-	s := dirty(t)
-	a, tt := open(t, s)
-	a.choose(0)
-	tt.Frame()
-	a.message = "for the one that shows"
-	s.Commit("Made elsewhere", "since.txt", "1\n")
-	a.amend = true
-	tt.Frame()
-	tt.Frame()
-	a.amend, a.busy = true, false
-	a.commit()
-	tt.Frame()
-	if got := s.Git("log", "-1", "--format=%s"); got != "Made elsewhere" {
-		t.Errorf("the commit made elsewhere is now %q", got)
 	}
 }
 
@@ -1275,5 +1159,29 @@ func TestWhatIsWrittenIsNotTakenForWhatWasOffered(t *testing.T) {
 	a.setDoing(git.Progress{Kind: "merge", Message: "Merge it"})
 	if a.message != offered+" and more" {
 		t.Errorf("as a merge begins the field has %q", a.message)
+	}
+}
+
+// An amend is git's: it amends the commit that is the last one as it is
+// made, whatever was the last one as the box was ticked, with what the
+// field says.
+func TestAnAmendAmendsTheLastCommitThereIs(t *testing.T) {
+	s := dirty(t)
+	a, tt := open(t, s)
+	a.choose(0)
+	tt.Frame()
+	a.message = ""
+	a.amend = true
+	tt.Frame()
+	tt.Frame()
+	s.Commit("Made elsewhere", "since.txt", "1\n")
+	a.message = "Said of it"
+	a.commit()
+	tt.Frame()
+	if got := s.Git("log", "-1", "--format=%s"); got != "Said of it" || a.commitErr != "" {
+		t.Errorf("the last commit is %q, saying %q", got, a.commitErr)
+	}
+	if got := s.Git("log", "-1", "--format=%s", "HEAD~1"); got == "Made elsewhere" {
+		t.Error("a commit was made over it instead")
 	}
 }

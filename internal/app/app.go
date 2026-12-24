@@ -369,10 +369,8 @@ type App struct {
 	sideShut bool // the user shut the sidebar
 	// The button that shuts it is built, in what is being built now.
 	sideButtoned bool
-	// The commit to amend, and the message of it that was offered.
-	amendOf   string
-	terminal  termPane
-	centerPct float32
+	terminal     termPane
+	centerPct    float32
 	// middle is how wide what is between the panels at the sides is in
 	// this frame, known as they are built.
 	middle float32
@@ -1426,17 +1424,7 @@ func (a *App) commit() {
 	case a.doing.Kind != "":
 		kind = "conclude"
 	case a.amend && a.head != "":
-		head := a.amendOf
-		if head == "" {
-			head = a.head
-		}
-		kind, do = "amend", func() error {
-			// The commit whose message was offered, not one made since.
-			if a.repo.Head() != head {
-				return told(locales.AmendMoved())
-			}
-			return a.repo.Amend(message, false)
-		}
+		kind, do = "amend", func() error { return a.repo.Amend(message, false) }
 	}
 	a.Go(func() {
 		err := a.record(kind, subject, do)
@@ -1450,7 +1438,7 @@ func (a *App) commit() {
 			if a.message == message {
 				a.message = ""
 			}
-			a.commitErr, a.amend, a.amendOf = "", false, ""
+			a.commitErr, a.amend = "", false
 			a.reload("")
 		})
 	})

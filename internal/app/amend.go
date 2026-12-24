@@ -12,13 +12,10 @@ import (
 // for an amend that keeps it or changes it.
 func (a *App) offerLastMessage() {
 	a.Go(func() {
-		head, message := a.repo.Head(), a.repo.LastMessage()
+		message := a.repo.LastMessage()
 		a.Post(func() {
-			// The commit to amend is then the one whose message this
-			// is; over a message written by hand it stays the one that
-			// showed as the box was ticked.
 			if a.amend && strings.TrimSpace(a.message) == "" {
-				a.message, a.amendOf = message, head
+				a.message = message
 			}
 		})
 	})
