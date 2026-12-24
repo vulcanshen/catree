@@ -114,6 +114,8 @@ func aiError(err error) string {
 		return locales.AiErrLarge()
 	case errors.Is(err, ai.ErrBusy):
 		return locales.AiErrBusy()
+	case errors.Is(err, ai.ErrSilent):
+		return locales.AiErrSilent()
 	case errors.Is(err, ai.ErrModel):
 		if errors.As(err, &said) {
 			return locales.AiErrModel(said.Said)

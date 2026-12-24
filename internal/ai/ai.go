@@ -297,6 +297,12 @@ func Ask(ctx context.Context, client *http.Client, q Question, sofar func(string
 	if err := lines.Err(); err != nil {
 		return text.String(), err
 	}
+	// Nothing at all is no answer: what answered is something else than
+	// a model, as at an address that is not the service's, or one that
+	// had nothing to say.
+	if strings.TrimSpace(text.String()) == "" {
+		return "", ErrSilent
+	}
 	return text.String(), nil
 }
 

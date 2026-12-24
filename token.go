@@ -150,6 +150,10 @@ var tokens struct {
 	// written. gone are the hosts signed out of since, not to come back.
 	none bool
 	gone map[string]bool
+	// unkept is that what replaced a sign-in could not be kept, and
+	// tried when each host was last asked for one without answering.
+	unkept bool
+	tried  map[string]time.Time
 }
 
 // load reads the sign-ins from the system, once. The caller holds the lock.
@@ -245,6 +249,13 @@ func save() error {
 	return nil
 }
 
+// refresh asks a host for what replaces a sign-in about to be refused.
+var refresh = func(k kept, host string) (forge.Token, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	return forge.Refresh(ctx, nil, k.Kind, host, k.Client, k.Refresh)
+}
+
 // token returns what a host lets the user in with: that of a sign-in in
 // the settings, "" for none. The app reads no other program's. One that
 // is about to be refused is replaced first. Without one, requests go
@@ -265,25 +276,58 @@ func token(host string) string {
 			}
 		}
 	}
-	if k.Refresh != "" && time.Until(k.Expires) < time.Minute {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		fresh, err := forge.Refresh(ctx, nil, k.Kind, host, k.Client, k.Refresh)
-		cancel()
-		switch {
-		case err == nil:
-			k.Token = fresh
-			tokens.of[host] = k
-			save()
-		case errors.Is(err, forge.ErrRefused):
-			// No longer taken at all: signed out, until signed in again.
-			k = kept{}
-			delete(tokens.of, host)
-			tokens.gone[host] = true
-			save()
+	// What replaced one and could not be kept then: lost, the one kept
+	// is refused once the app is opened again.
+	if tokens.unkept {
+		tokens.unkept = save() != nil
+	}
+	stale := func(k kept) bool {
+		return k.Refresh != "" && time.Until(k.Expires) < time.Minute && time.Since(tokens.tried[host]) > retryRefresh
+	}
+	if !stale(k) {
+		return k.Access
+	}
+	// The host is asked without the sign-ins held: it may take long, and
+	// the log, written from the UI thread, asks for them at every line.
+	// One at a time: what replaces a sign-in is taken once, and a second
+	// asking with the same one would be refused, and sign the user out.
+	tokens.Unlock()
+	refreshing.Lock()
+	tokens.Lock()
+	defer refreshing.Unlock()
+	if k = tokens.of[host]; !stale(k) {
+		return k.Access // replaced meanwhile, by another that asked
+	}
+	tokens.Unlock()
+	fresh, err := refresh(k, host)
+	tokens.Lock()
+	switch {
+	case err == nil:
+		k.Token = fresh
+		tokens.of[host] = k
+		tokens.unkept = save() != nil
+	case errors.Is(err, forge.ErrRefused):
+		// No longer taken at all: signed out, until signed in again.
+		k = kept{}
+		delete(tokens.of, host)
+		tokens.gone[host] = true
+		save()
+	default:
+		// Not answered: not asked again at once, for each that needs it
+		// to wait as long.
+		if tokens.tried == nil {
+			tokens.tried = map[string]time.Time{}
 		}
+		tokens.tried[host] = time.Now()
 	}
 	return k.Access
 }
+
+// retryRefresh is how long a host that did not answer is left alone.
+const retryRefresh = 30 * time.Second
+
+// refreshing is held while a host is asked for what replaces a sign-in.
+var refreshing sync.Mutex
 
 // keep keeps a sign-in on a host.
 func keep(host string, k kept) error {

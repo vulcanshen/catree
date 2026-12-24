@@ -9766,6 +9766,22 @@ func (msgs Messages) AiErrBusy() string {
 	return Catalog.Format(msgs.locale, "aiErrBusy", nil)
 }
 
+// AiErrSilent says "The service answered, but with nothing in it. Check its address and model in Preferences, or choose another one."
+// in the language the app shows.
+//
+// Shown when the AI service's answer has no text at all: usually the
+// address set in Preferences is not that of an AI service.
+func AiErrSilent() string { return In(i18n.Locale()).AiErrSilent() }
+
+// AiErrSilent says "The service answered, but with nothing in it. Check its address and model in Preferences, or choose another one."
+// in the language of msgs.
+//
+// Shown when the AI service's answer has no text at all: usually the
+// address set in Preferences is not that of an AI service.
+func (msgs Messages) AiErrSilent() string {
+	return Catalog.Format(msgs.locale, "aiErrSilent", nil)
+}
+
 // AiLanguage says "Writes in"
 // in the language the app shows.
 //

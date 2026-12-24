@@ -135,6 +135,8 @@ func aiReason(err error) string {
 		return "large"
 	case errors.Is(err, ai.ErrBusy):
 		return "busy"
+	case errors.Is(err, ai.ErrSilent):
+		return "silent"
 	case errors.Is(err, ai.ErrModel):
 		return "model"
 	case errors.Is(err, context.DeadlineExceeded):

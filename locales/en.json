@@ -2904,6 +2904,10 @@
   "@aiErrBusy": {
     "description": "Shown when the AI service says the model is overloaded or temporarily unavailable."
   },
+  "aiErrSilent": "The service answered, but with nothing in it. Check its address and model in Preferences, or choose another one.",
+  "@aiErrSilent": {
+    "description": "Shown when the AI service's answer has no text at all: usually the address set in Preferences is not that of an AI service."
+  },
   "aiLanguage": "Writes in",
   "@aiLanguage": {
     "description": "Name of the setting, on the AI page of the preferences, that chooses the language the AI service writes in."
