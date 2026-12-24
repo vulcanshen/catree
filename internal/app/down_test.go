@@ -11,6 +11,8 @@ import (
 	"github.com/vulcanshen/catree/locales"
 	"image"
 	"image/png"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -445,5 +447,27 @@ func TestAMessageWrittenAgainWhileSomethingIsUnderWay(t *testing.T) {
 	tt.Frame()
 	if got := s.Git("log", "-1", "--format=%s"); got == was {
 		t.Errorf("said again once nothing is under way, the message is still %q", got)
+	}
+}
+
+// A link that changed has no parts to stage or throw away: what would
+// be written is the file it points to.
+func TestNoPartsOfALinkThatChanged(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Write("a.txt", "a\n")
+	s.Write("b.txt", "b\n")
+	if err := os.Symlink("a.txt", filepath.Join(s.Dir, "l")); err != nil {
+		t.Skip("no links here:", err)
+	}
+	s.Git("add", "-A")
+	s.Git("commit", "-q", "-m", "A link")
+	os.Remove(filepath.Join(s.Dir, "l"))
+	os.Symlink("b.txt", filepath.Join(s.Dir, "l"))
+	a, tt := open(t, s)
+	click(t, tt, locales.WipTitle())
+	click(t, tt, "l")
+	tt.Frame()
+	if a.diff == nil || a.diff.HunkActions {
+		t.Errorf("the diff of the link: %+v", a.diff)
 	}
 }

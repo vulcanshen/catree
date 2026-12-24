@@ -1,6 +1,8 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -17,6 +19,11 @@ import (
 func (a *App) partly() bool {
 	e := a.openEntry
 	if e == nil || a.doing.Kind != "" {
+		return false
+	}
+	// A link is where it points, whole: a part of it written would go
+	// into the file it points to.
+	if at, err := os.Lstat(filepath.Join(a.repo.Dir, filepath.FromSlash(e.Path))); err == nil && at.Mode()&os.ModeSymlink != 0 {
 		return false
 	}
 	if a.openStaged {
