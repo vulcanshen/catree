@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/locales"
 )
 
 // kept in memory, as the system keeps secrets: what is not there is said
@@ -403,5 +405,78 @@ func TestTheLastOfWhatWasReadIsTakenAway(t *testing.T) {
 	saveAIKey("gemini", "")
 	if len(s.of) != 0 {
 		t.Errorf("still kept: %v", s.of)
+	}
+}
+
+// locked is a store as the passwords of Linux are while locked: asked
+// for a secret, it says none is there once the user sends its question
+// away; asked to keep one, it asks again, and keeps it once let in.
+type locked struct {
+	*memory
+	shut bool
+	lets bool // the user lets it open as it asks to keep something
+}
+
+func (s *locked) Get(name string) ([]byte, error) {
+	if s.shut {
+		return nil, mygo.ErrSecretNotFound
+	}
+	return s.memory.Get(name)
+}
+
+func (s *locked) Set(name string, value []byte) error {
+	if s.shut && !s.lets {
+		return errors.New("cannot create an item in a locked collection")
+	}
+	s.shut = false
+	return s.memory.Set(name, value)
+}
+
+// Where the system says nothing is kept of what it has locked, what is
+// kept there is not written over by one who sends the question away as
+// it reads and lets it open as it writes; and nothing is kept, and it is
+// said why, while it stays locked.
+func TestWhatIsLockedIsNotTakenForNothingKept(t *testing.T) {
+	was, _ := json.Marshal(map[string]kept{"a.example": {Token: forge.Token{Access: "x"}}})
+	s := &locked{memory: &memory{of: map[string]string{secretName: string(was), aiSecret: `{"gemini":"k"}`}}, shut: true}
+	old := secrets
+	secrets = s
+	reset := func() {
+		tokens.read, tokens.of, tokens.old, tokens.unread, tokens.none, tokens.gone = false, nil, nil, nil, false, nil
+		aiKeys.read, aiKeys.of, aiKeys.unread, aiKeys.none, aiKeys.gone = false, nil, nil, false, nil
+	}
+	reset()
+	defer func() { secrets = old; reset() }()
+
+	if token("a.example") != "" {
+		t.Fatal("read from a store that is locked")
+	}
+	if err := keep("b.example", kept{Token: forge.Token{Access: "y"}}); err == nil || err.Error() != locales.SecretsLocked() {
+		t.Errorf("locked, keeping says %v", err)
+	}
+	if err := saveAIKey("openai", "z"); err == nil || err.Error() != locales.SecretsLocked() {
+		t.Errorf("locked, keeping a key says %v", err)
+	}
+	if token("b.example") != "" || aiKey("openai") != "" {
+		t.Error("what was not kept is used")
+	}
+
+	s.lets = true
+	if err := keep("b.example", kept{Token: forge.Token{Access: "y"}}); err != nil {
+		t.Fatal(err)
+	}
+	s.shut = true
+	if err := saveAIKey("openai", "z"); err != nil {
+		t.Fatal(err)
+	}
+	var hosts map[string]kept
+	var keys map[string]string
+	json.Unmarshal([]byte(s.of[secretName]), &hosts)
+	json.Unmarshal([]byte(s.of[aiSecret]), &keys)
+	if hosts["a.example"].Access != "x" || hosts["b.example"].Access != "y" || keys["gemini"] != "k" || keys["openai"] != "z" {
+		t.Errorf("kept %v and %v", hosts, keys)
+	}
+	if _, left := s.of[openCheck]; left {
+		t.Error("what it was tried with is left there")
 	}
 }

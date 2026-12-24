@@ -44,7 +44,7 @@ func saveAIKey(vendor, key string) error {
 	// here, as when it said none was kept, joins what was kept since, but
 	// for the ones forgotten.
 	var there map[string]string
-	if aiKeys.unread = readSecret(aiSecret, &there); aiKeys.unread != nil {
+	if aiKeys.unread = readToWrite(aiSecret, &there); aiKeys.unread != nil {
 		return aiKeys.unread
 	}
 	for name, k := range there {

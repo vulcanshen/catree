@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo"
 
 	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/locales"
 )
 
 // What the hosts everybody uses know the app by: the IDs of the
@@ -161,6 +162,10 @@ func load() {
 	tokens.none = len(tokens.of) == 0
 }
 
+// openCheck is the name of a secret kept for a moment to tell whether
+// the system's passwords are open.
+const openCheck = "open"
+
 // readSecret reads a secret into what it is kept as: one that is not
 // there is read, as nothing, and one that cannot be read is not.
 func readSecret(name string, into any) error {
@@ -175,6 +180,25 @@ func readSecret(name string, into any) error {
 	return nil
 }
 
+// readToWrite reads a secret as readSecret does, before it is written
+// over. None kept is not believed as it is said: the passwords of Linux
+// say so of what they have locked, once the user sends their question
+// away (tried on Ubuntu 24.04, 2026-12-24), and no system is trusted not
+// to. A secret is kept for a moment first, which a system refuses while
+// locked, and the one asked for is read again once that is let in, the
+// passwords being open then.
+func readToWrite(name string, into any) error {
+	if _, err := secrets.Get(name); errors.Is(err, mygo.ErrSecretNotFound) {
+		if err := secrets.Set(openCheck, []byte{1}); errors.Is(err, errors.ErrUnsupported) {
+			return err
+		} else if err != nil {
+			return errors.New(locales.SecretsLocked())
+		}
+		secrets.Delete(openCheck)
+	}
+	return readSecret(name, into)
+}
+
 // reload reads the sign-ins again before one is changed, when they
 // could not be read: the passwords of the system may be open since. The
 // caller holds the lock.
@@ -184,7 +208,7 @@ func reload() {
 	// here, as when it said none was kept, joins what was kept since, but
 	// for the ones signed out of.
 	var there map[string]kept
-	if tokens.unread = readSecret(secretName, &there); tokens.unread != nil {
+	if tokens.unread = readToWrite(secretName, &there); tokens.unread != nil {
 		return
 	}
 	for host, k := range there {
