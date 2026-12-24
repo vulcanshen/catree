@@ -305,6 +305,12 @@ func (a *App) writeOnLine(v *viewing, path string, line int, old bool, from int)
 	if v.lineBusy {
 		return // what is being sent is still what is written
 	}
+	// What is being written goes along to where it is asked for now: it
+	// is not given up for another place.
+	in := newWriter("")
+	if v.writing() {
+		in = v.lineIn
+	}
 	at := &lineAt{path: path, line: line, old: old, from: from}
 	for _, c := range v.lines {
 		if from == 0 && c.Path == path && c.Line == line && c.Old == old && !c.Outdated {
@@ -315,7 +321,13 @@ func (a *App) writeOnLine(v *viewing, path string, line int, old bool, from int)
 	if at.thread != "" {
 		v.unfold(at.thread, true) // answered, a settled talk shows
 	}
-	v.at, v.lineIn, v.lineErr, v.lineRead = at, newWriter(""), "", false
+	v.at, v.lineIn, v.lineErr, v.lineRead, v.lineWas = at, in, "", false, ""
+}
+
+// writing reports whether something is written on a line that is not
+// what was there when it was opened: what the user would lose.
+func (v *viewing) writing() bool {
+	return v.at != nil && v.lineIn != nil && strings.TrimSpace(v.lineIn.text()) != strings.TrimSpace(v.lineWas)
 }
 
 // lineNote is what shows under a line: what was written there, and where
@@ -1041,9 +1053,9 @@ func (a *App) draftNote(c *ui.Context, key string, i int) {
 				// what it says: given up, it stays as it was.
 				if unless(c, ui.Button(c, locales.ReviewDraftEdit()), why(v.submitting || v.lineBusy, locales.OffBusy())).Clicked() {
 					a.later(func() {
-						if i < len(v.drafts) && !v.lineBusy {
+						if i < len(v.drafts) && !v.lineBusy && !v.writing() {
 							v.at = &lineAt{path: k.path, line: k.line, from: k.from, old: k.old, draft: i + 1}
-							v.lineIn, v.lineErr, v.lineRead = newWriter(k.body), "", false
+							v.lineIn, v.lineErr, v.lineRead, v.lineWas = newWriter(k.body), "", false, k.body
 						}
 					})
 				}

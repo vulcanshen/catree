@@ -330,3 +330,16 @@ func TestWhatIsWrittenUnderARequestStaysWhenAnotherIsShown(t *testing.T) {
 		t.Errorf("back at it, what was written is %q", w.saying.text())
 	}
 }
+
+// What is being written on a line goes along when another place is
+// asked for: nothing is given up but by the user.
+func TestWhatIsWrittenOnALineStaysWhenAnotherIsAskedFor(t *testing.T) {
+	a, _, _, _ := underReview(t)
+	v := a.viewing
+	a.writeOnLine(v, "parser.go", 1, false, 0)
+	v.lineIn.set("a long remark")
+	a.writeOnLine(v, "other.go", 5, false, 0)
+	if v.lineIn.text() != "a long remark" || v.at.path != "other.go" || v.at.line != 5 {
+		t.Errorf("after another line was asked for: %q at %+v", v.lineIn.text(), *v.at)
+	}
+}

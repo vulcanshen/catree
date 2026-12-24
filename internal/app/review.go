@@ -46,7 +46,8 @@ type viewing struct {
 	talkOf  bool
 	talkErr string
 	saying  *writer
-	reading bool // it shows as it will read, where it is written
+	lineWas string // what was on the line being written when it was opened
+	reading bool   // it shows as it will read, where it is written
 	sending string
 	sayErr  string
 	// What was written on the lines of what it changes; where the user
