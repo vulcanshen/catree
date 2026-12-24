@@ -45,8 +45,11 @@ type App struct {
 
 	// Settings are the user's choices, and OnSettings is called when the
 	// window changes them, to keep them.
-	Settings    settings.Settings
-	OnSettings  func(settings.Settings)
+	Settings   settings.Settings
+	OnSettings func(settings.Settings)
+	// Latest gives the settings as they are now, for what is answered to
+	// a repository that is not the one shown.
+	Latest      func() settings.Settings
 	settingsUI  bool // the dialog is open
 	settingsTab int  // the page of the dialog shown
 	// Pictures are those of the authors, nil for none but their letters,

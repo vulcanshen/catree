@@ -38,6 +38,15 @@ func (a *App) families() (all, code []string) {
 }
 
 // changed keeps the settings once one is changed.
+// renew takes the settings as they are now: those of a repository not
+// shown are as they were when it last was, and what is answered to it
+// then would put them back so.
+func (a *App) renew() {
+	if a.Latest != nil {
+		a.Settings = a.Latest()
+	}
+}
+
 func (a *App) changed() {
 	if a.OnSettings != nil {
 		a.OnSettings(a.Settings)

@@ -109,6 +109,7 @@ func (a *App) aiKeep(key string) {
 				h.err = err.Error()
 				return
 			}
+			a.renew()
 			h.input = ""
 			h.again++
 			// Another key is another to try.
@@ -144,6 +145,7 @@ func (a *App) aiTry() {
 		_, err := a.ask(context.Background(), q, nil)
 		a.Post(func() {
 			h.trying = false
+			a.renew()
 			s := a.aiService(id)
 			if s == nil || s.Model != model {
 				return

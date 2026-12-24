@@ -2,9 +2,12 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
 	"image"
 	"image/png"
@@ -140,5 +143,53 @@ func TestAMessageWrittenWhileTheCommitIsMade(t *testing.T) {
 	}
 	if a.message != "The next, half writ" {
 		t.Errorf("the message is %q", a.message)
+	}
+}
+
+// What a repository not shown is answered leaves the settings changed
+// since as they are.
+func TestAnAnswerToARepositoryNotShownKeepsTheSettings(t *testing.T) {
+	one, two := gittest.Sample(t), gittest.Sample(t)
+	s, tt := shell(t)
+	var saved settings.Settings
+	s.OnSettings = func(set settings.Settings) { saved = set }
+	var waits []func()
+	hold := false
+	s.Go = func(f func()) { f() }
+	s.Post = func(f func()) {
+		if hold {
+			waits = append(waits, f)
+			return
+		}
+		f()
+	}
+	s.AI.Ask = func(context.Context, ai.Question, func(string)) (string, error) { return "OK", nil }
+	s.Settings.AIServices = []settings.AIService{{ID: "a", Vendor: "local", Model: "m"}}
+	if err := s.Open(one.Dir); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tabs, _ := s.Tabs()
+	a := tabs[0]
+	a.AI.edit = "a"
+	hold = true
+	a.aiTry()
+	hold = false
+	// Another repository meanwhile, and another theme.
+	if err := s.Open(two.Dir); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	now := s.Settings
+	now.Theme = "Dracula"
+	s.set(now)
+	for _, f := range waits {
+		f()
+	}
+	if saved.Theme != "Dracula" || len(saved.Tabs) != 2 {
+		t.Errorf("kept the theme %q and %d repositories open", saved.Theme, len(saved.Tabs))
+	}
+	if len(saved.AIServices) != 1 || !saved.AIServices[0].Verified {
+		t.Errorf("the model that answered: %+v", saved.AIServices)
 	}
 }

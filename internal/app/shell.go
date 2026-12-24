@@ -135,6 +135,7 @@ func (s *Shell) Open(dir string) error {
 	a.Go, a.Post, a.Themes, a.SetLocale = s.Go, s.Post, s.Themes, s.SetLocale
 	a.Settings = s.Settings
 	a.OnSettings = s.set
+	a.Latest = func() settings.Settings { return s.Settings }
 	// Git is let in at the host of the repository from when it is known,
 	// not from the next time the window is built: what is fetched as it
 	// opens asks before.
