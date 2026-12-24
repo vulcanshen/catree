@@ -47,3 +47,44 @@ func TestAHardResetOverAFileNotKnown(t *testing.T) {
 		t.Errorf("the file has %q", data)
 	}
 }
+
+// Nor is a file git does not know thrown away where the commit has a
+// file for its directory, or a directory for the file.
+func TestAHardResetOverAFileNotKnownInTheWay(t *testing.T) {
+	s := gittest.Sample(t)
+	had := s.Commit("With them", "d", "a file\n")
+	s.Git("rm", "-q", "d")
+	s.Git("commit", "-q", "-m", "Without")
+	f := open(t, s)
+	s.Write("d/precious", "PRECIOUS\n")
+	if err := f.log.HardReset("with", had); err == nil {
+		t.Error("the reset over a directory with a file not known says nothing")
+	}
+	if data, _ := os.ReadFile(filepath.Join(s.Dir, "d", "precious")); string(data) != "PRECIOUS\n" {
+		t.Errorf("the file has %q", data)
+	}
+	os.RemoveAll(filepath.Join(s.Dir, "d"))
+
+	had = s.Commit("With a directory", "e/f", "in it\n")
+	s.Git("rm", "-q", "-r", "e")
+	s.Git("commit", "-q", "-m", "Without")
+	s.Write("e", "PRECIOUS\n")
+	if err := f.log.HardReset("with", had); err == nil {
+		t.Error("the reset over a file not known where a directory comes says nothing")
+	}
+	if data, _ := os.ReadFile(filepath.Join(s.Dir, "e")); string(data) != "PRECIOUS\n" {
+		t.Errorf("the file has %q", data)
+	}
+	os.Remove(filepath.Join(s.Dir, "e"))
+
+	// A file known under a name written otherwise is the same file,
+	// where the disk tells no capital from a small letter.
+	s.Commit("Named", "Guide.md", "one\n")
+	now := s.Git("rev-parse", "HEAD")
+	s.Git("mv", "Guide.md", "tmp.md")
+	s.Git("mv", "tmp.md", "GUIDE.md")
+	s.Git("commit", "-q", "-m", "Capitals")
+	if err := f.log.HardReset("named", now); err != nil {
+		t.Errorf("the reset to a name written otherwise: %v", err)
+	}
+}

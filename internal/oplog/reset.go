@@ -3,7 +3,11 @@ package oplog
 import (
 	"errors"
 	"fmt"
+	"io/fs"
+	"maps"
 	"os"
+	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -76,17 +80,53 @@ func (l *Log) unknownIn(hash string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	var lost []string
+	// Known under a name written otherwise, where the disk tells no
+	// capital from a small letter, a file is known.
+	folded := map[string]string{}
+	for name := range known {
+		folded[strings.ToLower(name)] = name
+	}
+	same := func(name string, at os.FileInfo) bool {
+		other, ok := folded[strings.ToLower(name)]
+		if !ok {
+			return false
+		}
+		as, err := os.Lstat(l.abs(other))
+		return err == nil && os.SameFile(at, as)
+	}
+	lost := map[string]bool{}
 	for name := range there {
 		if known[name] {
 			continue
 		}
-		if at, err := os.Lstat(l.abs(name)); err == nil && !at.IsDir() {
-			lost = append(lost, name)
+		at, err := os.Lstat(l.abs(name))
+		switch {
+		case err == nil && at.IsDir():
+			// A directory where the commit has a file: what is in it
+			// that git does not know goes with it.
+			filepath.WalkDir(l.abs(name), func(path string, d fs.DirEntry, err error) error {
+				if err != nil || d.IsDir() {
+					return nil
+				}
+				if rel, err := filepath.Rel(l.repo.Dir, path); err == nil && !known[filepath.ToSlash(rel)] {
+					lost[filepath.ToSlash(rel)] = true
+				}
+				return nil
+			})
+		case err == nil:
+			if !same(name, at) {
+				lost[name] = true
+			}
+		default:
+			// A file where the commit has a directory.
+			for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
+				if at, err := os.Lstat(l.abs(dir)); err == nil && !at.IsDir() && !known[dir] && !same(dir, at) {
+					lost[dir] = true
+				}
+			}
 		}
 	}
-	slices.Sort(lost)
-	return lost, nil
+	return slices.Sorted(maps.Keys(lost)), nil
 }
 
 // keep makes a commit of the changes not committed, those staged apart,
