@@ -1309,6 +1309,17 @@ func TestARequestInTheApp(t *testing.T) {
 	a.closeDiff()
 	tt.Frame()
 
+	// Its branch is checked out from where it is read, and that is undone.
+	click(t, tt, locales.ReviewCheckout())
+	if current(s) != "topic/remote-only" || a.notice != "" {
+		t.Fatalf("on %s; notice %q", current(s), a.notice)
+	}
+	a.Undo()
+	tt.Frame()
+	if current(s) != "main" {
+		t.Fatalf("after undo, on %s", current(s))
+	}
+
 	// Merged, asked first: on the host, then what is shown is read again.
 	click(t, tt, locales.ReviewMerge())
 	if err := tt.ChooseMenuItem(locales.ReviewBySquash()); err != nil {

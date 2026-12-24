@@ -173,7 +173,8 @@ func (a *App) pullRef(p *forge.Pull) *git.Ref {
 	var found *git.Ref
 	for i := range a.refs {
 		ref := &a.refs[i]
-		if (ref.Kind == git.Branch || ref.Kind == git.Remote) && a.pullOf(*ref) == p {
+		// By its number: the one asked about may be a copy of the one listed.
+		if of := a.pullOf(*ref); (ref.Kind == git.Branch || ref.Kind == git.Remote) && of != nil && of.Number == p.Number {
 			if ref.Kind == git.Branch {
 				return ref
 			}
