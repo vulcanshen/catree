@@ -2,6 +2,9 @@ package oplog
 
 import (
 	"errors"
+	"fmt"
+	"os"
+	"slices"
 	"strings"
 	"time"
 )
@@ -26,6 +29,12 @@ func (l *Log) HardReset(label, hash string) error {
 	if err != nil {
 		return err
 	}
+	if lost, err := l.unknownIn(hash); err != nil {
+		return err
+	} else if len(lost) > 0 {
+		// As git says it of a checkout, for the same to be said of it.
+		return fmt.Errorf("git reset: untracked working tree files would be overwritten by the reset:\n\t%s", strings.Join(lost, "\n\t"))
+	}
 	saved, err := l.keep()
 	if err != nil {
 		return err
@@ -44,9 +53,46 @@ func (l *Log) HardReset(label, hash string) error {
 	return l.save()
 }
 
+// unknownIn returns the files git does not know, ignored or not, that a
+// commit has: a reset to it writes its own over them, and what is kept
+// of the changes has none of them.
+func (l *Log) unknownIn(hash string) ([]string, error) {
+	names := func(args ...string) (map[string]bool, error) {
+		out, err := l.repo.Git(args...)
+		if err != nil {
+			return nil, err
+		}
+		set := map[string]bool{}
+		for _, name := range strings.FieldsFunc(out, func(c rune) bool { return c == 0 }) {
+			set[name] = true
+		}
+		return set, nil
+	}
+	known, err := names("ls-files", "-z")
+	if err != nil {
+		return nil, err
+	}
+	there, err := names("ls-tree", "-r", "--name-only", "-z", hash)
+	if err != nil {
+		return nil, err
+	}
+	var lost []string
+	for name := range there {
+		if known[name] {
+			continue
+		}
+		if at, err := os.Lstat(l.abs(name)); err == nil && !at.IsDir() {
+			lost = append(lost, name)
+		}
+	}
+	slices.Sort(lost)
+	return lost, nil
+}
+
 // keep makes a commit of the changes not committed, those staged apart,
 // as a stash is, and returns it: "" when there is none to keep. Files
-// git does not know are not in it, nor does a reset touch them.
+// git does not know are not in it: a reset that would write over one is
+// refused before.
 func (l *Log) keep() (string, error) {
 	// The index is sure of which files changed only once refreshed: where
 	// it is not, as in a repository copied whole, git takes there to be
