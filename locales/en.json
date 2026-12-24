@@ -304,6 +304,10 @@
   "@noticeTitle": {
     "description": "Title of the dialog that shows the whole of an error message, as git or the host said it."
   },
+  "diskFull": "The disk is full, so this was not done. Free some space and try again.",
+  "@diskFull": {
+    "description": "Shown when something the app writes itself, such as throwing away part of a file's changes, fails because the disk has no space left. What was being done has been rolled back."
+  },
   "syncStopped": "Stopped.",
   "@syncStopped": {
     "description": "Said of something done with a remote that the user gave up."

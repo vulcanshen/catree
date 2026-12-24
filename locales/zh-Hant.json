@@ -52,6 +52,7 @@
   "branchRename": "改名",
   "noticeWhole": "顯示完整訊息",
   "noticeTitle": "發生了什麼問題",
+  "diskFull": "磁碟空間不足，所以這個操作沒有執行。請清出一些空間後再試一次。",
   "syncStopped": "已停止。",
   "syncStop": "停止",
   "dialogCancel": "取消",

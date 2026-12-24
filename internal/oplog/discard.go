@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"github.com/vulcanshen/catree/internal/git"
 	"os"
 	"path/filepath"
@@ -27,6 +28,9 @@ type File struct {
 	// index has.
 	After string `json:"after,omitempty"`
 }
+
+// writeFile writes what a discard leaves of a file.
+var writeFile = os.WriteFile
 
 func (l *Log) backups() string { return filepath.Join(filepath.Dir(l.path), "backup") }
 
@@ -210,8 +214,17 @@ func (l *Log) discard(files []File) error {
 			}
 			// In the file itself: it stays the one it was, for what
 			// else has it under another name and for what is noted on it.
-			if err := os.WriteFile(l.abs(f.Path), data, f.Mode.Perm()); err != nil {
-				return err
+			if err := writeFile(l.abs(f.Path), data, f.Mode.Perm()); err != nil {
+				// Not written through, as on a disk that is full: back
+				// to what it held, and nothing was thrown away.
+				was, back := os.ReadFile(filepath.Join(l.backups(), f.Blob))
+				if back == nil {
+					back = writeFile(l.abs(f.Path), was, f.Mode.Perm())
+				}
+				if back != nil {
+					return fmt.Errorf("%v; %s could not be put back as it was either (%v): a copy of it is %s", err, f.Path, back, filepath.Join(l.backups(), f.Blob))
+				}
+				return untouched{err}
 			}
 			continue
 		}

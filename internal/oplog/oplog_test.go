@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -566,5 +567,34 @@ func TestTheStepsOfAFetchAreDroppedAsTheLogIsRead(t *testing.T) {
 	f.step("fetch", func() { s.Git("branch", "-f", "feature", "HEAD") })
 	if l, _ = oplog.Open(f.r); l.Last() == nil || l.Last().Kind != "fetch" {
 		t.Errorf("the one that moved a branch is gone: %+v", l.Last())
+	}
+}
+
+// A part that could not be written through, as on a disk that is full,
+// leaves the file as it was before and is no step: the discard was not
+// done, and is told so.
+func TestAPartNotWrittenThroughLeavesTheFileAsItWas(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	s.Write("README.md", "one\ntwo\nthree\n")
+	full := &os.PathError{Op: "write", Path: "README.md", Err: syscall.ENOSPC}
+	failed := false
+	defer oplog.WriteWith(func(path string, data []byte, mode os.FileMode) error {
+		if failed {
+			return os.WriteFile(path, data, mode)
+		}
+		failed = true
+		os.WriteFile(path, data[:2], mode) // as far as it got
+		return full
+	})()
+	err := f.log.DiscardText("discard", "README.md", "one\n")
+	if !errors.Is(err, syscall.ENOSPC) {
+		t.Errorf("it says %v", err)
+	}
+	if data, _ := os.ReadFile(filepath.Join(s.Dir, "README.md")); string(data) != "one\ntwo\nthree\n" {
+		t.Errorf("the file has %q", data)
+	}
+	if last := f.log.Last(); last != nil {
+		t.Errorf("a step of it: %+v", last)
 	}
 }

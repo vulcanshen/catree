@@ -3,7 +3,9 @@ package app
 import (
 	"context"
 	"errors"
+	"runtime"
 	"strings"
+	"syscall"
 
 	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/applog"
@@ -70,7 +72,23 @@ func (a *App) failed(kind string, err error, said string) {
 // the user is told the error as it is.
 func (a *App) saying(kind string, err error) string {
 	a.failed(kind, err, "")
+	if diskFull(err) {
+		return locales.DiskFull()
+	}
 	return err.Error()
+}
+
+// diskFull reports whether an error is the system saying that a disk has
+// no room left.
+func diskFull(err error) bool {
+	var no syscall.Errno
+	if !errors.As(err, &no) {
+		return false
+	}
+	if runtime.GOOS == "windows" {
+		return no == 112 || no == 39 // ERROR_DISK_FULL, ERROR_HANDLE_DISK_FULL
+	}
+	return no == syscall.ENOSPC
 }
 
 // failed keeps in the log what failed outside any repository.

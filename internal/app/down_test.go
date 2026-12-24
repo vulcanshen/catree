@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/vulcanshen/catree/internal/ai"
+	"github.com/vulcanshen/catree/internal/applog"
 	"github.com/vulcanshen/catree/internal/forge"
 	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/settings"
@@ -16,6 +17,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -1211,5 +1213,18 @@ func TestAFetchThatBringsBranchesIsAStep(t *testing.T) {
 	}
 	if got := s.Git("rev-parse", "feature"); got != s.Git("rev-parse", "HEAD") {
 		t.Errorf("done again, the branch is at %s", got)
+	}
+}
+
+// A disk that is full is said in words of the app's, not the system's.
+func TestADiskThatIsFullIsSaidSo(t *testing.T) {
+	s := gittest.Sample(t)
+	a, _ := open(t, s)
+	err := fmt.Errorf("discard: %w", &os.PathError{Op: "write", Path: "README.md", Err: syscall.ENOSPC})
+	if got := a.saying(applog.Git, err); got != locales.DiskFull() {
+		t.Errorf("it says %q", got)
+	}
+	if got := a.saying(applog.Git, errors.New("another")); got != "another" {
+		t.Errorf("of another it says %q", got)
 	}
 }

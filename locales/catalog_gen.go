@@ -796,6 +796,24 @@ func (msgs Messages) NoticeTitle() string {
 	return Catalog.Format(msgs.locale, "noticeTitle", nil)
 }
 
+// DiskFull says "The disk is full, so this was not done. Free some space and try again."
+// in the language the app shows.
+//
+// Shown when something the app writes itself, such as throwing away part of
+// a file's changes, fails because the disk has no space left. What was
+// being done has been rolled back.
+func DiskFull() string { return In(i18n.Locale()).DiskFull() }
+
+// DiskFull says "The disk is full, so this was not done. Free some space and try again."
+// in the language of msgs.
+//
+// Shown when something the app writes itself, such as throwing away part of
+// a file's changes, fails because the disk has no space left. What was
+// being done has been rolled back.
+func (msgs Messages) DiskFull() string {
+	return Catalog.Format(msgs.locale, "diskFull", nil)
+}
+
 // SyncStopped says "Stopped."
 // in the language the app shows.
 //
