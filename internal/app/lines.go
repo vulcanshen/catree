@@ -227,6 +227,9 @@ func (a *App) annotate() {
 			v.taken, v.takenIn = &r, path
 		}
 		d.OnGutterButton = func(r editor.DiffLineRange) {
+			if v.lineBusy {
+				return // what is being sent stays as it is, and so do the lines taken
+			}
 			// While the user writes on a line, the button of another line
 			// of its side takes the lines between too: what is written
 			// stays, on more lines. The button is what the pointer finds
@@ -938,7 +941,7 @@ func (a *App) submitReview(v *viewing) {
 // writes them as they should be.
 func (a *App) suggest(v *viewing) {
 	at := v.at
-	if at == nil || at.old || a.diff == nil || a.diff.New == nil {
+	if at == nil || at.old || v.lineBusy || a.diff == nil || a.diff.New == nil {
 		return
 	}
 	lines := strings.Split(a.diff.New.String(), "\n")

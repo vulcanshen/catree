@@ -912,6 +912,26 @@ func TestARequestInTheApp(t *testing.T) {
 	if v.askedErr != "" {
 		t.Errorf("read again, it still says %q", v.askedErr)
 	}
+	// Nor is what is being sent changed: the lines it is on, the lines
+	// taken to be written on, what it says.
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 2, End: 2})
+	tt.Frame()
+	if v.at == nil || v.at.thread != "" || v.at.line != 3 {
+		t.Fatalf("on a line of its own: %+v", v.at)
+	}
+	v.lineIn = newWriter("This too.")
+	refuses = fmt.Errorf("not now either")
+	a.sayOnLine(v)
+	refuses = nil
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffNew, Start: 3, End: 3})
+	v.taken, v.takenIn = &editor.DiffLineRange{Side: editor.DiffOld, Start: 0, End: 1}, "remote.txt"
+	a.diff.OnGutterButton(editor.DiffLineRange{Side: editor.DiffOld, Start: 1, End: 1})
+	a.suggest(v)
+	if v.at == nil || v.at.line != 3 || v.at.from != 0 || v.at.old || v.taken == nil || v.lineIn.text() != "This too." {
+		t.Errorf("changed while it is sent: %+v, taken %+v, %q", v.at, v.taken, v.lineIn.text())
+	}
+	answered(1)
+	v.at, v.lineErr, v.taken, v.takenIn = nil, "", nil, ""
 	a.Post = post
 	settled = settled[:2]
 	onLines = onLines[:len(onLines)-1]
