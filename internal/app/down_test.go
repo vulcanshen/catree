@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/vulcanshen/catree/internal/git/gittest"
@@ -872,5 +873,45 @@ func TestWhatTheAppIsStartedAgainWith(t *testing.T) {
 	s.OpenFrom([]string{one.Dir}, "/")
 	if len(s.tabs) != 2 || filepath.Base(s.tabs[s.active].repo.Dir) != filepath.Base(one.Dir) {
 		t.Errorf("%d tabs, the one shown is %d", len(s.tabs), s.active)
+	}
+}
+
+// What is under way with a remote is said in a note over the window,
+// under the toolbar and in its middle, with the way to give it up: not
+// among the buttons of the toolbar, which it moved. Done, it goes.
+func TestWhatIsUnderWayIsSaidOverTheWindow(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	settle := func() {
+		for range 30 {
+			tt.Advance(16 * time.Millisecond)
+			tt.Frame()
+		}
+	}
+	settle()
+	fetch, _ := tt.Find(locales.FetchButton())
+	var held []func()
+	hold := a.Go
+	a.Go = func(f func()) { held = append(held, f) }
+	a.working, a.progress = locales.Pushing(), "Writing objects:  45% (9/20)"
+	a.operate("", "", "", func() error { return nil })
+	a.Go = hold
+	settle()
+	said, ok := tt.Find(locales.Pushing())
+	stop, there := tt.Find(locales.SyncStop())
+	if !ok || !there || !tt.HasText("Writing objects:  45% (9/20)") {
+		t.Fatalf("not said: %q", tt.Texts())
+	}
+	if said.Y < fetch.Y+fetch.H || stop.Y < fetch.Y+fetch.H {
+		t.Errorf("it is at %v and the way to stop at %v, among the buttons, which end at %.0f", said, stop, fetch.Y+fetch.H)
+	}
+	if mid := (said.X + stop.X + stop.W) / 2; mid < 600 || mid > 800 {
+		t.Errorf("it is about %.0f across a window 1400 wide", mid)
+	}
+	for _, f := range held {
+		f()
+	}
+	settle()
+	if tt.HasText(locales.Pushing()) || tt.HasText(locales.SyncStop()) {
+		t.Errorf("done, it is said still: %q", tt.Texts())
 	}
 }

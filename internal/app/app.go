@@ -337,22 +337,24 @@ type App struct {
 	openLoad         func() (before, after string, binary bool, err error)
 	diffErr          error
 
-	copied    string // the commit whose hash the detail's button copied last
-	forcing   bool   // asking whether to push over what the remote has
-	stopping  bool   // what is under way with a remote was asked to stop
-	forceTo   string // the branch there the push refused was to, "" for the one followed
-	pushAsk   pushAsk
-	aborting  bool // asking whether to give up what is stopped halfway
-	clashMost int  // the most files that were in conflict in it, as far as seen
-	diverged  bool // asking how to pull, with commits on both sides
-	reworking rework
-	summing   summing
-	ids       identities
-	splitting splitting
-	lines     linePick           // of the diff shown
-	widths    map[string]float32 // of what is built by its width, as last laid out
-	search    search             // of the graph
-	palette   palette
+	copied   string // the commit whose hash the detail's button copied last
+	forcing  bool   // asking whether to push over what the remote has
+	stopping bool   // what is under way with a remote was asked to stop
+	// What was under way, and how far, for the note of it as it goes.
+	wasWorking, wasProgress string
+	forceTo                 string // the branch there the push refused was to, "" for the one followed
+	pushAsk                 pushAsk
+	aborting                bool // asking whether to give up what is stopped halfway
+	clashMost               int  // the most files that were in conflict in it, as far as seen
+	diverged                bool // asking how to pull, with commits on both sides
+	reworking               rework
+	summing                 summing
+	ids                     identities
+	splitting               splitting
+	lines                   linePick           // of the diff shown
+	widths                  map[string]float32 // of what is built by its width, as last laid out
+	search                  search             // of the graph
+	palette                 palette
 	// Commands are those of the window around the repository, for the
 	// palette, after the repository's own.
 	Commands func() []Command
@@ -1600,6 +1602,7 @@ func (a *App) toolbar(c *ui.Context) {
 	if w := a.widthOf(c, bar, "toolbar"); w > 0 {
 		compactTools = w < fs(920)
 	}
+	a.underWay(c, bar)
 	bar.Children(func() {
 		undo, redo := locales.UndoNothing(), locales.RedoNothing()
 		if last != nil {
@@ -1698,21 +1701,6 @@ func (a *App) toolbar(c *ui.Context) {
 				}
 				if why.Clicked() {
 					a.later(a.aiOpenLog)
-				}
-			})
-		} else if a.working != "" {
-			// What is under way, and how far git says it is.
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).Shrink(1).Basis(0).Children(func() {
-				ui.Text(c, a.working).TextColor(t.TextMuted).Shrink(0).SingleLine()
-				// Given up from here: a remote that never answers would
-				// hold the app for as long as it ran.
-				if a.busy {
-					if unless(c, ui.Button(c, locales.SyncStop()).Shrink(0), why(a.stopping, locales.OffBusy())).Clicked() {
-						a.later(a.stopNetwork)
-					}
-				}
-				if a.progress != "" {
-					ui.Text(c, a.progress).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).SingleLine()
 				}
 			})
 		} else {
@@ -2043,6 +2031,50 @@ func (a *App) panelGrip(c *ui.Context, key string) (dx float32, again bool) {
 // the branches is done before it is concluded or given up.
 func (a *App) leftHidden() bool {
 	return a.screen == screenPulls || (a.screen == "" && a.doing.Kind != "")
+}
+
+// underWay says what is under way with a remote, and how far git says
+// it is, in a note over the window: under the toolbar, in the middle. It
+// comes as that begins and goes as it ends, and has the way to give it
+// up, for a remote that never answers would hold the app for as long as
+// it ran. Among the buttons of the toolbar it moved them, and was looked
+// for.
+func (a *App) underWay(c *ui.Context, bar ui.Element) {
+	if a.working != "" {
+		a.wasWorking, a.wasProgress = a.working, a.progress
+	}
+	target := float32(0)
+	if a.working != "" {
+		target = 1
+	}
+	shown := bar.Animate("under-way", target, 160*time.Millisecond)
+	if shown <= 0 && a.working == "" {
+		return
+	}
+	t := c.Theme()
+	under := bar.Bounds()
+	whole, _ := c.Size()
+	ui.Overlay(c, func() {
+		note := ui.Row(c.Key("under-way")).Absolute().Padding(8, 10, 8, 14).Gap(10).AlignItems(ui.Center).Radius(8).
+			Background(theme.Mix(t.Background, t.Text, 0.07)).Border(1, t.Border).Shadow(0, 4, 16, 0, ui.RGBA(0, 0, 0, 0.3)).
+			Label(a.wasWorking).MaxWidth(max(whole-40, 0)).Opacity(shown)
+		// In the middle, as wide as it was the frame before; it comes
+		// down from under the toolbar.
+		w := note.Bounds().W
+		note.Left(max((whole-w)/2, 0)).Top(under.Y + under.H + fs(10) - (1-shown)*fs(12))
+		note.Children(func() {
+			turning(c, t.TextMuted)
+			ui.Text(c, a.wasWorking).Shrink(0).SingleLine()
+			if a.wasProgress != "" {
+				ui.Text(c, a.wasProgress).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(1).SingleLine()
+			}
+			if a.busy && a.working != "" {
+				if unless(c, ui.Button(c, locales.SyncStop()).Shrink(0), why(a.stopping, locales.OffBusy())).Clicked() {
+					a.later(a.stopNetwork)
+				}
+			}
+		})
+	})
 }
 
 // sideButton shuts the sidebar and opens it again, at the head of what
