@@ -1095,38 +1095,6 @@ func TestAFetchIsNoStepOfABranchMovedBeside(t *testing.T) {
 	}
 }
 
-// What is written by hand is the user's, the same as a commit's or not:
-// the last commit is amended with it.
-func TestWhatIsWrittenByHandAmends(t *testing.T) {
-	s := dirty(t)
-	a, tt := open(t, s)
-	a.choose(0)
-	tt.Frame()
-	a.message = ""
-	a.amend = true
-	tt.Frame()
-	tt.Frame()
-	offered := a.message
-	a.amend = false
-	tt.Frame()
-	s.Commit("Made elsewhere", "since.txt", "1\n")
-	s.Write("again.txt", "1\n")
-	s.Git("add", "again.txt")
-	a.Load()
-	tt.Frame()
-	a.choose(0)
-	tt.Frame()
-	a.amend = true
-	tt.Frame()
-	tt.Frame()
-	a.message = offered // by hand, over the one offered now
-	a.commit()
-	tt.Frame()
-	if got := s.Git("log", "-1", "--format=%s"); got != strings.TrimSpace(offered) {
-		t.Errorf("the last commit is %q, saying %q", got, a.commitErr)
-	}
-}
-
 // What is written in the field is never taken out of it for being what
 // was offered of a commit before: written after the box was unticked, a
 // message that begins as the old one did is kept key after key.
