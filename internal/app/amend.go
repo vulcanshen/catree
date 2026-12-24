@@ -18,27 +18,10 @@ func (a *App) offerLastMessage() {
 			// is; over a message written by hand it stays the one that
 			// showed as the box was ticked.
 			if a.amend && strings.TrimSpace(a.message) == "" {
-				a.message, a.amendSaid, a.amendOf = message, message, head
+				a.message, a.amendOf = message, head
 			}
 		})
 	})
-}
-
-// sameSaid is a message as it is told from another: however its lines
-// end, and whatever is around it.
-func sameSaid(message string) string {
-	return strings.TrimSpace(strings.ReplaceAll(message, "\r\n", "\n"))
-}
-
-// takeBackOffered empties the field of the message offered of a commit,
-// when it still is that: it is of that commit, not of the next one made
-// nor of another one amended, nor of a merge. Changed by hand, it is the
-// user's; it is known still, were it to come back as it was, as put back
-// after a model wrote another.
-func (a *App) takeBackOffered() {
-	if a.amendSaid != "" && sameSaid(a.message) == sameSaid(a.amendSaid) {
-		a.message, a.amendSaid = "", ""
-	}
 }
 
 // A reword asks for the new message of the commit checked out.

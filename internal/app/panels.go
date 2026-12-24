@@ -1567,10 +1567,8 @@ func (a *App) stagingView(c *ui.Context) {
 				switch {
 				case !a.amend:
 					a.amendOf = ""
-					a.takeBackOffered()
 				case !a.amendWas:
 					a.amendOf = a.head
-					a.takeBackOffered()
 					if strings.TrimSpace(a.message) == "" {
 						a.later(a.offerLastMessage)
 					}

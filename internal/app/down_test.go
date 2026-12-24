@@ -1173,59 +1173,6 @@ func TestAFetchIsNoStepOfWhatWasDoneMeanwhile(t *testing.T) {
 	}
 }
 
-// The message offered of a commit goes with it: unticked, or ticked
-// again for another commit, the field has that one's, not the message of
-// the commit before, which would be written over the other's.
-func TestTheMessageOfferedGoesWithItsCommit(t *testing.T) {
-	s := dirty(t)
-	a, tt := open(t, s)
-	a.choose(0)
-	tt.Frame()
-	a.message = ""
-	a.amend = true
-	tt.Frame()
-	tt.Frame()
-	offered := a.message
-	if offered == "" {
-		t.Fatal("no message offered")
-	}
-	s.Commit("Made elsewhere", "since.txt", "1\n")
-	s.Write("again.txt", "1\n")
-	s.Git("add", "again.txt")
-	a.Load()
-	tt.Frame()
-	a.choose(0)
-	tt.Frame()
-	if !tt.HasText(locales.CommitAmend()) {
-		t.Fatalf("the box does not show: %q", tt.Texts())
-	}
-	a.amend = false
-	tt.Frame()
-	if a.message != "" {
-		t.Errorf("unticked, the field keeps %q, offered %q", a.message, a.amendSaid)
-	}
-	a.amend = true
-	tt.Frame()
-	tt.Frame()
-	a.commit()
-	tt.Frame()
-	if got := s.Git("log", "-1", "--format=%s"); got != "Made elsewhere" {
-		t.Errorf("the commit made elsewhere is now %q", got)
-	}
-
-	// Written by hand, it stays.
-	a.amend = false
-	tt.Frame()
-	a.message = "by hand"
-	a.amend = true
-	tt.Frame()
-	a.amend = false
-	tt.Frame()
-	if a.message != "by hand" {
-		t.Errorf("what was written by hand is %q", a.message)
-	}
-}
-
 // A fetch is no step where any branch moved meanwhile, not the one
 // checked out alone: a commit made on another, as in a work tree beside,
 // would be taken off it by the undo.
@@ -1240,43 +1187,6 @@ func TestAFetchIsNoStepOfABranchMovedBeside(t *testing.T) {
 	})
 	if a.ops.Last() != before {
 		t.Errorf("a step holds the branch moved beside: %+v", a.ops.Last())
-	}
-}
-
-// The message offered of a commit, back in the field as it was read
-// after a model wrote another, is still that commit's as the box is
-// ticked for the next: the field takes the next one's.
-func TestTheMessageOfACommitPutBackIsNotGivenToAnother(t *testing.T) {
-	s := dirty(t)
-	a, tt := open(t, s)
-	a.choose(0)
-	tt.Frame()
-	a.message = ""
-	a.amend = true
-	tt.Frame()
-	tt.Frame()
-	offered := a.message
-	if offered == "" {
-		t.Fatal("no message offered")
-	}
-	a.message = "written by a model"
-	a.amend = false
-	tt.Frame()
-	a.message = strings.ReplaceAll(offered, "\n", "\r\n") + "\r\n" // put back, as it was read
-	s.Commit("Made elsewhere", "since.txt", "1\n")
-	s.Write("again.txt", "1\n")
-	s.Git("add", "again.txt")
-	a.Load()
-	tt.Frame()
-	a.choose(0)
-	tt.Frame()
-	a.amend = true
-	tt.Frame()
-	tt.Frame()
-	a.commit()
-	tt.Frame()
-	if got := s.Git("log", "-1", "--format=%s"); got != "Made elsewhere" {
-		t.Errorf("the commit made elsewhere is now %q", got)
 	}
 }
 
@@ -1298,22 +1208,6 @@ func TestWrittenForTheCommitThatShowsIsNotGivenToOneNotRead(t *testing.T) {
 	tt.Frame()
 	if got := s.Git("log", "-1", "--format=%s"); got != "Made elsewhere" {
 		t.Errorf("the commit made elsewhere is now %q", got)
-	}
-}
-
-// The message offered of a commit is not that of a merge that begins:
-// the field takes the merge's own.
-func TestTheMessageOfACommitIsNotThatOfAMerge(t *testing.T) {
-	s, _ := clashing(t)
-	a, tt := open(t, s)
-	a.amendSaid, a.message = "Say more\n", "Say more"
-	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
-	tt.Frame()
-	if a.doing.Kind == "" {
-		t.Skip("no merge under way")
-	}
-	if sameSaid(a.message) == "Say more" || strings.TrimSpace(a.message) == "" {
-		t.Errorf("the merge has %q", a.message)
 	}
 }
 
@@ -1346,5 +1240,40 @@ func TestWhatIsWrittenByHandAmends(t *testing.T) {
 	tt.Frame()
 	if got := s.Git("log", "-1", "--format=%s"); got != strings.TrimSpace(offered) {
 		t.Errorf("the last commit is %q, saying %q", got, a.commitErr)
+	}
+}
+
+// What is written in the field is never taken out of it for being what
+// was offered of a commit before: written after the box was unticked, a
+// message that begins as the old one did is kept key after key.
+func TestWhatIsWrittenIsNotTakenForWhatWasOffered(t *testing.T) {
+	s := dirty(t)
+	a, tt := open(t, s)
+	a.choose(0)
+	tt.Frame()
+	a.message = ""
+	a.amend = true
+	tt.Frame()
+	tt.Frame()
+	offered := strings.TrimSpace(a.message)
+	if offered == "" {
+		t.Fatal("no message offered")
+	}
+	a.message = "x"
+	tt.Frame()
+	a.amend = false
+	tt.Frame()
+	for _, written := range []string{offered, offered + " and more"} {
+		a.message = written
+		tt.Frame()
+		tt.Frame()
+		if a.message != written {
+			t.Fatalf("written %q, the field has %q", written, a.message)
+		}
+	}
+	// Nor as a merge begins.
+	a.setDoing(git.Progress{Kind: "merge", Message: "Merge it"})
+	if a.message != offered+" and more" {
+		t.Errorf("as a merge begins the field has %q", a.message)
 	}
 }
