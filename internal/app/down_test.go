@@ -343,3 +343,36 @@ func TestWhatIsWrittenOnALineStaysWhenAnotherIsAskedFor(t *testing.T) {
 		t.Errorf("after another line was asked for: %q at %+v", v.lineIn.text(), *v.at)
 	}
 }
+
+// What the user is writing again of their own stays open when a model
+// has read the request: only what the model said before goes.
+func TestWhatIsWrittenAgainStaysWhenAModelHasRead(t *testing.T) {
+	a, tt, _, _ := underReview(t)
+	v := a.viewing
+	keepOn(a, v, 1, "mine")
+	a.AI = &AI{
+		Key: func(string) string { return "k" },
+		Ask: func(context.Context, ai.Question, func(string)) (string, error) { return "[]", nil },
+	}
+	a.Settings.AIVendor, a.Settings.AIModel = "gemini", "flash"
+	set := a.repoSet()
+	set.ReviewRules = "rule"
+	a.setRepo(set)
+	var held []func()
+	hold := a.Go
+	a.Go = func(f func()) { held = append(held, f) }
+	v.base, v.filesOf = v.detail.Head, true
+	a.reviewFromAI(v)
+	a.Go = hold
+	if !v.aiReading {
+		t.Fatal("the model is not reading")
+	}
+	v.at, v.lineIn, v.lineWas = &lineAt{path: "parser.go", line: 1, draft: 1}, newWriter("mine, written again at length"), "mine"
+	for _, f := range held {
+		f()
+	}
+	tt.Frame()
+	if v.at == nil || v.at.draft != 1 || v.lineIn.text() != "mine, written again at length" {
+		t.Errorf("what was being written again: at %+v, %q", v.at, v.lineIn.text())
+	}
+}

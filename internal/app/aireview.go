@@ -178,9 +178,20 @@ func (a *App) reviewFromAI(v *viewing) {
 		case err != nil:
 			v.aiErr = said
 		default:
-			// What it said the time before goes: it has read again.
+			// What it said the time before goes: it has read again. One
+			// of the user's own being written again stays, at the place
+			// it has among those left.
 			if v.at != nil && v.at.draft > 0 {
-				v.at = nil
+				if n := v.at.draft; n > len(v.drafts) || v.drafts[n-1].ai {
+					v.at = nil
+				} else {
+					v.at.draft = 1
+					for _, k := range v.drafts[:n-1] {
+						if !k.ai {
+							v.at.draft++
+						}
+					}
+				}
 			}
 			for i := range drafts {
 				drafts[i].head = to // the commit it read
