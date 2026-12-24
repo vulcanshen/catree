@@ -288,3 +288,60 @@ func TestADiscardIsNotUndoneOverALink(t *testing.T) {
 		t.Errorf("the link is %q, %v", to, err)
 	}
 }
+
+// So with a file git did not know: a link put where it was is not
+// taken away for it to come back.
+func TestADiscardOfAFileUnknownIsNotUndoneOverALink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("links need a right there")
+	}
+	s := gittest.Sample(t)
+	f := open(t, s)
+	s.Write("new.txt", "new\n")
+	if err := f.log.Discard("discard", []string{"new.txt"}); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(s.Dir, "new.txt")
+	if err := os.Symlink("nowhere", path); err != nil {
+		t.Skip(err)
+	}
+	if err := f.log.Undo(); err == nil {
+		t.Error("undone over a link")
+	}
+	if to, err := os.Readlink(path); err != nil || to != "nowhere" {
+		t.Errorf("the link is %q, %v", to, err)
+	}
+}
+
+// A part of a file that cannot be thrown away, as of one that cannot be
+// written, is no step, and leaves what was undone to be done again.
+func TestAPartNotThrownAwayIsNoStep(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Getuid() == 0 {
+		t.Skip("a file nothing can be written in")
+	}
+	s := gittest.Sample(t)
+	f := open(t, s)
+	s.Write("README.md", "first\n")
+	if err := f.log.Discard("discard", []string{"README.md"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(s.Dir, "README.md")
+	os.Chmod(path, 0o444)
+	err := f.log.DiscardText("discard", "README.md", "a part\n")
+	os.Chmod(path, 0o644)
+	if err == nil {
+		t.Skip("written in a file that cannot be")
+	}
+	if f.log.Last() != nil || f.log.Next() == nil {
+		t.Fatalf("last %+v, next %+v", f.log.Last(), f.log.Next())
+	}
+	if err := f.log.Redo(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("status", "--porcelain"); got != "" {
+		t.Errorf("done again, it leaves %q", got)
+	}
+}

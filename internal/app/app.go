@@ -9,7 +9,6 @@ package app
 import (
 	"errors"
 	"fmt"
-	"maps"
 	"math"
 	"slices"
 	"sort"
@@ -369,10 +368,10 @@ type App struct {
 	sideShut bool // the user shut the sidebar
 	// The button that shuts it is built, in what is being built now.
 	sideButtoned bool
-	// The commit whose message was offered to be amended.
-	amendOf   string
-	terminal  termPane
-	centerPct float32
+	// The commit to amend, and the message of it that was offered.
+	amendOf, amendSaid string
+	terminal           termPane
+	centerPct          float32
 	// middle is how wide what is between the panels at the sides is in
 	// this frame, known as they are built.
 	middle float32
@@ -1450,7 +1449,7 @@ func (a *App) commit() {
 			if a.message == message {
 				a.message = ""
 			}
-			a.commitErr, a.amend, a.amendOf = "", false, ""
+			a.commitErr, a.amend, a.amendOf, a.amendSaid = "", false, "", ""
 			a.reload("")
 		})
 	})
@@ -1475,28 +1474,27 @@ func (a *App) record(kind, label string, do func() error) error {
 	if err != nil || snapErr != nil {
 		return failed
 	}
-	// A fetch, or what failed, is a step of what it brought, the tags:
-	// with a branch moved meanwhile, as by a commit in the terminal, it
-	// is none, or undone it would take that commit off its branch.
-	if (failed != nil || kind == "fetch") && !sameBranches(before, after) {
+	// A fetch, or what failed, is a step of what it brought, tags and
+	// the branches a remote is set to bring: with the branch checked out
+	// moved meanwhile, as by a commit in the terminal, it is none, or
+	// undone it would take that commit off its branch.
+	if (failed != nil || kind == "fetch") && !sameTip(before, after) {
 		return failed
 	}
 	a.ops.Record(kind, label, before, after)
 	return failed
 }
 
-// sameBranches reports whether HEAD and every branch are where they were.
-func sameBranches(before, after oplog.Snapshot) bool {
-	heads := func(s oplog.Snapshot) map[string]string {
-		of := map[string]string{}
-		for name, at := range s.Refs {
-			if strings.HasPrefix(name, "refs/heads/") {
-				of[name] = at
-			}
+// sameTip reports whether what is checked out is where it was: the same
+// branch, ending with the same commit, or the same commit alone.
+func sameTip(before, after oplog.Snapshot) bool {
+	tip := func(s oplog.Snapshot) string {
+		if at, ok := s.Refs[s.Head]; ok {
+			return at
 		}
-		return of
+		return s.Head
 	}
-	return before.Head == after.Head && maps.Equal(heads(before), heads(after))
+	return before.Head == after.Head && tip(before) == tip(after)
 }
 
 // reload reads the repository again after an operation, then selects the

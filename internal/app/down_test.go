@@ -1172,3 +1172,71 @@ func TestAFetchIsNoStepOfWhatWasDoneMeanwhile(t *testing.T) {
 		t.Errorf("a step holds the commit made meanwhile: %+v", a.ops.Last())
 	}
 }
+
+// The message offered of a commit goes with it: unticked, or ticked
+// again for another commit, the field has that one's, not the message of
+// the commit before, which would be written over the other's.
+func TestTheMessageOfferedGoesWithItsCommit(t *testing.T) {
+	s := dirty(t)
+	a, tt := open(t, s)
+	a.choose(0)
+	tt.Frame()
+	a.message = ""
+	a.amend = true
+	tt.Frame()
+	tt.Frame()
+	offered := a.message
+	if offered == "" {
+		t.Fatal("no message offered")
+	}
+	s.Commit("Made elsewhere", "since.txt", "1\n")
+	s.Write("again.txt", "1\n")
+	s.Git("add", "again.txt")
+	a.Load()
+	tt.Frame()
+	a.choose(0)
+	tt.Frame()
+	if !tt.HasText(locales.CommitAmend()) {
+		t.Fatalf("the box does not show: %q", tt.Texts())
+	}
+	a.amend = false
+	tt.Frame()
+	if a.message != "" {
+		t.Errorf("unticked, the field keeps %q, offered %q", a.message, a.amendSaid)
+	}
+	a.amend = true
+	tt.Frame()
+	tt.Frame()
+	a.commit()
+	tt.Frame()
+	if got := s.Git("log", "-1", "--format=%s"); got != "Made elsewhere" {
+		t.Errorf("the commit made elsewhere is now %q", got)
+	}
+
+	// Written by hand, it stays.
+	a.amend = false
+	tt.Frame()
+	a.message = "by hand"
+	a.amend = true
+	tt.Frame()
+	a.amend = false
+	tt.Frame()
+	if a.message != "by hand" {
+		t.Errorf("what was written by hand is %q", a.message)
+	}
+}
+
+// A fetch that brought a branch, as a remote set to bring them does, is
+// a step, while the branch checked out is where it was.
+func TestAFetchThatBroughtABranchIsAStep(t *testing.T) {
+	s := gittest.Sample(t)
+	a, _ := open(t, s)
+	before := a.ops.Last()
+	a.record("fetch", "", func() error {
+		s.Git("branch", "pr/1", "HEAD~1")
+		return nil
+	})
+	if a.ops.Last() == before {
+		t.Error("the branch it brought is no step")
+	}
+}

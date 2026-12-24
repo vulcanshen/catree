@@ -166,18 +166,30 @@ func (l *Log) DiscardText(label, path, text string) error {
 			}
 		}
 	}
+	// As for whole files: those undone are kept, with their copies,
+	// until the part is thrown away.
+	files := []File{f}
 	l.mu.Lock()
 	was, done := append([]Step(nil), l.Steps...), l.Done
+	l.kept = was
 	l.mu.Unlock()
-	l.add(Step{Kind: "discard", Label: label, When: time.Now(), Before: snap, After: snap, Files: []File{f}})
-	if err := l.save(); err != nil {
-		// Not kept, the step is not begun: those undone stay.
+	l.add(Step{Kind: "discard", Label: label, When: time.Now(), Before: snap, After: snap, Files: files})
+	err = l.save()
+	nothing := err != nil
+	if err == nil {
+		err = l.discard(files)
+		nothing = err != nil && l.asTaken(files)
+	}
+	if nothing {
 		l.mu.Lock()
 		l.Steps, l.Done = was, done
 		l.mu.Unlock()
-		return err
 	}
-	return l.discard(l.Steps[l.Done-1].Files)
+	l.mu.Lock()
+	l.kept = nil
+	l.mu.Unlock()
+	l.save()
+	return err
 }
 
 func (l *Log) discard(files []File) error {
@@ -235,7 +247,7 @@ func (l *Log) undiscard(step *Step) error {
 				return ErrLocalChanges
 			}
 		} else if f.Untracked {
-			if exists(l.abs(f.Path)) {
+			if !gone(l.abs(f.Path)) {
 				return ErrLocalChanges
 			}
 		} else if _, err := l.repo.Git("diff", "--quiet", "--", ":(literal)"+f.Path); err != nil {

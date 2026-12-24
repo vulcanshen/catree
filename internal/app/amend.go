@@ -19,10 +19,20 @@ func (a *App) offerLastMessage() {
 				a.amendOf = head
 			}
 			if a.amend && strings.TrimSpace(a.message) == "" {
-				a.message = message
+				a.message, a.amendSaid = message, message
 			}
 		})
 	})
+}
+
+// takeBackOffered empties the field of the message offered of a commit,
+// when it still is that: it is of that commit, not of the next one made
+// nor of another one amended. Changed by hand, it is the user's.
+func (a *App) takeBackOffered() {
+	if a.amendSaid != "" && a.message == a.amendSaid {
+		a.message = ""
+	}
+	a.amendSaid = ""
 }
 
 // A reword asks for the new message of the commit checked out.
