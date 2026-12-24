@@ -130,8 +130,10 @@ func (a *App) saveResolved() {
 		if err == nil && now != r.was && now != text {
 			err = told(locales.ConflictMoved())
 		}
+		wrote := false
 		if err == nil {
 			err = a.repo.WriteWorkFile(r.path, text)
+			wrote = err == nil
 		}
 		if err == nil {
 			err = a.repo.Stage(r.path)
@@ -140,6 +142,9 @@ func (a *App) saveResolved() {
 		doing := a.repo.Progress()
 		a.Post(func() {
 			a.busy = false
+			if wrote {
+				r.was = text // what is there now is this
+			}
 			// Left meanwhile, it is no longer what shows: what failed
 			// is said where the commit is written, and what the user
 			// went to is not closed.

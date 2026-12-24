@@ -549,3 +549,32 @@ func TestWhatIsResolvedStaysWhenAnotherFileIsLookedAt(t *testing.T) {
 		t.Error("the model is asked still, for ever")
 	}
 }
+
+// Written and not staged, a file resolved otherwise since is written
+// again: what is there is what the app wrote, not another's.
+func TestAConflictWrittenAndNotStagedIsResolvedOtherwise(t *testing.T) {
+	s, _ := clashing(t)
+	a, tt := open(t, s)
+	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
+	click(t, tt, "README.md")
+	click(t, tt, locales.ConflictType())
+	a.resolve.typed[0] = "# The first way"
+	tt.Frame()
+	lock := filepath.Join(s.Dir, ".git", "index.lock")
+	if err := os.WriteFile(lock, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	click(t, tt, locales.ConflictSave())
+	os.Remove(lock)
+	r := a.resolve
+	if r == nil || r.err == "" {
+		t.Fatalf("saved with the index held: %+v", r)
+	}
+	r.typed[0] = "# The second way"
+	tt.Frame()
+	click(t, tt, locales.ConflictSave())
+	tt.Frame()
+	if got := s.Git("show", ":README.md"); got != "# The second way" {
+		t.Errorf("staged %q; said %q", got, r.err)
+	}
+}
