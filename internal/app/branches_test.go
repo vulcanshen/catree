@@ -863,6 +863,30 @@ func TestARequestInTheApp(t *testing.T) {
 		t.Errorf("refused: %+v, %q, %q", v.at, v.lineErr, v.lineIn.text())
 	}
 	v.at, v.lineErr = nil, ""
+	// Asked of two talks at once, what the host refuses of one is said
+	// under that one.
+	suggested := slices.IndexFunc(v.lines, func(c forge.LineComment) bool { return len(c.Suggestions) > 0 })
+	refuses = fmt.Errorf("not this one")
+	a.settle(v, "8", true)
+	refuses = nil
+	a.apply(v, suggested, 0)
+	answered(1)
+	if v.askedErr == "" || v.askedErrAt != "8" {
+		t.Errorf("of two asked at once, the first refused: %q under %q", v.askedErr, v.askedErrAt)
+	}
+	answered(1)
+	if v.askedErr == "" || v.askedErrAt != "7" {
+		t.Errorf("of two asked at once, the second refused: %q under %q", v.askedErr, v.askedErrAt)
+	}
+	// And asking of one leaves what was refused of another.
+	refuses = fmt.Errorf("nor this")
+	a.settle(v, "8", true)
+	if v.askedErr == "" || v.askedErrAt != "7" {
+		t.Errorf("asked of another: %q under %q", v.askedErr, v.askedErrAt)
+	}
+	refuses = nil
+	answered(1)
+	applied = nil
 	a.Post = post
 	settled = settled[:2]
 	onLines = onLines[:len(onLines)-1]

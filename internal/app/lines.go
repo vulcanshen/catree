@@ -649,7 +649,10 @@ func (a *App) suggestion(cc *ui.Context, v *viewing, i, n int, lines []string) {
 					}
 				default:
 					if unless(sc, ui.Button(sc, locales.ReviewApply()), why(v.applying, locales.OffBusy())).Clicked() {
-						a.later(func() { v.applyAt, v.askedErr = id, "" })
+						a.later(func() {
+							v.applyAt = id
+							v.asked(m.Thread, "")
+						})
 					}
 				}
 			})
@@ -665,7 +668,9 @@ func (a *App) apply(v *viewing, i, n int) {
 	if acc == nil || acc.Apply == nil || v.applying || v.detail == nil || i >= len(v.lines) || n >= len(v.lines[i].Suggestions) {
 		return
 	}
-	v.applying, v.askedErr, v.askedErrAt = true, "", v.lines[i].Thread
+	v.applying = true
+	thread := v.lines[i].Thread
+	v.asked(thread, "")
 	repo, d, path, s := a.forge, v.detail, v.lines[i].Path, v.lines[i].Suggestions[n]
 	// Who suggested it is named in the commit when the user set so, and
 	// never the user themselves.
@@ -683,7 +688,7 @@ func (a *App) apply(v *viewing, i, n int) {
 		a.Post(func() {
 			v.applying, v.applyAt = false, ""
 			if err != nil {
-				v.askedErr = a.forgeFailed(err)
+				v.askedErr, v.askedErrAt = a.forgeFailed(err), thread
 				return
 			}
 			if lerr == nil && lines != nil {
@@ -698,6 +703,15 @@ func (a *App) apply(v *viewing, i, n int) {
 			}
 		})
 	})
+}
+
+// asked is told when something is asked of a talk again: what the host
+// refused of it before is said no more, and what it refused of another
+// stays.
+func (v *viewing) asked(thread, said string) {
+	if v.askedErrAt == thread {
+		v.askedErr = said
+	}
 }
 
 // unfold shows a settled talk in full, or folds it back to its line.
@@ -715,7 +729,8 @@ func (a *App) settle(v *viewing, thread string, settled bool) {
 	if acc == nil || acc.Resolve == nil || v.settling != "" {
 		return
 	}
-	v.settling, v.askedErr, v.askedErrAt = thread, "", thread
+	v.settling = thread
+	v.asked(thread, "")
 	repo, number := a.forge, v.pull.Number
 	a.Go(func() {
 		err := acc.Resolve(repo, number, thread, settled)
@@ -727,7 +742,7 @@ func (a *App) settle(v *viewing, thread string, settled bool) {
 		a.Post(func() {
 			v.settling = ""
 			if err != nil {
-				v.askedErr = a.forgeFailed(err)
+				v.askedErr, v.askedErrAt = a.forgeFailed(err), thread
 				return
 			}
 			v.unfold(thread, false) // settled, it folds; not after all, it shows as any other
