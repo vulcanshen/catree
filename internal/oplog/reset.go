@@ -9,13 +9,21 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
 
 // savedRefs name the commits that keep what hard resets threw away, so
-// that git does not clean them up while a step needs them.
-const savedRefs = "refs/catree/saved/"
+// that git does not clean them up while a step needs them. They are of
+// the work tree, as its log is: under refs/worktree git keeps the refs
+// of each work tree apart, and the log of one does not see, nor take
+// away, what another keeps.
+const savedRefs = "refs/worktree/catree/saved/"
+
+// savedBefore is where they were kept through 1.1.2, by every work tree
+// of a repository together.
+const savedBefore = "refs/catree/saved/"
 
 // ErrStashed: an undo put the branch back, but could not put back the
 // changes a hard reset threw away, for others made since. They are a
@@ -221,16 +229,34 @@ func (l *Log) unkeep(saved, label string) error {
 
 // sweepSaved deletes the refs of the changes that no step needs any more.
 func (l *Log) sweepSaved() {
-	out, err := l.repo.Git("for-each-ref", "--format=%(refname)", savedRefs)
-	if err != nil || out == "" {
-		return
+	out, _ := l.repo.Git("for-each-ref", "--format=%(refname)", savedRefs)
+	there := map[string]bool{}
+	for ref := range strings.SplitSeq(out, "\n") {
+		there[ref] = true
 	}
 	used := map[string]bool{}
 	for _, step := range l.Steps {
+		if step.Saved == "" {
+			continue
+		}
 		used[savedRefs+step.Saved] = true
+		// Kept by a version before where every work tree kept its own:
+		// here too from now on.
+		if !there[savedRefs+step.Saved] {
+			l.repo.Git("update-ref", savedRefs+step.Saved, step.Saved)
+		}
 	}
-	for _, ref := range strings.Split(out, "\n") {
-		if !used[ref] {
+	for ref := range there {
+		if ref != "" && !used[ref] {
+			l.repo.Git("update-ref", "-d", ref)
+		}
+	}
+	// Those of before are of any work tree: none is needed once it is
+	// older than any step is kept.
+	out, _ = l.repo.Git("for-each-ref", "--format=%(refname) %(committerdate:unix)", savedBefore)
+	for line := range strings.SplitSeq(out, "\n") {
+		ref, when, _ := strings.Cut(line, " ")
+		if at, err := strconv.ParseInt(when, 10, 64); err == nil && time.Since(time.Unix(at, 0)) > maxAge {
 			l.repo.Git("update-ref", "-d", ref)
 		}
 	}

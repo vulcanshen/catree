@@ -598,3 +598,72 @@ func TestAPartNotWrittenThroughLeavesTheFileAsItWas(t *testing.T) {
 		t.Errorf("a step of it: %+v", last)
 	}
 }
+
+// What a hard reset keeps of the changes thrown away is kept for its own
+// work tree: the log of another work tree of the repository, which knows
+// nothing of it, does not take it away as it is saved.
+func TestWhatAHardResetKeepsIsItsWorkTreesOwn(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	beside := filepath.Join(t.TempDir(), "beside")
+	s.Git("worktree", "add", "-q", beside, "feature")
+	r, err := git.Open(beside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := oplog.Open(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s.Write("README.md", "not committed\n")
+	if err := f.log.HardReset("here", s.Git("rev-parse", "HEAD")); err != nil {
+		t.Fatal(err)
+	}
+	saved := f.log.Last().Saved
+	if saved == "" {
+		t.Fatal("nothing kept")
+	}
+	// A step in the other work tree, whose log is saved.
+	before, _ := oplog.Take(r)
+	r.Git("tag", "beside")
+	after, _ := oplog.Take(r)
+	if err := other.Record("create tag", "beside", before, after); err != nil {
+		t.Fatal(err)
+	}
+	if refs := s.Git("for-each-ref", "--format=%(objectname)"); !strings.Contains(refs, saved) {
+		t.Error("what was kept has no ref any more: git may clean it up")
+	}
+	if refs, _ := r.Git("for-each-ref", "--format=%(objectname)"); strings.Contains(refs, saved) {
+		t.Error("it shows in the other work tree")
+	}
+	// The tag made beside is not of this log: told as a fetch's would be.
+	if err := f.log.Brought(before, after); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(filepath.Join(s.Dir, "README.md")); string(data) != "not committed\n" {
+		t.Errorf("undone, the file has %q", data)
+	}
+}
+
+// One kept where they all were kept before, by a version before, is
+// given a ref of this work tree as the log that needs it is saved.
+func TestWhatWasKeptBeforeIsKeptStill(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	s.Write("README.md", "not committed\n")
+	if err := f.log.HardReset("here", s.Git("rev-parse", "HEAD")); err != nil {
+		t.Fatal(err)
+	}
+	saved := f.log.Last().Saved
+	// As a version before kept it.
+	s.Git("update-ref", "refs/catree/saved/"+saved, saved)
+	s.Git("update-ref", "-d", "refs/worktree/catree/saved/"+saved)
+	f.step("create tag", func() { s.Git("tag", "after") })
+	if refs := s.Git("for-each-ref", "--format=%(refname)", "refs/worktree/catree/saved/"); !strings.Contains(refs, saved) {
+		t.Errorf("no ref of this work tree for it: %q", refs)
+	}
+}
