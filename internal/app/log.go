@@ -85,8 +85,8 @@ func diskFull(err error) bool {
 	if !errors.As(err, &no) {
 		return false
 	}
-	if runtime.GOOS == "windows" {
-		return no == 112 || no == 39 // ERROR_DISK_FULL, ERROR_HANDLE_DISK_FULL
+	if runtime.GOOS == "windows" && (no == 112 || no == 39) { // ERROR_DISK_FULL, ERROR_HANDLE_DISK_FULL
+		return true
 	}
 	return no == syscall.ENOSPC
 }

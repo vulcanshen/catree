@@ -169,8 +169,9 @@ func (r *Repo) Changing(text string) (map[string][]string, error) {
 // commits that touched a file, by its name or by part of where it is.
 func (r *Repo) Touching(text string) (map[string][]string, error) {
 	// The text as it is: what a pathspec would take for a wildcard is
-	// its character alone.
-	plain := strings.NewReplacer(`\`, `\\`, `*`, `\*`, `?`, `\?`, `[`, `\[`).Replace(text)
+	// its character alone, each in brackets, since git on Windows takes
+	// a backslash before one for what parts two directories.
+	plain := strings.NewReplacer(`\`, `\\`, `*`, `[*]`, `?`, `[?]`, `[`, `[[]`).Replace(text)
 	out, err := r.run("-c", "core.quotepath=off", "log", "--all", "--format=commit %H", "--name-only", "--", ":(icase)*"+plain+"*")
 	if err != nil {
 		return nil, err
