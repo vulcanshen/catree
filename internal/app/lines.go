@@ -55,7 +55,7 @@ func (a *App) loadLines(v *viewing) {
 		lines, err := acc.LineComments(repo, number)
 		a.Post(func() {
 			if a.viewing == v && err == nil {
-				v.lines = lines
+				v.lines, v.askedErr = lines, "" // as the host has it now
 			}
 		})
 	})

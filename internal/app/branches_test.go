@@ -901,6 +901,17 @@ func TestARequestInTheApp(t *testing.T) {
 	}
 	a.settle(v, "7", false)
 	answered(1)
+	// Read again, the request is as the host has it: what it refused
+	// before is said no more.
+	refuses = fmt.Errorf("not yet")
+	a.settle(v, "7", true)
+	refuses = nil
+	answered(1)
+	a.loadLines(v)
+	answered(1)
+	if v.askedErr != "" {
+		t.Errorf("read again, it still says %q", v.askedErr)
+	}
 	a.Post = post
 	settled = settled[:2]
 	onLines = onLines[:len(onLines)-1]
