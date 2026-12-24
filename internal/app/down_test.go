@@ -1304,3 +1304,72 @@ func TestAPullThatMovedNothingIsNoStep(t *testing.T) {
 		t.Errorf("a step of it: %+v", last)
 	}
 }
+
+// A step is of what its operation moved, the branch checked out or the
+// branch or tag it names, and of nothing else: what was done elsewhere
+// while it ran, a branch moved, a tag made, is not undone with it.
+func TestAStepIsOfWhatItsOperationMovedAlone(t *testing.T) {
+	for name, of := range map[string]struct {
+		kind, label string
+		do          func(s *gittest.Repo)
+		undone      func(s *gittest.Repo, was string) bool
+	}{
+		"commit": {"commit", "Mine", func(s *gittest.Repo) { s.Commit("Mine", "mine.txt", "mine\n") },
+			func(s *gittest.Repo, was string) bool { return s.Git("rev-parse", "HEAD") == was }},
+		"reset": {"reset mixed", "v1", func(s *gittest.Repo) { s.Git("reset", "-q", "v1") },
+			func(s *gittest.Repo, was string) bool { return s.Git("rev-parse", "HEAD") == was }},
+		"merge": {"merge", "ahead", func(s *gittest.Repo) { s.Git("merge", "-q", "--no-edit", "ahead") },
+			func(s *gittest.Repo, was string) bool { return s.Git("rev-parse", "HEAD") == was }},
+		"checkout": {"checkout", "other", func(s *gittest.Repo) { s.Git("checkout", "-q", "other") },
+			func(s *gittest.Repo, was string) bool { return current(s) != "other" }},
+		"create branch": {"create branch", "made", func(s *gittest.Repo) { s.Git("branch", "made") },
+			func(s *gittest.Repo, was string) bool { return s.Git("branch", "--list", "made") == "" }},
+		"delete branch": {"delete branch", "other", func(s *gittest.Repo) { s.Git("branch", "-D", "other") },
+			func(s *gittest.Repo, was string) bool { return s.Git("branch", "--list", "other") != "" }},
+		"rename branch": {"rename branch", "other → another", func(s *gittest.Repo) { s.Git("branch", "-m", "other", "another") },
+			func(s *gittest.Repo, was string) bool {
+				return s.Git("branch", "--list", "other") != "" && s.Git("branch", "--list", "another") == ""
+			}},
+		"create tag": {"create tag", "made", func(s *gittest.Repo) { s.Git("tag", "made") },
+			func(s *gittest.Repo, was string) bool { return s.Git("tag", "--list", "made") == "" }},
+		"delete tag": {"delete tag", "v1", func(s *gittest.Repo) { s.Git("tag", "-d", "v1") },
+			func(s *gittest.Repo, was string) bool { return s.Git("tag", "--list", "v1") == "v1" }},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := gittest.Sample(t)
+			s.Git("branch", "other", "v1")
+			s.Git("branch", "aside", "v1")
+			on := current(s)
+			s.Git("checkout", "-q", "-b", "ahead")
+			s.Commit("Ahead", "ahead.txt", "a\n")
+			s.Git("checkout", "-q", on)
+			a, _ := open(t, s)
+			was := s.Git("rev-parse", "HEAD")
+			a.record(of.kind, of.label, func() error {
+				of.do(s)
+				// Elsewhere, as in a terminal, while it runs.
+				s.Git("branch", "-f", "aside", was)
+				s.Git("tag", "elsewhere", was)
+				return nil
+			})
+			if last := a.ops.Last(); last == nil || last.Kind != of.kind {
+				t.Fatalf("the last step is %+v", last)
+			}
+			if err := a.ops.Undo(); err != nil {
+				t.Fatal(err)
+			}
+			if !of.undone(s, was) {
+				t.Error("it is not undone")
+			}
+			if got := s.Git("rev-parse", "aside"); got != was {
+				t.Errorf("the branch moved elsewhere went back to %s", got)
+			}
+			if got := s.Git("tag", "--list", "elsewhere"); got != "elsewhere" {
+				t.Error("the tag made elsewhere is gone")
+			}
+			if err := a.ops.Redo(); err != nil {
+				t.Errorf("done again: %v", err)
+			}
+		})
+	}
+}

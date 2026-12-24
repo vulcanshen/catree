@@ -1486,9 +1486,32 @@ func (a *App) record(kind, label string, do func() error) error {
 		only := oplog.Only(before, after, "refs/heads/"+label)
 		a.ops.Brought(before, only)
 		before = only
+	} else if own, ok := owned(kind, label, before, after); ok {
+		before = oplog.Only(before, after, own...)
 	}
 	a.ops.Record(kind, label, before, after)
 	return failed
+}
+
+// owned returns the refs an operation moves, by its kind: the branch
+// checked out, before and after, and the branch or tag it names. A step
+// is of those and of nothing else, so that what was done elsewhere while
+// it ran is not undone with it. A kind not known here is a step of all
+// that moved, as a fetch that brings branches is.
+func owned(kind, label string, before, after oplog.Snapshot) ([]string, bool) {
+	heads := []string{before.Head, after.Head}
+	switch kind {
+	case "commit", "amend", "conclude", "reset soft", "reset mixed", "merge", "cherry-pick", "revert", "checkout":
+		return heads, true
+	case "create branch", "delete branch":
+		return append(heads, "refs/heads/"+label), true
+	case "rename branch":
+		from, to, _ := strings.Cut(label, " → ")
+		return append(heads, "refs/heads/"+from, "refs/heads/"+to), true
+	case "create tag", "delete tag":
+		return []string{"refs/tags/" + label}, true
+	}
+	return nil, false
 }
 
 // sameBranches reports whether HEAD and every branch are where they were.

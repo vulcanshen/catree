@@ -667,3 +667,26 @@ func TestWhatWasKeptBeforeIsKeptStill(t *testing.T) {
 		t.Errorf("no ref of this work tree for it: %q", refs)
 	}
 }
+
+// A hard reset is a step of the branch checked out alone, as the others
+// are of what they moved.
+func TestAHardResetIsAStepOfItsBranchAlone(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("branch", "aside", "v1")
+	f := open(t, s)
+	was := s.Git("rev-parse", "HEAD")
+	s.Write("README.md", "not committed\n")
+	if err := f.log.HardReset("v1", s.Git("rev-parse", "v1")); err != nil {
+		t.Fatal(err)
+	}
+	step := f.log.Last()
+	if at, ok := step.Before.Refs["refs/heads/aside"]; !ok || at != step.After.Refs["refs/heads/aside"] {
+		t.Fatal("another branch differs in it")
+	}
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("rev-parse", "HEAD"); got != was {
+		t.Errorf("undone, HEAD is %s", got)
+	}
+}

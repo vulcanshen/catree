@@ -58,6 +58,9 @@ func (l *Log) HardReset(label, hash string) error {
 	if err != nil {
 		return err
 	}
+	// Of the branch checked out alone, as the others are of what they
+	// moved.
+	before = Only(before, after, before.Head)
 	if before.Equal(after) && saved == "" {
 		return nil
 	}
