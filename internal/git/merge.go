@@ -247,6 +247,15 @@ func (r *Repo) TakeSide(path string, theirs bool) error {
 		side = "--theirs"
 	}
 	if _, err := r.run("checkout", side, "--", path); err != nil {
+		// Failed with the side there, it failed for something else: the
+		// file is left in conflict.
+		stage := " 2\t"
+		if theirs {
+			stage = " 3\t"
+		}
+		if out, asked := r.run("ls-files", "-u", "--", path); asked != nil || strings.Contains(string(out), stage) {
+			return err
+		}
 		_, err = r.run("rm", "-q", "--", path)
 		return err
 	}

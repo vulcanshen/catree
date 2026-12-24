@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/git/bundled"
 	"github.com/vulcanshen/catree/internal/git/gittest"
 )
@@ -42,5 +43,25 @@ func TestAForcedPushIsOfTheBranchAlone(t *testing.T) {
 	}
 	if !strings.Contains(there, s.Git("rev-parse", "HEAD")+"\trefs/heads/topic") {
 		t.Errorf("the branch was not pushed:\n%s", there)
+	}
+}
+
+// A side that cannot be written is not a side that deleted the file.
+func TestASideThatCannotBeTakenDeletesNothing(t *testing.T) {
+	s, _, _ := conflicting(t)
+	r := open(t, s.Dir)
+	if err := r.Merge("main"); err != git.ErrConflicts {
+		t.Fatalf("the merge says %v", err)
+	}
+	// A filter that fails, as one that cannot fetch what it stands for.
+	s.Write(".git/info/attributes", "file.txt filter=x\n")
+	s.Git("config", "filter.x.smudge", "false")
+	s.Git("config", "filter.x.clean", "cat")
+	s.Git("config", "filter.x.required", "true")
+	if err := r.TakeSide("file.txt", true); err == nil {
+		t.Error("taking the side says nothing")
+	}
+	if got := s.Git("status", "--porcelain"); !strings.Contains(got, "UU file.txt") {
+		t.Errorf("the file is no longer in conflict: %q", got)
 	}
 }
