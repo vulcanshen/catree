@@ -260,10 +260,10 @@ func (a *App) paletteView(c *ui.Context) {
 			case field.Changed():
 				p.row = 0
 			case field.Shortcut(0, ui.KeyDown):
-				p.row, p.moved = min(p.row+1, len(cmds)-1), true
+				p.row, p.moved = max(min(p.row+1, len(cmds)-1), 0), true
 			case field.Shortcut(0, ui.KeyUp):
 				p.row, p.moved = max(p.row-1, 0), true
-			case field.Submitted() && p.row < len(cmds):
+			case field.Submitted() && p.row >= 0 && p.row < len(cmds):
 				run(cmds[p.row])
 			}
 			// As high with few commands as with many: it stays in its place.
