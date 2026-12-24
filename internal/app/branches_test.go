@@ -887,6 +887,20 @@ func TestARequestInTheApp(t *testing.T) {
 	refuses = nil
 	answered(1)
 	applied = nil
+	// Refused once folded away, a talk shows again with what the host says.
+	a.settle(v, "7", true)
+	answered(1)
+	v.unfold("7", true)
+	refuses = fmt.Errorf("it stays settled")
+	a.settle(v, "7", false)
+	refuses = nil
+	v.unfold("7", false)
+	answered(1)
+	if !v.unfolded["7"] || !tt.HasText(v.askedErr) || v.askedErr == "" {
+		t.Errorf("refused once folded: shown %v, %q", v.unfolded["7"], v.askedErr)
+	}
+	a.settle(v, "7", false)
+	answered(1)
 	a.Post = post
 	settled = settled[:2]
 	onLines = onLines[:len(onLines)-1]

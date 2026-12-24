@@ -743,6 +743,7 @@ func (a *App) settle(v *viewing, thread string, settled bool) {
 			v.settling = ""
 			if err != nil {
 				v.askedErr, v.askedErrAt = a.forgeFailed(err), thread
+				v.unfold(thread, true) // folded, it would say nothing of it
 				return
 			}
 			v.unfold(thread, false) // settled, it folds; not after all, it shows as any other
