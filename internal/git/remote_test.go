@@ -41,3 +41,28 @@ func TestPullFilesAreSinceTheBaseOfTheRemote(t *testing.T) {
 		}
 	}
 }
+
+func TestWhetherAFetchBringsBranches(t *testing.T) {
+	for spec, want := range map[string]bool{
+		"+refs/heads/*:refs/remotes/origin/*": false,
+		"+refs/heads/*:refs/heads/*":          true,
+		"+refs/*:refs/*":                      true,
+		"refs/heads/main:refs/heads/main":     true,
+		"+refs/tags/*:refs/tags/*":            false,
+		"refs/heads/main":                     false,
+	} {
+		s := gittest.Sample(t)
+		r, err := git.Open(s.Dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.FetchBringsBranches() {
+			t.Error("with no remote, it is said to")
+		}
+		s.Git("config", "remote.origin.url", "elsewhere")
+		s.Git("config", "remote.origin.fetch", spec)
+		if got := r.FetchBringsBranches(); got != want {
+			t.Errorf("%s: %v, want %v", spec, got, want)
+		}
+	}
+}

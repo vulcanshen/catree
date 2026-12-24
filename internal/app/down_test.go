@@ -1184,3 +1184,32 @@ func TestAnAmendAmendsTheLastCommitThereIs(t *testing.T) {
 		t.Error("a commit was made over it instead")
 	}
 }
+
+// With a remote set to bring branches, as a mirror is, a fetch moves the
+// branches as a pull does: it is a step then, undone and done again.
+func TestAFetchThatBringsBranchesIsAStep(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("config", "remote.origin.url", "elsewhere")
+	s.Git("config", "remote.origin.fetch", "+refs/heads/*:refs/heads/*")
+	a, _ := open(t, s)
+	was := s.Git("rev-parse", "feature")
+	a.record("fetch", "", func() error {
+		s.Git("branch", "-f", "feature", "HEAD")
+		return nil
+	})
+	if last := a.ops.Last(); last == nil || last.Kind != "fetch" {
+		t.Fatalf("the last step is %+v", last)
+	}
+	if err := a.ops.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("rev-parse", "feature"); got != was {
+		t.Errorf("undone, the branch is at %s, not %s", got, was)
+	}
+	if err := a.ops.Redo(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("rev-parse", "feature"); got != s.Git("rev-parse", "HEAD") {
+		t.Errorf("done again, the branch is at %s", got)
+	}
+}

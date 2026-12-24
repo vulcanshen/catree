@@ -1466,11 +1466,16 @@ func (a *App) record(kind, label string, do func() error) error {
 	// A fetch, or what failed, is no step: there is nothing of it to
 	// undo. The tags it brought are told to the steps, which are undone
 	// over them; with any branch moved meanwhile, as by a commit in the
-	// terminal or by a remote set to bring branches, nothing is told, and
-	// the repository was changed outside.
+	// terminal, nothing is told, and the repository was changed outside.
+	//
+	// A remote set to bring the branches themselves, as a mirror is, has
+	// its fetch move them as a pull does: that is a step, undone as one.
 	if failed != nil || kind == "fetch" {
-		if sameBranches(before, after) {
+		switch {
+		case sameBranches(before, after):
 			a.ops.Brought(before, after)
+		case kind == "fetch" && a.repo.FetchBringsBranches():
+			a.ops.Record(kind, label, before, after)
 		}
 		return failed
 	}
