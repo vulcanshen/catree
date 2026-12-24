@@ -14,16 +14,11 @@ func (a *App) offerLastMessage() {
 	a.Go(func() {
 		head, message := a.repo.Head(), a.repo.LastMessage()
 		a.Post(func() {
-			// The commit to amend is the one whose message this is.
-			if a.amend {
-				a.amendOf = head
-			}
-			if a.amendSaidOf == nil {
-				a.amendSaidOf = map[string]string{}
-			}
-			a.amendSaidOf[sameSaid(message)] = head
+			// The commit to amend is then the one whose message this
+			// is; over a message written by hand it stays the one that
+			// showed as the box was ticked.
 			if a.amend && strings.TrimSpace(a.message) == "" {
-				a.message, a.amendSaid = message, message
+				a.message, a.amendSaid, a.amendOf = message, message, head
 			}
 		})
 	})
@@ -37,12 +32,13 @@ func sameSaid(message string) string {
 
 // takeBackOffered empties the field of the message offered of a commit,
 // when it still is that: it is of that commit, not of the next one made
-// nor of another one amended. Changed by hand, it is the user's.
+// nor of another one amended, nor of a merge. Changed by hand, it is the
+// user's; it is known still, were it to come back as it was, as put back
+// after a model wrote another.
 func (a *App) takeBackOffered() {
 	if a.amendSaid != "" && sameSaid(a.message) == sameSaid(a.amendSaid) {
-		a.message = ""
+		a.message, a.amendSaid = "", ""
 	}
-	a.amendSaid = ""
 }
 
 // A reword asks for the new message of the commit checked out.

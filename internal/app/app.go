@@ -371,10 +371,8 @@ type App struct {
 	sideButtoned bool
 	// The commit to amend, and the message of it that was offered.
 	amendOf, amendSaid string
-	// The commits whose message was offered, by the message.
-	amendSaidOf map[string]string
-	terminal    termPane
-	centerPct   float32
+	terminal           termPane
+	centerPct          float32
 	// middle is how wide what is between the panels at the sides is in
 	// this frame, known as they are built.
 	middle float32
@@ -1323,8 +1321,12 @@ func (a *App) conflicts() int {
 // setDoing notes what is stopped halfway, and offers git's message for
 // the commit that concludes it, once, if none is being written.
 func (a *App) setDoing(doing git.Progress) {
-	if doing.Kind != "" && a.doing.Kind == "" && strings.TrimSpace(a.message) == "" {
-		a.message = doing.Message
+	if doing.Kind != "" && a.doing.Kind == "" {
+		// The message offered of the last commit is not this one's.
+		a.takeBackOffered()
+		if strings.TrimSpace(a.message) == "" {
+			a.message = doing.Message
+		}
 	}
 	a.toClash = a.toClash || (doing.Kind != "" && a.doing.Kind == "")
 	a.doing = doing
@@ -1424,15 +1426,9 @@ func (a *App) commit() {
 	// The commit that concludes a merge is undone as the merge is: back
 	// to before it, the work tree too, not with its result left staged.
 	kind, do := "commit", func() error { return a.repo.Commit(message) }
-	// The commit this message was offered for, however it came back in
-	// the field: it is that one's, and no other's.
-	of, offered := a.amendSaidOf[sameSaid(message)]
 	switch {
 	case a.doing.Kind != "":
 		kind = "conclude"
-		if offered {
-			do = func() error { return told(locales.ConcludeOther(short(of))) }
-		}
 	case a.amend && a.head != "":
 		head := a.amendOf
 		if head == "" {
@@ -1442,9 +1438,6 @@ func (a *App) commit() {
 			// The commit whose message was offered, not one made since.
 			if a.repo.Head() != head {
 				return told(locales.AmendMoved())
-			}
-			if offered && of != head {
-				return told(locales.AmendOther(short(of)))
 			}
 			return a.repo.Amend(message, false)
 		}

@@ -370,3 +370,47 @@ func TestACopyLeftShortIsWrittenAgain(t *testing.T) {
 		t.Errorf("put back, it has %q", data)
 	}
 }
+
+// A copy as long as it should be that holds something else is not the
+// copy either.
+func TestACopyThatHoldsSomethingElseIsWrittenAgain(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	s.Write("README.md", "the whole of my work\n")
+	sum := sha256.Sum256([]byte("the whole of my work\n"))
+	dir := filepath.Join(s.Dir, ".catree", "backup")
+	os.MkdirAll(dir, 0o755)
+	if err := os.WriteFile(filepath.Join(dir, hex.EncodeToString(sum[:])), make([]byte, len("the whole of my work\n")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.log.Discard("discard", []string{"README.md"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(filepath.Join(s.Dir, "README.md")); string(data) != "the whole of my work\n" {
+		t.Errorf("put back, it has %q", data)
+	}
+}
+
+// The part of a file that is kept is written in the file itself: what
+// else has the file under another name sees it too.
+func TestAPartIsKeptInTheFileItself(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("links need a right there")
+	}
+	s := gittest.Sample(t)
+	f := open(t, s)
+	s.Write("README.md", "one\ntwo\n")
+	other := filepath.Join(t.TempDir(), "other")
+	if err := os.Link(filepath.Join(s.Dir, "README.md"), other); err != nil {
+		t.Skip(err)
+	}
+	if err := f.log.DiscardText("discard", "README.md", "one\n"); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(other); string(data) != "one\n" {
+		t.Errorf("under its other name it has %q", data)
+	}
+}

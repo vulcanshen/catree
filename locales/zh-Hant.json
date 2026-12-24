@@ -153,8 +153,6 @@
   "progressLoose": "有檔案衝突",
   "progressLooseConflicts": "有 {count} 個檔案衝突，在下面標成 U。點檔案可以一處一處選要哪一邊，按右鍵可以整個檔案選一邊。如果這是取回暫存造成的，那份暫存還留著，確定東西都拿到了再刪。",
   "amendMoved": "上一個 commit 已經不是勾選時的那一個，所以什麼都沒做。請取消「修改上一個 commit（amend）」再勾一次，改的就會是現在這一個。",
-  "amendOther": "欄位裡的是另一個 commit（{hash}）的訊息，所以什麼都沒做。請寫這個 commit 自己的訊息；或把欄位清空，取消「修改上一個 commit（amend）」再勾一次，就會帶入它的訊息。",
-  "concludeOther": "欄位裡的是另一個 commit（{hash}）的訊息，不是現在要完成的這一步的，所以什麼都沒做。請寫這一步自己的訊息。",
   "commitAmend": "修改上一個 commit（amend）",
   "menuReword": "修改 commit 訊息…",
   "rewordTitle": "修改上一個 commit 的訊息",

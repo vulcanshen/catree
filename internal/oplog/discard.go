@@ -208,7 +208,9 @@ func (l *Log) discard(files []File) error {
 			if err != nil {
 				return err
 			}
-			if err := whole(l.abs(f.Path), data, f.Mode); err != nil {
+			// In the file itself: it stays the one it was, for what
+			// else has it under another name and for what is noted on it.
+			if err := os.WriteFile(l.abs(f.Path), data, f.Mode.Perm()); err != nil {
 				return err
 			}
 			continue
@@ -352,39 +354,27 @@ func gone(path string) bool {
 	return errors.Is(err, os.ErrNotExist)
 }
 
-// copy keeps data under its name among the copies, whole: one that is
-// there holds the same unless it was left short, as by a disk that was
-// full, and is written again then.
+// copy keeps data under its name among the copies, whole or not at
+// all: written beside first, then given its name. One that is there is
+// the copy when it holds what its name says, not when it was left short
+// or empty, as by a disk that was full.
 func (l *Log) copy(name string, data []byte) error {
 	blob := filepath.Join(l.backups(), name)
-	if info, err := os.Stat(blob); err == nil && info.Size() == int64(len(data)) {
-		return nil
+	if was, err := os.ReadFile(blob); err == nil {
+		if sum := sha256.Sum256(was); hex.EncodeToString(sum[:]) == name {
+			return nil
+		}
 	}
-	return whole(blob, data, 0o644)
-}
-
-// whole writes a file whole or not at all: beside it first, then in its
-// place, so that what could not be written through leaves the file as it
-// was. A link is written through, as it was.
-func whole(path string, data []byte, mode os.FileMode) error {
-	if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
-		return os.WriteFile(path, data, mode.Perm())
-	} else if err == nil && info.Mode().Perm()&0o200 == 0 {
-		return &os.PathError{Op: "write", Path: path, Err: os.ErrPermission} // as writing in it would say
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".catree-*")
+	tmp, err := os.CreateTemp(l.backups(), ".tmp-*")
 	if err != nil {
-		return os.WriteFile(path, data, mode.Perm()) // nowhere beside it: in it
+		return err
 	}
 	_, err = tmp.Write(data)
 	if closed := tmp.Close(); err == nil {
 		err = closed
 	}
 	if err == nil {
-		err = os.Chmod(tmp.Name(), mode.Perm())
-	}
-	if err == nil {
-		err = os.Rename(tmp.Name(), path)
+		err = os.Rename(tmp.Name(), blob)
 	}
 	if err != nil {
 		os.Remove(tmp.Name())

@@ -1243,10 +1243,10 @@ func TestAFetchIsNoStepOfABranchMovedBeside(t *testing.T) {
 	}
 }
 
-// The message offered of a commit is known for that commit's however it
-// comes back in the field, as put back after a model wrote another: it
-// is not written over another commit, nor given to a merge.
-func TestTheMessageOfACommitIsNotGivenToAnother(t *testing.T) {
+// The message offered of a commit, back in the field as it was read
+// after a model wrote another, is still that commit's as the box is
+// ticked for the next: the field takes the next one's.
+func TestTheMessageOfACommitPutBackIsNotGivenToAnother(t *testing.T) {
 	s := dirty(t)
 	a, tt := open(t, s)
 	a.choose(0)
@@ -1278,35 +1278,73 @@ func TestTheMessageOfACommitIsNotGivenToAnother(t *testing.T) {
 	if got := s.Git("log", "-1", "--format=%s"); got != "Made elsewhere" {
 		t.Errorf("the commit made elsewhere is now %q", got)
 	}
-	if a.commitErr == "" {
-		t.Error("nothing says why")
+}
+
+// Ticked over a message written by hand for the commit that shows, the
+// box is for that commit: one made since, and not read yet, is not
+// amended with it.
+func TestWrittenForTheCommitThatShowsIsNotGivenToOneNotRead(t *testing.T) {
+	s := dirty(t)
+	a, tt := open(t, s)
+	a.choose(0)
+	tt.Frame()
+	a.message = "for the one that shows"
+	s.Commit("Made elsewhere", "since.txt", "1\n")
+	a.amend = true
+	tt.Frame()
+	tt.Frame()
+	a.amend, a.busy = true, false
+	a.commit()
+	tt.Frame()
+	if got := s.Git("log", "-1", "--format=%s"); got != "Made elsewhere" {
+		t.Errorf("the commit made elsewhere is now %q", got)
 	}
 }
 
-func TestTheMessageOfACommitIsNotGivenToAMerge(t *testing.T) {
+// The message offered of a commit is not that of a merge that begins:
+// the field takes the merge's own.
+func TestTheMessageOfACommitIsNotThatOfAMerge(t *testing.T) {
 	s, _ := clashing(t)
 	a, tt := open(t, s)
+	a.amendSaid, a.message = "Say more\n", "Say more"
 	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
-	tt.Frame()
-	s.Write("README.md", "# Both\n")
-	s.Git("add", "README.md")
-	a.Load()
 	tt.Frame()
 	if a.doing.Kind == "" {
 		t.Skip("no merge under way")
 	}
-	a.amendSaidOf = map[string]string{"Say more": a.head}
-	a.message = "Say more\n"
-	there := s.Git("rev-parse", "HEAD")
-	a.commit()
-	tt.Frame()
-	if s.Git("rev-parse", "HEAD") != there || a.commitErr == "" {
-		t.Errorf("concluded as %q, saying %q", s.Git("log", "-1", "--format=%s"), a.commitErr)
+	if sameSaid(a.message) == "Say more" || strings.TrimSpace(a.message) == "" {
+		t.Errorf("the merge has %q", a.message)
 	}
-	a.message = "Merge clash, by hand"
+}
+
+// What is written by hand is the user's, the same as a commit's or not:
+// the last commit is amended with it.
+func TestWhatIsWrittenByHandAmends(t *testing.T) {
+	s := dirty(t)
+	a, tt := open(t, s)
+	a.choose(0)
+	tt.Frame()
+	a.message = ""
+	a.amend = true
+	tt.Frame()
+	tt.Frame()
+	offered := a.message
+	a.amend = false
+	tt.Frame()
+	s.Commit("Made elsewhere", "since.txt", "1\n")
+	s.Write("again.txt", "1\n")
+	s.Git("add", "again.txt")
+	a.Load()
+	tt.Frame()
+	a.choose(0)
+	tt.Frame()
+	a.amend = true
+	tt.Frame()
+	tt.Frame()
+	a.message = offered // by hand, over the one offered now
 	a.commit()
 	tt.Frame()
-	if got := s.Git("log", "-1", "--format=%s"); got != "Merge clash, by hand" {
-		t.Errorf("with its own message it is %q, saying %q", got, a.commitErr)
+	if got := s.Git("log", "-1", "--format=%s"); got != strings.TrimSpace(offered) {
+		t.Errorf("the last commit is %q, saying %q", got, a.commitErr)
 	}
 }

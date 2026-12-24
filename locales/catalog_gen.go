@@ -2282,42 +2282,6 @@ func (msgs Messages) AmendMoved() string {
 	return Catalog.Format(msgs.locale, "amendMoved", nil)
 }
 
-// AmendOther says "This is the message of another commit ({hash}), so nothing was done. Write the message for this one, or empty the fie…"
-// in the language the app shows.
-//
-// Shown under the commit message when an amend is refused because the
-// message in the field is the one the app offered for another commit, whose
-// short hash is {hash}. The name of the check box is that of commitAmend.
-func AmendOther(hash string) string { return In(i18n.Locale()).AmendOther(hash) }
-
-// AmendOther says "This is the message of another commit ({hash}), so nothing was done. Write the message for this one, or empty the fie…"
-// in the language of msgs.
-//
-// Shown under the commit message when an amend is refused because the
-// message in the field is the one the app offered for another commit, whose
-// short hash is {hash}. The name of the check box is that of commitAmend.
-func (msgs Messages) AmendOther(hash string) string {
-	return Catalog.Format(msgs.locale, "amendOther", map[string]any{"hash": hash})
-}
-
-// ConcludeOther says "This is the message of another commit ({hash}), not of what is being concluded, so nothing was done. Write the messag…"
-// in the language the app shows.
-//
-// Shown under the commit message when the commit that concludes a merge or
-// the like is refused because the message in the field is the one the app
-// offered for amending another commit, whose short hash is {hash}.
-func ConcludeOther(hash string) string { return In(i18n.Locale()).ConcludeOther(hash) }
-
-// ConcludeOther says "This is the message of another commit ({hash}), not of what is being concluded, so nothing was done. Write the messag…"
-// in the language of msgs.
-//
-// Shown under the commit message when the commit that concludes a merge or
-// the like is refused because the message in the field is the one the app
-// offered for amending another commit, whose short hash is {hash}.
-func (msgs Messages) ConcludeOther(hash string) string {
-	return Catalog.Format(msgs.locale, "concludeOther", map[string]any{"hash": hash})
-}
-
 // CommitAmend says "Amend the last commit"
 // in the language the app shows.
 //
