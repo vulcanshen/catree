@@ -1463,12 +1463,15 @@ func (a *App) record(kind, label string, do func() error) error {
 	if err != nil || snapErr != nil {
 		return failed
 	}
-	// A fetch, or what failed, is a step of what it brought, the tags:
-	// with any branch moved meanwhile, as by a commit in the terminal or
-	// in a work tree beside, it is none, or undone it would take that
-	// commit off its branch. What moved it cannot be told from here; a
-	// remote set to bring branches has its fetch be no step.
-	if (failed != nil || kind == "fetch") && !sameBranches(before, after) {
+	// A fetch, or what failed, is no step: there is nothing of it to
+	// undo. The tags it brought are told to the steps, which are undone
+	// over them; with any branch moved meanwhile, as by a commit in the
+	// terminal or by a remote set to bring branches, nothing is told, and
+	// the repository was changed outside.
+	if failed != nil || kind == "fetch" {
+		if sameBranches(before, after) {
+			a.ops.Brought(before, after)
+		}
 		return failed
 	}
 	a.ops.Record(kind, label, before, after)

@@ -492,3 +492,35 @@ func TestRedoingAHardResetRefusedOutsideKeepsTheStep(t *testing.T) {
 	}
 	f.want("what the step keeps", f.log.Next().Saved, saved)
 }
+
+// Tags brought meanwhile, as by a fetch, are known to the steps once
+// told: those done are undone over them, those undone done again, and a
+// step that made the tag itself still takes it away.
+func TestWhatWasBroughtIsKnownToTheSteps(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	f.step("tag", func() { s.Git("tag", "mine") })
+	f.step("commit", func() { s.Commit("One", "one.txt", "1\n") })
+	f.step("commit", func() { s.Commit("Two", "two.txt", "2\n") })
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := oplog.Take(f.r)
+	s.Git("tag", "brought")
+	s.Git("tag", "-f", "mine", "HEAD")
+	after, _ := oplog.Take(f.r)
+	if err := f.log.Brought(before, after); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.log.Redo(); err != nil {
+		t.Fatalf("done again: %v", err)
+	}
+	for range 3 {
+		if err := f.log.Undo(); err != nil {
+			t.Fatalf("undone: %v", err)
+		}
+	}
+	if got := s.Git("tag", "--list"); !strings.Contains(got, "brought") || strings.Contains(got, "mine") {
+		t.Errorf("the tags are %q", got)
+	}
+}

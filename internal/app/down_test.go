@@ -947,22 +947,53 @@ func TestGivenUpBeforeItBegan(t *testing.T) {
 	}
 }
 
-// A fetch that failed for one remote, or was given up, having brought
-// what another had, is a step all the same: what it brought unknown to
-// the steps, none before it could be undone.
-func TestAFetchThatFailedHalfwayIsAStep(t *testing.T) {
+// A fetch is no step: there is nothing of it to undo. What it brought,
+// the tags, is known to the steps all the same, ended well or not, and
+// what was done before it is undone over them.
+func TestAFetchIsNoStepAndWhatWasDoneBeforeIsUndone(t *testing.T) {
+	for name, failed := range map[string]error{"ended well": nil, "failed for a remote": errors.New("could not fetch other"), "given up": git.ErrStopped} {
+		t.Run(name, func(t *testing.T) {
+			s := gittest.Sample(t)
+			a, _ := open(t, s)
+			was := s.Git("rev-parse", "HEAD")
+			a.record("commit", "Mine", func() error {
+				s.Commit("Mine", "mine.txt", "mine\n")
+				return nil
+			})
+			a.record("fetch", "", func() error {
+				s.Git("tag", "brought")
+				return failed
+			})
+			if last := a.ops.Last(); last == nil || last.Kind != "commit" {
+				t.Fatalf("the last step is %+v", last)
+			}
+			if err := a.ops.Undo(); err != nil {
+				t.Fatalf("what was done before is not undone: %v", err)
+			}
+			if got := s.Git("rev-parse", "HEAD"); got != was {
+				t.Errorf("undone, HEAD is %s, not %s", got, was)
+			}
+			if got := s.Git("tag", "--list", "brought"); got != "brought" {
+				t.Errorf("what was brought is gone: %q", got)
+			}
+			if err := a.ops.Redo(); err != nil {
+				t.Errorf("nor done again: %v", err)
+			}
+		})
+	}
+}
+
+// What was given up after it brought something, a pull as a fetch, is no
+// step either.
+func TestWhatWasGivenUpIsNoStepOfWhatItBrought(t *testing.T) {
 	s := gittest.Sample(t)
 	a, _ := open(t, s)
-	before := a.ops.Last()
-	err := a.record("fetch", "", func() error {
+	a.record("pull", "", func() error {
 		s.Git("tag", "brought")
-		return errors.New("could not fetch other")
+		return git.ErrStopped
 	})
-	if err == nil {
-		t.Fatal("the failure is not told")
-	}
-	if a.ops.Last() == before {
-		t.Error("what it brought is no step")
+	if last := a.ops.Last(); last != nil {
+		t.Errorf("a step of it: %+v", last)
 	}
 }
 
