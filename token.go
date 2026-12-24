@@ -143,6 +143,12 @@ var tokens struct {
 	// Why they could not be read, nil when they were: nothing is written
 	// over what was not read.
 	unread error
+	// none is that the system said nothing was kept: it says so too of
+	// what the user did not let it open (the passwords of Linux, their
+	// question sent away), so it is read again before anything is
+	// written. gone are the hosts signed out of since, not to come back.
+	none bool
+	gone map[string]bool
 }
 
 // load reads the sign-ins from the system, once. The caller holds the lock.
@@ -150,8 +156,9 @@ func load() {
 	if tokens.read {
 		return
 	}
-	tokens.read, tokens.of, tokens.old = true, map[string]kept{}, map[string]bool{}
+	tokens.read, tokens.of, tokens.old, tokens.gone = true, map[string]kept{}, map[string]bool{}, map[string]bool{}
 	tokens.unread = readSecret(secretName, &tokens.of)
+	tokens.none = tokens.unread == nil && len(tokens.of) == 0
 }
 
 // readSecret reads a secret into what it is kept as: one that is not
@@ -176,11 +183,26 @@ func reload() {
 	if tokens.unread != nil {
 		tokens.unread = readSecret(secretName, &tokens.of)
 	}
+	if tokens.unread == nil && tokens.none {
+		// Said not to be there: there after all, those join what was
+		// kept since, but for the ones signed out of.
+		var there map[string]kept
+		if tokens.unread = readSecret(secretName, &there); tokens.unread != nil {
+			return
+		}
+		for host, k := range there {
+			if _, known := tokens.of[host]; !known && !tokens.gone[host] {
+				tokens.of[host] = k
+			}
+		}
+		tokens.none = len(there) == 0
+	}
 }
 
 // save keeps the sign-ins with the system's passwords. The caller holds
 // the lock.
 func save() error {
+	reload()
 	if tokens.unread != nil {
 		return tokens.unread
 	}
@@ -227,6 +249,7 @@ func token(host string) string {
 			// No longer taken at all: signed out, until signed in again.
 			k = kept{}
 			delete(tokens.of, host)
+			tokens.gone[host] = true
 			save()
 		}
 	}
@@ -238,8 +261,17 @@ func keep(host string, k kept) error {
 	tokens.Lock()
 	defer tokens.Unlock()
 	reload()
+	was, had := tokens.of[host]
 	tokens.of[host] = k
-	return save()
+	delete(tokens.gone, host)
+	err := save()
+	if err != nil {
+		// Not kept: not used either, as though it were.
+		if delete(tokens.of, host); had {
+			tokens.of[host] = was
+		}
+	}
+	return err
 }
 
 // signIn signs the user in on a host and keeps the token.
@@ -283,7 +315,7 @@ func signOut(host string) error {
 	defer tokens.Unlock()
 	reload()
 	delete(tokens.of, host)
-	tokens.old[host] = true
+	tokens.old[host], tokens.gone[host] = true, true
 	secrets.Delete("token:" + host)
 	return save()
 }

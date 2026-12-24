@@ -264,8 +264,8 @@ func TestWhatCouldNotBeReadIsNotWrittenOver(t *testing.T) {
 	old := secrets
 	secrets = u
 	reset := func() {
-		tokens.read, tokens.of, tokens.old, tokens.unread = false, nil, nil, nil
-		aiKeys.read, aiKeys.of, aiKeys.unread = false, nil, nil
+		tokens.read, tokens.of, tokens.old, tokens.unread, tokens.none, tokens.gone = false, nil, nil, nil, false, nil
+		aiKeys.read, aiKeys.of, aiKeys.unread, aiKeys.none, aiKeys.gone = false, nil, nil, false, nil
 	}
 	reset()
 	defer func() { secrets = old; reset() }()
@@ -298,5 +298,67 @@ func TestWhatCouldNotBeReadIsNotWrittenOver(t *testing.T) {
 	json.Unmarshal([]byte(u.of[aiSecret]), &keys)
 	if hosts["a.example"].Access != "x" || hosts["b.example"].Access != "y" || keys["gemini"] != "k" || keys["openai"] != "z" {
 		t.Errorf("kept %v and %v", hosts, keys)
+	}
+}
+
+// shut is a store that says nothing is there while it is shut, as the
+// passwords of Linux do once the user sends away their question.
+type shut struct {
+	*memory
+	shut bool
+}
+
+func (s *shut) Get(name string) ([]byte, error) {
+	if s.shut {
+		return nil, mygo.ErrSecretNotFound
+	}
+	return s.memory.Get(name)
+}
+
+// What the system said was not there, and is there after all, is not
+// written over either: it is read again before anything is written.
+func TestWhatWasSaidNotThereIsNotWrittenOver(t *testing.T) {
+	was, _ := json.Marshal(map[string]kept{"a.example": {Access: "x"}, "c.example": {Access: "w"}})
+	s := &shut{&memory{of: map[string]string{secretName: string(was), aiSecret: `{"gemini":"k","mistral":"m"}`}}, true}
+	old := secrets
+	secrets = s
+	reset := func() {
+		tokens.read, tokens.of, tokens.old, tokens.unread, tokens.none, tokens.gone = false, nil, nil, nil, false, nil
+		aiKeys.read, aiKeys.of, aiKeys.unread, aiKeys.none, aiKeys.gone = false, nil, nil, false, nil
+	}
+	reset()
+	defer func() { secrets = old; reset() }()
+
+	if token("a.example") != "" || aiKey("gemini") != "" {
+		t.Fatal("read from a store that is shut")
+	}
+	s.shut = false
+	if err := signOut("c.example"); err != nil {
+		t.Fatal(err)
+	}
+	if err := keep("b.example", kept{Access: "y"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveAIKey("mistral", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveAIKey("openai", "z"); err != nil {
+		t.Fatal(err)
+	}
+	var hosts map[string]kept
+	var keys map[string]string
+	json.Unmarshal([]byte(s.of[secretName]), &hosts)
+	json.Unmarshal([]byte(s.of[aiSecret]), &keys)
+	if hosts["a.example"].Access != "x" || hosts["b.example"].Access != "y" || keys["gemini"] != "k" || keys["openai"] != "z" {
+		t.Errorf("kept %v and %v", hosts, keys)
+	}
+	if _, there := hosts["c.example"]; there {
+		t.Error("the one signed out of is back")
+	}
+	if _, there := keys["mistral"]; there {
+		t.Error("the key forgotten is back")
+	}
+	if token("a.example") != "x" || aiKey("gemini") != "k" {
+		t.Error("what was there is not used once read")
 	}
 }
