@@ -236,7 +236,15 @@ func (a *App) commitSplit() {
 		var upTo []int
 		made := 0
 		var failed error
+		// Each is made on the one before it, the first on the commit the
+		// changes were parted from: with another there, made elsewhere
+		// since, it would take away what that one brought.
+		on := base
 		for _, g := range groups {
+			if repo.Head() != on {
+				failed = told(locales.AiSplitMoved())
+				break
+			}
 			upTo = append(upTo, g.pieces...)
 			slices.Sort(upTo)
 			var staged []git.Piece
@@ -261,6 +269,7 @@ func (a *App) commitSplit() {
 				break
 			}
 			made++
+			on = repo.Head()
 		}
 		a.Post(func() {
 			a.busy = false
