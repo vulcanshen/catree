@@ -76,9 +76,17 @@ func (l *Log) unknownIn(hash string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	there, err := names("ls-tree", "-r", "--name-only", "-z", hash)
+	// Its files alone: a repository within is a directory the reset
+	// leaves as it is, with what is in it.
+	listed, err := l.repo.Git("ls-tree", "-r", "-z", hash)
 	if err != nil {
 		return nil, err
+	}
+	there := map[string]bool{}
+	for _, entry := range strings.FieldsFunc(listed, func(c rune) bool { return c == 0 }) {
+		if what, name, ok := strings.Cut(entry, "\t"); ok && !strings.HasPrefix(what, "160000 ") {
+			there[name] = true
+		}
 	}
 	// Known under a name written otherwise, where the disk tells no
 	// capital from a small letter, a file is known.

@@ -88,3 +88,22 @@ func TestAHardResetOverAFileNotKnownInTheWay(t *testing.T) {
 		t.Errorf("the reset to a name written otherwise: %v", err)
 	}
 }
+
+// What is in the directory of a repository within, which the commit has
+// as such, is not in the way: a reset leaves it as it is.
+func TestAHardResetToACommitWithARepositoryWithin(t *testing.T) {
+	s := gittest.Sample(t)
+	base := s.Git("rev-parse", "HEAD")
+	s.Git("update-index", "--add", "--cacheinfo", "160000,"+base+",sub")
+	s.Git("commit", "-q", "-m", "A repository within")
+	with := s.Git("rev-parse", "HEAD")
+	s.Git("reset", "-q", "--hard", base)
+	s.Write("sub/f", "left there\n")
+	f := open(t, s)
+	if err := f.log.HardReset("with", with); err != nil {
+		t.Errorf("the reset: %v", err)
+	}
+	if data, _ := os.ReadFile(filepath.Join(s.Dir, "sub", "f")); string(data) != "left there\n" {
+		t.Errorf("the file there has %q", data)
+	}
+}
