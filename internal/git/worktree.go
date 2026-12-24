@@ -94,8 +94,24 @@ func (r *Repo) Unstage(paths ...string) error {
 	return err
 }
 
-// UnstageAll takes everything out of the index.
-func (r *Repo) UnstageAll() error { return r.Unstage(".") }
+// UnstageAll takes everything out of the index. The files in conflict
+// are not in it to take out: reset with the others, they would be
+// resolved to what was there, and a merge committed without the other
+// side.
+func (r *Repo) UnstageAll() error {
+	if !r.unmerged() {
+		return r.Unstage(".")
+	}
+	out, err := r.run("diff", "--cached", "--name-only", "-z", "--diff-filter=u")
+	if err != nil {
+		return err
+	}
+	paths := strings.FieldsFunc(string(out), func(c rune) bool { return c == 0 })
+	if len(paths) == 0 {
+		return nil
+	}
+	return r.Unstage(paths...)
+}
 
 // Commit commits what is staged. Hooks run as they do on the command
 // line; when one stops the commit, the error says what it printed.

@@ -100,3 +100,21 @@ func TestNoSignatureShownWithWhatIsRead(t *testing.T) {
 		t.Errorf("signatures are shown: %q", got)
 	}
 }
+
+// All taken out of the index, the files in conflict stay so: they are
+// not staged, and taken out they would be resolved to nothing.
+func TestUnstageAllLeavesTheFilesInConflict(t *testing.T) {
+	s, _, _ := conflicting(t)
+	r := open(t, s.Dir)
+	if err := r.Merge("main"); err != git.ErrConflicts {
+		t.Fatalf("the merge says %v", err)
+	}
+	s.Write("two.txt", "changed\n")
+	s.Git("add", "two.txt")
+	if err := r.UnstageAll(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("status", "--porcelain"); got != "UU file.txt\n M two.txt" {
+		t.Errorf("after all was unstaged: %q", got)
+	}
+}
