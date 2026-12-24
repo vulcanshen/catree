@@ -2,8 +2,11 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"os"
 	"slices"
+	"time"
 
 	"github.com/vulcanshen/catree/internal/forge"
 )
@@ -41,7 +44,10 @@ func (a *App) readDrafts() {
 	a.draftsRead, a.draftsOn = true, map[string][]lineDraft{}
 	data, err := a.ops.Get(draftsFile)
 	if err != nil {
-		return // none kept
+		// None kept; or one that could not be read, which is not
+		// written over.
+		a.draftsOff = !errors.Is(err, os.ErrNotExist)
+		return
 	}
 	var kept map[string][]keptDraft
 	if json.Unmarshal(data, &kept) != nil {
@@ -64,7 +70,11 @@ func (a *App) keepDrafts() {
 		return
 	}
 	a.readDrafts()
-	changed := false
+	if a.draftsOff || a.draftsStale && time.Now().Before(a.draftsRetry) {
+		return
+	}
+	// What could not be written is written again, a while later.
+	changed := a.draftsStale
 	sync := func(v *viewing) {
 		of := a.draftsOf(v.pull.Number)
 		if slices.Equal(a.draftsOn[of], v.drafts) {
@@ -93,6 +103,8 @@ func (a *App) keepDrafts() {
 		}
 	}
 	if data, err := json.MarshalIndent(kept, "", "\t"); err == nil {
-		a.ops.Put(draftsFile, data) // not written, it is kept while the app is open still
+		// Not written, it is kept while the app is open still.
+		a.draftsStale = a.ops.Put(draftsFile, data) != nil
+		a.draftsRetry = time.Now().Add(5 * time.Second)
 	}
 }

@@ -938,6 +938,12 @@ type drafting struct {
 // into the branch the others start from. A branch the host has not yet
 // is pushed when the request is opened.
 func (a *App) askPull(branch string, unpushed bool) {
+	// Closed with something written, by a key or a click beside it, and
+	// opened for the same branch: as it was left.
+	if was := &a.drafting; !was.open && !was.busy && was.branch == branch && was.body != nil && strings.TrimSpace(was.body.text()) != "" {
+		was.open, was.push, was.err = true, unpushed, ""
+		return
+	}
 	d := drafting{open: true, branch: branch, title: branch, push: unpushed, bases: a.pullBases(branch), body: newWriter("")}
 	// Its last commit: as the repository has it, or else the remote.
 	found := false
@@ -1024,7 +1030,7 @@ func (a *App) submitPull() {
 				d.err = a.forgeFailed(err)
 				return
 			}
-			d.open = false
+			*d = drafting{} // opened: what was written is the request's now
 			// It shows at once, then the host says what it has now: the
 			// list the app had may be of a while ago.
 			a.pulls = append([]forge.Pull{*made}, a.pulls...)

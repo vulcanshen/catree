@@ -13,6 +13,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo/i18n"
@@ -138,7 +139,12 @@ type App struct {
 	// request, once it was read.
 	draftsOn   map[string][]lineDraft
 	draftsRead bool
-	markdown   markdown.Options
+	// draftsRetry is when a file that could not be written is written
+	// again, and draftsOff that it could not be read: not written over.
+	draftsRetry time.Time
+	draftsStale bool
+	draftsOff   bool
+	markdown    markdown.Options
 	// codeMarkdown is how lines of code are shown in their colors where
 	// no diff shows them.
 	codeMarkdown markdown.Options
@@ -168,7 +174,7 @@ type App struct {
 	commits []git.Commit
 	rowOf   map[string]int // a commit's place in commits
 	loaded  bool           // every commit is read
-	loading int            // counts the loads, so that an older one stops
+	loading atomic.Int64   // counts the loads, so that an older one stops: read off the UI thread too
 	graph   graph.Graph    // of the uncommitted changes, if any, then the commits
 	namer   graph.Namer    // which branch each commit is on
 	// The line the graph keeps in its first lane: that of the main branch
@@ -416,8 +422,7 @@ func New(repo *git.Repo) *App {
 // loadOver, what shows stays until they are, and they take its place at
 // once.
 func (a *App) Load(then ...func()) {
-	a.loading++
-	load := a.loading
+	load := a.loading.Add(1)
 	// What was being read is read no more, and the git that waited with
 	// it is ended. Of this history so many are read for now.
 	if a.reading != nil {
@@ -492,7 +497,7 @@ func (a *App) Load(then ...func()) {
 			}
 		}
 		post(func() {
-			if load != a.loading {
+			if load != a.loading.Load() {
 				return
 			}
 			a.remotes, a.trees, a.subs, a.clash = remotes, trees, subs, clash
@@ -535,7 +540,7 @@ func (a *App) Load(then ...func()) {
 			}
 			settled = true
 			post(func() {
-				if load != a.loading {
+				if load != a.loading.Load() {
 					return
 				}
 				a.loaded, a.more = true, more
@@ -551,7 +556,7 @@ func (a *App) Load(then ...func()) {
 			if over {
 				all := held
 				a.Post(func() {
-					if load != a.loading {
+					if load != a.loading.Load() {
 						return
 					}
 					empty()
@@ -567,7 +572,7 @@ func (a *App) Load(then ...func()) {
 		// read on the UI thread meanwhile, or after, held until now.
 		logErr := a.repo.LogOf(only, without, func(cs []git.Commit) bool {
 			post(func() {
-				if load != a.loading {
+				if load != a.loading.Load() {
 					return
 				}
 				for _, c := range cs {
@@ -592,11 +597,11 @@ func (a *App) Load(then ...func()) {
 				settle(true)
 				return rd.wait(sent)
 			}
-			return load == a.loading
+			return load == a.loading.Load()
 		})
 		settle(false)
 		post(func() {
-			if load != a.loading {
+			if load != a.loading.Load() {
 				return
 			}
 			a.more, a.seek = false, ""
@@ -1327,6 +1332,12 @@ func (a *App) setDoing(doing git.Progress) {
 	}
 	a.toClash = a.toClash || (doing.Kind != "" && a.doing.Kind == "")
 	a.doing = doing
+	// A rebase that ended elsewhere, as in a terminal, is not the one a
+	// later rebase is: its step would take that one back to where this
+	// one began.
+	if doing.Kind != "rebase" && !a.busy {
+		a.rebasing = nil
+	}
 }
 
 // askAbort gives up what is stopped halfway: asking first when conflicts

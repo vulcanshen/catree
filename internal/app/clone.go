@@ -107,6 +107,13 @@ func (s *Shell) creds() []git.Cred {
 
 // AskClone opens the dialog that clones a repository.
 func (s *Shell) AskClone() {
+	// One under way, its dialog closed, is shown again: opened anew, it
+	// could no longer be stopped, and what it ended with was said of
+	// the next.
+	if s.cloning.busy {
+		s.cloning.open = true
+		return
+	}
 	parent := s.Settings.CloneDir
 	if parent == "" {
 		parent, _ = os.UserHomeDir()

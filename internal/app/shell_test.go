@@ -674,3 +674,19 @@ func TestGitIsLetInWhileTheHostsChange(t *testing.T) {
 		t.Error("the host taken off, git is let in there still")
 	}
 }
+
+// The dialog that clones, closed while it clones and opened again, is
+// the same one: what it clones is under way still, and can be stopped.
+func TestTheCloneUnderWayIsShownAgain(t *testing.T) {
+	s := &Shell{}
+	stopped := false
+	s.cloning = cloning{open: false, busy: true, address: "somewhere", cancel: func() { stopped = true }}
+	s.AskClone()
+	if d := &s.cloning; !d.open || !d.busy || d.address != "somewhere" || d.cancel == nil {
+		t.Fatalf("opened again: %+v", *d)
+	}
+	s.cloning.cancel()
+	if !stopped {
+		t.Error("it cannot be stopped")
+	}
+}

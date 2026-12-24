@@ -41,13 +41,17 @@ func (a *App) operate(kind, label, keep string, do func() error) {
 			a.busy, a.working, a.workingOn, a.progress, a.stopping = false, "", "", "", false
 			a.reload(keep)
 			// Given up by the user, it did not fail.
-			if err != nil && !errors.Is(err, git.ErrStopped) {
+			if err != nil && !errors.Is(err, git.ErrStopped) && !errors.Is(err, errAsked) {
 				a.notice = a.explain(err)
 				a.failed(kindOf(kind), err, a.notice)
 			}
 		})
 	})
 }
+
+// errAsked is what an operation ends with when it did nothing but ask
+// the user how to go on: it is no step, and it did not fail.
+var errAsked = errors.New("asked how to go on")
 
 // chosenHash is the commit selected, "" for none or the uncommitted
 // changes.

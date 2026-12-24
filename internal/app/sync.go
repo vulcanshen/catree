@@ -138,8 +138,10 @@ func (a *App) pull() {
 	a.operate("pull", a.repo.Branch(), "", func() error {
 		err := a.repo.Pull()
 		if errors.Is(err, git.ErrDiverged) {
+			// Asked how, nothing was moved by it: no step, whatever was
+			// done elsewhere while it waited on the remote.
 			a.Post(func() { a.diverged = true })
-			return nil
+			return errAsked
 		}
 		return stopped(err)
 	})
