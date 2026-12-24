@@ -2038,7 +2038,7 @@ func (a *App) leftHidden() bool {
 // comes as that begins and goes as it ends, and has the way to give it
 // up, for a remote that never answers would hold the app for as long as
 // it ran. Among the buttons of the toolbar it moved them, and was looked
-// for.
+// for. It is in the color of the theme, as what is chosen is.
 func (a *App) underWay(c *ui.Context, bar ui.Element) {
 	if a.working != "" {
 		a.wasWorking, a.wasProgress = a.working, a.progress
@@ -2056,14 +2056,14 @@ func (a *App) underWay(c *ui.Context, bar ui.Element) {
 	whole, _ := c.Size()
 	ui.Overlay(c, func() {
 		note := ui.Row(c.Key("under-way")).Absolute().Padding(8, 10, 8, 14).Gap(10).AlignItems(ui.Center).Radius(8).
-			Background(theme.Mix(t.Background, t.Text, 0.07)).Border(1, t.Border).Shadow(0, 4, 16, 0, ui.RGBA(0, 0, 0, 0.3)).
+			Background(theme.Mix(t.Background, t.Accent, 0.16)).Border(1, theme.Mix(t.Background, t.Accent, 0.6)).Shadow(0, 4, 16, 0, ui.RGBA(0, 0, 0, 0.3)).
 			Label(a.wasWorking).MaxWidth(max(whole-40, 0)).Opacity(shown)
 		// In the middle, as wide as it was the frame before; it comes
 		// down from under the toolbar.
 		w := note.Bounds().W
 		note.Left(max((whole-w)/2, 0)).Top(under.Y + under.H + fs(10) - (1-shown)*fs(12))
 		note.Children(func() {
-			turning(c, t.TextMuted)
+			turning(c, t.Accent)
 			ui.Text(c, a.wasWorking).Shrink(0).SingleLine()
 			if a.wasProgress != "" {
 				ui.Text(c, a.wasProgress).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Shrink(1).SingleLine()
