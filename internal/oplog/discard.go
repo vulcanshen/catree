@@ -93,8 +93,22 @@ func (l *Log) Discard(label string, paths []string) error {
 	if err := l.save(); err != nil {
 		return err
 	}
-	return l.discard(files)
+	err = l.discard(files)
+	if errors.As(err, new(untouched)) {
+		// Nothing was thrown away: there is nothing to undo, and a step
+		// that could not be undone would hold those before it.
+		l.mu.Lock()
+		l.Steps, l.Done = l.Steps[:l.Done-1], l.Done-1
+		l.mu.Unlock()
+		l.save()
+	}
+	return err
 }
+
+// untouched is why a discard did nothing at all.
+type untouched struct{ error }
+
+func (u untouched) Unwrap() error { return u.error }
 
 // DiscardText throws away a part of the changes of a file that are not
 // staged: the file is left with text. It is a step as Discard is.
@@ -129,7 +143,19 @@ func (l *Log) DiscardText(label, path, text string) error {
 }
 
 func (l *Log) discard(files []File) error {
+	// What git does first, which it may refuse, as while another git
+	// runs: nothing is thrown away then.
 	var tracked []string
+	for _, f := range files {
+		if f.After == "" && !f.Untracked {
+			tracked = append(tracked, f.Path)
+		}
+	}
+	if len(tracked) > 0 {
+		if _, err := l.repo.Git(append([]string{"checkout", "--"}, git.Literal(tracked...)...)...); err != nil {
+			return untouched{err}
+		}
+	}
 	for _, f := range files {
 		if f.After != "" {
 			data, err := os.ReadFile(filepath.Join(l.backups(), f.After))
@@ -142,7 +168,6 @@ func (l *Log) discard(files []File) error {
 			continue
 		}
 		if !f.Untracked {
-			tracked = append(tracked, f.Path)
 			continue
 		}
 		if err := os.Remove(l.abs(f.Path)); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -150,11 +175,6 @@ func (l *Log) discard(files []File) error {
 		}
 		// The directories it leaves empty go with it, as git keeps none.
 		for dir := filepath.Dir(l.abs(f.Path)); dir != l.repo.Dir && os.Remove(dir) == nil; dir = filepath.Dir(dir) {
-		}
-	}
-	if len(tracked) > 0 {
-		if _, err := l.repo.Git(append([]string{"checkout", "--"}, git.Literal(tracked...)...)...); err != nil {
-			return err
 		}
 	}
 	return nil

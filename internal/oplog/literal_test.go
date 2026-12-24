@@ -107,3 +107,31 @@ func TestAHardResetToACommitWithARepositoryWithin(t *testing.T) {
 		t.Errorf("the file there has %q", data)
 	}
 }
+
+// A discard git refuses, as while another git runs, throws nothing
+// away, and is not a step to undo: one that could not be undone would
+// hold those before it.
+func TestADiscardRefusedThrowsNothingAway(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	s.Write("README.md", "changed\n")
+	s.Write("new.txt", "new\n")
+	lock := filepath.Join(s.Dir, ".git", "index.lock")
+	if err := os.WriteFile(lock, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := f.log.Discard("discard", []string{"new.txt", "README.md"})
+	os.Remove(lock)
+	if err == nil {
+		t.Fatal("discarded while the index was held")
+	}
+	if data, _ := os.ReadFile(filepath.Join(s.Dir, "new.txt")); string(data) != "new\n" {
+		t.Errorf("the file git does not know has %q", data)
+	}
+	if step := f.log.Last(); step != nil {
+		t.Errorf("a step is left to undo: %+v", step)
+	}
+	if err := f.log.Discard("discard", []string{"new.txt", "README.md"}); err != nil || s.Git("status", "--porcelain") != "" {
+		t.Errorf("discarded again: %v, %q", err, s.Git("status", "--porcelain"))
+	}
+}
