@@ -33,6 +33,16 @@ func (a *App) fetch() {
 	})
 }
 
+// stopNetwork gives up what is under way with a remote.
+func (a *App) stopNetwork() {
+	if !a.busy || a.working == "" || a.stopping {
+		return
+	}
+	a.stopping = true
+	repo := a.repo
+	go repo.StopNetwork() // not in its turn after what it is to stop
+}
+
 // couldNotFetch is how git names a remote it could not fetch, among all.
 var couldNotFetch = regexp.MustCompile(`could not fetch (\S+)`)
 
@@ -40,6 +50,9 @@ var couldNotFetch = regexp.MustCompile(`could not fetch (\S+)`)
 // told where it is seen, on the tab, on the button that fetches and on
 // the remotes it failed for, until one succeeds.
 func (a *App) fetchEnded(err error) {
+	if errors.Is(err, git.ErrStopped) {
+		return // given up: what is known of the last stays
+	}
 	a.fetchFailed, a.fetchErr, a.fetchOf = err != nil, "", nil
 	if err == nil {
 		return

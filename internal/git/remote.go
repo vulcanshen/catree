@@ -25,30 +25,68 @@ var (
 // in at the hosts the user is signed in on. It never waits at a terminal
 // for a name or a password: git fails instead, and says so.
 func (r *Repo) network(args ...string) error {
+	if r.Told != nil {
+		// Told how far it is, in the place of told nothing.
+		for i, arg := range args {
+			if arg == "--quiet" {
+				args[i] = "--progress"
+			}
+		}
+	}
 	cmd := r.command(args...)
 	var creds []Cred
 	if r.Auth != nil {
 		creds = r.Auth()
 	}
-	if r.Told == nil {
-		cmd.Env = withCreds(bundled.Environ(), creds)
-		_, err := output(cmd, args[0])
-		return err
-	}
-	// Told how far it is, in the place of told nothing.
-	for i, arg := range args {
-		if arg == "--quiet" {
-			args[i] = "--progress"
-		}
-	}
-	cmd = r.command(args...)
 	cmd.Env = withCreds(bundled.Environ(), creds)
+	n := &r.net
+	n.Lock()
+	n.cmd, n.started, n.stopped = cmd, false, false
+	n.Unlock()
 	began := time.Now()
-	said, err := follow(cmd, r.Told)
-	if err != nil && said != "" {
+	said, err := followHeard(cmd, r.Told, func() {
+		// Started: asked to stop before, it is stopped now.
+		n.Lock()
+		first := !n.started
+		n.started = true
+		stop := first && n.stopped
+		n.Unlock()
+		if stop {
+			bundled.Stop(cmd)
+		}
+	})
+	n.Lock()
+	stopped := n.stopped
+	n.cmd = nil
+	n.Unlock()
+	switch {
+	case err == nil:
+		return nil
+	case stopped:
+		return ErrStopped
+	case said != "":
 		return failed(cmd, began, fmt.Sprintf("git %s: %s", args[0], said), err)
 	}
-	return err
+	return failed(cmd, began, fmt.Sprintf("git %s: %v", args[0], err), err)
+}
+
+// ErrStopped is what git was doing with a remote, given up by the user.
+var ErrStopped = errors.New("stopped")
+
+// StopNetwork gives up what git does with a remote now, and reports
+// whether there was anything: it ends with ErrStopped.
+func (r *Repo) StopNetwork() bool {
+	n := &r.net
+	n.Lock()
+	defer n.Unlock()
+	if n.cmd == nil {
+		return false
+	}
+	n.stopped = true
+	if n.started {
+		bundled.Stop(n.cmd)
+	}
+	return true
 }
 
 // Fetch fetches every remote, and drops the branches they no longer have.

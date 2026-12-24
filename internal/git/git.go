@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/vulcanshen/catree/internal/git/bundled"
@@ -27,6 +28,15 @@ type Repo struct {
 	// Told, when set, is told how far those commands are, a line of
 	// git's at a time.
 	Told func(line string)
+	// What is under way with a remote, to be stopped.
+	net netRun
+}
+
+// netRun is the git that talks to a remote for a repository now.
+type netRun struct {
+	sync.Mutex
+	cmd              *exec.Cmd
+	started, stopped bool
 }
 
 // Anywhere is git in no repository: for the user's own configuration,

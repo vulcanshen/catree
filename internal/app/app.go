@@ -339,6 +339,7 @@ type App struct {
 
 	copied    string // the commit whose hash the detail's button copied last
 	forcing   bool   // asking whether to push over what the remote has
+	stopping  bool   // what is under way with a remote was asked to stop
 	forceTo   string // the branch there the push refused was to, "" for the one followed
 	pushAsk   pushAsk
 	aborting  bool // asking whether to give up what is stopped halfway
@@ -1703,6 +1704,13 @@ func (a *App) toolbar(c *ui.Context) {
 			// What is under way, and how far git says it is.
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Grow(1).Shrink(1).Basis(0).Children(func() {
 				ui.Text(c, a.working).TextColor(t.TextMuted).Shrink(0).SingleLine()
+				// Given up from here: a remote that never answers would
+				// hold the app for as long as it ran.
+				if a.busy {
+					if unless(c, ui.Button(c, locales.SyncStop()).Shrink(0), why(a.stopping, locales.OffBusy())).Clicked() {
+						a.later(a.stopNetwork)
+					}
+				}
 				if a.progress != "" {
 					ui.Text(c, a.progress).Font(mono()).FontSize(fs(11)).TextColor(t.TextMuted).Grow(1).Shrink(1).Basis(0).SingleLine()
 				}

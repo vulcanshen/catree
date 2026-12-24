@@ -821,3 +821,36 @@ func TestNoCommitOfThePartsOverOneMadeSince(t *testing.T) {
 		t.Errorf("it says %q", a.splitting.err)
 	}
 }
+
+// What is done with a remote can be given up from beside what says it is
+// under way, and given up it is not said to have failed.
+func TestWhatIsDoneWithARemoteIsGivenUp(t *testing.T) {
+	a, tt := open(t, gittest.Sample(t))
+	if tt.HasText(locales.SyncStop()) {
+		t.Fatal("offered with nothing under way")
+	}
+	var held []func()
+	hold := a.Go
+	a.Go = func(f func()) { held = append(held, f) }
+	a.working = locales.Pushing()
+	a.operate("", "", "", func() error { return git.ErrStopped })
+	tt.Frame()
+	click(t, tt, locales.SyncStop())
+	a.Go = hold
+	if !a.stopping {
+		t.Error("not asked to stop")
+	}
+	wantTip(t, tt, locales.SyncStop(), "")
+	for _, f := range held {
+		f()
+	}
+	tt.Frame()
+	if a.notice != "" || a.stopping || a.busy || tt.HasText(locales.SyncStop()) {
+		t.Errorf("given up: notice %q, stopping %v, busy %v", a.notice, a.stopping, a.busy)
+	}
+	a.fetchFailed = false
+	a.fetchEnded(git.ErrStopped)
+	if a.fetchFailed {
+		t.Error("a fetch given up is said to have failed")
+	}
+}

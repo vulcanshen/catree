@@ -796,6 +796,22 @@ func (msgs Messages) NoticeTitle() string {
 	return Catalog.Format(msgs.locale, "noticeTitle", nil)
 }
 
+// SyncStop says "Stop"
+// in the language the app shows.
+//
+// Button of the toolbar beside what says a fetch, a pull or a push is under
+// way: it gives it up.
+func SyncStop() string { return In(i18n.Locale()).SyncStop() }
+
+// SyncStop says "Stop"
+// in the language of msgs.
+//
+// Button of the toolbar beside what says a fetch, a pull or a push is under
+// way: it gives it up.
+func (msgs Messages) SyncStop() string {
+	return Catalog.Format(msgs.locale, "syncStop", nil)
+}
+
 // DialogCancel says "Cancel"
 // in the language the app shows.
 //
