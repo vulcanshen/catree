@@ -615,6 +615,13 @@ func TestARequestInTheApp(t *testing.T) {
 	// What was written on a line that has changed since shows here, with
 	// where it was: the diff has no line to show it under.
 	wantTexts(t, tt, locales.ReviewOutdatedTitle(), "remote.txt:8", locales.ReviewOutdated(), "On what was there before.")
+	// What the host refuses of such a talk is said with it: it shows
+	// nowhere else.
+	a.viewing.asked("4", "Refused there.")
+	tt.Frame()
+	wantTexts(t, tt, "Refused there.")
+	a.viewing.asked("4", "")
+	tt.Frame()
 	if tt.HasText(locales.DetailFiles(1)) {
 		t.Error("the files show under what was written")
 	}

@@ -838,6 +838,9 @@ func (a *App) outdatedTalk(c *ui.Context, v *viewing) {
 				a.lineSaid(tc.Key(n), v, i)
 				n++
 			}
+			if v.refused[thread] != "" {
+				ui.Text(tc, v.refused[thread]).FontSize(fs(12)).TextColor(t.Danger).Selectable().MaxLines(2)
+			}
 		})
 	}
 }
