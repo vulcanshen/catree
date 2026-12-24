@@ -89,3 +89,14 @@ func TestRewordingACommitThatComesToNothing(t *testing.T) {
 		t.Errorf("the commit before says %q, and said %q", got, was)
 	}
 }
+
+// What git is asked for a message is the message, whatever it is set to
+// show of who signed.
+func TestNoSignatureShownWithWhatIsRead(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("config", "log.showSignature", "true")
+	r := open(t, s.Dir)
+	if got, _ := r.Git("config", "--get", "log.showSignature"); got != "false" {
+		t.Errorf("signatures are shown: %q", got)
+	}
+}

@@ -90,7 +90,7 @@ var Batch = 2000
 // is given is that file: a name is no pattern, or "[id].txt" would be
 // "d.txt" as well.
 func (r *Repo) command(args ...string) *exec.Cmd {
-	cmd := exec.Command(r.Bin, append([]string{"-C", r.Dir, "--no-optional-locks", "--literal-pathspecs", "-c", "core.quotepath=false"}, args...)...)
+	cmd := exec.Command(r.Bin, append([]string{"-C", r.Dir, "--no-optional-locks", "--literal-pathspecs", "-c", "core.quotepath=false", "-c", "log.showSignature=false"}, args...)...)
 	cmd.Env = bundled.Environ()
 	bundled.Quiet(cmd)
 	return cmd
