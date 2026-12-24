@@ -206,3 +206,60 @@ func TestADiscardRefusedLeavesWhatWasUndone(t *testing.T) {
 		t.Errorf("done again, it leaves %q", got)
 	}
 }
+
+// A discard done again that git gives up halfway is done, as the first
+// time: undone, it puts back what it threw away.
+func TestADiscardDoneAgainHalfwayIsUndone(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Getuid() == 0 {
+		t.Skip("a directory nothing can be written in")
+	}
+	s := gittest.Sample(t)
+	s.Write("held/a.txt", "one\n")
+	s.Git("add", "-A")
+	s.Git("commit", "-q", "-m", "a file held")
+	f := open(t, s)
+	s.Write("README.md", "changed\n")
+	s.Write("held/a.txt", "two\n")
+	if err := f.log.Discard("discard", []string{"README.md", "held/a.txt"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	held := filepath.Join(s.Dir, "held")
+	os.Chmod(held, 0o555)
+	err := f.log.Redo()
+	os.Chmod(held, 0o755)
+	if err == nil {
+		t.Fatal("done again where nothing can be written")
+	}
+	if data, _ := os.ReadFile(filepath.Join(s.Dir, "README.md")); string(data) == "changed\n" {
+		t.Skip("git threw nothing away")
+	}
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"README.md": "changed\n", "held/a.txt": "two\n"} {
+		if data, _ := os.ReadFile(filepath.Join(s.Dir, name)); string(data) != want {
+			t.Errorf("%s has %q", name, data)
+		}
+	}
+}
+
+// A file git took away before it failed to write it, or gone since, is
+// put back by the undo of its discard: there is nothing there to lose.
+func TestADiscardIsUndoneOverAFileGone(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	s.Write("README.md", "changed\n")
+	if err := f.log.Discard("discard", []string{"README.md"}); err != nil {
+		t.Fatal(err)
+	}
+	os.Remove(filepath.Join(s.Dir, "README.md"))
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(filepath.Join(s.Dir, "README.md")); string(data) != "changed\n" {
+		t.Errorf("it has %q", data)
+	}
+}

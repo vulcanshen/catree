@@ -362,3 +362,22 @@ func TestWhatWasSaidNotThereIsNotWrittenOver(t *testing.T) {
 		t.Error("what was there is not used once read")
 	}
 }
+
+// Nothing is taken away from the system for a key forgotten while it
+// says none is kept: it may be keeping them shut.
+func TestNothingIsTakenAwayWhileNoneIsSaidToBeKept(t *testing.T) {
+	s := &shut{&memory{of: map[string]string{secretName: `{"a.example":{}}`, aiSecret: `{"gemini":"k"}`}}, true}
+	old := secrets
+	secrets = s
+	reset := func() {
+		tokens.read, tokens.of, tokens.old, tokens.unread, tokens.none, tokens.gone = false, nil, nil, nil, false, nil
+		aiKeys.read, aiKeys.of, aiKeys.unread, aiKeys.none, aiKeys.gone = false, nil, nil, false, nil
+	}
+	reset()
+	defer func() { secrets = old; reset() }()
+	saveAIKey("openai", "")
+	signOut("b.example")
+	if s.of[aiSecret] != `{"gemini":"k"}` || s.of[secretName] != `{"a.example":{}}` {
+		t.Errorf("taken away: %v", s.of)
+	}
+}

@@ -97,15 +97,17 @@ func (l *Log) Discard(label string, paths []string) error {
 	l.mu.Unlock()
 	l.add(Step{Kind: "discard", Label: label, When: time.Now(), Before: snap, After: snap, Files: files})
 	err = l.save()
+	nothing := err != nil // not kept, the step is not begun
 	if err == nil {
 		err = l.discard(files)
-		if errors.As(err, new(untouched)) && l.asTaken(files) {
-			// Nothing was thrown away: there is nothing to undo, and a
-			// step that could not be undone would hold those before it.
-			l.mu.Lock()
-			l.Steps, l.Done = was, done
-			l.mu.Unlock()
-		}
+		nothing = errors.As(err, new(untouched)) && l.asTaken(files)
+	}
+	if nothing {
+		// Nothing was thrown away: there is nothing to undo, and a step
+		// that could not be undone would hold those before it.
+		l.mu.Lock()
+		l.Steps, l.Done = was, done
+		l.mu.Unlock()
 	}
 	l.mu.Lock()
 	l.kept = nil
@@ -218,6 +220,9 @@ func (l *Log) undiscard(step *Step) error {
 	for _, f := range step.Files {
 		if l.holds(f) {
 			// Never reached by a discard given up halfway: as it was.
+		} else if !exists(l.abs(f.Path)) && !f.Untracked {
+			// Taken away, as by git before it failed to write it: there
+			// is nothing there to write over.
 		} else if f.After != "" {
 			if _, _, hash, err := content(l.abs(f.Path)); err != nil || hash != f.After {
 				return ErrLocalChanges
@@ -279,8 +284,18 @@ func (l *Log) rediscard(step *Step) error {
 			return ErrLocalChanges
 		}
 	}
-	return l.discard(step.Files)
+	err := l.discard(step.Files)
+	if err != nil && !l.asTaken(step.Files) {
+		return halfway{err}
+	}
+	return err
 }
+
+// halfway is why a discard done again stopped having thrown away a part:
+// it is done, to be undone.
+type halfway struct{ error }
+
+func (h halfway) Unwrap() error { return h.error }
 
 // unmoved checks that HEAD and the refs are where a discard had them.
 func (l *Log) unmoved(step *Step) error {

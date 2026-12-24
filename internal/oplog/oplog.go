@@ -320,14 +320,14 @@ func (l *Log) Redo() error {
 	default:
 		err = l.move(step.Before, step.After, keepsTree(step.Kind))
 	}
-	if err != nil {
+	if err != nil && !errors.As(err, new(halfway)) {
 		return err
 	}
 	l.after(step.Kind)
 	l.mu.Lock()
 	l.Done++
 	l.mu.Unlock()
-	return l.save()
+	return errors.Join(l.save(), err)
 }
 
 // move takes the repository from one snapshot to another, the work tree

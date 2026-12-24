@@ -180,23 +180,19 @@ func readSecret(name string, into any) error {
 // caller holds the lock.
 func reload() {
 	load()
-	if tokens.unread != nil {
-		tokens.unread = readSecret(secretName, &tokens.of)
+	// Whatever was read before: what the system keeps that is not known
+	// here, as when it said none was kept, joins what was kept since, but
+	// for the ones signed out of.
+	var there map[string]kept
+	if tokens.unread = readSecret(secretName, &there); tokens.unread != nil {
+		return
 	}
-	if tokens.unread == nil && tokens.none {
-		// Said not to be there: there after all, those join what was
-		// kept since, but for the ones signed out of.
-		var there map[string]kept
-		if tokens.unread = readSecret(secretName, &there); tokens.unread != nil {
-			return
+	for host, k := range there {
+		if _, known := tokens.of[host]; !known && !tokens.gone[host] {
+			tokens.of[host] = k
 		}
-		for host, k := range there {
-			if _, known := tokens.of[host]; !known && !tokens.gone[host] {
-				tokens.of[host] = k
-			}
-		}
-		tokens.none = len(there) == 0
 	}
+	tokens.none = len(there) == 0
 }
 
 // save keeps the sign-ins with the system's passwords. The caller holds
@@ -207,6 +203,9 @@ func save() error {
 		return tokens.unread
 	}
 	if len(tokens.of) == 0 {
+		if tokens.none {
+			return nil // none is said to be kept: there is none to take away
+		}
 		return secrets.Delete(secretName)
 	}
 	data, err := json.Marshal(tokens.of)

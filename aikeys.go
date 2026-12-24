@@ -40,25 +40,19 @@ func saveAIKey(vendor, key string) error {
 	defer aiKeys.Unlock()
 	// Not over those that could not be read: read again first, the
 	// passwords of the system may be open since.
-	if aiKeys.unread != nil {
-		if aiKeys.unread = readSecret(aiSecret, &aiKeys.of); aiKeys.unread != nil {
-			return aiKeys.unread
+	// Whatever was read before: what the system keeps that is not known
+	// here, as when it said none was kept, joins what was kept since, but
+	// for the ones forgotten.
+	var there map[string]string
+	if aiKeys.unread = readSecret(aiSecret, &there); aiKeys.unread != nil {
+		return aiKeys.unread
+	}
+	for name, k := range there {
+		if _, known := aiKeys.of[name]; !known && !aiKeys.gone[name] {
+			aiKeys.of[name] = k
 		}
 	}
-	if aiKeys.none {
-		// Said not to be there: there after all, those join what was
-		// kept since, but for the ones forgotten.
-		var there map[string]string
-		if aiKeys.unread = readSecret(aiSecret, &there); aiKeys.unread != nil {
-			return aiKeys.unread
-		}
-		for name, k := range there {
-			if _, known := aiKeys.of[name]; !known && !aiKeys.gone[name] {
-				aiKeys.of[name] = k
-			}
-		}
-		aiKeys.none = len(there) == 0
-	}
+	aiKeys.none = len(there) == 0
 	if key == "" {
 		delete(aiKeys.of, vendor)
 		aiKeys.gone[vendor] = true
@@ -67,6 +61,9 @@ func saveAIKey(vendor, key string) error {
 		delete(aiKeys.gone, vendor)
 	}
 	if len(aiKeys.of) == 0 {
+		if aiKeys.none {
+			return nil // none is said to be kept: there is none to take away
+		}
 		return secrets.Delete(aiSecret)
 	}
 	data, err := json.Marshal(aiKeys.of)
