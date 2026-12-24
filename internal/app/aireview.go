@@ -182,7 +182,9 @@ func (a *App) reviewFromAI(v *viewing) {
 			// of the user's own being written again stays, at the place
 			// it has among those left.
 			if v.at != nil && v.at.draft > 0 {
-				if n := v.at.draft; n > len(v.drafts) || v.drafts[n-1].ai {
+				if n := v.at.draft; (n > len(v.drafts) || v.drafts[n-1].ai) && v.writing() {
+					v.at.draft = 0 // written over since: the user's own now
+				} else if n > len(v.drafts) || v.drafts[n-1].ai {
 					v.at = nil
 				} else {
 					v.at.draft = 1

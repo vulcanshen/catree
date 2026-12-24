@@ -578,3 +578,51 @@ func TestAConflictWrittenAndNotStagedIsResolvedOtherwise(t *testing.T) {
 		t.Errorf("staged %q; said %q", got, r.err)
 	}
 }
+
+// What the user writes in the place of what a model said stays when the
+// model has read again, as something of their own; and a change
+// suggested for a line stays on that line.
+func TestWhatIsWrittenOverWhatAModelSaidStays(t *testing.T) {
+	a, tt, _, _ := underReview(t)
+	v := a.viewing
+	keepOn(a, v, 1, "the model's")
+	v.drafts[0].ai = true
+	a.AI = &AI{
+		Key: func(string) string { return "k" },
+		Ask: func(context.Context, ai.Question, func(string)) (string, error) { return "[]", nil },
+	}
+	a.Settings.AIVendor, a.Settings.AIModel = "gemini", "flash"
+	set := a.repoSet()
+	set.ReviewRules = "rule"
+	a.setRepo(set)
+	var held []func()
+	hold := a.Go
+	a.Go = func(f func()) { held = append(held, f) }
+	v.base, v.filesOf = v.detail.Head, true
+	a.reviewFromAI(v)
+	a.Go = hold
+	v.at, v.lineIn, v.lineWas = &lineAt{path: "parser.go", line: 1, draft: 1}, newWriter("mine now, at length"), "the model's"
+	for _, f := range held {
+		f()
+	}
+	tt.Frame()
+	if v.at == nil || v.at.draft != 0 || v.lineIn.text() != "mine now, at length" {
+		t.Errorf("what was written over it: at %+v, %q", v.at, v.lineIn.text())
+	}
+
+	v.at = nil
+	a.writeOnLine(v, "parser.go", 1, false, 0)
+	v.lineIn.set("```suggestion\nthe first line\n```")
+	a.writeOnLine(v, "parser.go", 3, false, 0)
+	if v.at.line != 1 {
+		t.Errorf("the change suggested for a line went to line %d", v.at.line)
+	}
+}
+
+func TestTheLinesCountedAsTheDiffCountsThem(t *testing.T) {
+	for text, want := range map[string]int{"": 0, "a\nb": 2, "a\nb\n": 2, "a\rb\rc\r": 3, "a\r\nb": 2} {
+		if got := lineCount(text); got != want {
+			t.Errorf("%q has %d lines, want %d", text, got, want)
+		}
+	}
+}

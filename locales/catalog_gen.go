@@ -6884,6 +6884,22 @@ func (msgs Messages) ReviewWithdraw() string {
 	return Catalog.Format(msgs.locale, "reviewWithdraw", nil)
 }
 
+// OffWriting says "Send or cancel what you are writing on a line first"
+// in the language the app shows.
+//
+// Tooltip of the button that edits a kept review comment, disabled while
+// another comment on a line is being written.
+func OffWriting() string { return In(i18n.Locale()).OffWriting() }
+
+// OffWriting says "Send or cancel what you are writing on a line first"
+// in the language of msgs.
+//
+// Tooltip of the button that edits a kept review comment, disabled while
+// another comment on a line is being written.
+func (msgs Messages) OffWriting() string {
+	return Catalog.Format(msgs.locale, "offWriting", nil)
+}
+
 // OffBusy says "Wait for what is under way to finish"
 // in the language the app shows.
 //

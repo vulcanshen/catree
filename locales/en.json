@@ -2122,6 +2122,10 @@
   "@reviewWithdraw": {
     "description": "Button shown in place of Approve once the signed-in user has approved the pull request: it takes the approval back."
   },
+  "offWriting": "Send or cancel what you are writing on a line first",
+  "@offWriting": {
+    "description": "Tooltip of the button that edits a kept review comment, disabled while another comment on a line is being written."
+  },
   "offBusy": "Wait for what is under way to finish",
   "@offBusy": {
     "description": "Tooltip of a button or menu item that is disabled while the app is busy with another operation."

@@ -454,6 +454,7 @@
   "reviewReply": "回覆",
   "reviewLinesSaid": "有 {count} 則行內留言",
   "reviewWithdraw": "收回核准",
+  "offWriting": "先把正在寫的那則逐行留言送出或取消",
   "offBusy": "等進行中的操作完成",
   "offNoMessage": "先寫 commit 訊息",
   "offNothingStaged": "先把要 commit 的修改 stage 起來",

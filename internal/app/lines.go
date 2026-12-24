@@ -309,6 +309,10 @@ func (a *App) writeOnLine(v *viewing, path string, line int, old bool, from int)
 	// is not given up for another place.
 	in := newWriter("")
 	if v.writing() {
+		// A change suggested is of the lines it was made from: it stays.
+		if strings.Contains(v.lineIn.text(), "```suggestion") {
+			return
+		}
 		in = v.lineIn
 	}
 	at := &lineAt{path: path, line: line, old: old, from: from}
@@ -1051,7 +1055,7 @@ func (a *App) draftNote(c *ui.Context, key string, i int) {
 				ui.Spacer(c)
 				// Written again where anything is written on a line, with
 				// what it says: given up, it stays as it was.
-				if unless(c, ui.Button(c, locales.ReviewDraftEdit()), why(v.submitting || v.lineBusy, locales.OffBusy())).Clicked() {
+				if unless(c, ui.Button(c, locales.ReviewDraftEdit()), either(why(v.submitting || v.lineBusy, locales.OffBusy()), why(v.writing(), locales.OffWriting()))).Clicked() {
 					a.later(func() {
 						if i < len(v.drafts) && !v.lineBusy && !v.writing() {
 							v.at = &lineAt{path: k.path, line: k.line, from: k.from, old: k.old, draft: i + 1}

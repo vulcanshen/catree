@@ -476,6 +476,7 @@ func (s *Shell) View(c *ui.Context) {
 			s.welcome(c)
 			// The settings are there without a repository too.
 			s.home.OnSettings, s.home.SetLocale, s.home.Accounts, s.home.AI = s.set, s.SetLocale, &s.Accounts, &s.AI
+			s.home.Latest = func() settings.Settings { return s.Settings }
 			s.home.Version, s.home.FromSource, s.home.OpenURL = s.Version, s.FromSource, s.OpenURL
 			s.home.Updates = &s.Updates
 			s.home.Log, s.home.SaveLog, s.home.About = s.Log, s.SaveLog, s.About

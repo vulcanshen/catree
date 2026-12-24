@@ -121,6 +121,15 @@ func linesOf(text string) []string {
 	return append(lines, text[from:])
 }
 
+// lineCount is how many lines a text has, as the diff counts them.
+func lineCount(text string) int {
+	lines := linesOf(text)
+	if lines[len(lines)-1] == "" {
+		return len(lines) - 1
+	}
+	return len(lines)
+}
+
 // part is the text between the two of a diff: the old one with the
 // changes chosen, when with is set, or the new one without them. A line
 // chosen on the old side is one the change deletes, and on the new side
@@ -219,10 +228,7 @@ func (a *App) lineAt(x, y float32, side editor.DiffSide, known bool) (editor.Dif
 	if side == editor.DiffOld {
 		text = a.diffOld
 	}
-	count := strings.Count(text, "\n")
-	if text != "" && !strings.HasSuffix(text, "\n") {
-		count++
-	}
+	count := lineCount(text)
 	at := float64(y) + d.ScrollY()
 	// The last line whose top is not under the place.
 	line := sort.Search(count, func(i int) bool { return d.LineTop(side, i) > at }) - 1
