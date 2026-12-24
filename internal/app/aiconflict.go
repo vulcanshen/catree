@@ -157,9 +157,8 @@ func (a *App) askConflict(n int) {
 		stopped := ctx.Err() != nil
 		cancel()
 		a.Post(func() {
-			if a.resolve != r {
-				return // another file since
-			}
+			// Another file since, it is told all the same: left half
+			// resolved, it is kept, and would be asking for ever.
 			lines, why, ok := conflictAnswer(text)
 			switch {
 			case stopped || errors.Is(err, context.Canceled):

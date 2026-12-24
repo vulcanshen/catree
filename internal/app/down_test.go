@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/vulcanshen/catree/internal/ai"
 	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/settings"
 	"github.com/vulcanshen/catree/locales"
 	"image"
@@ -498,5 +499,53 @@ func TestTakingAWorktreeAwayAsksFirst(t *testing.T) {
 	tt.Frame()
 	if _, err := os.Stat(side); err == nil {
 		t.Error("still there once said so")
+	}
+}
+
+// So when another file of the changes is looked at, and when what a
+// model was asked of it answers meanwhile.
+func TestWhatIsResolvedStaysWhenAnotherFileIsLookedAt(t *testing.T) {
+	s, _ := clashing(t)
+	a, tt := open(t, s)
+	var held []func()
+	hold := a.Go
+	a.AI = &AI{
+		Key: func(string) string { return "k" },
+		Ask: func(context.Context, ai.Question, func(string)) (string, error) {
+			return "<why>Both.</why>\n<lines>\n# Both\n</lines>", nil
+		},
+	}
+	a.Settings.AIVendor, a.Settings.AIModel = "gemini", "flash"
+	menu(t, tt, "clash", locales.MenuMerge("clash", "main"))
+	click(t, tt, "README.md")
+	click(t, tt, locales.ConflictType())
+	r := a.resolve
+	r.typed[0] = "# Half written"
+	tt.Frame()
+	a.Go = func(f func()) { held = append(held, f) }
+	click(t, tt, locales.AiConflict())
+	a.Go = hold
+	if !r.ai[0].asking {
+		t.Fatalf("the model is not asked: %+v", r.ai[0])
+	}
+	var entry git.StatusEntry
+	for _, e := range a.status {
+		if e.Path == "README.md" {
+			entry = e
+		}
+	}
+	a.openChangeDiff(entry, false)
+	tt.Frame()
+	for _, f := range held {
+		f()
+	}
+	tt.Frame()
+	a.openConflict(entry)
+	tt.Frame()
+	if now := a.resolve; now == nil || now.typed[0] != "# Half written" {
+		t.Fatalf("opened again: %+v", now)
+	}
+	if a.resolve.ai[0].asking {
+		t.Error("the model is asked still, for ever")
 	}
 }

@@ -1077,7 +1077,21 @@ func (a *App) openChange(e git.StatusEntry, staged bool) {
 	a.openChangeDiff(e, staged)
 }
 
+// leaveResolving keeps what is resolved of a file and not saved for
+// when the file is opened again: it is left for much that is not of the
+// user's doing, as the repository read again, and for a look at another
+// file.
+func (a *App) leaveResolving() {
+	if r := a.resolve; r != nil && r.picked() > 0 {
+		if a.resolved == nil {
+			a.resolved = map[string]*resolving{}
+		}
+		a.resolved[r.path] = r
+	}
+}
+
 func (a *App) openChangeDiff(e git.StatusEntry, staged bool) {
+	a.leaveResolving()
 	a.resolve, a.history, a.blame = nil, nil, nil
 	a.openEntry, a.openStaged = &e, staged
 	head := a.head
@@ -1167,15 +1181,7 @@ func (a *App) openDiff(of openFile, load func() (before, after string, binary bo
 }
 
 func (a *App) closeDiff() {
-	// What is resolved of a file and not saved is kept for when the file
-	// is opened again: this is closed for much that is not of the
-	// user's doing, as the repository read again.
-	if r := a.resolve; r != nil && r.picked() > 0 {
-		if a.resolved == nil {
-			a.resolved = map[string]*resolving{}
-		}
-		a.resolved[r.path] = r
-	}
+	a.leaveResolving()
 	a.open, a.diff, a.diffBinary, a.diffErr, a.diffLFS = nil, nil, false, nil, nil
 	a.openEntry = nil
 	a.openPull = 0 // no file shows, of a request or not
@@ -1462,7 +1468,7 @@ func (a *App) reload(keep string) {
 	a.Load(func() {
 		defer func() {
 			for _, e := range a.status {
-				if resolving != "" && e.Path == resolving && e.Unstaged == 'U' {
+				if resolving != "" && e.Path == resolving && e.Unstaged == 'U' && a.open == nil && a.resolve == nil && a.screen == "" {
 					a.choose(0)
 					a.showDetail()
 					a.openConflict(e)
