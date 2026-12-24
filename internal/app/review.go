@@ -275,7 +275,8 @@ func (a *App) view(v *viewing) {
 	with := func(v *viewing) bool {
 		return len(v.drafts) > 0 || v.submitting || v.lineBusy || v.lineErr != "" || v.settling != "" || v.applying || len(v.refused) > 0 ||
 			v.at != nil && v.lineIn != nil && strings.TrimSpace(v.lineIn.text()) != "" ||
-			v.saying != nil && strings.TrimSpace(v.saying.text()) != "" || v.sayErr != ""
+			v.saying != nil && strings.TrimSpace(v.saying.text()) != "" || v.sayErr != "" ||
+			v.merging || v.changing || v.sending != "" || v.aiReading
 	}
 	// Those with nothing kept any more, sent since, are let go.
 	maps.DeleteFunc(a.kept, func(_ int, k *viewing) bool { return !with(k) })

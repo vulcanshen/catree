@@ -760,3 +760,26 @@ func TestWhatIsKeptIsOfTheLinesItIsWrittenAgainOn(t *testing.T) {
 		t.Errorf("kept on %d-%d, sent to %+v", k.from, k.line, k.at)
 	}
 }
+
+// So does a request while it is merged, changed, written under, or read
+// by a model: come back to, it is the one under way, not another that
+// could be asked the same again.
+func TestARequestWithSomethingUnderWayStaysWhenAnotherIsShown(t *testing.T) {
+	for what, set := range map[string]func(v *viewing){
+		"merged":        func(v *viewing) { v.merging = true },
+		"changed":       func(v *viewing) { v.changing = true },
+		"written under": func(v *viewing) { v.sending = forge.SayComment },
+		"read":          func(v *viewing) { v.aiReading = true },
+	} {
+		a, tt, _, _ := underReview(t)
+		v := a.viewing
+		set(v)
+		a.showPull(&forge.Pull{Number: 13})
+		tt.Frame()
+		a.showPull(&forge.Pull{Number: v.pull.Number})
+		tt.Frame()
+		if a.viewing != v {
+			t.Errorf("being %s, it is another on coming back", what)
+		}
+	}
+}
