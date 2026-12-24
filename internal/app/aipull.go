@@ -85,6 +85,9 @@ func (a *App) writePull() {
 	d.wasTitle, d.wasBody, d.canPutBack = d.title, d.body.text(), false
 	q := a.aiQuestion()
 	template, repo, branch, base, language := a.repoSet().PullTemplate, a.repo, d.branch, d.base, a.aiLanguage()
+	// Given up and another begun, what comes is of none that is open.
+	body := d.body
+	mine := func() bool { return a.drafting.body == body }
 	back := func() {
 		d := &a.drafting
 		d.title = d.wasTitle
@@ -92,6 +95,9 @@ func (a *App) writePull() {
 	}
 	done := func(text string, err error) {
 		cancel()
+		if !mine() {
+			return
+		}
 		d := &a.drafting
 		d.aiWriting, d.aiStop = false, nil
 		title, body := titled(text)
@@ -115,17 +121,23 @@ func (a *App) writePull() {
 		if err != nil {
 			a.Post(func() {
 				done("", nil)
-				a.drafting.aiErr = a.explain(err)
+				if mine() {
+					a.drafting.aiErr = a.explain(err)
+				}
 			})
 			return
 		}
 		var cut bool
 		q.System, q.User, cut = pullQuestion(diff, branch, base, language, messages, template)
-		a.Post(func() { a.drafting.aiCut = cut })
+		a.Post(func() {
+			if mine() {
+				a.drafting.aiCut = cut
+			}
+		})
 		text, err := a.ask(ctx, q, func(sofar string) {
 			a.Post(func() {
 				d := &a.drafting
-				if !d.aiWriting {
+				if !mine() || !d.aiWriting {
 					return
 				}
 				if title, body := titled(sofar); title != "" {

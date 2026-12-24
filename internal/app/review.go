@@ -972,24 +972,48 @@ func (a *App) submitPull() {
 	repo := a.forge
 	n := forge.NewPull{Title: strings.TrimSpace(d.title), Body: strings.TrimSpace(d.body.text()), Branch: d.branch, Base: d.base, Draft: d.draft}
 	push := d.push
+	// Given up and another begun, what is answered is not of the one
+	// that is open: it is said beside, and that one left as it is.
+	body := d.body
+	mine := func() bool { return a.drafting.body == body }
 	a.Go(func() {
 		if push {
 			if err := a.repo.PushNew(n.Branch); err != nil {
 				a.Post(func() {
+					if !mine() {
+						a.notice = a.explain(err)
+						return
+					}
 					d := &a.drafting
 					d.busy, d.err = false, a.explain(err)
 				})
 				return
 			}
-			a.Post(func() { a.drafting.pushed = true })
+			a.Post(func() {
+				if mine() {
+					a.drafting.pushed = true
+				}
+			})
 		}
 		made, err := acc.Open(repo, n)
 		a.Post(func() {
+			if push {
+				a.Load()
+			}
+			if !mine() {
+				if err != nil {
+					a.notice = a.forgeFailed(err)
+					return
+				}
+				a.pulls = append([]forge.Pull{*made}, a.pulls...)
+				a.setRefs(a.refs)
+				a.pullsChanged()
+				return
+			}
 			d := &a.drafting
 			d.busy = false
 			if push {
 				d.push = false // it is there now, whatever the host says next
-				a.Load()
 			}
 			if err != nil {
 				d.err = a.forgeFailed(err)

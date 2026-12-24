@@ -376,3 +376,53 @@ func TestWhatIsWrittenAgainStaysWhenAModelHasRead(t *testing.T) {
 		t.Errorf("what was being written again: at %+v, %q", v.at, v.lineIn.text())
 	}
 }
+
+// What is answered of a request being opened is of that one: given up
+// and another begun, the other keeps what the user wrote for it.
+func TestWhatIsAnsweredOfARequestGivenUpLeavesTheNext(t *testing.T) {
+	s := gittest.WithRemote(t)
+	a, tt := open(t, s)
+	a.Accounts = &Accounts{Open: func(r forge.Repo, n forge.NewPull) (*forge.Pull, error) {
+		return &forge.Pull{Number: 1, Branch: n.Branch, Base: n.Base}, nil
+	}}
+	a.AI = &AI{
+		Key: func(string) string { return "k" },
+		Ask: func(context.Context, ai.Question, func(string)) (string, error) {
+			return "Title of the first\n\nbody of the first", nil
+		},
+	}
+	a.Settings.AIVendor, a.Settings.AIModel = "gemini", "flash"
+	var held []func()
+	hold := a.Go
+	a.Go = func(f func()) { held = append(held, f) }
+	a.askPull("topic/remote-only", false)
+	a.writePull()
+	a.drafting.open = false // given up
+	a.askPull("another", true)
+	a.drafting.title = "my own title"
+	a.drafting.body.set("my own long description")
+	for _, f := range held {
+		f()
+	}
+	held = nil
+	tt.Frame()
+	if d := a.drafting; d.title != "my own title" || d.body.text() != "my own long description" {
+		t.Errorf("the next has the title %q and says %q", d.title, d.body.text())
+	}
+
+	// So with one asked of the host, and answered once another is begun.
+	a.drafting.open = false
+	a.askPull("topic/remote-only", false)
+	a.submitPull()
+	a.drafting.open = false
+	a.askPull("another", true)
+	a.drafting.body.set("my own long description")
+	a.Go = hold
+	for _, f := range held {
+		f()
+	}
+	tt.Frame()
+	if d := a.drafting; !d.open || !d.push || d.body.text() != "my own long description" {
+		t.Errorf("the next: open %v, to push %v, says %q", d.open, d.push, d.body.text())
+	}
+}
