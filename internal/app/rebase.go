@@ -53,7 +53,9 @@ func (a *App) rebaseRun(do func() (*rebaseStep, error)) {
 		under := err != nil && !stopped && a.repo.Progress().Kind != ""
 		if err == nil && step != nil && a.ops != nil {
 			if after, snapErr := oplog.Take(a.repo); snapErr == nil {
-				a.ops.Record("rebase", step.label, step.before, after)
+				// Of the branch rebased alone: it may have been stopped
+				// long, and what was done elsewhere meanwhile is not its.
+				a.ops.Record("rebase", step.label, oplog.Only(step.before, after, step.before.Head), after)
 			}
 		}
 		a.Post(func() {

@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -205,5 +206,49 @@ func TestARebaseThatCouldNotGoOnIsRecordedWhenItEnds(t *testing.T) {
 	}
 	if last := a.ops.Last(); last == nil || last.Kind != "rebase" {
 		t.Errorf("the step recorded: %+v", last)
+	}
+}
+
+// A rebase is a step of the branch it rebased, and of no other: what was
+// done elsewhere while it was stopped at conflicts, a commit on another
+// branch, a branch or a tag made, is not its to undo.
+func TestARebaseUndoneLeavesWhatWasDoneElsewhereMeanwhile(t *testing.T) {
+	s, _ := clashing(t)
+	s.Git("checkout", "-q", "clash")
+	old := s.Git("rev-parse", "clash")
+	a, tt := open(t, s)
+
+	menu(t, tt, "main", locales.MenuRebase("clash", "main"))
+	if a.doing.Kind != "rebase" {
+		t.Fatalf("doing %+v, notice %q", a.doing, a.notice)
+	}
+	// Elsewhere, as in a terminal, while it is stopped.
+	s.Git("branch", "-f", "feature", "main")
+	s.Git("branch", "made", "main")
+	s.Git("tag", "marked", "main")
+	moved := s.Git("rev-parse", "feature")
+
+	menuOf(t, tt, "README.md", locales.MenuTakeYours())
+	click(t, tt, locales.RebaseContinue())
+	if a.doing.Kind != "" {
+		t.Fatalf("doing %+v still, notice %q", a.doing, a.notice)
+	}
+	if err := a.ops.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("rev-parse", "clash"); got != old {
+		t.Errorf("undone, the branch rebased is at %s, not %s", got, old)
+	}
+	if got := s.Git("rev-parse", "feature"); got != moved {
+		t.Errorf("the branch moved elsewhere went back to %s", got)
+	}
+	if got := s.Git("branch", "--list", "made"); !strings.Contains(got, "made") {
+		t.Error("the branch made elsewhere is gone")
+	}
+	if got := s.Git("tag", "--list", "marked"); got != "marked" {
+		t.Error("the tag made elsewhere is gone")
+	}
+	if err := a.ops.Redo(); err != nil {
+		t.Errorf("done again: %v", err)
 	}
 }
