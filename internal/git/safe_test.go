@@ -141,3 +141,23 @@ func TestAForcedPushIsNotOverABranchOfAnotherName(t *testing.T) {
 		t.Errorf("main of the remote is now %q", there)
 	}
 }
+
+// Nor is half of a file that the other side renamed left staged: its
+// old name deleted, and the new one not known.
+func TestUnstageAllWithAFileTheOtherSideRenamed(t *testing.T) {
+	s, _, _ := conflicting(t)
+	s.Git("checkout", "-q", "main")
+	s.Git("mv", "other.txt", "renamed.txt")
+	s.Git("commit", "-q", "-m", "Renamed")
+	s.Git("checkout", "-q", "topic")
+	r := open(t, s.Dir)
+	if err := r.Merge("main"); err != git.ErrConflicts {
+		t.Fatalf("the merge says %v", err)
+	}
+	if err := r.UnstageAll(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("diff", "--cached", "--name-only", "--no-renames", "--diff-filter=u"); got != "" {
+		t.Errorf("still staged: %q", got)
+	}
+}

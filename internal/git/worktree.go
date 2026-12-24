@@ -104,15 +104,21 @@ func (r *Repo) UnstageAll() error {
 	if !r.unmerged() {
 		return r.unstage(".")
 	}
-	out, err := r.run("diff", "--cached", "--name-only", "-z", "--diff-filter=u")
+	// Each name on its own: of a file renamed, the old and the new.
+	out, err := r.run("diff", "--cached", "--name-only", "--no-renames", "-z", "--diff-filter=u")
 	if err != nil {
 		return err
 	}
 	paths := strings.FieldsFunc(string(out), func(c rune) bool { return c == 0 })
-	if len(paths) == 0 {
-		return nil
+	// A few at a time: a command is only so long.
+	for len(paths) > 0 {
+		n := min(len(paths), 200)
+		if err := r.Unstage(paths[:n]...); err != nil {
+			return err
+		}
+		paths = paths[n:]
 	}
-	return r.Unstage(paths...)
+	return nil
 }
 
 // Commit commits what is staged. Hooks run as they do on the command
