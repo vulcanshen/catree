@@ -426,3 +426,24 @@ func TestWhatIsAnsweredOfARequestGivenUpLeavesTheNext(t *testing.T) {
 		t.Errorf("the next: open %v, to push %v, says %q", d.open, d.push, d.body.text())
 	}
 }
+
+// What is written in a dialog stays there while something else is under
+// way: said then, it would be closed with nothing done.
+func TestAMessageWrittenAgainWhileSomethingIsUnderWay(t *testing.T) {
+	s := gittest.Sample(t)
+	a, tt := open(t, s)
+	was := s.Git("log", "-1", "--format=%s")
+	a.rewording = reword{open: true, message: "Written at length"}
+	a.busy = true
+	a.submitReword()
+	tt.Frame()
+	if !a.rewording.open || a.rewording.message != "Written at length" {
+		t.Errorf("the dialog: %+v", a.rewording)
+	}
+	a.busy = false
+	a.submitReword()
+	tt.Frame()
+	if got := s.Git("log", "-1", "--format=%s"); got == was {
+		t.Errorf("said again once nothing is under way, the message is still %q", got)
+	}
+}

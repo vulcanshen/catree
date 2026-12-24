@@ -129,8 +129,8 @@ func (d *rework) problem() string {
 
 func (a *App) submitRework() {
 	d := a.reworking
-	if d.problem() != "" {
-		return
+	if d.problem() != "" || a.busy {
+		return // under way, nothing would be done of it: it stays to be said
 	}
 	a.reworking.open = false
 	base, label := d.base, a.current()

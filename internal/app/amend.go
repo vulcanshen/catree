@@ -37,8 +37,8 @@ func (a *App) askReword() {
 func (a *App) submitReword() {
 	d := &a.rewording
 	message := d.message
-	if strings.TrimSpace(message) == "" {
-		return
+	if strings.TrimSpace(message) == "" || a.busy {
+		return // under way, nothing would be done of it: it stays to be said
 	}
 	d.open = false
 	if !a.settled() {
