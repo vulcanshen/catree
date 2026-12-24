@@ -351,7 +351,6 @@ type App struct {
 	reworking               rework
 	summing                 summing
 	ids                     identities
-	splitting               splitting
 	lines                   linePick           // of the diff shown
 	widths                  map[string]float32 // of what is built by its width, as last laid out
 	search                  search             // of the graph
@@ -1962,7 +1961,6 @@ func (a *App) body(c *ui.Context) {
 	a.deletionView(c)
 	a.reworkView(c)
 	a.summaryView(c)
-	a.splitView(c)
 	a.acrossWord(c)
 	a.forceView(c)
 	a.pushAskView(c)

@@ -788,44 +788,6 @@ func TestARequestWithSomethingUnderWayStaysWhenAnotherIsShown(t *testing.T) {
 	}
 }
 
-// The commits a model parted the changes into are made on the commit
-// they were parted from: with one made elsewhere since, none is made,
-// for each would take away what that one brought.
-func TestNoCommitOfThePartsOverOneMadeSince(t *testing.T) {
-	s := gittest.Sample(t)
-	s.Write("new.txt", "new\n")
-	s.Write("newer.txt", "newer\n")
-	a, tt := open(t, s)
-	a.AI = &AI{
-		Key: func(string) string { return "k" },
-		Ask: func(context.Context, ai.Question, func(string)) (string, error) {
-			return `[{"message": "Add the new", "pieces": [1]}, {"message": "Add the newer", "pieces": [2]}]`, nil
-		},
-	}
-	a.Settings.AIVendor, a.Settings.AIModel = "gemini", "flash"
-	tt.Frame()
-	click(t, tt, "Uncommitted changes")
-	click(t, tt, locales.AiSplit())
-	click(t, tt, locales.AiSplitAsk())
-	tt.Frame()
-	if d := &a.splitting; !d.open || len(d.groups) != 2 {
-		t.Fatalf("the commits: %+v, %q", d.groups, d.err)
-	}
-	// Elsewhere, and not known here yet.
-	s.Git("stash", "-u", "-q")
-	s.Commit("Made elsewhere", "other.txt", "other\n")
-	s.Git("stash", "pop", "-q")
-	there := s.Git("rev-parse", "HEAD")
-	click(t, tt, locales.AiSplitCommit())
-	tt.Frame()
-	if got := s.Git("rev-parse", "HEAD"); got != there {
-		t.Errorf("a commit was made over it:\n%s", s.Git("log", "--stat", "--format=%s", "-2"))
-	}
-	if a.splitting.err != locales.AiSplitMoved() {
-		t.Errorf("it says %q", a.splitting.err)
-	}
-}
-
 // What is done with a remote can be given up from beside what says it is
 // under way, and given up it is not said to have failed.
 func TestWhatIsDoneWithARemoteIsGivenUp(t *testing.T) {

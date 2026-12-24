@@ -70,8 +70,6 @@ scoop install catree
 
 ## AI 幫你做，不幫你決定
 
-<p align="center"><img src="docs/images/ai-split-dark.png" alt="AI 把還沒 commit 的修改拆成兩個 commit 的對話框，每個都有可以修改的訊息，另有一個檔案沒被放進任何一個" width="820"></p>
-
 AI 的回答會隨你選的模型、你寫的 instructions 而不同；在 Catree 裡，每個人選的都
 不一樣。所以 AI 負責起草，決定由你。
 
@@ -92,7 +90,6 @@ AI 只提建議。每個按鈕在你按下去之前都會說明會送出什麼�
 - 依已經 stage 的修改寫 commit 訊息，或寫 PR 的標題和說明。
 - 照你寫的 review 原則先把 PR 看過一遍，把發現的問題存成草稿留言，送不送由你決定。
 - 建議怎麼解一處衝突。
-- 把還沒 commit 的修改拆成幾個 commit。
 - 替分支或 stash 建議名稱；squash 的時候，把幾則訊息合寫成一則。
 - 摘要一批 commit。這個功能在東西很多的時候才派得上用場：寫 release notes 時整理
   上一個 tag 之後改了什麼、寫週報時整理一週的工作、接手別人的分支時先看個大概。如果只

@@ -82,8 +82,6 @@ scoop install catree
 
 ## AI does the work. You make the call.
 
-<p align="center"><img src="docs/images/ai-split-dark.png" alt="A dialog where AI proposes two commits for the changes not yet committed, each with a message that can be edited, and one file left out of both" width="820"></p>
-
 AI answers change with the model you pick and the instructions you write,
 and in Catree everyone picks their own. So AI drafts, and you decide.
 
@@ -109,7 +107,6 @@ nothing is committed, sent or posted for you.
 - Read a pull request against the review rules you wrote, and leave its
   findings as draft comments for you to send or drop.
 - Suggest how to resolve a conflict.
-- Split uncommitted changes into several commits.
 - Suggest a name for a branch or a stash, and one message for commits being
   squashed.
 - Summarize a set of commits. This one earns its place when there is a lot
