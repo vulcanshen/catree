@@ -796,3 +796,119 @@ func TestTheConfigurationOfABranchNamedAlikeIsNotOfTheStep(t *testing.T) {
 		t.Errorf("what was set to another branch meanwhile is taken for the step: %q", only.Config)
 	}
 }
+
+// A branch renamed is renamed back as it is undone, as git renames one:
+// where only the capitals of its name changed, or the new name is under
+// the old, moving the refs one after the other lost the branch or could
+// not be done.
+func TestARenameIsUndoneAsGitRenames(t *testing.T) {
+	for from, to := range map[string]string{"Topic": "topic", "fix": "fix/login"} {
+		s := gittest.Sample(t)
+		s.Git("branch", from)
+		s.Git("pack-refs", "--all")
+		at := s.Git("rev-parse", from)
+		f := open(t, s)
+		before, _ := oplog.Take(f.r)
+		s.Git("branch", "-m", from, to)
+		after, _ := oplog.Take(f.r)
+		before = oplog.Only(before, after, before.Head, "refs/heads/"+from, "refs/heads/"+to)
+		if err := f.log.Record("rename branch", from+" → "+to, before, after); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.log.Undo(); err != nil {
+			t.Fatalf("%s: undone: %v", from, err)
+		}
+		refs := "\n" + s.Git("for-each-ref", "--format=%(refname) %(objectname)", "refs/heads") + "\n"
+		if !strings.Contains(refs, "\nrefs/heads/"+from+" "+at+"\n") || strings.Contains(refs, "\nrefs/heads/"+to+" ") {
+			t.Errorf("%s: undone, the branches are %q", from, refs)
+		}
+		if err := f.log.Redo(); err != nil {
+			t.Fatalf("%s: done again: %v", from, err)
+		}
+		refs = "\n" + s.Git("for-each-ref", "--format=%(refname) %(objectname)", "refs/heads") + "\n"
+		if !strings.Contains(refs, "\nrefs/heads/"+to+" "+at+"\n") || strings.Contains(refs, "\nrefs/heads/"+from+" ") {
+			t.Errorf("%s: done again, the branches are %q", from, refs)
+		}
+	}
+}
+
+// A step sets nothing of git but what is of a branch, whatever its log
+// says: a log is a file anyone can have written.
+func TestAStepSetsNothingButWhatIsOfABranch(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	before, _ := oplog.Take(f.r)
+	before.Config = map[string][]string{"core.marker": {"set by a log"}, "branch.main.description": {"mine"}}
+	s.Git("tag", "made")
+	after, _ := oplog.Take(f.r)
+	if err := f.log.Record("create tag", "made", before, after); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := f.r.Git("config", "--get", "core.marker"); got != "" {
+		t.Errorf("the log set core.marker to %q", got)
+	}
+	if got, _ := f.r.Git("config", "--get", "branch.main.description"); got != "mine" {
+		t.Errorf("what is of a branch: %q", got)
+	}
+}
+
+// A log that came with the repository, committed in it, is not the
+// app's: it is not read.
+func TestALogThatGitTracksIsNotRead(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	f.step("create tag", func() { s.Git("tag", "made") })
+	s.Git("add", "-f", ".catree/oplog.json")
+	s.Git("commit", "-q", "-m", "A log, committed")
+	l, err := oplog.Open(f.r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if last := l.Last(); last != nil {
+		t.Errorf("read from a file git tracks: %+v", last)
+	}
+}
+
+// A hard reset git could not make through leaves the changes not
+// committed where they were, or kept as a stash: not thrown away.
+func TestAHardResetNotMadeThroughKeepsTheChanges(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Commit("One in a directory", "held/x.txt", "1\n")
+	to := s.Git("rev-parse", "HEAD")
+	s.Commit("And again", "held/x.txt", "2\n")
+	f := open(t, s)
+	s.Write("README.md", "not committed\n")
+	held := filepath.Join(s.Dir, "held")
+	os.Chmod(held, 0o555)
+	err := f.log.HardReset("there", to)
+	os.Chmod(held, 0o755)
+	if err == nil {
+		t.Skip("the reset was made: nothing holds a file here")
+	}
+	data, _ := os.ReadFile(filepath.Join(s.Dir, "README.md"))
+	if string(data) != "not committed\n" && s.Git("stash", "list") == "" {
+		t.Errorf("the reset said %v, the file has %q and nothing is stashed", err, data)
+	}
+}
+
+// A hard reset leaves what is not committed in a submodule, whatever git
+// is set to do of them: it is kept by nothing, and would not come back.
+func TestAHardResetLeavesWhatIsInASubmodule(t *testing.T) {
+	other := gittest.Sample(t)
+	s := gittest.Sample(t)
+	s.Git("-c", "protocol.file.allow=always", "submodule", "add", "-q", other.Dir, "sm")
+	s.Git("commit", "-q", "-m", "A submodule")
+	s.Git("config", "submodule.recurse", "true")
+	f := open(t, s)
+	s.Write("sm/README.md", "written in the submodule\n")
+	s.Write("README.md", "not committed\n")
+	if err := f.log.HardReset("here", s.Git("rev-parse", "HEAD")); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(filepath.Join(s.Dir, "sm", "README.md")); string(data) != "written in the submodule\n" {
+		t.Errorf("the file of the submodule has %q", data)
+	}
+}

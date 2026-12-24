@@ -63,8 +63,11 @@ func (l *Log) HardReset(label, hash string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := l.repo.Git("reset", "-q", "--hard", hash, "--"); err != nil {
-		return err
+	if _, err := l.repo.Git("reset", "-q", "--hard", "--no-recurse-submodules", hash, "--"); err != nil {
+		// Not made through, as with a file something holds, it may have
+		// written over some of the changes all the same: put back, or
+		// kept as a stash.
+		return errors.Join(err, l.unkeep(saved, label))
 	}
 	after, err := Take(l.repo)
 	if err != nil {
@@ -192,7 +195,7 @@ func (l *Log) unreset(step *Step) (undone bool, err error) {
 			return true, nil
 		}
 		// Halfway, it may have left files as they were not.
-		r.Git("reset", "-q", "--hard")
+		r.Git("reset", "-q", "--hard", "--no-recurse-submodules")
 	}
 	if _, err := r.Git("stash", "store", "-m", "Catree: before the reset to "+step.Label, step.Saved); err != nil {
 		return true, err
@@ -214,7 +217,7 @@ func (l *Log) rereset(step *Step) (saved string, err error) {
 	if saved, err = l.keep(); err != nil {
 		return "", err
 	}
-	if _, err := l.repo.Git("reset", "-q", "--hard"); err != nil {
+	if _, err := l.repo.Git("reset", "-q", "--hard", "--no-recurse-submodules"); err != nil {
 		return "", err
 	}
 	if err := l.move(step.Before, step.After, false); err != nil {
@@ -235,7 +238,7 @@ func (l *Log) unkeep(saved, label string) error {
 		return nil
 	}
 	// Halfway, it may have left files as they were not.
-	r.Git("reset", "-q", "--hard")
+	r.Git("reset", "-q", "--hard", "--no-recurse-submodules")
 	if _, err := r.Git("stash", "store", "-m", "Catree: before the reset to "+label, saved); err != nil {
 		return err
 	}

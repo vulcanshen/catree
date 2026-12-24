@@ -128,6 +128,11 @@ func Open(r *git.Repo) (*Log, error) {
 		return nil, errors.New("oplog: a bare repository keeps no log")
 	}
 	l := &Log{repo: r, path: filepath.Join(r.Dir, Dir, "oplog.json")}
+	// One that came with the repository, committed in it, is not the
+	// app's, and says what somebody else would have undone.
+	if _, err := r.Git("ls-files", "--error-unmatch", "--", Dir+"/oplog.json"); err == nil {
+		return l, nil
+	}
 	data, err := os.ReadFile(l.path)
 	if errors.Is(err, os.ErrNotExist) {
 		return l, nil
@@ -287,6 +292,8 @@ func (l *Log) Undo() error {
 	case step.Saved != "":
 		// Undone, it may still have something to say.
 		undone, err = l.unreset(step)
+	case step.Kind == "rename branch":
+		err = l.rename(step.After, step.Before)
 	default:
 		err = l.move(step.After, step.Before, keepsTree(step.Kind))
 	}
@@ -320,6 +327,8 @@ func (l *Log) Redo() error {
 			l.Steps[l.Done].Saved = saved
 			l.mu.Unlock()
 		}
+	case step.Kind == "rename branch":
+		err = l.rename(step.Before, step.After)
 	default:
 		err = l.move(step.Before, step.After, keepsTree(step.Kind))
 	}
@@ -331,6 +340,43 @@ func (l *Log) Redo() error {
 	l.Done++
 	l.mu.Unlock()
 	return errors.Join(l.save(), err)
+}
+
+// rename takes a branch renamed from the name it has in one snapshot to
+// the one it has in the other, as git renames a branch: with what is
+// configured of it and what it did, in the other work trees that have it
+// checked out too, and where one name is the other but for its capitals
+// or is under it, which moving the two refs one after the other is not.
+func (l *Log) rename(from, to Snapshot) error {
+	var was, will []string
+	for name := range from.Refs {
+		if _, ok := to.Refs[name]; !ok && strings.HasPrefix(name, "refs/heads/") {
+			was = append(was, name)
+		}
+	}
+	for name := range to.Refs {
+		if _, ok := from.Refs[name]; !ok && strings.HasPrefix(name, "refs/heads/") {
+			will = append(will, name)
+		}
+	}
+	if len(was) != 1 || len(will) != 1 {
+		return l.move(from, to, true)
+	}
+	now, err := Take(l.repo)
+	if err != nil {
+		return err
+	}
+	if outside(now, from, to) {
+		return ErrChangedOutside
+	}
+	// Where the two names are one but for their capitals, a disk that
+	// does not tell capitals apart has git find the new one there already.
+	how := "-m"
+	if strings.EqualFold(was[0], will[0]) {
+		how = "-M"
+	}
+	_, err = l.repo.Git("branch", how, strings.TrimPrefix(was[0], "refs/heads/"), strings.TrimPrefix(will[0], "refs/heads/"))
+	return err
 }
 
 // outside reports whether what a step is to move, from one snapshot to
@@ -432,13 +478,18 @@ func (l *Log) move(from, to Snapshot, keepTree bool) error {
 	}
 	// Last, the configuration the step changed, as it was on the other
 	// side of it; what was configured since, elsewhere, is left alone.
+	// And nothing but what is of a branch, whatever the log says: it is
+	// a file, which anyone can have written.
 	for key := range from.Config {
+		if !strings.HasPrefix(key, "branch.") {
+			continue
+		}
 		if !slices.Equal(from.Config[key], to.Config[key]) {
 			r.Git("config", "--local", "--unset-all", key) // fails when already gone
 		}
 	}
 	for key, values := range to.Config {
-		if slices.Equal(from.Config[key], values) {
+		if !strings.HasPrefix(key, "branch.") || slices.Equal(from.Config[key], values) {
 			continue
 		}
 		r.Git("config", "--local", "--unset-all", key)
