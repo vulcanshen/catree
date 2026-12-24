@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/egoist/mygo"
@@ -27,5 +28,19 @@ func TestTheFirstSizeOfTheWindow(t *testing.T) {
 		if w, h := firstSize(c.displays); w != c.width || h != c.height {
 			t.Errorf("%s: %d by %d, not %d by %d", c.what, w, h, c.width, c.height)
 		}
+	}
+}
+
+// What the app is started again with before its window is there waits
+// for it, in the order it came; after, it is shown at once.
+func TestStartedAgainBeforeTheWindowIsThere(t *testing.T) {
+	var a again
+	var got []string
+	a.came([]string{"one"}, "/a")
+	a.came([]string{"two"}, "/b")
+	a.ready(func(args []string, dir string) { got = append(got, dir+":"+args[0]) })
+	a.came([]string{"three"}, "/c")
+	if want := []string{"/a:one", "/b:two", "/c:three"}; !slices.Equal(got, want) {
+		t.Errorf("shown %v, not %v", got, want)
 	}
 }

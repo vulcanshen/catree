@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -45,6 +46,8 @@ func main() {
 	if os.Getenv("CATREE_DATA") == "" && !mygo.App.RequestSingleInstanceLock() {
 		return
 	}
+	var started again
+	mygo.App.OnSecondInstance(started.came)
 	s := app.NewShell()
 	if s.Version = mygo.App.Version(); s.Version == "" {
 		var c struct{ Version string }
@@ -365,7 +368,7 @@ func main() {
 		// Files change while the user is in an editor or a terminal: the
 		// window looks again when it gets the focus, and every couple of
 		// seconds, for what the watches of the repositories do not tell.
-		mygo.App.OnSecondInstance(func(args []string, dir string) {
+		started.ready(func(args []string, dir string) {
 			win.Update(func() { s.OpenFrom(args, dir) })
 			if win.IsMinimized() {
 				win.Restore()
@@ -396,4 +399,37 @@ func firstSize(displays []mygo.Display) (width, height int) {
 		}
 	}
 	return max(width, 800), max(height, 480)
+}
+
+// again is what the app was started again with: shown at once in the
+// window, and kept for it until it is there. It is told from before the
+// app runs, since the other one has gone by then, taking for shown what
+// nobody listened for.
+type again struct {
+	sync.Mutex
+	show func(args []string, dir string)
+	held []func()
+}
+
+func (a *again) came(args []string, dir string) {
+	a.Lock()
+	show := a.show
+	if show == nil {
+		a.held = append(a.held, func() { a.show(args, dir) })
+	}
+	a.Unlock()
+	if show != nil {
+		show(args, dir)
+	}
+}
+
+func (a *again) ready(show func(args []string, dir string)) {
+	a.Lock()
+	a.show = show
+	held := a.held
+	a.held = nil
+	a.Unlock()
+	for _, f := range held {
+		f()
+	}
 }
