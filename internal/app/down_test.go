@@ -1,6 +1,9 @@
 package app
 
 import (
+	"fmt"
+	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/locales"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -23,4 +26,37 @@ func TestNoCommandFoundAndTheArrowsThenEnter(t *testing.T) {
 	if a.palette.row != 0 || !a.palette.open {
 		t.Errorf("with no command found, row %d, open %v", a.palette.row, a.palette.open)
 	}
+}
+
+func TestOtherRequestsChosenWhileThoseFoundAloneShow(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", "https://github.com/ada/engine.git")
+	a, tt := open(t, s)
+	a.Accounts = &Accounts{
+		Pulls: func(forge.Repo, func([]forge.Pull)) ([]forge.Pull, error) {
+			return []forge.Pull{{Number: 1, Title: "open one"}}, nil
+		},
+		Past: func(repo forge.Repo, state string, page int) ([]forge.Pull, bool, error) {
+			var p []forge.Pull
+			for i := range 5 {
+				p = append(p, forge.Pull{Number: 10 + i, Title: fmt.Sprint("fix ", i), State: state})
+			}
+			return p, false, nil
+		},
+	}
+	a.Load()
+	tt.Frame()
+	click(t, tt, "PR (1)")
+	tt.Frame()
+	click(t, tt, locales.ReviewMerged())
+	tt.Frame()
+	click(t, tt, locales.ReviewOpen())
+	tt.Frame()
+	// Those merged are five that say "fix", the one open says it not.
+	a.pullFind.filter, a.pullFind.query = true, "fix"
+	tt.Frame()
+	click(t, tt, locales.ReviewMerged())
+	tt.Frame()
+	tt.Frame()
+	wantTexts(t, tt, "fix 0", "fix 4")
 }

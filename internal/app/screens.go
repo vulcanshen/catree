@@ -132,6 +132,9 @@ func (a *App) pullsView(c *ui.Context) {
 				}
 			}
 		})
+		// Others may have been chosen in the bar just now: those found are
+		// told of them already, and the rows must be of the same.
+		shown = a.pullsShown()
 		if a.forge.Host == "" {
 			message(c, locales.PullsNoHost(), t.TextMuted)
 			return
