@@ -89,20 +89,49 @@ func (l *Log) Discard(label string, paths []string) error {
 	}
 	// The step first: were the discard to stop halfway, the copies are
 	// still known.
+	// Those undone are kept, with their copies, until git has not
+	// refused: refused, nothing took their place.
+	l.mu.Lock()
+	was, done := append([]Step(nil), l.Steps...), l.Done
+	l.kept = was
+	l.mu.Unlock()
 	l.add(Step{Kind: "discard", Label: label, When: time.Now(), Before: snap, After: snap, Files: files})
-	if err := l.save(); err != nil {
-		return err
+	err = l.save()
+	if err == nil {
+		err = l.discard(files)
+		if errors.As(err, new(untouched)) && l.asTaken(files) {
+			// Nothing was thrown away: there is nothing to undo, and a
+			// step that could not be undone would hold those before it.
+			l.mu.Lock()
+			l.Steps, l.Done = was, done
+			l.mu.Unlock()
+		}
 	}
-	err = l.discard(files)
-	if errors.As(err, new(untouched)) {
-		// Nothing was thrown away: there is nothing to undo, and a step
-		// that could not be undone would hold those before it.
-		l.mu.Lock()
-		l.Steps, l.Done = l.Steps[:l.Done-1], l.Done-1
-		l.mu.Unlock()
-		l.save()
-	}
+	l.mu.Lock()
+	l.kept = nil
+	l.mu.Unlock()
+	l.save()
 	return err
+}
+
+// asTaken reports whether every file holds what it held as its copy was
+// taken: git may refuse a discard having thrown away a part of it.
+func (l *Log) asTaken(files []File) bool {
+	for _, f := range files {
+		if !l.holds(f) {
+			return false
+		}
+	}
+	return true
+}
+
+// holds reports whether a file is as it was before its discard.
+func (l *Log) holds(f File) bool {
+	_, _, hash, err := content(l.abs(f.Path))
+	if f.Blob == "" {
+		return errors.Is(err, os.ErrNotExist)
+	}
+	return err == nil && hash == f.Blob
 }
 
 // untouched is why a discard did nothing at all.
@@ -187,7 +216,9 @@ func (l *Log) undiscard(step *Step) error {
 		return err
 	}
 	for _, f := range step.Files {
-		if f.After != "" {
+		if l.holds(f) {
+			// Never reached by a discard given up halfway: as it was.
+		} else if f.After != "" {
 			if _, _, hash, err := content(l.abs(f.Path)); err != nil || hash != f.After {
 				return ErrLocalChanges
 			}
@@ -270,9 +301,11 @@ func (l *Log) sweep() {
 		return
 	}
 	used := map[string]bool{}
-	for _, step := range l.Steps {
-		for _, f := range step.Files {
-			used[f.Blob], used[f.After] = true, true
+	for _, steps := range [][]Step{l.Steps, l.kept} {
+		for _, step := range steps {
+			for _, f := range step.Files {
+				used[f.Blob], used[f.After] = true, true
+			}
 		}
 	}
 	for _, e := range entries {

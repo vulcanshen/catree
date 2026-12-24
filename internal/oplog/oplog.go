@@ -115,6 +115,8 @@ type Log struct {
 	path  string
 	Steps []Step `json:"steps"`
 	Done  int    `json:"done"` // Steps[:Done] are done, the rest undone
+	// kept are steps whose copies stay while a discard may yet be refused.
+	kept []Step
 }
 
 // Open reads the log of a repository, empty when it has none yet. A bare

@@ -3,6 +3,7 @@ package oplog_test
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/vulcanshen/catree/internal/git/gittest"
@@ -133,5 +134,75 @@ func TestADiscardRefusedThrowsNothingAway(t *testing.T) {
 	}
 	if err := f.log.Discard("discard", []string{"new.txt", "README.md"}); err != nil || s.Git("status", "--porcelain") != "" {
 		t.Errorf("discarded again: %v, %q", err, s.Git("status", "--porcelain"))
+	}
+}
+
+// A discard git gives up halfway threw away what it reached: it is a
+// step still, with the copies it took, and undone it puts back what was
+// thrown away, beside what was never reached.
+func TestADiscardGivenUpHalfwayIsUndone(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Getuid() == 0 {
+		t.Skip("a directory nothing can be written in")
+	}
+	s := gittest.Sample(t)
+	s.Write("held/a.txt", "one\n")
+	s.Git("add", "-A")
+	s.Git("commit", "-q", "-m", "a file held")
+	f := open(t, s)
+	s.Write("README.md", "changed\n")
+	s.Write("held/a.txt", "two\n")
+	held := filepath.Join(s.Dir, "held")
+	os.Chmod(held, 0o555)
+	err := f.log.Discard("discard", []string{"README.md", "held/a.txt"})
+	os.Chmod(held, 0o755)
+	if err == nil {
+		t.Fatal("discarded where nothing can be written")
+	}
+	if data, _ := os.ReadFile(filepath.Join(s.Dir, "README.md")); string(data) == "changed\n" {
+		t.Skip("git threw nothing away")
+	}
+	if f.log.Last() == nil {
+		t.Fatal("what was thrown away is no step to undo")
+	}
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"README.md": "changed\n", "held/a.txt": "two\n"} {
+		if data, _ := os.ReadFile(filepath.Join(s.Dir, name)); string(data) != want {
+			t.Errorf("%s has %q", name, data)
+		}
+	}
+}
+
+// A discard refused leaves what was undone to be done again.
+func TestADiscardRefusedLeavesWhatWasUndone(t *testing.T) {
+	s := gittest.Sample(t)
+	f := open(t, s)
+	s.Write("README.md", "first\n")
+	if err := f.log.Discard("discard", []string{"README.md"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.log.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	s.Write("new.txt", "new\n")
+	s.Git("add", "new.txt")
+	lock := filepath.Join(s.Dir, ".git", "index.lock")
+	os.WriteFile(lock, nil, 0o644)
+	err := f.log.Discard("discard", []string{"new.txt"})
+	os.Remove(lock)
+	if err == nil {
+		t.Skip("discarded while the index was held")
+	}
+	s.Git("rm", "-q", "--cached", "new.txt")
+	os.Remove(filepath.Join(s.Dir, "new.txt"))
+	if f.log.Next() == nil {
+		t.Fatal("nothing left to do again")
+	}
+	if err := f.log.Redo(); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Git("status", "--porcelain"); got != "" {
+		t.Errorf("done again, it leaves %q", got)
 	}
 }
