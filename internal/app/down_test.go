@@ -915,3 +915,52 @@ func TestWhatIsUnderWayIsSaidOverTheWindow(t *testing.T) {
 		t.Errorf("done, it is said still: %q", tt.Texts())
 	}
 }
+
+// Asked to stop before git has begun with the remote, what is under way
+// does not begin with it; and what is done next is not held by that.
+func TestGivenUpBeforeItBegan(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Git("remote", "add", "origin", s.Dir)
+	a, tt := open(t, s)
+	var held []func()
+	hold := a.Go
+	a.Go = func(f func()) { held = append(held, f) }
+	a.working = locales.Fetching()
+	var got error
+	a.operate("", "", "", func() error { got = a.repo.Fetch(); return got })
+	tt.Frame()
+	click(t, tt, locales.SyncStop())
+	a.Go = hold
+	for _, f := range held {
+		f()
+	}
+	tt.Frame()
+	if !errors.Is(got, git.ErrStopped) {
+		t.Errorf("it went on: %v", got)
+	}
+	if a.notice != "" {
+		t.Errorf("it says %q", a.notice)
+	}
+	if err := a.repo.Fetch(); err != nil {
+		t.Errorf("the next is held: %v", err)
+	}
+}
+
+// A fetch that failed for one remote, or was given up, having brought
+// what another had, is a step all the same: what it brought unknown to
+// the steps, none before it could be undone.
+func TestAFetchThatFailedHalfwayIsAStep(t *testing.T) {
+	s := gittest.Sample(t)
+	a, _ := open(t, s)
+	before := a.ops.Last()
+	err := a.record("fetch", "", func() error {
+		s.Git("tag", "brought")
+		return errors.New("could not fetch other")
+	})
+	if err == nil {
+		t.Fatal("the failure is not told")
+	}
+	if a.ops.Last() == before {
+		t.Error("what it brought is no step")
+	}
+}

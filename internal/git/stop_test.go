@@ -32,9 +32,6 @@ func TestWhatIsDoneWithARemoteIsStopped(t *testing.T) {
 	s := gittest.Sample(t)
 	s.Git("remote", "add", "origin", "git://"+listen.Addr().String()+"/engine.git")
 	r := open(t, s.Dir)
-	if r.StopNetwork() {
-		t.Error("stopped, with nothing under way")
-	}
 	for _, told := range []func(string){nil, func(string) {}} {
 		r.Told = told
 		ended := make(chan error, 1)
@@ -47,9 +44,7 @@ func TestWhatIsDoneWithARemoteIsStopped(t *testing.T) {
 		case <-time.After(20 * time.Second):
 			t.Fatal("git did not reach the remote")
 		}
-		if !r.StopNetwork() {
-			t.Error("nothing to stop")
-		}
+		r.StopNetwork()
 		select {
 		case err := <-ended:
 			if !errors.Is(err, git.ErrStopped) {
@@ -57,6 +52,38 @@ func TestWhatIsDoneWithARemoteIsStopped(t *testing.T) {
 			}
 		case <-time.After(10 * time.Second):
 			t.Fatal("the fetch goes on after it was stopped")
+		}
+		// Asked to stop, what comes next of the same is not begun.
+		if err := r.Pull(); !errors.Is(err, git.ErrStopped) && !errors.Is(err, git.ErrNoUpstream) {
+			t.Errorf("begun after it was stopped: %v", err)
+		}
+		if err := r.Fetch(); !errors.Is(err, git.ErrStopped) {
+			t.Errorf("a fetch begun after it was stopped: %v", err)
+		}
+		r.LetNetwork()
+	}
+	// Two at once, as the files of a request read while a push is under
+	// way, are both given up.
+	ended := make(chan error, 2)
+	go func() { ended <- r.Fetch() }()
+	go func() { ended <- r.Fetch() }()
+	for range 2 {
+		select {
+		case conn := <-taken:
+			defer conn.Close()
+		case <-time.After(20 * time.Second):
+			t.Fatal("git did not reach the remote")
+		}
+	}
+	r.StopNetwork()
+	for range 2 {
+		select {
+		case err := <-ended:
+			if !errors.Is(err, git.ErrStopped) {
+				t.Errorf("stopped, one says: %v", err)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("one goes on after both were stopped")
 		}
 	}
 }

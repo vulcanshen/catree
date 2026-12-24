@@ -1449,13 +1449,17 @@ func (a *App) record(kind, label string, do func() error) error {
 		return do()
 	}
 	before, snapErr := oplog.Take(a.repo)
-	if err := do(); err != nil {
-		return err
+	failed := do()
+	// A fetch that failed for one remote, or was given up, brought what
+	// the others had all the same: unknown to the steps, it would have
+	// the repository changed outside for all of them.
+	if failed != nil && kind != "fetch" && !errors.Is(failed, git.ErrStopped) {
+		return failed
 	}
 	if after, err := oplog.Take(a.repo); err == nil && snapErr == nil {
 		a.ops.Record(kind, label, before, after)
 	}
-	return nil
+	return failed
 }
 
 // reload reads the repository again after an operation, then selects the

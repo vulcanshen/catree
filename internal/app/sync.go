@@ -39,8 +39,8 @@ func (a *App) stopNetwork() {
 		return
 	}
 	a.stopping = true
-	repo := a.repo
-	go repo.StopNetwork() // not in its turn after what it is to stop
+	// Now, and for what of it has not begun: let again as it ends.
+	a.repo.StopNetwork()
 }
 
 // couldNotFetch is how git names a remote it could not fetch, among all.
@@ -347,6 +347,8 @@ func (a *App) explain(err error) string {
 		return locales.SyncBranchDiverged()
 	case errors.Is(err, git.ErrUnderWay):
 		return locales.OffUnderWay(a.repo.Progress().Kind)
+	case errors.Is(err, git.ErrStopped):
+		return locales.SyncStopped()
 	case errors.Is(err, git.ErrSilent):
 		return locales.SyncSilent()
 	}

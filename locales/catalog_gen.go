@@ -796,6 +796,20 @@ func (msgs Messages) NoticeTitle() string {
 	return Catalog.Format(msgs.locale, "noticeTitle", nil)
 }
 
+// SyncStopped says "Stopped."
+// in the language the app shows.
+//
+// Said of something done with a remote that the user gave up.
+func SyncStopped() string { return In(i18n.Locale()).SyncStopped() }
+
+// SyncStopped says "Stopped."
+// in the language of msgs.
+//
+// Said of something done with a remote that the user gave up.
+func (msgs Messages) SyncStopped() string {
+	return Catalog.Format(msgs.locale, "syncStopped", nil)
+}
+
 // SyncStop says "Stop"
 // in the language the app shows.
 //

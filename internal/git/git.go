@@ -32,12 +32,16 @@ type Repo struct {
 	net netRun
 }
 
-// netRun is the git that talks to a remote for a repository now.
+// netRun is the gits that talk to a remote for a repository now, and
+// whether they were asked to stop: none begins then, until let again.
 type netRun struct {
 	sync.Mutex
-	cmd              *exec.Cmd
-	started, stopped bool
+	cmds map[*exec.Cmd]*netCmd
+	stop bool
 }
+
+// netCmd is one of them: started, and ended by a stop.
+type netCmd struct{ started, stopped bool }
 
 // Anywhere is git in no repository: for the user's own configuration,
 // which is there without one.

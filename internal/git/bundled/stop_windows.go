@@ -66,3 +66,6 @@ func end(pid uint32) {
 	syscall.TerminateProcess(process, 1)
 	syscall.CloseHandle(process)
 }
+
+// End is Stop: there is no asking a program without a window to end.
+func End(cmd *exec.Cmd) error { return Stop(cmd) }

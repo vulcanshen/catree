@@ -32,9 +32,12 @@ func (a *App) operate(kind, label, keep string, do func() error) {
 	a.busy = true
 	// What was said of who answered last is of before this.
 	a.aiSwitched = ""
+	repo := a.repo
+	repo.LetNetwork()
 	a.Go(func() {
 		err := a.record(kind, label, do)
 		a.Post(func() {
+			repo.LetNetwork() // what was given up is over
 			a.busy, a.working, a.workingOn, a.progress, a.stopping = false, "", "", "", false
 			a.reload(keep)
 			// Given up by the user, it did not fail.

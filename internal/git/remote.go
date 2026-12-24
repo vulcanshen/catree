@@ -3,6 +3,7 @@ package git
 import (
 	"errors"
 	"fmt"
+	"os/exec"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -39,25 +40,33 @@ func (r *Repo) network(args ...string) error {
 		creds = r.Auth()
 	}
 	cmd.Env = withCreds(bundled.Environ(), creds)
-	n := &r.net
+	n, run := &r.net, &netCmd{}
 	n.Lock()
-	n.cmd, n.started, n.stopped = cmd, false, false
+	if n.stop {
+		n.Unlock()
+		return ErrStopped
+	}
+	if n.cmds == nil {
+		n.cmds = map[*exec.Cmd]*netCmd{}
+	}
+	n.cmds[cmd] = run
 	n.Unlock()
 	began := time.Now()
 	said, err := followHeard(cmd, r.Told, func() {
 		// Started: asked to stop before, it is stopped now.
 		n.Lock()
-		first := !n.started
-		n.started = true
-		stop := first && n.stopped
+		first := !run.started
+		run.started = true
+		stop := first && n.stop
+		run.stopped = run.stopped || stop
 		n.Unlock()
 		if stop {
-			bundled.Stop(cmd)
+			bundled.End(cmd)
 		}
 	})
 	n.Lock()
-	stopped := n.stopped
-	n.cmd = nil
+	stopped := run.stopped
+	delete(n.cmds, cmd)
 	n.Unlock()
 	switch {
 	case err == nil:
@@ -73,20 +82,35 @@ func (r *Repo) network(args ...string) error {
 // ErrStopped is what git was doing with a remote, given up by the user.
 var ErrStopped = errors.New("stopped")
 
-// StopNetwork gives up what git does with a remote now, and reports
-// whether there was anything: it ends with ErrStopped.
-func (r *Repo) StopNetwork() bool {
+// StopNetwork gives up what git does with a remote, now and until
+// LetNetwork: each ends with ErrStopped, and so does one not begun yet,
+// as the fetch of a pull that was still asking what to pull.
+func (r *Repo) StopNetwork() {
 	n := &r.net
 	n.Lock()
 	defer n.Unlock()
-	if n.cmd == nil {
-		return false
+	n.stop = true
+	for cmd, run := range n.cmds {
+		if run.started && !run.stopped {
+			run.stopped = true
+			bundled.End(cmd)
+		}
 	}
-	n.stopped = true
-	if n.started {
-		bundled.Stop(n.cmd)
-	}
-	return true
+}
+
+// LetNetwork lets git talk to a remote again after StopNetwork: what
+// was stopped is over.
+func (r *Repo) LetNetwork() {
+	r.net.Lock()
+	r.net.stop = false
+	r.net.Unlock()
+}
+
+// stopped reports whether what is done with a remote was given up.
+func (r *Repo) stopped() bool {
+	r.net.Lock()
+	defer r.net.Unlock()
+	return r.net.stop
 }
 
 // Fetch fetches every remote, and drops the branches they no longer have.
@@ -183,6 +207,9 @@ func (r *Repo) Pull() error {
 	}
 	if err := r.network("fetch", "--quiet"); err != nil {
 		return err
+	}
+	if r.stopped() {
+		return ErrStopped // given up as the fetch ended: nothing is merged
 	}
 	out, err := r.run("rev-list", "--left-right", "--count", "HEAD...@{upstream}")
 	if err != nil {

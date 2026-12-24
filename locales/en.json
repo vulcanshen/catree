@@ -304,6 +304,10 @@
   "@noticeTitle": {
     "description": "Title of the dialog that shows the whole of an error message, as git or the host said it."
   },
+  "syncStopped": "Stopped.",
+  "@syncStopped": {
+    "description": "Said of something done with a remote that the user gave up."
+  },
   "syncStop": "Stop",
   "@syncStop": {
     "description": "Button of the toolbar beside what says a fetch, a pull or a push is under way: it gives it up."
