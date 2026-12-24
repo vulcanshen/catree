@@ -996,6 +996,14 @@ func TestARequestInTheApp(t *testing.T) {
 	}
 	a.view(v)
 	v.at = nil
+	// Asked anew while the host is still telling how it is, the request
+	// is not yet told of again when that answer comes: it is left.
+	a.refreshPull()
+	a.showPull(&v.pull)
+	answered(len(waits))
+	if a.viewing != v || v.detail == nil {
+		t.Fatalf("asked anew while it was read again: %+v", a.viewing)
+	}
 	a.Post = post
 	settled = settled[:2]
 	onLines = onLines[:len(onLines)-1]

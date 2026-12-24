@@ -392,13 +392,13 @@ func (a *App) refreshPull() {
 	if v == nil || v.detail == nil || v.merging || acc == nil || acc.Detail == nil {
 		return
 	}
-	repo, number := a.forge, v.pull.Number
+	repo, number, read := a.forge, v.pull.Number, v.read
 	a.loadTalk(v)
 	a.Go(func() {
 		d, err := acc.Detail(repo, number)
 		a.Post(func() {
-			if a.viewing != v || err != nil {
-				return
+			if a.viewing != v || v.read != read || v.detail == nil || err != nil {
+				return // left, or asked anew since: that reading tells of it
 			}
 			if d.Head != v.detail.Head {
 				// Other commits: other files, read as for one chosen anew.
