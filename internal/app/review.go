@@ -1077,7 +1077,14 @@ func (a *App) draftView(c *ui.Context) {
 			}
 			ui.Row(c).Gap(8).Justify(ui.End).FillWidth().Children(func() {
 				if ui.Button(c, locales.DialogCancel()).Clicked() {
-					d.open = false
+					// Given up, where a key or a click beside it only
+					// closes it: what was written is too.
+					if d.open = false; !d.busy {
+						if d.aiStop != nil {
+							d.aiStop() // a model asked to write it is asked no more
+						}
+						d.body, d.title = newWriter(""), ""
+					}
 				}
 				if d.busy && !d.pushed {
 					busyButton(c, "opening", locales.Pushing())

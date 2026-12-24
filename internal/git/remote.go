@@ -272,7 +272,13 @@ func (r *Repo) ForceLoses(name string) int {
 	if err != nil {
 		return 0
 	}
-	out, err := r.run("rev-list", "--count", "HEAD..refs/remotes/"+remote+"/"+strings.TrimPrefix(ref, "refs/heads/"))
+	// Of the branch followed, as git has it, wherever the remote is set
+	// to put what it fetches; of another, where a remote usually does.
+	there := "refs/remotes/" + remote + "/" + strings.TrimPrefix(ref, "refs/heads/")
+	if _, followed, ok := r.upstreamOf(r.Branch()); ok && followed == ref {
+		there = "@{upstream}"
+	}
+	out, err := r.run("rev-list", "--count", "HEAD.."+there)
 	if err != nil {
 		return 0 // not fetched: nothing is known of it
 	}

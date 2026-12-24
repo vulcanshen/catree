@@ -92,6 +92,7 @@ func TestWhatReplacedASignInIsKeptLater(t *testing.T) {
 		t.Fatalf("the token is %q", got)
 	}
 	m.refused = nil
+	tokens.unkeptAt = time.Time{} // a while later
 	token("lab.example")
 	var there map[string]kept
 	json.Unmarshal([]byte(m.of[secretName]), &there)
@@ -103,5 +104,56 @@ func TestWhatReplacedASignInIsKeptLater(t *testing.T) {
 // reset forgets what was read of the sign-ins.
 func reset() {
 	tokens.read, tokens.of, tokens.old, tokens.unread, tokens.none, tokens.gone = false, nil, nil, nil, false, nil
-	tokens.unkept, tokens.tried = false, nil
+	tokens.unkept, tokens.unkeptAt, tokens.tried = false, time.Time{}, nil
+}
+
+// Signed out of, or signed in on anew, while a host is asked for what
+// replaces the sign-in there was, a host is left as the user has it now:
+// what comes back is of a sign-in that is no more.
+func TestWhatReplacesASignInThatIsNoMoreIsLeft(t *testing.T) {
+	for name, then := range map[string]func(){
+		"signed out": func() { signOut("lab.example") },
+		"signed in anew": func() {
+			keep("lab.example", kept{Token: forge.Token{Access: "mine now", Refresh: "r9", Expires: time.Now().Add(time.Hour)}})
+		},
+		"anew, it refused": func() {
+			keep("lab.example", kept{Token: forge.Token{Access: "mine now", Refresh: "r9", Expires: time.Now().Add(time.Hour)}})
+		},
+	} {
+		old, oldRefresh := secrets, refresh
+		m := &memory{of: map[string]string{}}
+		secrets = m
+		reset()
+		data, _ := json.Marshal(map[string]kept{"lab.example": {Token: forge.Token{Access: "old", Refresh: "r1", Expires: time.Now().Add(-time.Hour)}}})
+		m.of[secretName] = string(data)
+		asked, let := make(chan bool, 1), make(chan bool)
+		refresh = func(k kept, host string) (forge.Token, error) {
+			asked <- true
+			<-let
+			if name == "anew, it refused" {
+				return forge.Token{}, forge.ErrRefused
+			}
+			return forge.Token{Access: "of the old one", Refresh: "r2", Expires: time.Now().Add(time.Hour)}, nil
+		}
+		got := make(chan string, 1)
+		go func() { got <- token("lab.example") }()
+		<-asked
+		then()
+		close(let)
+		<-got
+		var there map[string]kept
+		json.Unmarshal([]byte(m.of[secretName]), &there)
+		want := "mine now"
+		if name == "signed out" {
+			want = ""
+		}
+		if have := there["lab.example"].Access; have != want {
+			t.Errorf("%s: kept %q, want %q", name, have, want)
+		}
+		if have := token("lab.example"); have != want {
+			t.Errorf("%s: the token is %q, want %q", name, have, want)
+		}
+		secrets, refresh = old, oldRefresh
+		reset()
+	}
 }

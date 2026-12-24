@@ -1335,7 +1335,7 @@ func (a *App) setDoing(doing git.Progress) {
 	// A rebase that ended elsewhere, as in a terminal, is not the one a
 	// later rebase is: its step would take that one back to where this
 	// one began.
-	if doing.Kind != "rebase" && !a.busy {
+	if doing.Kind == "" && !a.busy {
 		a.rebasing = nil
 	}
 }

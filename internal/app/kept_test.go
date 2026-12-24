@@ -8,7 +8,9 @@ import (
 	"time"
 
 	"github.com/vulcanshen/catree/internal/forge"
+	"github.com/vulcanshen/catree/internal/git"
 	"github.com/vulcanshen/catree/internal/git/gittest"
+	"github.com/vulcanshen/catree/locales"
 )
 
 // What was written of a request to be opened is there when its dialog,
@@ -66,3 +68,31 @@ func TestWhatCouldNotBeKeptInTheFileIsWrittenLater(t *testing.T) {
 }
 
 var _ = forge.Pull{}
+
+// Given up with its button, what was written of a request is given up:
+// opened again, the dialog is as for a request not begun.
+func TestWhatWasWrittenOfARequestGivenUpIsGone(t *testing.T) {
+	s := gittest.WithRemote(t)
+	a, tt := open(t, s)
+	a.askPull("feature", false)
+	a.drafting.body.set("A long description, written by hand")
+	tt.Frame()
+	click(t, tt, locales.DialogCancel())
+	tt.Frame()
+	a.askPull("feature", false)
+	if d := a.drafting; d.body.text() != "" {
+		t.Errorf("opened again it says %q", d.body.text())
+	}
+}
+
+// A rebase stopped at what git tells as something else under way, as a
+// merge it makes again, is the app's still.
+func TestARebaseStoppedAtAMergeIsRememberedStill(t *testing.T) {
+	s := gittest.Sample(t)
+	a, _ := open(t, s)
+	a.rebasing = &rebaseStep{label: "under way"}
+	a.setDoing(git.Progress{Kind: "merge"})
+	if a.rebasing == nil {
+		t.Error("forgotten")
+	}
+}

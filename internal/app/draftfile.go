@@ -70,11 +70,10 @@ func (a *App) keepDrafts() {
 		return
 	}
 	a.readDrafts()
-	if a.draftsOff || a.draftsStale && time.Now().Before(a.draftsRetry) {
+	if a.draftsOff {
 		return
 	}
-	// What could not be written is written again, a while later.
-	changed := a.draftsStale
+	changed := false
 	sync := func(v *viewing) {
 		of := a.draftsOf(v.pull.Number)
 		if slices.Equal(a.draftsOn[of], v.drafts) {
@@ -93,7 +92,9 @@ func (a *App) keepDrafts() {
 	for _, v := range a.kept {
 		sync(v)
 	}
-	if !changed {
+	// What could not be written is written again, a while later: what
+	// is kept is followed at once all the same.
+	if a.draftsStale = a.draftsStale || changed; !a.draftsStale || !changed && time.Now().Before(a.draftsRetry) {
 		return
 	}
 	kept := map[string][]keptDraft{}

@@ -152,8 +152,9 @@ var tokens struct {
 	gone map[string]bool
 	// unkept is that what replaced a sign-in could not be kept, and
 	// tried when each host was last asked for one without answering.
-	unkept bool
-	tried  map[string]time.Time
+	unkept   bool
+	unkeptAt time.Time
+	tried    map[string]time.Time
 }
 
 // load reads the sign-ins from the system, once. The caller holds the lock.
@@ -278,8 +279,9 @@ func token(host string) string {
 	}
 	// What replaced one and could not be kept then: lost, the one kept
 	// is refused once the app is opened again.
-	if tokens.unkept {
-		tokens.unkept = save() != nil
+	// A while apart: what keeps them may ask the user each time.
+	if tokens.unkept && time.Since(tokens.unkeptAt) > retryRefresh {
+		tokens.unkept, tokens.unkeptAt = save() != nil, time.Now()
 	}
 	stale := func(k kept) bool {
 		return k.Refresh != "" && time.Until(k.Expires) < time.Minute && time.Since(tokens.tried[host]) > retryRefresh
@@ -301,11 +303,16 @@ func token(host string) string {
 	tokens.Unlock()
 	fresh, err := refresh(k, host)
 	tokens.Lock()
+	// Signed out of meanwhile, or signed in on anew: what comes back is
+	// of a sign-in that is no more, and the host is left as it is now.
+	if now, ok := tokens.of[host]; !ok || now.Refresh != k.Refresh || tokens.gone[host] {
+		return now.Access
+	}
 	switch {
 	case err == nil:
 		k.Token = fresh
 		tokens.of[host] = k
-		tokens.unkept = save() != nil
+		tokens.unkept, tokens.unkeptAt = save() != nil, time.Now()
 	case errors.Is(err, forge.ErrRefused):
 		// No longer taken at all: signed out, until signed in again.
 		k = kept{}
