@@ -339,6 +339,7 @@ type App struct {
 
 	copied    string // the commit whose hash the detail's button copied last
 	forcing   bool   // asking whether to push over what the remote has
+	forceTo   string // the branch there the push refused was to, "" for the one followed
 	pushAsk   pushAsk
 	aborting  bool // asking whether to give up what is stopped halfway
 	clashMost int  // the most files that were in conflict in it, as far as seen

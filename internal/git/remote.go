@@ -184,22 +184,45 @@ func rejected(err error) error {
 	return err
 }
 
-// ForcePush pushes the branch checked out over what its upstream has,
-// whose commits that the branch has not are lost: unless the remote has
-// moved since the last fetch, which fails as ErrRejected.
-func (r *Repo) ForcePush() error {
+// ForcePush pushes the branch checked out over what a branch of its
+// remote has, whose commits that it has not are lost: unless the remote
+// has moved since the last fetch, which fails as ErrRejected. The branch
+// there is the one named, as the push refused was to it, or with "" the
+// one it follows. Where to is always said: left to the configuration, a
+// push may go to a branch that was not meant, or take others along.
+func (r *Repo) ForcePush(name string) error {
 	branch := r.Branch()
 	if branch == "" {
 		return ErrDetached
 	}
-	// Said where to: left to the configuration, a push may take other
-	// branches along, and those would be forced as well.
-	// Only over the branch of its own name there: one of another name it
-	// follows is not this one's to replace, and git is left to refuse.
-	if remote, ref, ok := r.upstreamOf(branch); ok && ref == "refs/heads/"+branch {
-		return rejected(r.network("push", "--quiet", "--force-with-lease", remote, ref+":"+ref))
+	remote, ref, ok := r.upstreamOf(branch)
+	if !ok {
+		// Not pushed yet: where a first push goes.
+		out, err := r.run("remote")
+		if err != nil {
+			return err
+		}
+		remotes := strings.Fields(string(out))
+		if len(remotes) == 0 {
+			return ErrNoRemote
+		}
+		remote, ref = remotes[0], "refs/heads/"+branch
+		if slices.Contains(remotes, "origin") {
+			remote = "origin"
+		}
 	}
-	return rejected(r.network("push", "--quiet", "--force-with-lease"))
+	switch {
+	case name != "":
+		ref = "refs/heads/" + name
+	case ref != "refs/heads/"+branch:
+		// One of another name is this one's to replace only where
+		// pushes are set to go to what is followed.
+		out, _ := r.run("config", "--get", "push.default")
+		if to := strings.TrimSpace(string(out)); to != "upstream" && to != "tracking" {
+			return ErrOtherName
+		}
+	}
+	return rejected(r.network("push", "--quiet", "--force-with-lease", remote, "refs/heads/"+branch+":"+ref))
 }
 
 // Push pushes the branch checked out to its upstream. A branch without

@@ -34,7 +34,7 @@ func TestAForcedPushIsOfTheBranchAlone(t *testing.T) {
 	s.Git("commit", "-q", "--amend", "-m", "Topic, again")
 	s.Git("config", "push.default", "matching")
 	r := open(t, s.Dir)
-	if err := r.ForcePush(); err != nil {
+	if err := r.ForcePush(""); err != nil {
 		t.Fatal(err)
 	}
 	there := s.Git("ls-remote", "origin")
@@ -136,9 +136,21 @@ func TestAForcedPushIsNotOverABranchOfAnotherName(t *testing.T) {
 	s.Git("branch", "-q", "--set-upstream-to=origin/main")
 	s.Commit("Mine", "m.txt", "m\n")
 	r := open(t, s.Dir)
-	r.ForcePush()
+	r.ForcePush("")
 	if there := s.Git("ls-remote", "origin", "refs/heads/main"); !strings.Contains(there, theirs) {
 		t.Errorf("main of the remote is now %q", there)
+	}
+	// Nor when a push is set to go to what the branch follows, and the
+	// one refused was to a branch of its own name: that one is forced.
+	s.Git("push", "-q", "origin", "HEAD~1:refs/heads/feature")
+	s.Git("fetch", "-q")
+	s.Git("config", "push.default", "upstream")
+	if err := r.ForcePush("feature"); err != nil {
+		t.Fatal(err)
+	}
+	there := s.Git("ls-remote", "origin")
+	if !strings.Contains(there, theirs+"\trefs/heads/main") || !strings.Contains(there, s.Git("rev-parse", "HEAD")+"\trefs/heads/feature") {
+		t.Errorf("forced to its own name, the remote has:\n%s", there)
 	}
 }
 

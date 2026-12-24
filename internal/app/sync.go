@@ -175,7 +175,7 @@ func (a *App) push() {
 		err := a.repo.Push()
 		if errors.Is(err, git.ErrRejected) {
 			// Asked rather than said: it can be pushed over what is there.
-			a.Post(func() { a.forcing = true })
+			a.Post(func() { a.forcing, a.forceTo = true, "" })
 			return nil
 		}
 		if errors.Is(err, git.ErrOtherName) {
@@ -217,7 +217,7 @@ func (a *App) pushAskView(c *ui.Context) {
 			a.operate("", "", a.chosenHash(), func() error {
 				err := a.repo.PushAs(branch, name)
 				if errors.Is(err, git.ErrRejected) {
-					a.Post(func() { a.forcing = true })
+					a.Post(func() { a.forcing, a.forceTo = true, name })
 					return nil
 				}
 				return err
@@ -288,7 +288,8 @@ func (a *App) forcePush() {
 		return
 	}
 	a.working = locales.Pushing()
-	a.operate("", "", a.chosenHash(), a.repo.ForcePush)
+	to := a.forceTo
+	a.operate("", "", a.chosenHash(), func() error { return a.repo.ForcePush(to) })
 }
 
 // forceView asks, after the remote refused a push, whether to push over
