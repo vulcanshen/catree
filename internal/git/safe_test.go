@@ -118,3 +118,26 @@ func TestUnstageAllLeavesTheFilesInConflict(t *testing.T) {
 		t.Errorf("after all was unstaged: %q", got)
 	}
 }
+
+// A branch that follows one of another name is not forced over that
+// one: what the other has is not this branch's to replace.
+func TestAForcedPushIsNotOverABranchOfAnotherName(t *testing.T) {
+	s := gittest.New(t)
+	bare := filepath.Join(t.TempDir(), "b.git")
+	if err := exec.Command(bundled.Git(), "init", "-q", "--bare", bare).Run(); err != nil {
+		t.Fatal(err)
+	}
+	s.Commit("Start", "a.txt", "a\n")
+	s.Git("remote", "add", "origin", bare)
+	s.Git("push", "-q", "-u", "origin", "main")
+	theirs := s.Commit("Theirs", "c.txt", "c\n")
+	s.Git("push", "-q")
+	s.Git("checkout", "-q", "-b", "feature", "HEAD~1")
+	s.Git("branch", "-q", "--set-upstream-to=origin/main")
+	s.Commit("Mine", "m.txt", "m\n")
+	r := open(t, s.Dir)
+	r.ForcePush()
+	if there := s.Git("ls-remote", "origin", "refs/heads/main"); !strings.Contains(there, theirs) {
+		t.Errorf("main of the remote is now %q", there)
+	}
+}

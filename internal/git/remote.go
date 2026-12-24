@@ -194,8 +194,10 @@ func (r *Repo) ForcePush() error {
 	}
 	// Said where to: left to the configuration, a push may take other
 	// branches along, and those would be forced as well.
-	if remote, ref, ok := r.upstreamOf(branch); ok {
-		return rejected(r.network("push", "--quiet", "--force-with-lease", remote, "refs/heads/"+branch+":"+ref))
+	// Only over the branch of its own name there: one of another name it
+	// follows is not this one's to replace, and git is left to refuse.
+	if remote, ref, ok := r.upstreamOf(branch); ok && ref == "refs/heads/"+branch {
+		return rejected(r.network("push", "--quiet", "--force-with-lease", remote, ref+":"+ref))
 	}
 	return rejected(r.network("push", "--quiet", "--force-with-lease"))
 }
