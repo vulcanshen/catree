@@ -84,14 +84,24 @@ next:
 // them to has not returned, no more are read, and git waits.
 var Batch = 2000
 
+// Literal names files to git by their names: a name is no pattern, or
+// "[id].txt" would be "d.txt" as well. Each is said so on its own, not
+// git as a whole, which would have the hooks it runs told the same of
+// the patterns they wrote.
+func Literal(paths ...string) []string {
+	named := make([]string, len(paths))
+	for i, path := range paths {
+		named[i] = ":(literal)" + path
+	}
+	return named
+}
+
 // always is what every command of a repository is given.
-var always = []string{"--no-optional-locks", "--literal-pathspecs", "-c", "core.quotepath=false", "-c", "log.showSignature=false"}
+var always = []string{"--no-optional-locks", "-c", "core.quotepath=false", "-c", "log.showSignature=false"}
 
 // command is git in the repository. It takes no lock it can do without:
 // a look at the status that wrote the index would be a change in the
-// repository, for whoever watches its files, this app first. A file it
-// is given is that file: a name is no pattern, or "[id].txt" would be
-// "d.txt" as well.
+// repository, for whoever watches its files, this app first.
 func (r *Repo) command(args ...string) *exec.Cmd {
 	cmd := exec.Command(r.Bin, append(append([]string{"-C", r.Dir}, always...), args...)...)
 	cmd.Env = bundled.Environ()

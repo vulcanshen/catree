@@ -171,7 +171,7 @@ func (r *Repo) Touching(text string) (map[string][]string, error) {
 	// The text as it is: what a pathspec would take for a wildcard is
 	// its character alone.
 	plain := strings.NewReplacer(`\`, `\\`, `*`, `\*`, `?`, `\?`, `[`, `\[`).Replace(text)
-	out, err := r.run("--no-literal-pathspecs", "-c", "core.quotepath=off", "log", "--all", "--format=commit %H", "--name-only", "--", ":(icase)*"+plain+"*")
+	out, err := r.run("-c", "core.quotepath=off", "log", "--all", "--format=commit %H", "--name-only", "--", ":(icase)*"+plain+"*")
 	if err != nil {
 		return nil, err
 	}

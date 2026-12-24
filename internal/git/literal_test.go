@@ -1,6 +1,9 @@
 package git_test
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/vulcanshen/catree/internal/git/gittest"
@@ -33,5 +36,24 @@ func TestAFileNamedLikeAPattern(t *testing.T) {
 	}
 	if found, err := r.Touching("[ID]"); err != nil || len(found) != 1 {
 		t.Errorf("the commits that touched it: %v, %v", found, err)
+	}
+}
+
+// What a hook asks git is asked as the hook wrote it: a pattern there is
+// a pattern still.
+func TestAHookAsksGitWithItsOwnPatterns(t *testing.T) {
+	s := gittest.Sample(t)
+	r := open(t, s.Dir)
+	hook := filepath.Join(s.Dir, ".git", "hooks", "pre-commit")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\ngit diff --cached --name-only -- '*.txt' >.git/hook-saw\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	s.Write("new.txt", "new\n")
+	r.Stage("new.txt")
+	if err := r.Commit("Add new"); err != nil {
+		t.Fatal(err)
+	}
+	if saw := read(t, s, ".git/hook-saw"); strings.TrimSpace(saw) != "new.txt" {
+		t.Errorf("the hook was told of %q", saw)
 	}
 }

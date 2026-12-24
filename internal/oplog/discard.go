@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"github.com/vulcanshen/catree/internal/git"
 	"os"
 	"path/filepath"
 	"time"
@@ -68,7 +69,7 @@ func (l *Log) Discard(label string, paths []string) error {
 	files := make([]File, 0, len(paths))
 	for _, path := range paths {
 		f := File{Path: path}
-		_, lsErr := l.repo.Git("ls-files", "--error-unmatch", "--", path)
+		_, lsErr := l.repo.Git("ls-files", "--error-unmatch", "--", ":(literal)"+path)
 		f.Untracked = lsErr != nil
 		data, mode, hash, err := content(l.abs(path))
 		switch {
@@ -152,7 +153,7 @@ func (l *Log) discard(files []File) error {
 		}
 	}
 	if len(tracked) > 0 {
-		if _, err := l.repo.Git(append([]string{"checkout", "--"}, tracked...)...); err != nil {
+		if _, err := l.repo.Git(append([]string{"checkout", "--"}, git.Literal(tracked...)...)...); err != nil {
 			return err
 		}
 	}
@@ -174,7 +175,7 @@ func (l *Log) undiscard(step *Step) error {
 			if exists(l.abs(f.Path)) {
 				return ErrLocalChanges
 			}
-		} else if _, err := l.repo.Git("diff", "--quiet", "--", f.Path); err != nil {
+		} else if _, err := l.repo.Git("diff", "--quiet", "--", ":(literal)"+f.Path); err != nil {
 			return ErrLocalChanges
 		}
 		if f.Blob != "" && !exists(filepath.Join(l.backups(), f.Blob)) {

@@ -73,7 +73,7 @@ func (r *Repo) Head() string {
 
 // Stage puts the files' changes in the index, their deletions too.
 func (r *Repo) Stage(paths ...string) error {
-	_, err := r.run(append([]string{"add", "-A", "--"}, paths...)...)
+	_, err := r.run(append([]string{"add", "-A", "--"}, Literal(paths...)...)...)
 	return err
 }
 
@@ -85,7 +85,9 @@ func (r *Repo) StageAll() error {
 
 // Unstage takes the files' changes out of the index, leaving the work
 // tree as it is.
-func (r *Repo) Unstage(paths ...string) error {
+func (r *Repo) Unstage(paths ...string) error { return r.unstage(Literal(paths...)...) }
+
+func (r *Repo) unstage(paths ...string) error {
 	if r.Head() == "" { // nothing to go back to: the index forgets them
 		_, err := r.run(append([]string{"rm", "-r", "-q", "--cached", "--"}, paths...)...)
 		return err
@@ -100,7 +102,7 @@ func (r *Repo) Unstage(paths ...string) error {
 // side.
 func (r *Repo) UnstageAll() error {
 	if !r.unmerged() {
-		return r.Unstage(".")
+		return r.unstage(".")
 	}
 	out, err := r.run("diff", "--cached", "--name-only", "-z", "--diff-filter=u")
 	if err != nil {
@@ -257,7 +259,7 @@ func (r *Repo) Amend(message string, messageOnly bool) error {
 // changes. The file's filters apply, as when it is added.
 func (r *Repo) StageText(path, text string) error {
 	mode := "100644"
-	if out, err := r.Git("ls-files", "-s", "--", path); err == nil && out != "" {
+	if out, err := r.Git("ls-files", "-s", "--", ":(literal)"+path); err == nil && out != "" {
 		mode, _, _ = strings.Cut(out, " ")
 	}
 	cmd := r.command("hash-object", "-w", "--path="+path, "--stdin")
