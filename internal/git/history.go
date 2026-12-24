@@ -20,7 +20,7 @@ func (r *Repo) FileLog(rev, path string) ([]FileRev, error) {
 	if rev != "" {
 		args = append(args, rev)
 	}
-	out, err := r.run(append(args, "--", path)...)
+	out, err := r.run(append(args, "--", ":(literal)"+path)...)
 	if err != nil {
 		return nil, err
 	}

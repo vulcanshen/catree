@@ -57,3 +57,16 @@ func TestAHookAsksGitWithItsOwnPatterns(t *testing.T) {
 		t.Errorf("the hook was told of %q", saw)
 	}
 }
+
+// The commits that changed a file are those of that file, whatever its
+// name would stand for as a pattern.
+func TestTheHistoryOfAFileNamedLikeAPattern(t *testing.T) {
+	s := gittest.Sample(t)
+	s.Commit("The one", "p/[id].txt", "one\n")
+	s.Commit("Another", "p/d.txt", "one\n")
+	r := open(t, s.Dir)
+	revs, err := r.FileLog("", "p/[id].txt")
+	if err != nil || len(revs) != 1 {
+		t.Errorf("%d commits changed it, %v", len(revs), err)
+	}
+}
