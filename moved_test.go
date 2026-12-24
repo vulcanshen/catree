@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"sync"
 	"testing"
@@ -237,5 +238,65 @@ func TestAReadingThatFailedIsSaid(t *testing.T) {
 	}
 	if old.asked != 0 {
 		t.Error("the old place was looked in")
+	}
+}
+
+// unread is a place that cannot be read for a time, as the passwords of
+// the system while they are locked, and is written all the same.
+type unread struct {
+	*memory
+	err error
+}
+
+func (u *unread) Get(name string) ([]byte, error) {
+	if u.err != nil {
+		return nil, u.err
+	}
+	return u.memory.Get(name)
+}
+
+// What could not be read is not written over: a sign-in or a key kept
+// then would be the only one, the others gone. Read once it can be, it
+// is kept with them.
+func TestWhatCouldNotBeReadIsNotWrittenOver(t *testing.T) {
+	was, _ := json.Marshal(map[string]kept{"a.example": {Access: "x"}})
+	u := &unread{&memory{of: map[string]string{secretName: string(was), aiSecret: `{"gemini":"k"}`}}, errors.New("locked")}
+	old := secrets
+	secrets = u
+	reset := func() {
+		tokens.read, tokens.of, tokens.old, tokens.unread = false, nil, nil, nil
+		aiKeys.read, aiKeys.of, aiKeys.unread = false, nil, nil
+	}
+	reset()
+	defer func() { secrets = old; reset() }()
+
+	if err := keep("b.example", kept{Access: "y"}); err == nil {
+		t.Error("a sign-in is kept over those not read")
+	}
+	if err := signOut("b.example"); err == nil {
+		t.Error("signed out over those not read")
+	}
+	if err := saveAIKey("openai", "z"); err == nil {
+		t.Error("a key is kept over those not read")
+	}
+	if err := saveAIKey("gemini", ""); err == nil {
+		t.Error("a key is forgotten over those not read")
+	}
+	if u.of[secretName] != string(was) || u.of[aiSecret] != `{"gemini":"k"}` {
+		t.Fatalf("written over: %v", u.of)
+	}
+	u.err = nil
+	if err := keep("b.example", kept{Access: "y"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveAIKey("openai", "z"); err != nil {
+		t.Fatal(err)
+	}
+	var hosts map[string]kept
+	var keys map[string]string
+	json.Unmarshal([]byte(u.of[secretName]), &hosts)
+	json.Unmarshal([]byte(u.of[aiSecret]), &keys)
+	if hosts["a.example"].Access != "x" || hosts["b.example"].Access != "y" || keys["gemini"] != "k" || keys["openai"] != "z" {
+		t.Errorf("kept %v and %v", hosts, keys)
 	}
 }

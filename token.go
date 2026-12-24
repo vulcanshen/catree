@@ -140,6 +140,9 @@ var tokens struct {
 	of   map[string]kept
 	// Hosts whose own secret, as the app kept them before, was looked for.
 	old map[string]bool
+	// Why they could not be read, nil when they were: nothing is written
+	// over what was not read.
+	unread error
 }
 
 // load reads the sign-ins from the system, once. The caller holds the lock.
@@ -148,14 +151,39 @@ func load() {
 		return
 	}
 	tokens.read, tokens.of, tokens.old = true, map[string]kept{}, map[string]bool{}
-	if data, err := secrets.Get(secretName); err == nil {
-		json.Unmarshal(data, &tokens.of)
+	tokens.unread = readSecret(secretName, &tokens.of)
+}
+
+// readSecret reads a secret into what it is kept as: one that is not
+// there is read, as nothing, and one that cannot be read is not.
+func readSecret(name string, into any) error {
+	data, err := secrets.Get(name)
+	if errors.Is(err, mygo.ErrSecretNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	json.Unmarshal(data, into)
+	return nil
+}
+
+// reload reads the sign-ins again before one is changed, when they
+// could not be read: the passwords of the system may be open since. The
+// caller holds the lock.
+func reload() {
+	load()
+	if tokens.unread != nil {
+		tokens.unread = readSecret(secretName, &tokens.of)
 	}
 }
 
 // save keeps the sign-ins with the system's passwords. The caller holds
 // the lock.
 func save() error {
+	if tokens.unread != nil {
+		return tokens.unread
+	}
 	if len(tokens.of) == 0 {
 		return secrets.Delete(secretName)
 	}
@@ -209,7 +237,7 @@ func token(host string) string {
 func keep(host string, k kept) error {
 	tokens.Lock()
 	defer tokens.Unlock()
-	load()
+	reload()
 	tokens.of[host] = k
 	return save()
 }
@@ -253,7 +281,7 @@ func saveToken(kind forge.Kind, host, token string) error {
 func signOut(host string) error {
 	tokens.Lock()
 	defer tokens.Unlock()
-	load()
+	reload()
 	delete(tokens.of, host)
 	tokens.old[host] = true
 	secrets.Delete("token:" + host)

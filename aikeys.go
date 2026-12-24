@@ -13,6 +13,8 @@ var aiKeys struct {
 	sync.Mutex
 	read bool
 	of   map[string]string
+	// Why they could not be read, nil when they were.
+	unread error
 }
 
 // aiKey returns the key kept for a vendor, "" for none.
@@ -21,9 +23,7 @@ func aiKey(vendor string) string {
 	defer aiKeys.Unlock()
 	if !aiKeys.read {
 		aiKeys.read, aiKeys.of = true, map[string]string{}
-		if data, err := secrets.Get(aiSecret); err == nil {
-			json.Unmarshal(data, &aiKeys.of)
-		}
+		aiKeys.unread = readSecret(aiSecret, &aiKeys.of)
 	}
 	return aiKeys.of[vendor]
 }
@@ -33,6 +33,13 @@ func saveAIKey(vendor, key string) error {
 	aiKey(vendor) // read first
 	aiKeys.Lock()
 	defer aiKeys.Unlock()
+	// Not over those that could not be read: read again first, the
+	// passwords of the system may be open since.
+	if aiKeys.unread != nil {
+		if aiKeys.unread = readSecret(aiSecret, &aiKeys.of); aiKeys.unread != nil {
+			return aiKeys.unread
+		}
+	}
 	if key == "" {
 		delete(aiKeys.of, vendor)
 	} else {
