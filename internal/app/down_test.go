@@ -316,3 +316,17 @@ func TestWhatIsResolvedIsNotWrittenOverAFileChangedSince(t *testing.T) {
 	}
 	wantTexts(t, tt, locales.ConflictMoved())
 }
+
+// What is being written under a request stays when another is looked at.
+func TestWhatIsWrittenUnderARequestStaysWhenAnotherIsShown(t *testing.T) {
+	a, tt, _, _ := underReview(t)
+	v := a.viewing
+	v.saying.set("a long comment, half written")
+	a.showPull(&forge.Pull{Number: 13})
+	tt.Frame()
+	a.showPull(&forge.Pull{Number: v.pull.Number})
+	tt.Frame()
+	if w := a.viewing; w != v || w.saying.text() != "a long comment, half written" {
+		t.Errorf("back at it, what was written is %q", w.saying.text())
+	}
+}
