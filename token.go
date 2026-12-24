@@ -158,7 +158,7 @@ func load() {
 	}
 	tokens.read, tokens.of, tokens.old, tokens.gone = true, map[string]kept{}, map[string]bool{}, map[string]bool{}
 	tokens.unread = readSecret(secretName, &tokens.of)
-	tokens.none = tokens.unread == nil && len(tokens.of) == 0
+	tokens.none = len(tokens.of) == 0
 }
 
 // readSecret reads a secret into what it is kept as: one that is not
@@ -192,7 +192,9 @@ func reload() {
 			tokens.of[host] = k
 		}
 	}
-	tokens.none = len(there) == 0
+	if len(there) > 0 {
+		tokens.none = false // seen once, it is taken away as its last one goes
+	}
 }
 
 // save keeps the sign-ins with the system's passwords. The caller holds
@@ -212,7 +214,11 @@ func save() error {
 	if err != nil {
 		return err
 	}
-	return secrets.Set(secretName, data)
+	if err := secrets.Set(secretName, data); err != nil {
+		return err
+	}
+	tokens.none = false
+	return nil
 }
 
 // token returns what a host lets the user in with: that of a sign-in in

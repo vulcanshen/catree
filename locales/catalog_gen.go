@@ -2264,6 +2264,24 @@ func (msgs Messages) ProgressLooseConflicts(count int) string {
 	return Catalog.Format(msgs.locale, "progressLooseConflicts", map[string]any{"count": count})
 }
 
+// AmendMoved says "The last commit is not the one this was ticked for any more, so nothing was done. Untick “Amend the last commit” …"
+// in the language the app shows.
+//
+// Shown under the commit message when an amend is refused because the last
+// commit is another than when the check box “Amend the last commit” was
+// ticked. The name of the check box is that of commitAmend.
+func AmendMoved() string { return In(i18n.Locale()).AmendMoved() }
+
+// AmendMoved says "The last commit is not the one this was ticked for any more, so nothing was done. Untick “Amend the last commit” …"
+// in the language of msgs.
+//
+// Shown under the commit message when an amend is refused because the last
+// commit is another than when the check box “Amend the last commit” was
+// ticked. The name of the check box is that of commitAmend.
+func (msgs Messages) AmendMoved() string {
+	return Catalog.Format(msgs.locale, "amendMoved", nil)
+}
+
 // CommitAmend says "Amend the last commit"
 // in the language the app shows.
 //

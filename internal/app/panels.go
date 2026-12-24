@@ -1562,8 +1562,16 @@ func (a *App) stagingView(c *ui.Context) {
 				if a.amend && a.pushed() {
 					ui.Text(c, locales.AmendPushed()).FontSize(fs(12)).TextColor(t.Warning)
 				}
-				if a.amend && !a.amendWas && strings.TrimSpace(a.message) == "" {
-					a.later(a.offerLastMessage)
+				// The commit to amend is the last one as the box is ticked,
+				// each time it is.
+				switch {
+				case !a.amend:
+					a.amendOf = ""
+				case !a.amendWas:
+					a.amendOf = a.head
+					if strings.TrimSpace(a.message) == "" {
+						a.later(a.offerLastMessage)
+					}
 				}
 				a.amendWas = a.amend
 			}

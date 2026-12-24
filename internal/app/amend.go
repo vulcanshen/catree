@@ -14,8 +14,10 @@ func (a *App) offerLastMessage() {
 	a.Go(func() {
 		head, message := a.repo.Head(), a.repo.LastMessage()
 		a.Post(func() {
-			// The commit to amend is this one, whatever is made since.
-			a.amendOf = head
+			// The commit to amend is the one whose message this is.
+			if a.amend {
+				a.amendOf = head
+			}
 			if a.amend && strings.TrimSpace(a.message) == "" {
 				a.message = message
 			}

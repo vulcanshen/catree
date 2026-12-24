@@ -381,3 +381,27 @@ func TestNothingIsTakenAwayWhileNoneIsSaidToBeKept(t *testing.T) {
 		t.Errorf("taken away: %v", s.of)
 	}
 }
+
+// What was read once is taken away when the last of it is forgotten,
+// whatever the system says since of what it keeps.
+func TestTheLastOfWhatWasReadIsTakenAway(t *testing.T) {
+	was, _ := json.Marshal(map[string]kept{"a.example": {Access: "x"}})
+	s := &shut{&memory{of: map[string]string{secretName: string(was), aiSecret: `{"gemini":"k"}`}}, false}
+	old := secrets
+	secrets = s
+	reset := func() {
+		tokens.read, tokens.of, tokens.old, tokens.unread, tokens.none, tokens.gone = false, nil, nil, nil, false, nil
+		aiKeys.read, aiKeys.of, aiKeys.unread, aiKeys.none, aiKeys.gone = false, nil, nil, false, nil
+	}
+	reset()
+	defer func() { secrets = old; reset() }()
+	if token("a.example") != "x" || aiKey("gemini") != "k" {
+		t.Fatal("not read")
+	}
+	s.shut = true
+	signOut("a.example")
+	saveAIKey("gemini", "")
+	if len(s.of) != 0 {
+		t.Errorf("still kept: %v", s.of)
+	}
+}

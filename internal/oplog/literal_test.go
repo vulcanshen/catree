@@ -263,3 +263,28 @@ func TestADiscardIsUndoneOverAFileGone(t *testing.T) {
 		t.Errorf("it has %q", data)
 	}
 }
+
+// A link put where a file was discarded is something there, wherever it
+// leads: the discard is not undone over it.
+func TestADiscardIsNotUndoneOverALink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("links need a right there")
+	}
+	s := gittest.Sample(t)
+	f := open(t, s)
+	s.Write("README.md", "changed\n")
+	if err := f.log.Discard("discard", []string{"README.md"}); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(s.Dir, "README.md")
+	os.Remove(path)
+	if err := os.Symlink("nowhere", path); err != nil {
+		t.Skip(err)
+	}
+	if err := f.log.Undo(); err == nil {
+		t.Error("undone over a link")
+	}
+	if to, err := os.Readlink(path); err != nil || to != "nowhere" {
+		t.Errorf("the link is %q, %v", to, err)
+	}
+}

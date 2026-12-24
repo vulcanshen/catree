@@ -1102,3 +1102,73 @@ func TestAFetchThatFailedIsNoStepOfWhatWasDoneMeanwhile(t *testing.T) {
 		t.Errorf("a step holds the commit made meanwhile: %+v", a.ops.Last())
 	}
 }
+
+// The commit to amend is the last one as the box is ticked, each time it
+// is: ticked before for another, a commit is amended all the same; and
+// left ticked while the branch moved, it says to tick it again.
+func TestTheCommitToAmendIsTheOneOfWhenItWasTicked(t *testing.T) {
+	s := dirty(t)
+	a, tt := open(t, s)
+	a.choose(0)
+	tt.Frame()
+	a.amend = true
+	tt.Frame()
+	tt.Frame()
+	a.amend = false
+	tt.Frame()
+	s.Commit("Made elsewhere", "since.txt", "1\n")
+	a.Load()
+	tt.Frame()
+	a.choose(0)
+	a.message = "said by hand"
+	a.amend = true
+	tt.Frame()
+	tt.Frame()
+	a.commit()
+	tt.Frame()
+	if got := s.Git("log", "-2", "--format=%s"); !strings.HasPrefix(got, "said by hand") || strings.Contains(got, "Made elsewhere") {
+		t.Errorf("amended, the branch ends with:\n%s\nand it says %q", got, a.commitErr)
+	}
+
+	// Left ticked while a commit is made elsewhere and read.
+	s.Write("more-staged.txt", "1\n")
+	s.Git("add", "more-staged.txt")
+	a.Load()
+	tt.Frame()
+	a.choose(0)
+	tt.Frame()
+	a.message = "the next"
+	a.amend = true
+	tt.Frame()
+	tt.Frame()
+	if a.amendOf == "" {
+		t.Fatalf("ticked for no commit, at %q with %d changed", a.head, len(a.status))
+	}
+	s.Commit("Another since", "more.txt", "1\n")
+	a.Load()
+	tt.Frame()
+	a.commit()
+	tt.Frame()
+	if got := s.Git("log", "-1", "--format=%s"); got != "Another since" {
+		t.Errorf("the last commit is %q", got)
+	}
+	if !strings.Contains(a.commitErr, locales.AmendMoved()) {
+		t.Errorf("it says %q", a.commitErr)
+	}
+}
+
+// A fetch is no step of a commit made meanwhile elsewhere, ended well or
+// not: undone, it would take that commit off its branch.
+func TestAFetchIsNoStepOfWhatWasDoneMeanwhile(t *testing.T) {
+	s := gittest.Sample(t)
+	a, _ := open(t, s)
+	before := a.ops.Last()
+	a.record("fetch", "", func() error {
+		s.Git("tag", "brought")
+		s.Commit("Made meanwhile", "mine.txt", "mine\n")
+		return nil
+	})
+	if a.ops.Last() != before {
+		t.Errorf("a step holds the commit made meanwhile: %+v", a.ops.Last())
+	}
+}

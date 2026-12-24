@@ -1433,7 +1433,7 @@ func (a *App) commit() {
 		kind, do = "amend", func() error {
 			// The commit whose message was offered, not one made since.
 			if a.repo.Head() != head {
-				return told(locales.BranchMoved())
+				return told(locales.AmendMoved())
 			}
 			return a.repo.Amend(message, false)
 		}
@@ -1475,10 +1475,10 @@ func (a *App) record(kind, label string, do func() error) error {
 	if err != nil || snapErr != nil {
 		return failed
 	}
-	// Having failed, it is a step of what it brought, the tags: with a
-	// branch moved meanwhile, as by a commit in the terminal, it is none,
-	// or undone it would take that commit off its branch.
-	if failed != nil && !sameBranches(before, after) {
+	// A fetch, or what failed, is a step of what it brought, the tags:
+	// with a branch moved meanwhile, as by a commit in the terminal, it
+	// is none, or undone it would take that commit off its branch.
+	if (failed != nil || kind == "fetch") && !sameBranches(before, after) {
 		return failed
 	}
 	a.ops.Record(kind, label, before, after)

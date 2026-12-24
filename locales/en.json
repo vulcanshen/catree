@@ -850,6 +850,10 @@
       }
     }
   },
+  "amendMoved": "The last commit is not the one this was ticked for any more, so nothing was done. Untick “Amend the last commit” and tick it again to amend the one there is now.",
+  "@amendMoved": {
+    "description": "Shown under the commit message when an amend is refused because the last commit is another than when the check box “Amend the last commit” was ticked. The name of the check box is that of commitAmend."
+  },
   "commitAmend": "Amend the last commit",
   "@commitAmend": {
     "description": "Check box under the commit message: what is staged is added to the last commit instead of making a new one."

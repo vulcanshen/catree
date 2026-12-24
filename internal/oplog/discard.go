@@ -166,8 +166,15 @@ func (l *Log) DiscardText(label, path, text string) error {
 			}
 		}
 	}
+	l.mu.Lock()
+	was, done := append([]Step(nil), l.Steps...), l.Done
+	l.mu.Unlock()
 	l.add(Step{Kind: "discard", Label: label, When: time.Now(), Before: snap, After: snap, Files: []File{f}})
 	if err := l.save(); err != nil {
+		// Not kept, the step is not begun: those undone stay.
+		l.mu.Lock()
+		l.Steps, l.Done = was, done
+		l.mu.Unlock()
 		return err
 	}
 	return l.discard(l.Steps[l.Done-1].Files)
@@ -220,7 +227,7 @@ func (l *Log) undiscard(step *Step) error {
 	for _, f := range step.Files {
 		if l.holds(f) {
 			// Never reached by a discard given up halfway: as it was.
-		} else if !exists(l.abs(f.Path)) && !f.Untracked {
+		} else if !f.Untracked && gone(l.abs(f.Path)) {
 			// Taken away, as by git before it failed to write it: there
 			// is nothing there to write over.
 		} else if f.After != "" {
@@ -328,4 +335,11 @@ func (l *Log) sweep() {
 			os.Remove(filepath.Join(l.backups(), e.Name()))
 		}
 	}
+}
+
+// gone reports whether nothing is at a path: a link is something,
+// wherever it leads, and so is what cannot be looked at.
+func gone(path string) bool {
+	_, err := os.Lstat(path)
+	return errors.Is(err, os.ErrNotExist)
 }

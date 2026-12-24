@@ -28,7 +28,7 @@ func aiKey(vendor string) string {
 	if !aiKeys.read {
 		aiKeys.read, aiKeys.of, aiKeys.gone = true, map[string]string{}, map[string]bool{}
 		aiKeys.unread = readSecret(aiSecret, &aiKeys.of)
-		aiKeys.none = aiKeys.unread == nil && len(aiKeys.of) == 0
+		aiKeys.none = len(aiKeys.of) == 0
 	}
 	return aiKeys.of[vendor]
 }
@@ -52,7 +52,9 @@ func saveAIKey(vendor, key string) error {
 			aiKeys.of[name] = k
 		}
 	}
-	aiKeys.none = len(there) == 0
+	if len(there) > 0 {
+		aiKeys.none = false // seen once, it is taken away as its last one goes
+	}
 	if key == "" {
 		delete(aiKeys.of, vendor)
 		aiKeys.gone[vendor] = true
@@ -70,5 +72,9 @@ func saveAIKey(vendor, key string) error {
 	if err != nil {
 		return err
 	}
-	return secrets.Set(aiSecret, data)
+	if err := secrets.Set(aiSecret, data); err != nil {
+		return err
+	}
+	aiKeys.none = false
+	return nil
 }
