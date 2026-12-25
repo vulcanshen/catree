@@ -73,6 +73,8 @@ scoop install catree
 AI 的回答會隨你選的模型、你寫的 instructions 而不同；在 Catree 裡，每個人選的都
 不一樣。所以 AI 負責起草，決定由你。
 
+<p align="center"><img src="docs/images/conflict-ai-dark.png" alt="一處合併衝突，兩邊的寫法左右並排；下面是 AI 建議的合併結果和理由，旁邊有 Use this 和 Dismiss 兩個按鈕" width="820"></p>
+
 你到偏好設定用自己的 API key 設定好服務之前，不會傳任何內容出去；那裡也有一個開關
 可以把 AI 整個關掉。只要是相容 OpenAI 格式的服務都能用，包含跑在你自己電腦上的模型。
 免費，不必另外訂閱。

@@ -85,6 +85,8 @@ scoop install catree
 AI answers change with the model you pick and the instructions you write,
 and in Catree everyone picks their own. So AI drafts, and you decide.
 
+<p align="center"><img src="docs/images/conflict-ai-dark.png" alt="A merge conflict with both sides shown side by side, and under them a result suggested by AI, with the reason for it and two buttons: Use this and Dismiss" width="820"></p>
+
 Nothing is sent until you set up a service in Preferences with your own
 API key, and one switch there turns all of it off. Any provider that speaks
 the OpenAI-compatible API works, a model running on your own computer
