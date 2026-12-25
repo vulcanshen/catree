@@ -4,7 +4,7 @@ name: ci
 on:
   push:
     branches: [main, ci]
-    paths-ignore: ["**.md", "spikes/**"]
+    paths-ignore: ["**.md", "spikes/**", "docs/**"]
   pull_request:
   workflow_dispatch:
 
